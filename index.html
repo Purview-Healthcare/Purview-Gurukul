@@ -11,6 +11,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=2">
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{
   --navy:#0b1b26;
@@ -957,7 +958,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
       <p class="brand">Purview<span>Gurukul</span></p>
     </div>
     <div class="navrow">
-      <div class="tabsw"><div class="tabs">
+      <div class="tabsw"><div class="tabs" role="navigation" aria-label="Sections">
         <button class="navtab on" data-panel="askPanel">Ask</button>
         <button class="navtab" data-panel="basicsPanel">RCM Basics</button>
         <button class="navtab" data-panel="browsePanel">All Denials</button>
@@ -1007,7 +1008,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
   </div>
 </div>
 
-<div class="wrap">
+<div class="wrap" role="main">
 
   <section class="hero">
     <div class="wm">DENIALS</div>
@@ -1022,7 +1023,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
   <div id="askPanel" class="panel on">
     <div class="searchbar">
       <svg class="mag" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input type="text" id="q" placeholder="Ask in plain words: what is a copay, why was this denied, who pays first…" autocomplete="off" autofocus>
+      <input type="text" id="q" aria-label="Ask a question" placeholder="Ask in plain words: what is a copay, why was this denied, who pays first…" autocomplete="off" autofocus>
       <button id="go" title="Ask" aria-label="Ask">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="m12 5 7 7-7 7"/></svg>
       </button>
@@ -1199,7 +1200,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
     <label class="fbl" for="fbCtx">Where you were</label>
     <input type="text" id="fbCtx" class="fbin" readonly>
     <label class="fbl" for="fbMsg">Your feedback</label>
-    <textarea id="fbMsg" class="fbin" rows="5" placeholder="What did you expect, and what did you see? Quote the exact line if it is a content error."></textarea>
+    <textarea id="fbMsg" class="fbin" rows="5" maxlength="4000" placeholder="What did you expect, and what did you see? Quote the exact line if it is a content error."></textarea>
     <label class="fbl">Screenshots (optional)</label>
     <div class="fbshots" id="fbShots" hidden>
       <div class="fbdrop" id="fbDrop">
@@ -2731,10 +2732,10 @@ function dashEdit(id){
   $("#dashEdit").innerHTML='<div class="dmodal" role="dialog" aria-modal="true" aria-labelledby="dmTitle"><form class="dedit" data-id="'+esc(id)+'">'+
     '<div class="dmhead"><div><h4 id="dmTitle">'+esc(it.name)+'</h4><span class="dtype">'+esc(it.type)+'</span></div><button type="button" class="fbx dcancel" aria-label="Close">&times;</button></div>'+
     '<div class="full"><label>Is the training material up to date?</label><div class="dseg">'+[["yes","Yes, up to date"],["no","No, not updated"],["other","Other"]].map(o=>'<label class="'+o[0]+'"><input type="radio" name="dstatus" value="'+o[0]+'"'+(st===o[0]?' checked':'')+'><span>'+o[1]+'</span></label>').join("")+'</div></div>'+
-    '<div class="full"><label>Reason <span class="dmeta">(required for No and Other)</span></label><textarea class="fbin" name="dreason" maxlength="600" placeholder="No: what is pending and by when, for example “SOP under revision, expected 15 November”. Other: why there is no material to update, for example “tracked live on calls”.">'+esc(r.reason||"")+'</textarea></div>'+
-    '<div><label>Manager</label><input class="fbin" name="dmanager" list="dashNames" maxlength="80" value="'+esc(r.manager||"")+'" placeholder="Name"></div>'+
-    '<div><label>Team lead</label><input class="fbin" name="dtl" list="dashNames" maxlength="80" value="'+esc(r.tl||"")+'" placeholder="Name"></div>'+
-    '<div class="full"><label>Scope of work <span class="dmeta">(comma separated)</span></label><input class="fbin" name="dscope" maxlength="400" value="'+esc(scope.join(", "))+'" placeholder="For example: AR follow-up, Eligibility verification (EV), Patient care coordination (PCC)"></div>'+
+    '<div class="full"><label>Reason <span class="dmeta">(required for No and Other)</span></label><textarea class="fbin" name="dreason" aria-label="Reason" maxlength="600" placeholder="No: what is pending and by when, for example “SOP under revision, expected 15 November”. Other: why there is no material to update, for example “tracked live on calls”.">'+esc(r.reason||"")+'</textarea></div>'+
+    '<div><label>Manager</label><input class="fbin" name="dmanager" aria-label="Manager" list="dashNames" maxlength="80" value="'+esc(r.manager||"")+'" placeholder="Name"></div>'+
+    '<div><label>Team lead</label><input class="fbin" name="dtl" aria-label="Team lead" list="dashNames" maxlength="80" value="'+esc(r.tl||"")+'" placeholder="Name"></div>'+
+    '<div class="full"><label>Scope of work <span class="dmeta">(comma separated)</span></label><input class="fbin" name="dscope" aria-label="Scope of work" maxlength="400" value="'+esc(scope.join(", "))+'" placeholder="For example: AR follow-up, Eligibility verification (EV), Patient care coordination (PCC)"></div>'+
     '<div class="drowb"><span class="derr" aria-live="polite"></span><button type="button" class="btn ghost dcancel">Cancel</button><button type="submit" class="btn">Save</button></div></form></div>';
   const f=$("#dashEdit form");
   $$("#dashEdit .dcancel").forEach(b=>b.addEventListener("click",()=>{ $("#dashEdit").innerHTML=""; }));
@@ -2776,7 +2777,7 @@ certLockRefresh();
 
 /* Ask tab: SOP topics answer when they clearly match; a weak match is discounted so client rules do not hijack general questions */
 function sSearch(q){
-  const ql=q.toLowerCase().trim(), core=coreOf(ql)||ql, qt=new Set(tokB(ql));
+  const ql=q.toLowerCase().trim().slice(0,500), core=coreOf(ql)||ql, qt=new Set(tokB(ql));   // the same 500 character limit as bScore
   return S_LESSONS.concat(X_LESSONS).map(l=>{ const sc=bScore(l,q); const strong=!!sc.term||aliasScore(l.keywords,ql,core,qt)>=75||nz(l.title.toLowerCase().split(":")[0])===nz(core);
     return Object.assign({l:l,strong:strong},sc,{s:strong?sc.s:sc.s*0.6}); }).filter(x=>x.s>2.5).sort((a,b)=>b.s-a.s);
 }

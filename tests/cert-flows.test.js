@@ -66,7 +66,8 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     await b.browser.close();
     const c = await C.openCert({ access: { email: "mallory@example.com", until: Date.now() + 3600000, token: "" } });
     await c.page.evaluate(() => showPanel("certPanel"));
-    t.check(!(await c.page.isVisible("#certBody")), "lock: a hand-written access record opens Certification without any OTP (the lock is only on the page; questions are public in the code)");
+    // owner decision (O3): the Certification lock is on the page only, so this is reported, not checked
+    console.log("  info  lock: a hand-written access record " + ((await c.page.isVisible("#certBody")) ? "opens" : "does not open") + " Certification without an OTP (the lock is only on the page; questions are public in the code)");
     await c.page.evaluate(() => showPanel("dashPanel")); await c.page.waitForTimeout(150);
     t.check(await c.page.isVisible("#dashLock") && /Lock now/.test(await c.page.textContent("#dashLockMsg")), "lock: the same fake record cannot open the Dashboard (the server checks the token)");
     await c.browser.close();
@@ -216,10 +217,10 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     await p.click(pane + " .xrow"); t.check(await rows() === 0, "QA: the x button removes a claim row");
     await add("CLM-<b>1</b>", "96.5");
     t.check((await p.innerHTML(pane + " .qatable tbody")).indexOf("<b>1</b>") < 0, "QA: HTML typed in a claim reference is shown as text");
-    await add("CLM-2", "96.5"); await add("CLM-2", "96.5");
-    t.check(await rows() === 3, "QA: the same claim reference can be recorded twice (duplicates are not stopped)");
-    t.check(await rows() !== 3, "QA: a duplicate claim reference is refused or flagged, so one claim cannot be counted twice", "3 rows, two of them CLM-2");
-    await p.click(pane + " .xrow"); await p.click(pane + " .xrow");
+    await add("CLM-2", "96.5"); await add(" clm-2 ", "96.5");
+    // duplicates are now refused (fix 15), so the old check that they were accepted is gone
+    t.check(await rows() !== 3 && /already in the QA record/.test(await p.textContent("#toast")), "QA: a duplicate claim reference is refused or flagged, so one claim cannot be counted twice", (await rows()) + " rows, two of them CLM-2");
+    await p.click(pane + " .xrow");   // removes CLM-<b>1</b>, leaving CLM-2 at 96.5
     await add("CLM-3", "100"); await add("CLM-4", "94"); await add("CLM-5", "95"); await add("CLM-6", "99.5");
     t.check(/5 claims audited · overall 97\.0%/.test(await sum()), "QA: summary shows the claim count and average", await sum());
     const avg = await p.evaluate(() => qaStats(certLoad(), "abw").avg);

@@ -162,7 +162,7 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
   /* ── script trouble ── */
   {
     let mode = "ok";
-    const a = await open({ over: async (b, g) => { if (mode === "down" && b.action === "dash-save") return "abort"; if (mode === "false" && b.action === "dash-save") return { ok: false }; if (mode === "noaccess" && b.action === "dash-save") return { ok: false, error: "no-access" }; if (mode === "bad" && b.action === "dash-save") return { ok: false, error: "bad-id" }; if (mode === "html" && b.action === "dash-save") return "<html>"; return undefined; } });
+    const a = await open({ over: async (b, g) => { if (mode === "down" && b.action === "dash-save") return "abort"; if (mode === "false" && b.action === "dash-save") return { ok: false }; if (mode === "noaccess" && b.action === "dash-save") return { ok: false, error: "no-access" }; if (mode === "bad" && b.action === "dash-save") return { ok: false, error: "bad-id" }; if (mode === "html" && b.action === "dash-save") return "<html>"; if (mode === "large" && b.action === "dash-save") return { ok: false, error: "too-large" }; return undefined; } });
     await go(a);
     const p = a.page, form = "#dashEdit form", card = '#dashProjects .dcard[data-id="abw"]';
     const trySave = async () => { await p.click('.dedit-btn[data-id="abw"]'); await p.click(".dseg label.no"); await p.fill("[name=dreason]", "pending"); await p.click(form + " button[type=submit]"); await p.waitForTimeout(400); };
@@ -178,6 +178,9 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
     await p.click("#dashEdit .dcancel >> nth=1");
     mode = "html"; await trySave();
     t.check(/Could not save/.test(await p.textContent(".derr")) && !a.errors.length, "script returns a page that is not JSON: handled, no page error", a.errors);
+    await p.click("#dashEdit .dcancel >> nth=1");
+    mode = "large"; await trySave();
+    t.check(/Too much text to save; shorten the reason or scope/.test(await p.textContent(".derr")), "script says too-large: the page asks to shorten the reason or scope, not to check the connection", await p.textContent(".derr"));
     await p.click("#dashEdit .dcancel >> nth=1");
     mode = "ok"; await trySave();
     t.check(!(await p.isVisible(form)) && await p.getAttribute(card, "data-st") === "no", "script back: the same save now works");

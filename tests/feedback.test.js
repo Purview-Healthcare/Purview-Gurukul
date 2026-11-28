@@ -88,7 +88,8 @@ const shot = (name, w, h) => ({ name, mimeType: "image/png", buffer: makePng(w |
   await p.fill("#fbMsg", "long ".repeat(1200)); await p.click("#fbSend"); await p.waitForTimeout(500);
   const sent2 = a.g.sent[a.g.sent.length - 1];
   t.check(a.g.sent.length === 2 && sent2.body.indexOf("long ".repeat(1200).trim()) < 0, "long: a 6000 character message is cut to 4000 by the script");
-  t.check(/4000|too long|limit/i.test(await p.textContent("#fbForm") + await p.textContent("#fbDone")), "long: the person is told that only the first 4000 characters were sent", "no warning on the page; the end of the message is dropped silently");
+  // the box itself now stops at 4000 characters (fix 19), so nothing is dropped silently
+  t.check(await p.getAttribute("#fbMsg", "maxlength") === "4000", "long: the message box stops at 4000 characters, the most the script keeps", "no maxlength on the box; the end of the message is dropped silently");
   /* html in message */
   await p.click("#fbAgain"); await p.fill("#fbMsg", "<script>alert(1)</script> & <b>bold</b>"); await p.click("#fbSend"); await p.waitForTimeout(400);
   const s3 = a.g.sent[a.g.sent.length - 1];

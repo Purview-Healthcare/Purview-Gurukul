@@ -105,9 +105,8 @@ function feedback_(d) {
   if (message.length < 3) return { ok: false, error: "empty" };
 
   const cache = CacheService.getScriptCache();
-  const sent = Number(cache.get("burst") || 0);
-  if (sent >= BURST_LIMIT) return { ok: false, error: "busy" };
-  cache.put("burst", String(sent + 1), BURST_WINDOW);
+  const burst = window_(cache, "burst", BURST_WINDOW);
+  if (burst.n >= BURST_LIMIT) return { ok: false, error: "busy" };
 
   const type = line_(d.type, 60) || "Feedback";
   const where = line_(d.where, 200);
@@ -135,6 +134,7 @@ function feedback_(d) {
   if (replyTo) mail.replyTo = replyTo;
   if (files.length) mail.attachments = files;
   MailApp.sendEmail(mail);
+  windowAdd_(cache, "burst", BURST_WINDOW, burst);           // counted only once the mail has really gone
   return { ok: true };
 }
 
@@ -174,10 +174,10 @@ function otpSend_(d) {
 
   const cache = CacheService.getScriptCache();
   if (cache.get("otpgap:" + email)) return { ok: false, error: "wait", seconds: OTP_GAP };
-  const count = Number(cache.get("otpcount:" + email) || 0);
-  if (count >= OTP_PER_HOUR) return { ok: false, error: "limit" };
-  const burst = Number(cache.get("otpburst") || 0);
-  if (burst >= OTP_BURST) return { ok: false, error: "busy" };
+  const count = window_(cache, "otpcount:" + email, 3600);
+  if (count.n >= OTP_PER_HOUR) return { ok: false, error: "limit" };
+  const burst = window_(cache, "otpburst", 600);
+  if (burst.n >= OTP_BURST) return { ok: false, error: "busy" };
 
   const code = otpCode_(), salt = Utilities.getUuid(), until = Date.now() + OTP_MINUTES * 60000;
   MailApp.sendEmail({
@@ -192,8 +192,8 @@ function otpSend_(d) {
   });
   cache.put("otp:" + email, JSON.stringify({ s: salt, h: digest_(salt + code), t: 0, x: until }), OTP_MINUTES * 60);
   cache.put("otpgap:" + email, "1", OTP_GAP);
-  cache.put("otpcount:" + email, String(count + 1), 3600);
-  cache.put("otpburst", String(burst + 1), 600);
+  windowAdd_(cache, "otpcount:" + email, 3600, count);
+  windowAdd_(cache, "otpburst", 600, burst);
   return { ok: true, minutes: OTP_MINUTES };
 }
 
@@ -268,18 +268,29 @@ function dashGet_(d) {
   const email = tokenEmail_(d);
   if (!email) return { ok: false, error: "no-access" };
   const props = PropertiesService.getScriptProperties(), all = props.getProperties(), counts = {};
+  /* distinct people: the union of fingerprints over all keys, and over each step's keys, so a person
+     holding several certificates counts once */
+  const groups = ["all", "rcm", "denials", "final", "proc", "qa", "spec"], seen = {};
+  groups.forEach(function (g) { seen[g] = {}; });
   Object.keys(all).forEach(function (k) {
     if (k.indexOf("CERTS_") !== 0) return;
-    try { const c = JSON.parse(all[k]); counts[k.slice(6)] = { n: Number(c.n) || 0, people: Object.keys(c.people || {}).length }; } catch (err) {}
+    try {
+      const c = JSON.parse(all[k]), fps = Object.keys(c.people || {}), g = k.slice(6).split(":")[0];
+      counts[k.slice(6)] = { n: Number(c.n) || 0, people: fps.length };
+      fps.forEach(function (f) { seen.all[f] = 1; if (g !== "all" && groups.indexOf(g) >= 0) seen[g][f] = 1; });
+    } catch (err) {}
   });
-  return { ok: true, email: email, projects: projects_(), counts: counts, recent: recent_() };
+  const holders = {};
+  groups.forEach(function (g) { holders[g] = Object.keys(seen[g]).length; });
+  return { ok: true, email: email, projects: projects_(), counts: counts, holders: holders, recent: recent_() };
 }
 function dashSave_(d) {
   const email = tokenEmail_(d);
   if (!email) return { ok: false, error: "no-access" };
   const id = line_(d.id, 40).toLowerCase();
   if (!DASH_IDS.test(id)) return { ok: false, error: "bad-id" };
-  const status = ["yes", "no", "other"].indexOf(d.status) >= 0 ? d.status : "";
+  if (["yes", "no", "other"].indexOf(d.status) < 0) return { ok: false, error: "bad-status" };
+  const status = d.status;
   const reason = text_(d.reason, 600);
   if (status !== "yes" && !reason) return { ok: false, error: "reason-needed" };
   const row = {
@@ -291,7 +302,8 @@ function dashSave_(d) {
   const lock = LockService.getScriptLock(); lock.waitLock(5000);
   try {
     const all = projects_(); all[id] = row;
-    PropertiesService.getScriptProperties().setProperty("DASH_PROJECTS", JSON.stringify(all));
+    try { PropertiesService.getScriptProperties().setProperty("DASH_PROJECTS", JSON.stringify(all)); }
+    catch (err) { return { ok: false, error: "too-large" }; }   // the Script Property is full (about 9 KB)
   } finally { lock.releaseLock(); }
   return { ok: true, id: id, row: row };
 }
@@ -314,6 +326,20 @@ function certLog_(d) {
 }
 
 /* ── helpers ───────────────────────────────────────────────────────────────── */
+/* a fixed time window kept in the cache as {n, start}: the count goes back to 0 when the window that
+   began with the first hit ends, however many hits came in between */
+function window_(cache, key, seconds) {
+  let w = null;
+  try { w = JSON.parse(cache.get(key) || "null"); } catch (err) { w = null; }
+  if (!w || typeof w !== "object" || !(Date.now() - Number(w.start) < seconds * 1000)) w = { n: 0, start: Date.now() };
+  w.n = Number(w.n) || 0;
+  return w;
+}
+function windowAdd_(cache, key, seconds, w) {
+  w.n += 1;
+  const left = Math.ceil((Number(w.start) + seconds * 1000 - Date.now()) / 1000);
+  cache.put(key, JSON.stringify(w), Math.max(1, left));
+}
 /* one line of plain text: no line breaks or control characters, trimmed and capped */
 function line_(s, max) {
   return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
