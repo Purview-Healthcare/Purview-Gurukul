@@ -1280,6 +1280,9 @@ function fbHtml(q,k,extra){
     (ok?(q.ex?line("Why:",q.ex):""):(why?line("Why not "+L+":",why):"")+(q.ex?line("Why "+R+":",q.ex):""))+
     (extra?'<span class="fbwhy">'+extra+'</span>':'')+'</div>';
 }
+/* progress could not be saved (storage full or blocked): say so once per visit */
+let SAVE_WARNED=false;
+function saveWarn(){ if(SAVE_WARNED) return; SAVE_WARNED=true; toast("Progress not saved: storage on this device is full or blocked"); }
 function toast(m){const t=$("#toast");t.innerHTML=IC.check+"<span>"+esc(m)+"</span>";t.classList.add("show");
   clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),1900);}
 function copy(t){
@@ -1414,10 +1417,10 @@ function plainText(d){
   return t;
 }
 function hl(text,terms){
-  let s=esc(text);
   const pat=terms.filter(t=>t.length>2).map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).sort((a,b)=>b.length-a.length);
-  if(!pat.length) return s;
-  try{ return s.replace(new RegExp("("+pat.join("|")+")","gi"),"<mark>$1</mark>"); }catch(e){ return s; }
+  if(!pat.length) return esc(text);
+  // match on the raw text and escape each piece, so a mark never cuts through &amp; or &quot;
+  try{ return String(text).split(new RegExp("("+pat.join("|")+")","gi")).map((x,i)=>i%2?"<mark>"+esc(x)+"</mark>":esc(x)).join(""); }catch(e){ return esc(text); }
 }
 function intentOf(q){
   const s=" "+q.toLowerCase()+" ";
@@ -1624,7 +1627,7 @@ async function callScript(payload,ms){
    copying the text. The Feedback button stays hidden while FEEDBACK_TO is empty. */
 const FEEDBACK_TO=["shreya.k@purview-healthcare.com","sweety.t@purviewservices.com"];
 function fbContext(){
-  const panel=($(".panel.on")||{}).id, tabs={askPanel:"Ask",browsePanel:"All Denials",basicsPanel:"RCM Basics",quizPanel:"Quiz",sopPanel:"Purview SOPs",specPanel:"Specialties",certPanel:"Certification"};
+  const panel=($(".panel.on")||{}).id, tabs={askPanel:"Ask",browsePanel:"All Denials",basicsPanel:"RCM Basics",quizPanel:"Quiz",sopPanel:"Purview SOPs",specPanel:"Specialties",certPanel:"Certification",dashPanel:"Dashboard"};
   let where=tabs[panel]||"App";
   if(panel==="askPanel"){ const h=$("#answers .card .hit h2"); if(h) where+=" — "+h.textContent.trim(); }
   if(panel==="basicsPanel"&&typeof B_CUR!=="undefined"&&B_CUR&&B_BY_ID[B_CUR]) where+=" — "+B_BY_ID[B_CUR].mod.day+" / "+B_BY_ID[B_CUR].title;
@@ -1790,12 +1793,12 @@ let B_CUR=null;
 /* progress is a per-viewer convenience only; storage may be unavailable */
 const B_KEY="gk_basics_read";
 function bRead(){ try{ return new Set(JSON.parse(localStorage.getItem(B_KEY)||"[]")); }catch(e){ return new Set(); } }
-function bToggleRead(id){ try{ const s=bRead(); if(s.has(id)) s.delete(id); else s.add(id); localStorage.setItem(B_KEY,JSON.stringify(Array.from(s))); }catch(e){} refreshCounts(); }
+function bToggleRead(id){ try{ const s=bRead(); if(s.has(id)) s.delete(id); else s.add(id); localStorage.setItem(B_KEY,JSON.stringify(Array.from(s))); }catch(e){ saveWarn(); } refreshCounts(); }
 function bResetRead(){ try{ localStorage.removeItem(B_KEY); }catch(e){} refreshCounts(); toast("Progress cleared"); }
 
 function cmpTables(l){ return Array.isArray(l.compare)?l.compare:(l.compare?[l.compare]:[]); }
 function bScore(l,q){
-  const ql=q.toLowerCase().trim(); if(!ql) return {s:0,term:null};
+  const ql=q.toLowerCase().trim().slice(0,500); if(!ql) return {s:0,term:null};   // only the first 500 characters are matched, so a huge question cannot build a regular expression that is too large
   const core=coreOf(ql)||ql, qtoks=new Set(tokB(ql)), terms=tokB(ql); let sc=0, hitTerm=null;
   const wre=t=>new RegExp("(^|[^a-z0-9])"+t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![a-z0-9])"), qlc=ql.replace(/[^a-z0-9 ]/g," ");
   // title: "medicare" against "Medicare: Parts A, B, C and D"
@@ -2104,7 +2107,7 @@ renderSops();
 function openAny(id){ if(S_BY_ID[id]) openSop(id); else if(X_BY_ID[id]) openSpec(id); else openLesson(id); }
 let S_CUR=null; const S_KEY="gk_sop_read";
 function sRead(){ try{ return new Set(JSON.parse(localStorage.getItem(S_KEY)||"[]")); }catch(e){ return new Set(); } }
-function sToggleRead(id){ try{ const s=sRead(); if(s.has(id)) s.delete(id); else s.add(id); localStorage.setItem(S_KEY,JSON.stringify(Array.from(s))); }catch(e){} refreshSopCounts(); }
+function sToggleRead(id){ try{ const s=sRead(); if(s.has(id)) s.delete(id); else s.add(id); localStorage.setItem(S_KEY,JSON.stringify(Array.from(s))); }catch(e){ saveWarn(); } refreshSopCounts(); }
 function sResetRead(){ try{ localStorage.removeItem(S_KEY); }catch(e){} refreshSopCounts(); toast("Progress cleared"); }
 function refreshSopCounts(){
   const read=sRead();
@@ -2165,7 +2168,7 @@ buildSopTree();
    after each module and a practice round per track; the certificate is in Certification. */
 let X_CUR=null; const X_KEY="gk_spec_read";
 function xRead(){ try{ return new Set(JSON.parse(localStorage.getItem(X_KEY)||"[]")); }catch(e){ return new Set(); } }
-function xToggleRead(id){ try{ const s=xRead(); if(s.has(id)) s.delete(id); else s.add(id); localStorage.setItem(X_KEY,JSON.stringify(Array.from(s))); }catch(e){} refreshSpecCounts(); }
+function xToggleRead(id){ try{ const s=xRead(); if(s.has(id)) s.delete(id); else s.add(id); localStorage.setItem(X_KEY,JSON.stringify(Array.from(s))); }catch(e){ saveWarn(); } refreshSpecCounts(); }
 function xResetRead(){ try{ localStorage.removeItem(X_KEY); }catch(e){} refreshSpecCounts(); toast("Progress cleared"); }
 function refreshSpecCounts(){
   const read=xRead();
@@ -2219,8 +2222,10 @@ try{ localStorage.removeItem("gk_sop_key"); sessionStorage.removeItem("gk_sop_ke
      4 QA certification   one per process: at least 5 audited claims at an overall 95% or more, after that process's training
    Pass mark 80%. No backend: records live in this browser ("gk_cert") and the signed printout is the record. */
 const CERT_PASS=80, CERT_Q=20, CERT_SCEN=4, QA_MIN_CLAIMS=5, QA_MIN_SCORE=95;
+const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
 function certLoad(){
-  let c; try{ c=JSON.parse(localStorage.getItem("gk_cert")||"{}")||{}; }catch(e){ c={}; }
+  let c; try{ c=JSON.parse(localStorage.getItem("gk_cert")||"{}"); }catch(e){ c={}; }
+  if(!isObj(c)) c={};
   if(c.v!==2){
     // The first layout had one combined final assessment and one QA log. The QA rows were ABW work, so they
     // move to the first process; the old combined result is kept on file but no longer counts.
@@ -2229,10 +2234,21 @@ function certLoad(){
     if(old.qa&&old.qa.rows&&first) c.qa[first]=old.qa;
     if(old.training||old.lastAttempt) c.legacy={training:old.training||null,lastAttempt:old.lastAttempt||null};
   }
-  c.train=c.train||{}; c.last=c.last||{}; c.qa=c.qa||{};
+  // a saved record of the wrong shape must not stop the page: keep only objects, and only QA rows with a number score
+  c.train=isObj(c.train)?c.train:{}; c.last=isObj(c.last)?c.last:{}; c.qa=isObj(c.qa)?c.qa:{};
+  [c.train,c.last].forEach(m=>Object.keys(m).forEach(k=>{ if(!isObj(m[k])) delete m[k]; }));
+  Object.keys(c.qa).forEach(k=>{ const q=isObj(c.qa[k])?c.qa[k]:{};
+    q.rows=(Array.isArray(q.rows)?q.rows:[]).filter(r=>isObj(r)&&r.score!==null&&r.score!==""&&isFinite(Number(r.score)))
+      .map(r=>({ref:r.ref==null?"":String(r.ref),date:r.date==null?"":String(r.date),score:Number(r.score)}));
+    c.qa[k]=q; });
   return c;
 }
-function certSave(c){ try{ localStorage.setItem("gk_cert",JSON.stringify(c)); }catch(e){} }
+/* true when the record was saved; false when storage is full or blocked */
+function certSave(c){ try{ localStorage.setItem("gk_cert",JSON.stringify(c)); return true; }catch(e){ return false; } }
+/* today's date on this device as YYYY-MM-DD (not the UTC date) */
+function localDay(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+/* a QA average for display: cut (not rounded) to one decimal, so 94.98 shows as 94.9, never 95.0 */
+function qaPct(avg){ return (Math.floor(avg*10+1e-9)/10).toFixed(1)+"%"; }
 function certDate(){ return new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}); }
 function certId(p){ return "GK-"+p+"-"+Date.now().toString(36).toUpperCase().slice(-6); }
 function listJoin(a){ return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1]; }
@@ -2331,7 +2347,7 @@ function certCurrent(){ return CERT_BY[certKey(CERT_TILE)]||null; }
 function qaStats(c,pid){ const q=c.qa[pid]||{}, rows=q.rows||[], n=rows.length; return {q:q,rows:rows,n:n,avg:n?rows.reduce((a,r)=>a+Number(r.score),0)/n:0}; }
 function certStatus(c,d){
   if(d.kind==="qa"){
-    const s=qaStats(c,d.client.id), trained=!!c.train["proc:"+d.client.id], more=QA_MIN_CLAIMS-s.n, avg=s.avg.toFixed(1)+"%";
+    const s=qaStats(c,d.client.id), trained=!!c.train["proc:"+d.client.id], more=QA_MIN_CLAIMS-s.n, avg=qaPct(s.avg);
     let cls="", long, short;
     if(trained&&more<=0&&s.avg>=QA_MIN_SCORE){ cls="ok"; long="Cleared · "+avg+" over "+s.n+" claims"; short="Cleared "+avg; }
     else if(s.n&&s.avg<QA_MIN_SCORE){ cls="no"; long="Overall "+avg+", below "+QA_MIN_SCORE+"%"; short="Below "+QA_MIN_SCORE+"%"; }
@@ -2372,11 +2388,11 @@ function certRefresh(){
     p.querySelector(".cprint").hidden=!st.ok;
     if(d.kind!=="qa"){ p.querySelector(".certreq").innerHTML=certReqHTML([["Your name entered",!!name],["Assessment cleared at "+CERT_PASS+"% or more",st.ok]]); return; }
     const s=st.s;
-    p.querySelector(".certreq").innerHTML=certReqHTML([[d.client.name+" process training cleared",st.trained],["At least "+QA_MIN_CLAIMS+" claims audited ("+s.n+" so far)",s.n>=QA_MIN_CLAIMS],["Overall QA score "+QA_MIN_SCORE+"% or more"+(s.n?" ("+s.avg.toFixed(1)+"% now)":""),s.n>0&&s.avg>=QA_MIN_SCORE]]);
-    p.querySelector(".qasum").textContent=s.n+" claim"+(s.n===1?"":"s")+" audited · overall "+(s.n?s.avg.toFixed(1)+"%":"–");
+    p.querySelector(".certreq").innerHTML=certReqHTML([[d.client.name+" process training cleared",st.trained],["At least "+QA_MIN_CLAIMS+" claims audited ("+s.n+" so far)",s.n>=QA_MIN_CLAIMS],["Overall QA score "+QA_MIN_SCORE+"% or more"+(s.n?" ("+qaPct(s.avg)+" now)":""),s.n>0&&s.avg>=QA_MIN_SCORE]]);
+    p.querySelector(".qasum").textContent=s.n+" claim"+(s.n===1?"":"s")+" audited · overall "+(s.n?qaPct(s.avg):"–");
     p.querySelector(".qatable tbody").innerHTML=s.rows.length?s.rows.map((r,i)=>'<tr><td>'+esc(r.ref)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.score)+'%</td><td><button class="xrow" data-i="'+i+'" title="Remove this row" aria-label="Remove this row">×</button></td></tr>').join(""):'<tr><td colspan="4" class="muted">No claims recorded yet.</td></tr>';
     const rev=p.querySelector(".qarev"); if(s.q.reviewer&&!rev.value) rev.value=s.q.reviewer;
-    const dt=p.querySelector(".qadate"); if(!dt.value) dt.value=new Date().toISOString().slice(0,10);
+    const dt=p.querySelector(".qadate"); if(!dt.value) dt.value=localDay();
   });
 }
 function certShow(tile){
@@ -2399,11 +2415,14 @@ function certStart(d,p){
   mountQuiz(p.querySelector(".carea"),d.build,()=>{ btn.hidden=false; },d.quizLabel||("the "+d.label+" assessment"),(score,n,picks)=>{
     const pct=Math.round(score/n*100), c=certLoad(), nm=$("#certName").value.trim()||name, prev=c.train[d.k], areas=areaLine(picks||[]);
     c.name=nm; c.last[d.k]={date:certDate(),score:score,n:n,pct:pct};
-    if(pct>=CERT_PASS){
-      if(!prev||pct>prev.pct){ c.train[d.k]=Object.assign({name:nm,date:certDate(),score:score,n:n,pct:pct,id:certId(d.idp)},d.k==="final"?{covers:finalCovers(),areas:areas}:{}); if(typeof certLog==="function") certLog(d.k,nm,pct); }
-      toast(!prev?capFirst(d.label)+" cleared: certificate issued":pct>prev.pct?"Cleared again with a higher score; the certificate now shows "+pct+"%":"Cleared again; the certificate keeps your best score");
-    } else toast(prev?"Below "+CERT_PASS+"% this time; your certificate from "+prev.date+" stands":"Not cleared this time. Review and try again");
-    certSave(c); certRefresh();
+    const issue=pct>=CERT_PASS&&(!prev||pct>prev.pct);
+    if(issue) c.train[d.k]=Object.assign({name:nm,date:certDate(),score:score,n:n,pct:pct,id:certId(d.idp)},d.k==="final"?{covers:finalCovers(),areas:areas}:{});
+    const saved=certSave(c);
+    if(issue&&saved&&typeof certLog==="function") certLog(d.k,nm,pct);
+    if(issue&&!saved) toast("Cleared, but the certificate could not be saved on this device: storage is full or blocked");
+    else if(pct>=CERT_PASS) toast(!prev?capFirst(d.label)+" cleared: certificate issued":pct>prev.pct?"Cleared again with a higher score; the certificate now shows "+pct+"%":"Cleared again; the certificate keeps your best score");
+    else toast(prev?"Below "+CERT_PASS+"% this time; your certificate from "+prev.date+" stands":"Not cleared this time. Review and try again");
+    certRefresh();
   },d.extra);
 }
 function printHTML(html,page){
@@ -2437,18 +2456,20 @@ function certPrint(d,p){
   const c=certLoad(), st=certStatus(c,d); if(!st.ok) return;
   if(d.kind!=="qa"){ const t=st.t, fin=d.k==="final";
     printHTML(certSheet(fin?"Certificate of Readiness":"Certificate of Training",d.client?d.client.name+" process":d.track?d.track.name+" specialty":d.title,t.name,
-      '<p>has cleared the <b>'+esc(fin?"final readiness test":d.label)+'</b>'+(fin?'':' assessment')+' with a score of <b>'+t.pct+'%</b> ('+t.score+' of '+t.n+' questions) on '+esc(t.date)+', covering '+esc(t.covers||d.covers())+'. Pass mark '+CERT_PASS+'%.</p>'+(t.areas?'<p>By area: '+esc(t.areas)+'.</p>':''),
+      '<p>has cleared the <b>'+esc(fin?"final readiness test":d.label)+'</b>'+(fin?'':' assessment')+' with a score of <b>'+esc(t.pct)+'%</b> ('+esc(t.score)+' of '+esc(t.n)+' questions) on '+esc(t.date)+', covering '+esc(t.covers||d.covers())+'. Pass mark '+CERT_PASS+'%.</p>'+(t.areas?'<p>By area: '+esc(t.areas)+'.</p>':''),
       'Certificate no. '+esc(t.id),["Trainer signature",{l:"Date",v:certDate()}],"Issued from Purview Gurukul. Valid with the trainer’s signature."),CERT_PAGE);
     return; }
   const pid=d.client.id, t=c.train["proc:"+pid], q=c.qa[pid], s=st.s, reviewer=p.querySelector(".qarev").value.trim()||q.reviewer||"";
-  if(!q.id){ q.id=certId(d.idp); q.reviewer=reviewer; q.issued=certDate(); certSave(c); if(typeof certLog==="function") certLog(d.k,t.name,Math.round(s.avg)); }
+  if(!q.id){ q.id=certId(d.idp); q.reviewer=reviewer; q.issued=certDate();
+    if(!certSave(c)) toast("The certificate could not be saved on this device: storage is full or blocked");
+    else if(typeof certLog==="function") certLog(d.k,t.name,Math.round(s.avg)); }
   printHTML(certSheet("Certificate of Quality",d.client.name+" process",t.name,
-    '<p>has completed <b>'+s.n+' audited production claims</b> for the <b>'+esc(d.client.name)+'</b> process with an overall QA score of <b>'+s.avg.toFixed(1)+'%</b>, meeting the standard of at least '+QA_MIN_CLAIMS+' claims at '+QA_MIN_SCORE+'% or more, after clearing the '+esc(d.client.name)+' process training on '+esc(t.date)+'.</p>'+(reviewer?'<p>QA reviewer: <b>'+esc(reviewer)+'</b></p>':''),
+    '<p>has completed <b>'+esc(s.n)+' audited production claims</b> for the <b>'+esc(d.client.name)+'</b> process with an overall QA score of <b>'+qaPct(s.avg)+'</b>, meeting the standard of at least '+QA_MIN_CLAIMS+' claims at '+QA_MIN_SCORE+'% or more, after clearing the '+esc(d.client.name)+' process training on '+esc(t.date)+'.</p>'+(reviewer?'<p>QA reviewer: <b>'+esc(reviewer)+'</b></p>':''),
     'Certificate no. '+esc(q.id)+' · issued '+esc(q.issued),["QA reviewer signature","Team lead signature",{l:"Date",v:certDate()}],"Issued from Purview Gurukul. Valid with the signatures above."),CERT_PAGE);
 }
 function qaPrintLog(d,p){
   const c=certLoad(), s=qaStats(c,d.client.id), name=$("#certName").value.trim()||(c.train["proc:"+d.client.id]||{}).name||"", reviewer=p.querySelector(".qarev").value.trim()||s.q.reviewer||"";
-  printHTML('<div class="qasheet"><div class="phead"><span><b>Purview Gurukul</b> · QA record for quality certification</span><span>'+esc(certDate())+'</span></div><h1>QA record'+(name?': '+esc(name):'')+'</h1><p class="pmeta">'+esc(d.client.name)+' process · '+s.n+' claims audited · overall '+(s.n?s.avg.toFixed(1)+'%':'–')+' · standard: at least '+QA_MIN_CLAIMS+' claims at '+QA_MIN_SCORE+'% or more'+(reviewer?' · QA reviewer: '+esc(reviewer):'')+'</p>'+
+  printHTML('<div class="qasheet"><div class="phead"><span><b>Purview Gurukul</b> · QA record for quality certification</span><span>'+esc(certDate())+'</span></div><h1>QA record'+(name?': '+esc(name):'')+'</h1><p class="pmeta">'+esc(d.client.name)+' process · '+s.n+' claims audited · overall '+(s.n?qaPct(s.avg):'–')+' · standard: at least '+QA_MIN_CLAIMS+' claims at '+QA_MIN_SCORE+'% or more'+(reviewer?' · QA reviewer: '+esc(reviewer):'')+'</p>'+
     '<table><thead><tr><th>#</th><th>Claim reference</th><th>Date audited</th><th>QA score</th></tr></thead><tbody>'+s.rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.ref)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.score)+'%</td></tr>').join("")+'</tbody></table>'+
     '<div class="certsign"><div><span class="sgv"></span>QA reviewer signature</div><div><span class="sgv"></span>Trainee signature</div><div><span class="sgv">'+esc(certDate())+'</span>Date</div></div></div>');
 }
@@ -2457,7 +2478,8 @@ function qaAdd(d,p){
   if(!ref){ p.querySelector(".qaref").focus(); toast("Enter the claim reference"); return; }
   if(!(score>=0&&score<=100)){ p.querySelector(".qascore").focus(); toast("Enter a QA score between 0 and 100"); return; }
   const c=certLoad(), pid=d.client.id; c.qa[pid]=c.qa[pid]||{}; c.qa[pid].rows=c.qa[pid].rows||[];
-  c.qa[pid].rows.push({ref:ref,date:date||new Date().toISOString().slice(0,10),score:score});
+  if(c.qa[pid].rows.some(r=>String(r.ref).trim().toLowerCase()===ref.toLowerCase())){ p.querySelector(".qaref").focus(); toast("This claim reference is already in the QA record"); return; }
+  c.qa[pid].rows.push({ref:ref,date:date||localDay(),score:score});
   c.qa[pid].reviewer=p.querySelector(".qarev").value.trim()||c.qa[pid].reviewer||"";
   certSave(c); p.querySelector(".qaref").value=""; p.querySelector(".qascore").value=""; certRefresh();
 }
@@ -2494,7 +2516,12 @@ certBuild();
    code) and checks it when it is typed in. Then Certification stays open on this
    device for the hours the script allows (12), or until "Lock now". */
 const CERT_ACCESS_KEY="gk_cert_access";
-function certAccess(){ try{ const a=JSON.parse(localStorage.getItem(CERT_ACCESS_KEY)||"null"); return a&&a.email&&a.until>Date.now()?a:null; }catch(e){ return null; } }
+let CERT_ACCESS_MEM=null;   // used only when storage cannot keep the access record (blocked or full): it lasts for this visit
+function certAccess(){
+  let a=null; try{ a=JSON.parse(localStorage.getItem(CERT_ACCESS_KEY)||"null"); }catch(e){ a=null; }
+  if(!(a&&a.email&&a.until>Date.now())) a=CERT_ACCESS_MEM&&CERT_ACCESS_MEM.until>Date.now()?CERT_ACCESS_MEM:null;
+  return a;
+}
 function certLockRefresh(){
   const a=certAccess();
   $("#certLock").hidden=!!a; $("#certBody").hidden=!a; $("#certAccess").hidden=!a;
@@ -2543,7 +2570,8 @@ async function clVerifyOtp(){
   const j=await callScript({action:"otp-verify",email:CL_EMAIL,code:code},20000);
   b.disabled=false; b.textContent="Verify and open";
   if(j.ok){
-    try{ localStorage.setItem(CERT_ACCESS_KEY,JSON.stringify({email:j.email||CL_EMAIL,until:Date.now()+(j.hours||12)*3600000,token:j.token||""})); }catch(e){}
+    const acc={email:j.email||CL_EMAIL,until:Date.now()+(j.hours||12)*3600000,token:j.token||""};
+    CERT_ACCESS_MEM=null; try{ localStorage.setItem(CERT_ACCESS_KEY,JSON.stringify(acc)); }catch(e){ CERT_ACCESS_MEM=acc; }
     if(typeof DASH!=="undefined"){ DASH.loaded=false; DASH.error=""; }
     clearInterval(CL_TIMER); $("#clCode").value=""; $("#certName").value=""; clStep(1); certLockRefresh(); certRefresh(); toast("Certification is open");
     return;
@@ -2551,14 +2579,14 @@ async function clVerifyOtp(){
   clErr(j.error==="wrong"?"That OTP is not right. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(CL_MSG[j.error]||CL_MSG.http));
   if(j.error==="expired"||j.error==="too-many") $("#clCode").value="";
 }
-function certLockNow(){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} CL_EMAIL=""; $("#certName").value=""; clearInterval(CL_TIMER); clStep(1); certLockRefresh(); toast("Certification is locked on this device"); }
+function certLockNow(){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} CERT_ACCESS_MEM=null; CL_EMAIL=""; $("#certName").value=""; clearInterval(CL_TIMER); clStep(1); certLockRefresh(); toast("Certification is locked on this device"); }
 $("#clSend").addEventListener("click",()=>clSendOtp(false));
 $("#clEmail").addEventListener("keydown",e=>{ if(e.key==="Enter") clSendOtp(false); });
 $("#clVerify").addEventListener("click",clVerifyOtp);
 /* ── Dashboard: material status, owners and scope per project and track, and certificate counts.
    Nothing here is stored in this public page: the rows and counts live in the Gurukul email
    script (Script Properties), reached with the access token issued at OTP time. ── */
-const DASH={projects:{},counts:{},recent:[],loaded:false,error:""};
+const DASH={projects:{},counts:{},recent:[],holders:null,loaded:false,error:""};
 const DASH_STEPS=[["rcm","RCM Basics"],["denials","Denial management"],["final","Final readiness test"]];
 function dashItems(){
   const out=[];
@@ -2568,6 +2596,7 @@ function dashItems(){
 }
 function dashToken(){ const a=certAccess(); return a&&a.token?a.token:""; }
 function dashKeyLabel(k){
+  k=String(k==null?"":k);
   const s=DASH_STEPS.find(x=>x[0]===k); if(s) return s[1];
   const [kind,id]=k.split(":"), c=sopClients().find(x=>x.id===id), t=specTracks().find(x=>x.id===id);
   if(kind==="proc") return "Process training: "+(c?c.short:id);
@@ -2577,6 +2606,25 @@ function dashKeyLabel(k){
 }
 function dashCount(k){ const c=DASH.counts[k]||{}; return {n:Number(c.n)||0,people:Number(c.people)||0}; }
 function dashSum(pref){ return Object.keys(DASH.counts).filter(k=>k.indexOf(pref)===0).reduce((a,k)=>{ const c=dashCount(k); a.n+=c.n; a.people+=c.people; return a; },{n:0,people:0}); }
+/* distinct people from the script (a person with several certificates counts once); an older script sends
+   none, and then the per-key people counts are added up as before */
+function dashHolders(group,fallback){ const h=DASH.holders; return h&&isFinite(Number(h[group]))?Number(h[group]):fallback; }
+/* one clean copy of a Dashboard reply, so odd shapes (text for a list, null rows, unknown status) cannot break the drawing */
+const dashStr=x=>x==null?"":String(x);
+function dashRow(r){
+  r=isObj(r)?r:{};
+  const scope=Array.isArray(r.scope)?r.scope:typeof r.scope==="string"?r.scope.split(","):[];
+  return {status:["yes","no","other"].indexOf(r.status)>=0?r.status:"",reason:dashStr(r.reason),manager:dashStr(r.manager),tl:dashStr(r.tl),
+    scope:scope.map(x=>dashStr(x).trim()).filter(Boolean),by:dashStr(r.by),at:dashStr(r.at)};
+}
+function dashClean(j){
+  const projects={}, counts={}, P=isObj(j.projects)?j.projects:{}, C=isObj(j.counts)?j.counts:{};
+  Object.keys(P).forEach(id=>{ projects[id]=dashRow(P[id]); });
+  Object.keys(C).forEach(k=>{ const c=isObj(C[k])?C[k]:{}; counts[k]={n:Number(c.n)||0,people:Number(c.people)||0}; });
+  const recent=(Array.isArray(j.recent)?j.recent:[]).filter(isObj).map(x=>({t:dashStr(x.t),k:dashStr(x.k),name:dashStr(x.name),pct:x.pct==null||x.pct===""?null:dashStr(x.pct)}));
+  const holders=isObj(j.holders)?j.holders:null;
+  return {projects:projects,counts:counts,recent:recent,holders:holders};
+}
 function dashWhen(iso){ try{ return new Date(iso).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); }catch(e){ return ""; } }
 async function dashLoad(force){
   const a=certAccess(), tok=dashToken();
@@ -2587,7 +2635,7 @@ async function dashLoad(force){
   $("#dashBody").classList.add("loading");
   const j=await callScript({action:"dash-get",token:tok},20000);
   $("#dashBody").classList.remove("loading");
-  if(j.ok){ DASH.projects=j.projects||{}; DASH.counts=j.counts||{}; DASH.recent=j.recent||[]; DASH.loaded=true; DASH.error=""; DASH_STAMP=Date.now(); }
+  if(j.ok){ Object.assign(DASH,dashClean(j)); DASH.loaded=true; DASH.error=""; DASH_STAMP=Date.now(); }
   else DASH.error=j.error==="no-access"?"token":(j.error==="network"||j.error==="http"||j.error==="timeout")?"network":j.error==="not-set"?"not-set":"old-script";
   dashRender();
 }
@@ -2634,7 +2682,7 @@ function dashRender(){
   const items=dashItems(), names=new Set();
   // overview: material status across projects and tracks
   const sc={yes:0,no:0,other:0,none:0}; let due=0; items.forEach(it=>{ const r=DASH.projects[it.id]||{}; sc[r.status||"none"]++; if(dashDue(r)) due++; });
-  const total=Object.keys(DASH.counts).reduce((n,k)=>n+dashCount(k).n,0), people=Object.keys(DASH.counts).reduce((n,k)=>n+dashCount(k).people,0);
+  const total=Object.keys(DASH.counts).reduce((n,k)=>n+dashCount(k).n,0), people=dashHolders("all",Object.keys(DASH.counts).reduce((n,k)=>n+dashCount(k).people,0));
   const seg=(k,cls)=>sc[k]?'<i class="'+cls+'" style="flex:'+sc[k]+'" title="'+esc(ST_LABEL[k]||"Not recorded")+': '+sc[k]+'"></i>':'';
   $("#dashOverview").innerHTML='<div class="dov-a"><span class="dov-k">Training material</span><b>'+sc.yes+' of '+items.length+' up to date</b>'+
     '<div class="dbar">'+seg("yes","yes")+seg("no","no")+seg("other","other")+seg("none","none")+'</div>'+
@@ -2646,7 +2694,7 @@ function dashRender(){
   $$("#dashFilters .chip").forEach(b=>b.addEventListener("click",()=>{ DASH_FILTER=b.dataset.f; dashApplyFilter(); }));
   // tiles by step
   const tiles=[["RCM Basics","rcm",DI.book,"t1"],["Denial management","denials",DI.shield,"t2"],["Process training","proc:",DI.flag,"t3"],["QA certification","qa:",DI.check,"t4"],["Specialty training","spec:",DI.eye,"t5"],["Final readiness","final",DI.star,"t6"]];
-  $("#dashStats").innerHTML=tiles.map(t=>{ const c=t[1].endsWith(":")?dashSum(t[1]):dashCount(t[1]); return '<div class="dstat '+t[3]+'"><span class="dic">'+t[2]+'</span><b>'+c.n+'</b><span class="dl">'+esc(t[0])+'</span><em>'+c.people+' '+(c.people===1?"person":"people")+'</em></div>'; }).join("");
+  $("#dashStats").innerHTML=tiles.map(t=>{ const c0=t[1].endsWith(":")?dashSum(t[1]):dashCount(t[1]), c={n:c0.n,people:dashHolders(t[1].replace(":",""),c0.people)}; return '<div class="dstat '+t[3]+'"><span class="dic">'+t[2]+'</span><b>'+c.n+'</b><span class="dl">'+esc(t[0])+'</span><em>'+c.people+' '+(c.people===1?"person":"people")+'</em></div>'; }).join("");
   // project cards
   $("#dashProjects").innerHTML=items.map(it=>{
     const r=DASH.projects[it.id]||{}; if(r.manager) names.add(r.manager); if(r.tl) names.add(r.tl);
@@ -2704,8 +2752,8 @@ async function dashSave(f){
   err.textContent=""; const b=f.querySelector("button[type=submit]"); b.disabled=true; b.textContent="Saving…";
   const j=await callScript({action:"dash-save",token:dashToken(),id:id,status:status,reason:status==="yes"?"":reason,manager:manager,tl:tl,scope:scope},20000);
   b.disabled=false; b.textContent="Save";
-  if(!j.ok){ err.textContent=j.error==="no-access"?DASH_MSG.token:j.error==="reason-needed"?"A reason is needed for No and Other.":"Could not save. Check your connection and try again."; return; }
-  DASH.projects[id]=j.row||{status:status,reason:reason,manager:manager,tl:tl,scope:scope,by:(certAccess()||{}).email,at:new Date().toISOString()};
+  if(!j.ok){ err.textContent=j.error==="no-access"?DASH_MSG.token:j.error==="reason-needed"?"A reason is needed for No and Other.":j.error==="too-large"?"Too much text to save; shorten the reason or scope.":"Could not save. Check your connection and try again."; return; }
+  DASH.projects[id]=dashRow(j.row||{status:status,reason:reason,manager:manager,tl:tl,scope:scope,by:(certAccess()||{}).email,at:new Date().toISOString()});
   $("#dashEdit").innerHTML=""; dashRender(); toast("Saved");
 }
 /* a certificate was issued on this device: count it on the dashboard (best effort, never blocks) */
@@ -3238,7 +3286,7 @@ function answer(i){
   if(q.d) $("#fb a").addEventListener("click",e=>{e.preventDefault();const tg=DATA.find(x=>x.name===e.target.dataset.open);if(tg)show(tg);});
   $("#nextQ").style.display="";
   $("#nextQ").addEventListener("click",()=>{ QZ.i++; QZ.answered=false; renderQuiz(); });
-  $(".score").textContent="Score: "+QZ.score+" / "+(QZ.i+1);
+  $("#quizArea .score").textContent="Score: "+QZ.score+" / "+(QZ.i+1);
 }
 function renderResult(){
   const n=QZ.qs.length, pct=Math.round(QZ.score/n*100);
