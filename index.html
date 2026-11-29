@@ -1299,6 +1299,10 @@ const STOP=new Set(("a an the is are was were be been being do does did doing i 
 "would will shall may might must have has had get got getting need needs about into out up down over under again more most other some "+
 "any no not only own same too very just now here there vs versus claim claims denial denials denied deny denies code codes says say said payer "+
 "insurance please help question questions").split(" "));
+/* one spelling for a question: "CO16" and "co-16" are "co 16", "MA 04" and "ma-04" are "ma04",
+   "co-pay" and "re-bill" are "copay" and "rebill", "timely-filing" is "timely filing", "authorisation" is "authorization" */
+const qNorm=s=>String(s||"").toLowerCase().replace(/\b(co|pr|oa|pi|cr)[\s-]?(?=\d{1,3}\b)/g,"$1 ").replace(/\bma[\s-](?=\d{1,3}\b)/g,"ma")
+  .replace(/\b([mnb])-(?=\d{1,3}\b)/g,"$1").replace(/\b(co|re)-(?=[a-z])/g,"$1").replace(/([a-z])-(?=[a-z])/g,"$1 ").replace(/isation/g,"ization");
 function tok(s){return String(s||"").toLowerCase().replace(/[^a-z0-9\s-]/g," ").split(/\s+/).filter(w=>w&&w.length>1&&!STOP.has(w));}
 /* Plain-question helpers. New joiners ask "what is health insurance" or "who pays the doctor":
    the course search keeps words like insurance, claim and payer (the denial search drops them
@@ -1308,11 +1312,11 @@ const STOP_B=new Set(("a an the is are was were be been being do does did doing 
 "would will shall may might must have has had get got getting need needs about into up down over under again more most other some "+
 "any no not only own same too very just now here there vs versus please help question questions mean means meaning explain tell me define").split(" "));
 function stem(w){ if(w.length<=4) return w; return w.replace(/ied$/,"y").replace(/ies$/,"y").replace(/(ing|ed|es|s)$/,""); }
-function tokB(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9\s]/g," ").split(/\s+/).filter(w=>w&&w.length>1&&!STOP_B.has(w)).map(stem); }
+function tokB(s){ return qNorm(s).replace(/[^a-z0-9\s]/g," ").split(/\s+/).filter(w=>w&&w.length>1&&!STOP_B.has(w)).map(stem); }
 const nz=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
 function coreOf(ql){
-  return ql.replace(/\?+$/,"").replace(/^(what|who|which|how|why|when|where)\s+(is|are|was|were|does|do|did|can|should|would)\s+(a|an|the|my|our|this|i|we|you)?\s*/,"")
-    .replace(/^(define|definition of|meaning of|explain|tell me about|what does|what do you mean by|whats|what's)\s+(a|an|the)?\s*/,"")
+  return ql.replace(/\?+$/,"").replace(/^(what|who|which|how|why|when|where)\s+(is|are|was|were|does|do|did|can|should|would)\s+(?:(?:a|an|the|my|our|this|i|we|you)\s+)?/,"")
+    .replace(/^(define|definition of|meaning of|explain|tell me about|what does|what do you mean by|whats|what's)\s+(?:(?:a|an|the)\s+)?/,"")
     .replace(/\s+(mean|means|meaning)$/,"").replace(/^(a|an|the)\s+/,"").trim();
 }
 /* alias match: exact (130), whole phrase in the question (90), or every alias word present (75) */
@@ -1338,20 +1342,22 @@ function idf(t){ return IDF[t]===undefined?1.2:IDF[t]; }
 
 function queryCodes(q){
   const out=new Set(); const s=q.toUpperCase().replace(/\b(ICD|UB|CMS|HCFA|CPT|X12|HCPCS|ANSI|POS|BOX)[\s-]?\d+[A-Z0-9-]*/g," ");   // "ICD-10", "UB-04", "CMS-1500" are not denial codes
-  let m, re=/\b(?:CO|PR|OA|PI|CR)?[\s\-]?((?:MA|M|N|B)?\d{1,3})\b/g;
-  while((m=re.exec(s))!==null){ out.add(m[1].replace(/^0+/,"")); }
+  // a plain number is a code only on its own or with a code word ("45", "carc 45", "denied 45"); "18 identifiers" and "13 steps" are not codes
+  const qt=tokB(s), bare=/\b(CO|PR|OA|PI|CR|CODES?|CARC|RARC|REMARKS?|REASONS?|DENIALS?|DENIED|DENY|DENIES)\b/.test(s)||qt.length<2&&qt.every(w=>/^\d+$/.test(w));
+  let m, re=/\b(CO|PR|OA|PI|CR)?[\s\-]?(MA[\s-]?\d{1,3}|(?:M|N|B)-?\d{1,3}|\d{1,3})\b/g;
+  while((m=re.exec(s))!==null){ if(m[1]||/^\D/.test(m[2])||bare) out.add(m[2].replace(/[\s-]/g,"").replace(/^0+/,"")); }
   return out;
 }
 function normCode(c){return String(c).toUpperCase().replace(/^(CO|PR|OA|PI|CR)[\s-]?/,"").replace(/^0+/,"");}
 
 function score(item,q){
-  const ql=q.toLowerCase().trim(); if(!ql) return 0;
-  const terms=tok(ql); let sc=0;
-  const qc=queryCodes(ql);
+  const ql=qNorm(q).trim(); if(!ql) return 0;
+  const qc=queryCodes(ql), own=new Set((item.codes||[]).map(normCode));
+  const terms=tok(ql.replace(/\b(co|pr|oa|pi|cr) (?=\d)/g,"")).filter(t=>!(qc.has(normCode(t))&&own.has(normCode(t)))); let sc=0;   // a code this denial carries is matched as a code below, not as a word ("co" in "co 16" is not "coverage")
   if(qc.size&&item.codes&&item.codes.length){ for(const c of item.codes){ if(qc.has(normCode(c))) sc+=140; } }
-  const name=item.name.toLowerCase();
+  const name=qNorm(item.name);
   if(name.includes(ql)||ql.includes(name)) sc+=90;
-  (item.keywords||[]).forEach(k=>{ const kl=k.toLowerCase();
+  (item.keywords||[]).forEach(k=>{ const kl=qNorm(k);
     if(kl.length>3&&ql.includes(kl)) sc+=34; else if(kl.length>3&&kl.includes(ql)&&ql.length>4) sc+=16; });
   if(DENIAL_ALIASES[item.name]) sc+=aliasScore(DENIAL_ALIASES[item.name],ql,coreOf(ql)||ql,new Set(tokB(ql)));
   if(!terms.length) return sc;
@@ -1383,7 +1389,7 @@ const DENIAL_ALIASES={
  "Coverage terminated":["insurance not active","patient is not active","patient not active","not active on the date of service","policy ended","coverage ended","patient not covered on that date","terminated","insurance expired","no longer covered"],
  "Duplicate claim":["billed twice","sent twice","duplicate","same claim sent again","already submitted"],
  "Bundled / Inclusive":["included in another service","part of another procedure","bundled","inclusive","paid with another code"],
- "Authorization absent or missing":["needed permission","no permission from insurance","no auth","authorization missing","not authorized","needed approval first"],
+ "Authorization absent or missing":["pre auth","needed permission","no permission from insurance","no auth","authorization missing","not authorized","needed approval first"],
  "Medically not necessary":["not medically necessary","insurance says not needed","not necessary","medical necessity"],
  "Non-covered — provider out of network":["doctor not in network","out of network doctor","provider not in network","not in their network"],
  "Primary EOB required":["they want the primary eob","need primary explanation of benefits","secondary wants eob","send the primary eob"],
@@ -1574,24 +1580,37 @@ function push(node){
 function ask(){
   const q=$("#q").value.trim(); if(!q) return;
   logQuestion(q);
-  const r=search(q), b=bSearch(q), bStrong=b.length>0&&b[0].s>=40;
+  const r=search(q), b=bSearch(q), ql=qNorm(q).trim(), core=coreOf(ql)||ql;
   let s=(typeof sSearch==="function")?sSearch(q):[];
+  // a course lesson asked by its own title (or the part before its colon) answers with that lesson
+  const isTitle=l=>nz(l.title)===nz(core)||nz(l.title.split(":")[0])===nz(core), bt=b.findIndex(x=>isTitle(x.l));
+  if(bt>0&&!s.some(x=>isTitle(x.l))) b.unshift(b.splice(bt,1)[0]);
+  const bStrong=b.length>0&&b[0].s>=40, bTitle=bStrong&&isTitle(b[0].l);
   // a question that names a client (or ABW) is a playbook question; otherwise the playbook must clearly beat the course and the denials
-  const clientNamed=/\b(abw|atwood|one oak|oneoak|restora|san marcos|space coast|scsp|upstate|hagion|joppa|niko ?health|niko|tmhp|title (19|xix)|form 19|titan|titanarr|nwm|northwestern|revx|metis|countycare|vec|village eye care|trizetto|barti|vsp|eyemed|davis vision|mncl|optometr\w*|ophthalmolog\w*|optician|refraction|contact lens(es)?|cl fitting|eyeglass(es)?|spectacles|frames|lens coating|v ?codes?|myopia|hyperopia|astigmatism|presbyopia|keratoconus|aphakia|92015|9231\d|9207[12]|s062[01]|s0592|v2\d{3}|z01\.0\d?|eye exam|co-?management|punctal plugs?|inflammadry|post-?op (billing|care|management)|refractive diagnosis|eye visit|eye care|eye doctor|vision (care|specialty|codes|denials|track)|vision (plan )?or medical|medical (plan )?or vision|dental\w*|dentist\w*|tooth|teeth|molars?|incisors?|canines?|cuspids?|bicuspids?|premolars?|quadrants?|bitewings?|periapical|panoramic|fmx|amalgam|composite filling|fillings?|inlays?|onlays?|root canal|endodont\w*|extractions?|implants?|dentures?|scaling|root planing|prophylaxis|sealants?|fluoride|orthodont\w*|braces|cdt|d\d{4}|ada (claim )?form|837d|missing tooth|alternate benefit|alternation of benefits|least expensive alternat\w*|leat|downgrades? (clause|provision)|downgraded? to (amalgam|metal|a partial|partial)|(dental|filling|composite|crown|porcelain|implant|bridge|tooth|teeth) downgrade\w*|missing prior to (coverage|the effective date)|tooth missing prior|predetermination|pre-?estimate|dhmo|tooth surfaces?|mesial|distal|occlusal|lingual|buccal|crowns?|bridges?|wisdom|periodont\w*|prosthodont\w*|pedodont\w*|veneers?|night guard|occlusal guard|bruxism|pontic|abutment|pulpotomy|apicoectomy|aligners?|behaviou?ral health|mental health|substance use|sud|dual diagnosis|co-?occurring|asam|iop|intensive outpatient|partial hospitali[sz]ation|php|per diem|h0015|s9480|h00\d\d|h2011|h2027|t2023|t1016|9083[2-9]|9079[12]|9084[67]|90853|9083[39]|9084\d|emdr|psychotherap\w*|therapy session|counseling|lcsw|lpcc|lmft|lcadc|cadc|42 cfr|part 2|ub-?04|cms-?1450|form locators?|revenue codes?|rev codes?|090[5-7]|0519|condition code 92|cr 13264|rhc|fqhc|kentucky|gainwell|passport|wellcare|humana healthy horizons|aetna better health|aba|applied behavior analysis|bcba|rbt|autism|9715[1-8]|0362t|0373t|spravato|esketamine|g208[23]|bhi|cocm|collaborative care|behavioral health integration|99484|9949[234]|g055[234]|incident[- ]to|psychiatr\w*|med(ication)? management|90785|interactive complexity|rolling (7|seven)[- ]day)\b/i.test(q);
+  const clientNamedRe=/\b(abw|atwood|one oak|oneoak|restora|san marcos|space coast|scsp|upstate|hagion|joppa|niko ?health|niko|tmhp|title (19|xix)|form 19|titan|titanarr|nwm|northwestern|revx|metis|countycare|vec|village eye care|trizetto|barti|vsp|eyemed|davis vision|mncl|optometr\w*|ophthalmolog\w*|optician|refraction|contact lens(es)?|cl fitting|eyeglass(es)?|spectacles|frames|lens coating|v ?codes?|myopia|hyperopia|astigmatism|presbyopia|keratoconus|aphakia|92015|9231\d|9207[12]|s062[01]|s0592|v2\d{3}|z01\.0\d?|eye exam|co-?management|punctal plugs?|inflammadry|post-?op (billing|care|management)|refractive diagnosis|eye visit|eye care|eye doctor|vision (care|specialty|codes|denials|track)|vision (plan )?or medical|medical (plan )?or vision|dental\w*|dentist\w*|tooth|teeth|molars?|incisors?|canines?|cuspids?|bicuspids?|premolars?|quadrants?|bitewings?|periapical|panoramic|fmx|amalgam|composite filling|fillings?|inlays?|onlays?|root canal|endodont\w*|extractions?|implants?|dentures?|scaling|root planing|prophylaxis|sealants?|fluoride|orthodont\w*|braces|cdt|d\d{4}|ada (claim )?form|837d|missing tooth|alternate benefit|alternation of benefits|least expensive alternat\w*|leat|downgrades? (clause|provision)|downgraded? to (amalgam|metal|a partial|partial)|(dental|filling|composite|crown|porcelain|implant|bridge|tooth|teeth) downgrade\w*|missing prior to (coverage|the effective date)|tooth missing prior|predetermination|pre-?estimate|dhmo|tooth surfaces?|mesial|distal|occlusal|lingual|buccal|crowns?|bridges?|wisdom|periodont\w*|prosthodont\w*|pedodont\w*|veneers?|night guard|occlusal guard|bruxism|pontic|abutment|pulpotomy|apicoectomy|aligners?|behaviou?ral health|mental health|substance use|sud|dual diagnosis|co-?occurring|asam|iop|intensive outpatient|partial hospitali[sz]ation|php|per diem|h0015|s9480|h00\d\d|h2011|h2027|t2023|t1016|9083[2-9]|9079[12]|9084[67]|90853|9083[39]|9084\d|emdr|psychotherap\w*|therapy session|counseling|lcsw|lpcc|lmft|lcadc|cadc|42 cfr|part 2|ub-?04|cms-?1450|form locators?|revenue codes?|rev codes?|090[5-7]|0519|condition code 92|cr 13264|rhc|fqhc|kentucky|gainwell|passport|wellcare|humana healthy horizons|aetna better health|aba|applied behavior analysis|bcba|rbt|autism|9715[1-8]|0362t|0373t|spravato|esketamine|g208[23]|bhi|cocm|collaborative care|behavioral health integration|99484|9949[234]|g055[234]|incident[- ]to|psychiatr\w*|med(ication)? management|90785|interactive complexity|rolling (7|seven)[- ]day)\b/i, clientNamed=clientNamedRe.test(q);
+  // general words (UB-04, IOP, revenue codes) name no client: there a clearly better course lesson still answers
+  const specNamed=clientNamed&&clientNamedRe.test(q.replace(/\b(ub-?04|cms-?1450|form locators?|revenue codes?|rev codes?|iop|intensive outpatient|php|partial hospitali[sz]ation|per diem)\b/gi," "));
   // a question that names a client itself gets the client's own rule before a specialty track's general one
   const clientSelf=/\b(abw|atwood|one oak|oneoak|restora|san marcos|space coast|scsp|upstate|hagion|joppa|titan|titanarr|nwm|northwestern|vec|village eye care)\b/i.test(q);
   if(clientSelf&&s.length&&!s[0].l.sop){ const i=s.findIndex(x=>x.l.sop&&x.strong&&x.s>=40); if(i>0) s.unshift(s.splice(i,1)[0]); }
-  const sStrong=s.length>0&&((clientNamed&&s[0].s>=40)||(s[0].strong&&s[0].s>=110&&(!b.length||s[0].s>=1.2*b[0].s)&&(!r.length||s[0].s>=1.2*r[0].s)));
   // "what is a deductible" is a glossary question even when a denial scenario carries the same word
-  const ql=q.toLowerCase().trim(), topTerm=bStrong&&b[0].term?b[0].term:null;
-  const bare=!!topTerm&&(ql===topTerm.toLowerCase()||ql===topTerm.toLowerCase().replace(/\s*\(.*\)\s*$/,"").trim()||ql===((topTerm.match(/\(([^)]+)\)/)||[])[1]||"").toLowerCase().replace(/[^a-z0-9]/g,""));   // "ERA", "COB", "deductible" on their own
-  // a number counts as a denial code only when a denial actually carries it ("ICD-10" and "13 steps" are not codes)
-  const qcodes=queryCodes(q), codeQ=qcodes.size>0&&r.length>0&&(r[0].d.codes||[]).some(c=>qcodes.has(normCode(c)))&&
-    (/\b(co|pr|oa|pi|cr|ma|m|n|b)[\s-]?\d/i.test(q)||tokB(q).length<=2||/\b(code|codes|denial|denied|deny|reason|remark|carc|rarc)\b/i.test(q));   // a number in a sentence ("13 steps") is not a code
-  const defQ=!!topTerm&&!codeQ&&(bare||(/^(what is|what are|what's|whats|define|definition of|meaning of|explain)\b/.test(ql)&&termInQuery(topTerm,q)));
+  const topTerm=bStrong&&b[0].term?b[0].term:null, tt=topTerm&&qNorm(topTerm), tb=tt&&tt.replace(/\s*\(.*\)\s*$/,"").trim(), ta=topTerm&&((topTerm.match(/\(([^)]+)\)/)||[])[1]||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const bare=!!topTerm&&(ql===tt||ql===tb||ql===ta);   // "ERA", "COB", "deductible" on their own
+  const termQ=!!topTerm&&(bare||nz(core)===nz(tb)||(!!ta&&nz(core)===ta));   // the question is exactly a course key term
+  // a number counts as a denial code only when a denial actually carries it (queryCodes leaves out "ICD-10" and "13 steps")
+  const qcodes=queryCodes(q), codeQ=qcodes.size>0&&r.length>0&&(r[0].d.codes||[]).some(c=>qcodes.has(normCode(c)));
+  const defQ=!!topTerm&&!codeQ&&(bare||(/^(what is|what are|what's|whats|define|definition of|meaning of|explain)\b/.test(ql)&&(termInQuery(topTerm,q)||termInQuery(tt,ql))));
+  // a course lesson asked by its title or key term, or one that clearly beats the playbook, answers unless a client or specialty is named
+  const bWins=!clientSelf&&s.length>0&&(bTitle&&!s.some(x=>isTitle(x.l))||(!specNamed&&(termQ&&!codeQ||b.length>0&&b[0].s>=100&&b[0].s>=1.5*s[0].s)));
+  // "patient deceased denial" asks for that denial: the word denial does not hand it to a general lesson or topic,
+  // unless the question is that lesson's own title or a phrase from a topic about denials ("routine 92 denial")
+  const qt=tokB(q), ownD=k=>/\bdeni/i.test(k)&&/\s/.test(k.trim()), denOwn=x=>!!x&&(!!x.term&&ownD(x.term)||(x.l.keywords||[]).some(k=>ownD(k)&&ql.includes(qNorm(k))));
+  const denialQ=qt.some(w=>w==="denial"||w==="deny")&&qt.some(w=>w!=="denial"&&w!=="deny")&&r.length>0&&r[0].s>=40&&!bTitle&&!(s.length&&isTitle(s[0].l))&&
+    !denOwn(b[0])&&!(s.length&&s[0].strong&&s[0].s>=40&&(/\bdeni/i.test(s[0].l.title)||denOwn(s[0])));
+  const sStrong=s.length>0&&!bWins&&((clientNamed&&s[0].s>=40)||(!denialQ&&s[0].strong&&s[0].s>=110&&(!b.length||s[0].s>=1.2*b[0].s)&&(!r.length||s[0].s>=1.2*r[0].s)));
   if(sStrong){ const card=basicsAnswer(q,s); if(r.length&&r[0].s>=40) card.appendChild(denialLink(r[0].d)); push(card); }
   else if(!r.length){ push(bStrong?basicsAnswer(q,b):renderNone(q,b)); }
-  else if(defQ||(!codeQ&&((!isConfident(r)&&bStrong&&b[0].s>r[0].s)||(b.length&&b[0].s>=100&&b[0].s>=1.5*r[0].s)))){ const card=basicsAnswer(q,b); card.appendChild(denialLink(r[0].d)); push(card); }
+  else if(defQ||bTitle&&!codeQ||(!codeQ&&!denialQ&&((!isConfident(r)&&bStrong&&b[0].s>r[0].s)||(b.length&&b[0].s>=100&&b[0].s>=1.5*r[0].s)))){ const card=basicsAnswer(q,b); card.appendChild(denialLink(r[0].d)); push(card); }
   else{ const card=renderAnswer(r[0].d,q,r.slice(1,5).map(x=>x.d),!isConfident(r)); if(bStrong) card.appendChild(basicsLink(b[0].l)); push(card); }
   $("#q").value=""; $("#q").focus();
 }
@@ -1799,14 +1818,14 @@ function bResetRead(){ try{ localStorage.removeItem(B_KEY); }catch(e){} refreshC
 
 function cmpTables(l){ return Array.isArray(l.compare)?l.compare:(l.compare?[l.compare]:[]); }
 function bScore(l,q){
-  const ql=q.toLowerCase().trim().slice(0,500); if(!ql) return {s:0,term:null};   // only the first 500 characters are matched, so a huge question cannot build a regular expression that is too large
+  const ql=qNorm(q.trim().slice(0,500)).trim(); if(!ql) return {s:0,term:null};   // only the first 500 characters are matched, so a huge question cannot build a regular expression that is too large
   const core=coreOf(ql)||ql, qtoks=new Set(tokB(ql)), terms=tokB(ql); let sc=0, hitTerm=null;
   const wre=t=>new RegExp("(^|[^a-z0-9])"+t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![a-z0-9])"), qlc=ql.replace(/[^a-z0-9 ]/g," ");
   // title: "medicare" against "Medicare: Parts A, B, C and D"
-  const tl0=l.title.toLowerCase(), thead=tl0.split(":")[0].trim();
+  const tl0=qNorm(l.title), thead=tl0.split(":")[0].trim();
   if(nz(tl0)===nz(core)||nz(thead)===nz(core)) sc+=110; else if(tl0.includes(ql)) sc+=60;
   // key terms, each alternative ("Payer / Payor", "UB-04 / CMS-1450") and abbreviation on its own
-  (l.terms||[]).forEach(x=>{ const tl=x[0].toLowerCase(), ab=(x[0].match(/\(([^)]+)\)/)||[])[1], abl=ab?ab.toLowerCase().replace(/[^a-z0-9]/g,""):"", base=tl.replace(/\s*\(.*\)\s*$/,"").trim();
+  (l.terms||[]).forEach(x=>{ const tl=qNorm(x[0]), ab=(x[0].match(/\(([^)]+)\)/)||[])[1], abl=ab?ab.toLowerCase().replace(/[^a-z0-9]/g,""):"", base=tl.replace(/\s*\(.*\)\s*$/,"").trim();
     const alts=base.split(/\s*\/\s*/).filter(Boolean); let got=0;
     alts.forEach(a=>{ const an=nz(a); if(!an) return;
       if(an===nz(core)||an===nz(ql)) got=Math.max(got,120);
@@ -2777,7 +2796,7 @@ certLockRefresh();
 
 /* Ask tab: SOP topics answer when they clearly match; a weak match is discounted so client rules do not hijack general questions */
 function sSearch(q){
-  const ql=q.toLowerCase().trim().slice(0,500), core=coreOf(ql)||ql, qt=new Set(tokB(ql));   // the same 500 character limit as bScore
+  const ql=qNorm(q.trim().slice(0,500)).trim(), core=coreOf(ql)||ql, qt=new Set(tokB(ql));   // the same 500 character limit as bScore
   return S_LESSONS.concat(X_LESSONS).map(l=>{ const sc=bScore(l,q); const strong=!!sc.term||aliasScore(l.keywords,ql,core,qt)>=75||nz(l.title.toLowerCase().split(":")[0])===nz(core);
     return Object.assign({l:l,strong:strong},sc,{s:strong?sc.s:sc.s*0.6}); }).filter(x=>x.s>2.5).sort((a,b)=>b.s-a.s);
 }

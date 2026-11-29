@@ -73,6 +73,26 @@ const { suite, openApp, tab } = require("./helpers");
   t.check(c16.ok, "BUG: 'co 16', 'co-16' and 'CO16' give the same answer ('co 16' says Coverage terminated, the others nothing)", c16.rs);
   r = await top("prior authorisation"); t.check(!/Prior processing/.test(r.title), "BUG: British spelling 'prior authorisation' does not open 'Prior processing information incorrect'", r);
 
+  // ---- second round: the fixes above must not move these ----
+  const au = await same(["authorisation", "authorization"]);
+  t.check(au.ok, "British and American spelling of authorization give the same answer", au.rs);
+  const au2 = await same(["prior authorisation", "prior authorization"]);
+  t.check(au2.ok, "'prior authorisation' and 'prior authorization' give the same answer", au2.rs);
+  const ma2 = await same(["MA04", "ma 04", "ma-04", "remark ma04"]);
+  t.check(ma2.ok && /Secondary payment/.test(ma2.rs[0]), "remark code MA04 in any spelling opens the secondary payment denial", ma2.rs);
+  r = await is("Ancillary plans: dental, vision, pharmacy and more", "basics", /^Ancillary plans/); t.check(r.ok, "the RCM Basics topic 'Ancillary plans' asked by its own title answers with itself, not the dental plans topic", r.r);
+  r = await is("18 hipaa identifiers", "basics", /PHI/); t.check(r.ok, "'18 hipaa identifiers' answers with the PHI topic", r.r);
+  r = await is("denial code 18", "denial", /Duplicate/); t.check(r.ok, "'denial code 18' is still read as code 18 (Duplicate claim)", r.r);
+  r = await is("denied 45", "denial", /fee schedule/); t.check(r.ok, "'denied 45' is still read as code 45", r.r);
+  r = await is("how to bill emdr", "spec", /EMDR/); t.check(r.ok, "'how to bill emdr' still answers from the Behavioral health track", r.r);
+  r = await is("what is aba therapy", "spec", /ABA/); t.check(r.ok, "'what is aba therapy' still answers from the Behavioral health track", r.r);
+  r = await is("how to bill iop", "spec", /IOP billing/); t.check(r.ok, "'how to bill iop' still answers with IOP billing", r.r);
+  r = await is("lifetime maximum braces", "spec", /Orthodontics/); t.check(r.ok, "'lifetime maximum braces' still answers from the dental track", r.r);
+  r = await is("vision denial", "spec", /vision denials/); t.check(r.ok, "'vision denial' still answers with the common vision denials topic", r.r);
+  r = await is("Denial management", "basics", /^Denial management/); t.check(r.ok, "'Denial management' still opens the Denial management topic", r.r);
+  r = await is("denial", "basics", /^Denial management/); t.check(r.ok, "'denial' on its own still opens the Denial management topic", r.r);
+  r = await is("CO-252", "denial", /invoice/); t.check(r.ok, "'CO-252' opens the denial that carries code 252", r.r);
+
   t.check(!errors.length, "no page errors during the hunt", errors);
   await browser.close();
   t.done();
