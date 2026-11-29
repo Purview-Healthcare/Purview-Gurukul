@@ -319,11 +319,17 @@ function certLog_(d) {
   try {
     const props = PropertiesService.getScriptProperties();
     const c = certsFor_(k); c.n = (Number(c.n) || 0) + 1; c.people = c.people || {}; c.people[digest_(email).slice(0, 16)] = new Date().toISOString().slice(0, 10);
+    // past about 250 holders of one key the fingerprints no longer fit: the oldest are dropped, the count is kept
+    const fps = Object.keys(c.people).sort(function (a, b) { return String(c.people[a]).localeCompare(String(c.people[b])); });
+    while (fps.length > 1 && utf8Bytes_(JSON.stringify(c)) > RECENT_BYTES) delete c.people[fps.shift()];
     const r = recent_(); r.unshift({ t: new Date().toISOString(), k: k, name: name, pct: pct }); r.length = Math.min(r.length, RECENT_MAX);
     while (r.length > 1 && utf8Bytes_(JSON.stringify(r)) > RECENT_BYTES) r.pop();   // drop the oldest until it fits
-    // the recent list first, then the count, so a refused write never leaves an extra count behind
-    try { props.setProperty("CERT_RECENT", JSON.stringify(r)); props.setProperty("CERTS_" + k, JSON.stringify(c)); }
+    // the count first, then the recent list; if the recent list is refused the count is put back, so a refused call changes nothing
+    const old = props.getProperty("CERTS_" + k);
+    try { props.setProperty("CERTS_" + k, JSON.stringify(c)); }
     catch (err) { return { ok: false, error: "too-large" }; }
+    try { props.setProperty("CERT_RECENT", JSON.stringify(r)); }
+    catch (err) { if (old === null) props.deleteProperty("CERTS_" + k); else props.setProperty("CERTS_" + k, old); return { ok: false, error: "too-large" }; }
   } finally { lock.releaseLock(); }
   return { ok: true };
 }

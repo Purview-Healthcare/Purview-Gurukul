@@ -1302,9 +1302,12 @@ const STOP=new Set(("a an the is are was were be been being do does did doing i 
 "any no not only own same too very just now here there vs versus claim claims denial denials denied deny denies code codes says say said payer "+
 "insurance please help question questions").split(" "));
 /* one spelling for a question: "CO16" and "co-16" are "co 16", "MA 04" and "ma-04" are "ma04",
-   "co-pay" and "re-bill" are "copay" and "rebill", "timely-filing" is "timely filing", "authorisation" is "authorization" */
+   "co-pay" and "re-bill" are "copay" and "rebill" (see qJoined), "timely-filing" is "timely filing", "authorisation" is "authorization" */
 const qNorm=s=>String(s||"").toLowerCase().replace(/\b(co|pr|oa|pi|cr)[\s-]?(?=\d{1,3}\b)/g,"$1 ").replace(/\bma[\s-](?=\d{1,3}\b)/g,"ma")
-  .replace(/\b([mnb])-(?=\d{1,3}\b)/g,"$1").replace(/\b(co|re)-(?=[a-z])/g,"$1").replace(/([a-z])-(?=[a-z])/g,"$1 ").replace(/isation/g,"ization");
+  .replace(/\b([mnb])-(?=\d{1,3}\b)/g,"$1").replace(/\b(co|re)-([a-z]+)/g,(m,p,w)=>qJoined().has(p+w)?p+w:m).replace(/([a-z])-(?=[a-z])/g,"$1 ").replace(/isation/g,"ization");
+/* "co-pay" and "re-bill" are joined only when the course spells the joined word ("copay", "rebill"); "re-credentialing" stays two words */
+let Q_JOINED=null;
+function qJoined(){ return Q_JOINED||(Q_JOINED=new Set(JSON.stringify([DATA,typeof BASICS_MODULES!=="undefined"?BASICS_MODULES:[],typeof SOP_CLIENTS!=="undefined"?SOP_CLIENTS:[],typeof SPEC_TRACKS!=="undefined"?SPEC_TRACKS:[]],(k,v)=>k==="mod"||k==="client"||k==="track"?undefined:v).toLowerCase().match(/\b(co|re)[a-z]+/g))); }
 function tok(s){return String(s||"").toLowerCase().replace(/[^a-z0-9\s-]/g," ").split(/\s+/).filter(w=>w&&w.length>1&&!STOP.has(w));}
 /* Plain-question helpers. New joiners ask "what is health insurance" or "who pays the doctor":
    the course search keeps words like insurance, claim and payer (the denial search drops them
@@ -1391,7 +1394,7 @@ const DENIAL_ALIASES={
  "Coverage terminated":["insurance not active","patient is not active","patient not active","not active on the date of service","policy ended","coverage ended","patient not covered on that date","terminated","insurance expired","no longer covered"],
  "Duplicate claim":["billed twice","sent twice","duplicate","same claim sent again","already submitted"],
  "Bundled / Inclusive":["included in another service","part of another procedure","bundled","inclusive","paid with another code"],
- "Authorization absent or missing":["pre auth","needed permission","no permission from insurance","no auth","authorization missing","not authorized","needed approval first"],
+ "Authorization absent or missing":["pre auth","pre cert","pre certification","needed permission","no permission from insurance","no auth","authorization missing","not authorized","needed approval first"],
  "Medically not necessary":["not medically necessary","insurance says not needed","not necessary","medical necessity"],
  "Non-covered — provider out of network":["doctor not in network","out of network doctor","provider not in network","not in their network"],
  "Primary EOB required":["they want the primary eob","need primary explanation of benefits","secondary wants eob","send the primary eob"],
@@ -1601,7 +1604,7 @@ function ask(){
   const termQ=!!topTerm&&(bare||nz(core)===nz(tb)||(!!ta&&nz(core)===ta));   // the question is exactly a course key term
   // a number counts as a denial code only when a denial actually carries it (queryCodes leaves out "ICD-10" and "13 steps")
   const qcodes=queryCodes(q), codeQ=qcodes.size>0&&r.length>0&&(r[0].d.codes||[]).some(c=>qcodes.has(normCode(c)));
-  const defQ=!!topTerm&&!codeQ&&(bare||(/^(what is|what are|what's|whats|define|definition of|meaning of|explain)\b/.test(ql)&&(termInQuery(topTerm,q)||termInQuery(tt,ql))));
+  const defQ=!!topTerm&&!codeQ&&(bare||(/^(what is|what are|what's|whats|what does|what do|define|definition of|meaning of|explain)\b/.test(ql)&&(termInQuery(topTerm,q)||termInQuery(tt,ql))));
   // a course lesson asked by its title or key term, or one that clearly beats the playbook, answers unless a client or specialty is named
   const bWins=!clientSelf&&s.length>0&&(bTitle&&!s.some(x=>isTitle(x.l))||(!specNamed&&(termQ&&!codeQ||b.length>0&&b[0].s>=100&&b[0].s>=1.5*s[0].s)));
   // "patient deceased denial" asks for that denial: the word denial does not hand it to a general lesson or topic,
@@ -1698,7 +1701,9 @@ async function fbAddFiles(list){
     if(FB_FILES.length+FB_PENDING>=FB_MAX_FILES){ toast("Up to "+FB_MAX_FILES+" screenshots per message"); break; }
     // the slot and the number are taken before the wait, so a second drop or paste meanwhile cannot pass the limit or reuse the name
     FB_PENDING++; FB_N=Math.max(FB_PENDING>1?FB_N:0,...FB_FILES.map(x=>+(/^screenshot-(\d+)\./.exec(x.name)||[0,0])[1]))+1;
-    try{ FB_FILES.push(await fbShrink(f,FB_N)); }catch(e){ toast("That image could not be read. Use PNG or JPG"); }
+    try{ const x=await fbShrink(f,FB_N), b=x.name.replace(/\.(png|jpg)$/,""), ext=x.name.slice(b.length);   // the same file name twice gets "-2", "-3"
+      for(let i=2;FB_FILES.some(y=>y.name.toLowerCase()===x.name.toLowerCase());i++) x.name=b+"-"+i+ext;
+      FB_FILES.push(x); }catch(e){ toast("That image could not be read. Use PNG or JPG"); }
     FB_PENDING--;
   }
   fbDrawThumbs();
@@ -1723,13 +1728,15 @@ function fbMode(){
   $("#fbShots").hidden=!direct; $("#fbShotsMail").hidden=direct;
   $("#fbErr").hidden=true;
 }
+let FB_OPENER=null;
 function fbOpen(){
+  if(!$("#fbWrap").contains(document.activeElement)) FB_OPENER=document.activeElement;
   $("#fbCtx").value=fbContext(); $("#fbForm").hidden=false; $("#fbDone").hidden=true; fbMode();
   $("#fbWrap").hidden=false; $("#fbTo").textContent="To: "+FEEDBACK_TO.join(", ");
   try{ if(!$("#fbName").value) $("#fbName").value=localStorage.getItem("gk_name")||""; }catch(e){}
   setTimeout(()=>$("#fbMsg").focus(),50);
 }
-function fbClose(){ $("#fbWrap").hidden=true; }
+function fbClose(){ if($("#fbWrap").hidden) return; $("#fbWrap").hidden=true; const o=FB_OPENER; FB_OPENER=null; if(o&&o.isConnected&&o.focus) o.focus(); }
 async function fbSendDirect(){
   if(!fbReady(true)) return;
   const b=$("#fbSend"); b.disabled=true; b.textContent="Sending…"; $("#fbErr").hidden=true;
@@ -1752,7 +1759,10 @@ if(FEEDBACK_TO.length){ $("#fbOpen").hidden=false; }
 $("#fbOpen").addEventListener("click",fbOpen);
 $("#fbClose").addEventListener("click",fbClose);
 $("#fbWrap").addEventListener("click",e=>{ if(e.target===$("#fbWrap")) fbClose(); });
-addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("#fbWrap").hidden) fbClose(); });
+/* the open feedback dialog: Escape closes it, Tab and Shift+Tab stay inside it, and focus goes back to what opened it */
+addEventListener("keydown",e=>{ if($("#fbWrap").hidden) return; if(e.key==="Escape"){ fbClose(); return; } if(e.key!=="Tab") return;
+  const c=$("#fbWrap .fbcard"), els=[...c.querySelectorAll("button,input,textarea,a[href]")].filter(x=>!x.disabled&&x.offsetParent&&x.tabIndex>=0), a=document.activeElement, first=els[0], last=els[els.length-1];
+  if(first&&(!c.contains(a)||a===(e.shiftKey?first:last))){ e.preventDefault(); (e.shiftKey?last:first).focus(); } });
 $$("#fbTypes .chip").forEach(b=>b.addEventListener("click",()=>{ $$("#fbTypes .chip").forEach(x=>x.classList.toggle("on",x===b)); }));
 $("#fbSend").addEventListener("click",fbSendDirect);
 $("#fbMail").addEventListener("click",()=>{ if(!fbReady()) return; location.href=fbMailto(); toast(FB_FILES.length?"Opening your email app. Attach your screenshots there before you send":"Opening your email app"); setTimeout(fbClose,FB_FILES.length?2500:600); });
@@ -2621,7 +2631,8 @@ async function clVerifyOtp(){
   if(j.error==="expired"||j.error==="too-many") $("#clCode").value="";
 }
 function certLockNow(){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} CERT_ACCESS_MEM=null; CL_EMAIL=""; $("#certName").value=""; clearInterval(CL_TIMER);
-  $$("#certPanes .carea").forEach(a=>{ a.innerHTML=""; }); $$("#certPanes .cstart").forEach(b=>{ b.hidden=false; }); clStep(1); certLockRefresh(); toast("Certification is locked on this device"); }
+  $$("#certPanes .carea").forEach(a=>{ a.innerHTML=""; }); $$("#certPanes .cstart").forEach(b=>{ b.hidden=false; });
+  $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clStep(1); certLockRefresh(); toast("Certification is locked on this device"); }
 $("#clSend").addEventListener("click",()=>clSendOtp(false));
 $("#clEmail").addEventListener("keydown",e=>{ if(e.key==="Enter") clSendOtp(false); });
 $("#clVerify").addEventListener("click",clVerifyOtp);
@@ -2810,7 +2821,8 @@ async function dashSave(f){
   b.disabled=false; b.textContent="Save";
   if(!j.ok){ err.textContent=j.error==="no-access"?DASH_MSG.token:j.error==="reason-needed"?"A reason is needed for No and Other.":j.error==="too-large"?"Too much text to save; shorten the reason or scope.":"Could not save. Check your connection and try again."; return; }
   DASH.projects[id]=dashRow(j.row||{status:status,reason:reason,manager:manager,tl:tl,scope:scope,by:(certAccess()||{}).email,at:new Date().toISOString()});
-  $("#dashEdit").innerHTML=""; dashRender(); toast("Saved");
+  if(f.isConnected) $("#dashEdit").innerHTML="";   // a form closed meanwhile (and maybe another one opened) is left alone
+  dashRender(); toast("Saved");
 }
 /* a certificate was issued on this device: count it on the dashboard (best effort, never blocks) */
 function certLog(k,name,pct){
