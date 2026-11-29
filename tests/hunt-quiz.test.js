@@ -200,13 +200,17 @@ const { suite, openApp, tab } = require("./helpers");
   /* ---------- 6. a new set is really a new set; sizes match what the page says ---------- */
   const sets = await page.evaluate(() => {
     const out = { same: [], short: [] };
-    const same = (name, fn) => { let c = 0; for (let i = 0; i < 100; i++) { const a = fn().map(x => x.q).sort().join("|"), b = fn().map(x => x.q).sort().join("|"); if (a === b) c++; } if (c > 50) out.same.push(name + " " + c + "/100"); };
-    SOP_CLIENTS.forEach(c => c.modules.forEach(m => same("playbook " + m.short, () => { const p = sopPool(m.short); return shuffle(p).slice(0, sopQuizSize(p)); })));
-    specTracks().forEach(c => c.modules.forEach(m => same("specialty " + m.short, () => { const p = specPool(m.short); return shuffle(p).slice(0, sopQuizSize(p)); })));
-    B_DAYS.forEach(d => same("day " + d, () => { const p = dayPool(d); return shuffle(p).slice(0, Math.min(dayQuizSize(d), p.length)); }));
-    RCM_TOPICS.forEach(tp => same("RCM topic " + tp, () => buildRoundRCM(tp)));
-    fams.forEach(f => same("denial category " + f, () => buildRoundAR(f)));
-    fams.forEach(f => { const sizes = []; for (let i = 0; i < 30; i++) sizes.push(buildRoundAR(f).length); if (Math.max(...sizes) < 10) out.short.push(f + " gives " + Math.max(...sizes) + " of the advertised 10"); });
+    /* the text a quiz box shows; RCM topic chips in the Quiz tab have no box and promise nothing */
+    const said = sel => { const b = sel && document.querySelector(sel + " .dq-head span"); return sel ? (b ? b.textContent : "MISSING BOX") : ""; };
+    const same = (name, fn, sel) => { let c = 0; for (let i = 0; i < 100; i++) { const a = fn().map(x => x.q).sort().join("|"), b = fn().map(x => x.q).sort().join("|"); if (a === b) c++; } const txt = said(sel), promise = /(new|different) set every time/i.test(txt);
+      if (c > 50 && promise || txt === "MISSING BOX") out.same.push(name + " " + c + "/100 :: " + txt.slice(0, 80)); else if (c <= 50 && sel && !promise) out.lost.push(name + " :: " + txt.slice(0, 80)); };
+    out.lost = [];
+    SOP_CLIENTS.forEach(c => c.modules.forEach(m => same("playbook " + m.short, () => { const p = sopPool(m.short); return shuffle(p).slice(0, sopQuizSize(p)); }, '#sopTree .dayquiz[data-smod="' + m.short + '"]')));
+    specTracks().forEach(c => c.modules.forEach(m => same("specialty " + m.short, () => { const p = specPool(m.short); return shuffle(p).slice(0, sopQuizSize(p)); }, '#specTree .dayquiz[data-xmod="' + m.short + '"]')));
+    B_DAYS.forEach(d => same("day " + d, () => { const p = dayPool(d); return shuffle(p).slice(0, Math.min(dayQuizSize(d), p.length)); }, '#basicsTree .dayquiz[data-day="' + d + '"]'));
+    RCM_TOPICS.forEach(tp => same("RCM topic " + tp, () => buildRoundRCM(tp), null));
+    fams.forEach(f => same("denial category " + f, () => buildRoundAR(f), '#browseList .dayquiz[data-fam="' + f + '"]'));
+    fams.forEach(f => { const sizes = []; for (let i = 0; i < 30; i++) sizes.push(buildRoundAR(f).length); const n = +(said('#browseList .dayquiz[data-fam="' + f + '"]').match(/^(\d+) /) || [])[1]; if (Math.max(...sizes) !== n || Math.min(...sizes) !== n) out.short.push(f + " gives " + Math.min(...sizes) + " to " + Math.max(...sizes) + " but the box says " + n); });
     const box = document.querySelector('#browseList .dayquiz[data-fam="Timely filing"] .dq-head span');
     out.tfText = box ? box.textContent : "";
     out.day = B_DAYS.filter(d => dayPool(d).length < dayQuizSize(d));
@@ -214,9 +218,10 @@ const { suite, openApp, tab } = require("./helpers");
     return out;
   });
   t.check(!sets.day.length && !sets.sop.length, "each day quiz and playbook assessment has at least as many questions in its pool as the page promises", sets);
-  t.check(!sets.short.length, "a denial category quiz gives the 10 questions the page promises", { short: sets.short, text: sets.tfText });
+  t.check(!sets.short.length, "a denial category quiz gives the number of questions its box promises", { short: sets.short, text: sets.tfText });
   t.check(!/\b1 denials\b/.test(sets.tfText), "the category quiz card reads correctly for a category with one denial (not '1 denials')", sets.tfText);
-  t.check(!sets.same.length, "'a new set every time' is true: New set / retry gives a different set of questions in every module and day", sets.same);
+  t.check(!sets.same.length, "'a new set every time' is only promised where New set / retry really gives a different set (a pool no bigger than the round says the same questions come in a new order)", sets.same);
+  t.check(!sets.lost.length, "where the pool is bigger than the round, the quiz box still says a new set every time", sets.lost);
 
   /* ---------- 7. real screens: score, percentage, why-not after a wrong pick ---------- */
   await page.evaluate(() => {

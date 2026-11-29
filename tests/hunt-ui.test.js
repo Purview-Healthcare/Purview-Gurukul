@@ -317,8 +317,10 @@ async function playIn(page, root, right) {
     t.check(!r.length, "every quiz box that promises a number of questions gives that many (days, modules, practice rounds, denial families)", r);
     const fam = await page.evaluate(() => document.querySelector('#browseList .dayquiz[data-fam="Timely filing"] .dq-head span').textContent);
     t.check(!/these 1 denials/.test(fam), "All Denials quiz box for a family with one denial reads correctly (not \"these 1 denials\")", fam);
-    const sc = await page.evaluate(() => ({ btn: document.getElementById("scenGo").textContent, sizes: SCEN_FAMS.map(f => [f, Math.min(...[1, 2, 3, 4, 5].map(() => buildScenarioRound(f, 10).length))]) }));
-    t.check(/10-question/.test(sc.btn) && sc.sizes.every(s => s[1] === 10), "Scenario tab: the \"Start a 10-question round\" button gives 10 questions for every family filter", sc.sizes.filter(s => s[1] !== 10));
+    const sc = await page.evaluate(() => ["All"].concat(SCEN_FAMS).map(f => { document.querySelector('#scenFilters .chip[data-f="' + f + '"]').click();
+      const said = +(document.getElementById("scenGo").textContent.match(/Start an? (\d+)-question round/) || [])[1], sizes = [1, 2, 3, 4, 5].map(() => buildScenarioRound(f, 10).length);
+      return [f, said, Math.min(...sizes), Math.max(...sizes)]; }));
+    t.check(sc.every(s => s[1] === s[2] && s[1] === s[3]), "Scenario tab: the \"Start a ...-question round\" button states the number of questions the round gives, for every family filter", sc.filter(s => !(s[1] === s[2] && s[1] === s[3])));
     t.check(!errors.length, "quiz numbers: no page errors", errors);
     await browser.close();
   }

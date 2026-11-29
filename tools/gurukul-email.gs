@@ -75,6 +75,7 @@ const ACCESS_HOURS = 12;       // how long the Certification page stays open on 
 
 const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 const RECENT_MAX = 60;         // certificates kept in the "recent" list
+const RECENT_BYTES = 8 * 1024; // ...and never more than this, safely under the 9 KB a Script Property holds
 const DASH_IDS = /^[a-z0-9-]{1,40}$/;
 
 function doGet() {
@@ -111,9 +112,9 @@ function feedback_(d) {
   const type = line_(d.type, 60) || "Feedback";
   const where = line_(d.where, 200);
   const name = line_(d.name, 80);
-  const email = line_(d.email, 120);
+  const email = line_(d.email, 121);
   const page = line_(d.page, 300);
-  const replyTo = EMAIL_RE.test(email) ? email : "";
+  const replyTo = email.length <= 120 && EMAIL_RE.test(email) ? email : "";   // an over-long address is dropped, never cut into a different one
   const files = screenshots_(d.attachments);
 
   const body =
@@ -318,9 +319,11 @@ function certLog_(d) {
   try {
     const props = PropertiesService.getScriptProperties();
     const c = certsFor_(k); c.n = (Number(c.n) || 0) + 1; c.people = c.people || {}; c.people[digest_(email).slice(0, 16)] = new Date().toISOString().slice(0, 10);
-    props.setProperty("CERTS_" + k, JSON.stringify(c));
-    const r = recent_(); r.unshift({ t: new Date().toISOString(), k: k, name: name, pct: pct });
-    props.setProperty("CERT_RECENT", JSON.stringify(r.slice(0, RECENT_MAX)));
+    const r = recent_(); r.unshift({ t: new Date().toISOString(), k: k, name: name, pct: pct }); r.length = Math.min(r.length, RECENT_MAX);
+    while (r.length > 1 && utf8Bytes_(JSON.stringify(r)) > RECENT_BYTES) r.pop();   // drop the oldest until it fits
+    // the recent list first, then the count, so a refused write never leaves an extra count behind
+    try { props.setProperty("CERT_RECENT", JSON.stringify(r)); props.setProperty("CERTS_" + k, JSON.stringify(c)); }
+    catch (err) { return { ok: false, error: "too-large" }; }
   } finally { lock.releaseLock(); }
   return { ok: true };
 }
@@ -340,9 +343,14 @@ function windowAdd_(cache, key, seconds, w) {
   const left = Math.ceil((Number(w.start) + seconds * 1000 - Date.now()) / 1000);
   cache.put(key, JSON.stringify(w), Math.max(1, left));
 }
-/* one line of plain text: no line breaks or control characters, trimmed and capped */
+/* one line of plain text: no line breaks or control characters (C0, DEL, C1 such as U+0085, and the
+   Unicode line and paragraph separators), trimmed and capped */
 function line_(s, max) {
-  return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+/* the size of a text in UTF-8 bytes, as a Script Property counts it (JSON.stringify output has no lone surrogates) */
+function utf8Bytes_(s) {
+  return encodeURIComponent(s).replace(/%[0-9A-F]{2}/g, "x").length;
 }
 /* the message itself keeps its line breaks */
 function text_(s, max) {

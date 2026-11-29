@@ -65,7 +65,8 @@ self.addEventListener("fetch", e => {
     e.respondWith(
       caches.open(RT).then(async c => {
         const hit = await c.match(req);
-        const net = fetch(req).then(r => { c.put(req, r.clone()); return r; }).catch(() => hit);
+        // only a good or opaque (cross-origin) answer is kept, so a failed answer is never replayed
+        const net = fetch(req).then(r => { if (r.ok || r.type === "opaque") c.put(req, r.clone()).catch(() => {}); return r; }).catch(() => hit);
         return hit || net;
       })
     );

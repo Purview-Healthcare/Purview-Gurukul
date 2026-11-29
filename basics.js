@@ -376,7 +376,7 @@ const BASICS_MODULES=[
  {id:"coding-overview",step:4,title:"Medical coding: diagnoses, procedures and modifiers",
   line:"Medical coding translates the record into standard codes: ICD-10-CM for the diagnosis (why), CPT and HCPCS for the procedure or service (what), and modifiers for the circumstances (how).",
   body:[
-   "Coders read the encounter note and assign: a **diagnosis code (Dx)** from ICD-10-CM, such as S35.2 or M54.50, telling the payer why the patient was treated; a **procedure code (Px)** from CPT or HCPCS, such as 99214, 54264 or A6985, telling the payer what was done; and **modifiers**, two characters appended to the procedure code to describe special circumstances.",
+   "Coders read the encounter note and assign: a **diagnosis code (Dx)** from ICD-10-CM, such as E11.9 (type 2 diabetes mellitus without complications) or M54.50, telling the payer why the patient was treated; a **procedure code (Px)** from CPT or HCPCS, such as 99214, 54264 or A6985, telling the payer what was done; and **modifiers**, two characters appended to the procedure code to describe special circumstances.",
    "The diagnosis must support the procedure: the payer checks that the Dx makes the Px medically necessary. A chest X-ray with a diagnosis of ankle sprain denies as \"diagnosis inconsistent with procedure\". **Linkage** on the claim (the diagnosis pointer in box 24E) tells the payer which diagnosis justifies each line.",
    "Coding is done by certified coders (CPC, CCS) or by the physician through the EHR, and is checked by coding audits. The output, the coded encounter with patient and visit details, is the **superbill** or charge ticket that goes to charge entry."
   ],
