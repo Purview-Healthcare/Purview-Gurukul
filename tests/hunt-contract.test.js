@@ -182,6 +182,8 @@ const uniq = a => [...new Set(a)];
   t.check(/new version/.test(slow.dash), "an old script that answers empty to dash-get gets the update-the-script message", slow.dash);
   const sf = await odd("sendfailed", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: false, error: "send failed" }) }));
   t.check(!/new version/.test(sf.dash), "a temporary script failure (send failed) on the Dashboard is not reported as an outdated script", sf.dash);
+  const busy = await odd("busy", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: false, error: "busy" }) }));
+  t.check(!/new version/.test(busy.dash) && /Try again/.test(busy.dash), "a busy answer on the Dashboard says to try again, not that the script is outdated", busy.dash);
 
   /* redirect: Chromium does not let a test answer the redirect target, so this is checked in the code.
      Apps Script answers a POST with a 302 to a content URL; the page must follow it and must avoid a CORS preflight. */

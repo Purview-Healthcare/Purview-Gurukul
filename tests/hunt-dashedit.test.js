@@ -72,6 +72,16 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
     await force(p);
     const back = await p.evaluate(() => document.activeElement.className + "|" + (document.activeElement.dataset.id || ""));
     t.check(back.indexOf("dedit-btn") >= 0, "after closing the form, focus goes back to the Edit button that opened it", "focus is on: " + back);
+    const backTo = [];
+    for (const how of ["Escape", "Cancel", "Save"]) {
+      await p.click('.dedit-btn[data-id="' + ids[2] + '"]'); await p.waitForTimeout(80);
+      if (how === "Escape") await p.keyboard.press("Escape");
+      else if (how === "Cancel") await p.click("#dashEdit .dcancel >> nth=1");
+      else { await p.click("#dashEdit .dseg label.yes"); await p.click("#dashEdit button[type=submit]"); await p.waitForTimeout(400); }
+      await p.waitForTimeout(50);
+      backTo.push(how + ":" + await p.evaluate(() => document.activeElement.dataset.id || document.activeElement.tagName));
+    }
+    t.check(backTo.every(x => x.endsWith(":" + ids[2])), "after Escape, Cancel or Save, focus goes back to the Edit button that opened the form", backTo);
     t.check(!a.errors.length, "no page errors while opening and closing every form", a.errors);
     await a.browser.close();
   }
