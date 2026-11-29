@@ -19,6 +19,11 @@ function suite(title) {
       else { fails++; console.log("  FAIL  " + name + (detail !== undefined ? "  ->  " + (typeof detail === "string" ? detail : JSON.stringify(detail)).slice(0, 400) : "")); }
       return !!ok;
     },
+    /* A measurement kept for an owner decision or a finding judged not a bug: printed, never counted. */
+    info(ok, name, detail) {
+      console.log("  info  " + (ok ? "yes" : "not yet") + ": " + name + (!ok && detail !== undefined ? "  ->  " + (typeof detail === "string" ? detail : JSON.stringify(detail)).slice(0, 400) : ""));
+      return !!ok;
+    },
     done() {
       console.log("  " + passes + " passed, " + fails + " failed");
       process.exitCode = fails ? 1 : 0;

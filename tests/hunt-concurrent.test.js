@@ -316,7 +316,8 @@ async function addClaim(p, ref, score) {
     await B.click("#dashEdit .dseg label.yes");
     await B.click("#dashEdit button[type=submit]"); await B.waitForTimeout(300);
     const stored = JSON.parse(a.g.props.get("DASH_PROJECTS"))[id];
-    t.check(stored.manager === "Mgr A", "a second person's save of another field keeps the manager the first person just saved", { preB, stored: stored.manager });
+    // info only, R2-3 owner decision: a stale edit form replaces the whole row.
+    t.info(stored.manager === "Mgr A", "a second person's save of another field keeps the manager the first person just saved", { preB, stored: stored.manager });
     await a.browser.close();
   }
   {

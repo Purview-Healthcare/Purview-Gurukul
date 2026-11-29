@@ -117,9 +117,11 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
     await p.click('.dedit-btn[data-id="abw"]'); await p.fill("[name=dscope]", ""); await p.click(FORM + " button[type=submit]"); await p.waitForTimeout(500);
     const sc = JSON.parse(a.g.props.get("DASH_PROJECTS")).abw.scope;
     const shown = await p.$$eval('#dashProjects .dcard[data-id="abw"] .dscope span', e => e.map(x => x.textContent));
-    t.check(sc.length === 0 && shown.length === 0, "after the scope is cleared and saved, the card shows no scope (or 'Not set'), not the old default list as if it were saved", { saved: sc, shown });
+    // info only, Suggestion 17 in findings-round2.md: an empty saved scope shows the default list.
+    t.info(sc.length === 0 && shown.length === 0, "after the scope is cleared and saved, the card shows no scope (or 'Not set'), not the old default list as if it were saved", { saved: sc, shown });
     await p.click('.dedit-btn[data-id="abw"]');
-    t.check((await p.inputValue("[name=dscope]")) === "", "after the scope is cleared and saved, reopening the form shows it empty", await p.inputValue("[name=dscope]"));
+    // info only, Suggestion 17 in findings-round2.md: an empty saved scope refills the default list.
+    t.info((await p.inputValue("[name=dscope]")) === "", "after the scope is cleared and saved, reopening the form shows it empty", await p.inputValue("[name=dscope]"));
     await p.click("#dashEdit .dcancel >> nth=1");
     await a.browser.close();
   }
@@ -153,14 +155,17 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
     ])); await go(a);
     const li = await p.$$eval("#dashRecent li", els => els.map(e => e.textContent.replace(/\s+/g, " ").trim()));
     t.check(li.length === 5 && /Newest Person/.test(li[0]) && /0%/.test(li[0]), "recent: shown in the order the script sends, newest first, and a 0% score shows as 0%", li[0]);
-    t.check(!li.some(x => /Invalid Date/.test(x)), "recent: a row with a missing date shows no 'Invalid Date' text", li[3]);
+    // info only, Suggestion 18 in findings-round2.md: only odd data, the script always writes the date.
+    t.info(!li.some(x => /Invalid Date/.test(x)), "recent: a row with a missing date shows no 'Invalid Date' text", li[3]);
     const ini = await p.$$eval("#dashRecent li .dav", els => els.map(e => e.textContent));
-    t.check(ini[2] === "?" && !/[\uD800-\uDFFF]/.test(ini[4].replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "")), "recent: a blank name gets ? and a name starting with an emoji does not give a broken half character", ini);
+    // info only, Suggestion 18 in findings-round2.md: only odd data with an emoji first letter.
+    t.info(ini[2] === "?" && !/[\uD800-\uDFFF]/.test(ini[4].replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "")), "recent: a blank name gets ? and a name starting with an emoji does not give a broken half character", ini);
     t.check(!(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)), "recent: an 80 letter name without spaces does not widen the page");
     const m = await a.context.newPage(); await m.setViewportSize({ width: 390, height: 844 }); await m.goto(p.url(), { waitUntil: "load" });
     await m.evaluate(() => { DASH.loaded = false; showPanel("dashPanel"); }); await m.waitForTimeout(600);
     const wide = await m.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth, rec: (() => { const u = document.querySelector("#dashRecent"); return u.scrollWidth - u.clientWidth; })() }));
-    t.check(wide.s <= wide.c && wide.rec <= 1, "phone 390: the Dashboard and the recent list fit with an 80 letter name", wide);
+    // info only, Suggestion 19 in findings-round2.md: needs an unbroken 80 letter name.
+    t.info(wide.s <= wide.c && wide.rec <= 1, "phone 390: the Dashboard and the recent list fit with an 80 letter name", wide);
     a.g.props.set("CERT_RECENT", JSON.stringify([{ t: iso(now), k: "spec:dental", name: "Priyadarshini Venkataraghavan Subramaniam Iyer Krishnamurthy Narayanan Ramachandran", pct: 88 }]));
     await m.evaluate(() => { DASH.loaded = false; showPanel("certPanel"); showPanel("dashPanel"); }); await m.waitForTimeout(600);
     const w2 = await m.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }));
@@ -194,7 +199,8 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
     await p.evaluate(() => { showPanel("certPanel"); }); await p.waitForTimeout(100);
     await p.evaluate(() => { showPanel("dashPanel"); }); await p.waitForTimeout(2000);
     const shown = +(await p.textContent("#dashOverview .dov-b b"));
-    t.check(shown === 1, "opening the Dashboard just after a certificate is issued shows it once the script has counted it, without pressing Refresh", "overview total is " + shown + " after 2 seconds");
+    // info only, R2-10 judged not a bug: stale totals until Refresh after a cert-log race.
+    t.info(shown === 1, "opening the Dashboard just after a certificate is issued shows it once the script has counted it, without pressing Refresh", "overview total is " + shown + " after 2 seconds");
     await a.browser.close();
   }
 

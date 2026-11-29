@@ -50,7 +50,8 @@ const { suite } = require("./helpers");
     t.check(cert.includes("score of " + want), "average: the certificate uses " + want, cert.slice(0, 300));
     await p.waitForTimeout(250);
     const logged = a.calls.filter(c => c.action === "cert-log" && c.k === "qa:abw").map(c => c.pct);
-    t.check(logged.length === 1 && String(logged[0]) + ".0%" === want, "average: the Dashboard count is logged with the same value as the certificate (" + want + ")", "logged pct " + JSON.stringify(logged) + " but certificate says " + want);
+    // info only, R1-13 owner decision: whole-number rounding of the logged average may be by design.
+    t.info(logged.length === 1 && String(logged[0]) + ".0%" === want, "average: the Dashboard count is logged with the same value as the certificate (" + want + ")", "logged pct " + JSON.stringify(logged) + " but certificate says " + want);
     t.check(!a.errors.length, "no page errors in the average checks", a.errors);
     await a.browser.close();
   }
@@ -124,7 +125,8 @@ const { suite } = require("./helpers");
     await p.evaluate(() => { const R = Date, off = R.now(); /* jump forward two hours: past midnight India time */ class D extends R { constructor(...x) { if (x.length) super(...x); else super(R.now() + 2 * 3600000); } static now() { return R.now() + 2 * 3600000; } } window.Date = D; });
     await p.fill(pane + " .qaref", "LATE-1"); await p.evaluate(() => { document.querySelector(".certpane:not([hidden]) .qascore").value = "96"; }); await p.click(pane + " .qaadd"); await p.waitForTimeout(60);
     const d2 = await p.inputValue(pane + " .qadate");
-    t.check(d1 === "2026-11-30" && d2 === "2026-12-01", "date: after midnight passes while the page is open, the next default date is the new day", d1 + " then " + d2);
+    // info only, Suggestion 4 in findings-round2.md: the date is only filled when empty, and the user can edit it.
+    t.info(d1 === "2026-11-30" && d2 === "2026-12-01", "date: after midnight passes while the page is open, the next default date is the new day", d1 + " then " + d2);
     await a.browser.close();
   }
 

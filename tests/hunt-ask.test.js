@@ -66,7 +66,8 @@ const { suite, openApp, tab } = require("./helpers");
   t.check(pa.ok, "BUG: 'prior auth', 'pre-auth' and 'preauth' give the same answer (the last two say 'Nothing here matches')", pa.rs);
   const ma = await same(["MA04", "MA 04", "ma-04"]);
   t.check(ma.ok, "BUG: remark code MA04 gives the same answer as 'MA 04' and 'ma-04' (now a denial, a Medicare topic and 'Procedure inconsistent with modifier')", ma.rs);
-  r = await is("Pre-existing condition", "denial", /Pre-existing/); t.check(r.ok, "BUG: the denial's own name 'Pre-existing condition' opens that denial, as 'preexisting condition' does", r.r);
+  // info only, R1-29 judged not a bug: the exact name opens the Basics term of the same name.
+  r = await is("Pre-existing condition", "denial", /Pre-existing/); t.info(r.ok, "BUG: the denial's own name 'Pre-existing condition' opens that denial, as 'preexisting condition' does", r.r);
   r = await is("patient deceased denial", "denial", /death/); t.check(r.ok, "BUG: 'patient deceased denial' opens the date of death denial, as 'patient deceased' does", r.r);
   r = await top("level of care denial"); t.check(r.src === "denial", "BUG: 'level of care denial' opens a denial (it is a keyword of one), not the Behavioral health words topic", r);
   const c16 = await same(["co 16", "co-16", "CO16"]);

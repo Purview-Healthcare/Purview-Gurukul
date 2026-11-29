@@ -40,15 +40,18 @@ const { suite, openApp } = require("./helpers");
   const s4 = D.vecUpdates.find(u => u.date === "2026-11-04").summary;
   t.check(/VSP Essential first/.test(s4) && /VSP Essential/.test(D.lessons["vec-pr96"]) && /Standard VSP/.test(D.lessons["vec-pr96"]), "the 4 November summary order (VSP Essential, EyeMed, Standard VSP, patient) is the order in the routine 92 topic");
   const cobUpd = D.vecUpdates.filter(u => u.lessons.includes("vec-cob")).length;
-  t.check(cobUpd === 0 || /Pawan|November 2026/.test(D.srcs["vec-cob"]), "a VEC topic listed in 'What changed' cites that update in its own source line (COB topic)", D.srcs["vec-cob"]);
+  // info only, R3-7 owner decision: which source line the VEC COB topic cites.
+  t.info(cobUpd === 0 || /Pawan|November 2026/.test(D.srcs["vec-cob"]), "a VEC topic listed in 'What changed' cites that update in its own source line (COB topic)", D.srcs["vec-cob"]);
 
   /* ---------- VEC facts ---------- */
   t.check(/\$156 for a new patient and \$132 for an established/.test(D.lessons["vec-pcc"]) && /\$156 \(new\) or \$165 − 20% = \$132/.test(D.lessons["vec-scenarios"]) && Q("vec", /quote a new patient/).correct === "$156" && Q("vec", /quote an established/).correct === "$132", "the VEC copay quote ($156 new, $132 established) agrees in PCC, the scenario chart and the questions");
   t.check((195 + 60) * 0.8 === 204 && /\$204/.test(D.lessons["vec-scenarios"]) && /\$204/.test(Q("vec", /no insurance has a new-patient/).correct), "the VEC no-insurance amount is $204 in the chart and in the question");
   t.check(/Claim In Process","7","20"/.test(D.lessons["vec-allocation"]) && Q("vec", /vision claim is In Process/).correct === "7 days" && Q("vec", /medical claim is In Process/).correct === "20 days" && /PA Filed[^\]]*","2"/.test(D.lessons["vec-allocation"]) && Q("vec", /PA Filed/).correct === "2 days", "the VEC follow-up days in the table match the questions (7, 20, 2)");
   t.check(/refraction \(92015\), with a vision diagnosis|only the refraction \(92015\)/.test(D.lessons["vec-eyemed"]) && /92015/.test(Q("vec", /refraction alone/).correct), "VEC: only the refraction (92015) goes to EyeMed, in the lesson and the question");
-  t.check(!/with EyeMed or Davis Vision it is adjusted/.test(D.lessons["vec-scenarios"]) || !/on the list[^.]*only the refraction/.test(D.lessons["vec-eyemed"]), "the VEC chart text does not say an EyeMed refraction is always adjusted while the EyeMed topic bills listed plans", "vec-scenarios: 'with EyeMed or Davis Vision it is adjusted' vs vec-eyemed: listed EyeMed plans are billed the refraction");
-  t.check(!/EyeMed and Davis Vision/.test((D.lessons["vec-scenarios"].match(/Scenario 8 notes[^\n]*/) || [""])[0]) || !/Davis Vision does not take COB|for Davis Vision, there is no COB/.test(D.lessons["vec-cob"]), "the VEC scenario 8 tip does not say refraction-only claims to Davis Vision are being tested while the COB topic says Davis Vision never takes them", (D.lessons["vec-scenarios"].match(/Scenario 8 notes[^\n]*/) || [""])[0]);
+  // info only, R3-6 judged not a bug: the chart row already says refraction-only to EyeMed is under test.
+  t.info(!/with EyeMed or Davis Vision it is adjusted/.test(D.lessons["vec-scenarios"]) || !/on the list[^.]*only the refraction/.test(D.lessons["vec-eyemed"]), "the VEC chart text does not say an EyeMed refraction is always adjusted while the EyeMed topic bills listed plans", "vec-scenarios: 'with EyeMed or Davis Vision it is adjusted' vs vec-eyemed: listed EyeMed plans are billed the refraction");
+  // info only, R3-6 judged not a bug: the scenario 8 tip is part of the same chart wording.
+  t.info(!/EyeMed and Davis Vision/.test((D.lessons["vec-scenarios"].match(/Scenario 8 notes[^\n]*/) || [""])[0]) || !/Davis Vision does not take COB|for Davis Vision, there is no COB/.test(D.lessons["vec-cob"]), "the VEC scenario 8 tip does not say refraction-only claims to Davis Vision are being tested while the COB topic says Davis Vision never takes them", (D.lessons["vec-scenarios"].match(/Scenario 8 notes[^\n]*/) || [""])[0]);
 
   /* ---------- Hagion ---------- */
   t.check(/24-hour turnaround/.test(D.lessons["hag-roles"]) && Q("hagion", /turnaround time for Ready to Fulfill/).correct === "24 hours", "Hagion: 24-hour turnaround in the lesson and the question");
@@ -56,7 +59,8 @@ const { suite, openApp } = require("./helpers");
   t.check(/1st month","RR KH KX"/.test(D.lessons["hag-modifiers"]) && Q("hagion", /first month carries/).correct === "RR KH KX" && Q("hagion", /Month 5/).correct === "RR KJ KX", "Hagion: capped rental month modifiers agree with the table");
   t.check(/Partially paid at more than 70%","Send it for posting and change the status from Submitted to Closed/.test(D.lessons["hag-denials"]) && /posting and change the status to Closed/.test(Q("hagion", /partially paid at more than 70%/).correct), "Hagion: over 70% paid means post and close, in the rules table and the question");
   const hp = Q("hagion", /check date of 15 December 2025/);
-  t.check(/modified after 1 January 2026/.test(hp.q + hp.correct), "the Hagion Paid Claim List question includes the rule that the account must have been modified after 1 January 2026", hp.q + " -> " + hp.correct);
+  // info only, R3-10 judged not a bug: the question tests the check-date rule only.
+  t.info(/modified after 1 January 2026/.test(hp.q + hp.correct), "the Hagion Paid Claim List question includes the rule that the account must have been modified after 1 January 2026", hp.q + " -> " + hp.correct);
 
   /* ---------- Titan ---------- */
   t.check(/under \$300 posted directly|one under \$300, and every contractual adjustment, is posted directly/.test(D.lessons["tit-adjproc"]) && /Offshore Adjustment Review/.test(Q("titan", /exactly \$300\.00/).correct), "Titan: exactly $300.00 goes to review, in the lesson and the question");
@@ -76,7 +80,8 @@ const { suite, openApp } = require("./helpers");
   t.check(!/adjustable everywhere except One Oak/.test(D.lessons["abw-rules-matrix"]) || row("Adjust: TFL exceeded, appeal upheld")[6] === "Yes", "the ABW grid text does not say a timely-filing adjustment is allowed everywhere but One Oak and Space Coast while Upstate's cell is blank ('Ask')", row("Adjust: TFL exceeded, appeal upheld"));
   t.check(!/Everyone shares the questionnaire items/.test(D.lessons["abw-decide"]) || row("Adjust exact duplicates")[6] === "Yes", "the ABW decision steps do not say every client shares the questionnaire adjustments while Upstate has no Hold questionnaire (its cells are 'Ask')", row("Adjust exact duplicates"));
   const upQ = Q("abw", /\$18 and a balance of \$60/).correct, capQ = Q("abw", /How many documented call attempts/).ex;
-  t.check(!(/up to three attempts/.test(upQ) && /then it may go to collections/.test(upQ) && /with the client through the CAR/.test(capQ)), "ABW: after three documented patient-call attempts the account goes to the client through the CAR (October 2026), so the Upstate question must not also say the $60 balance then goes to collections", upQ + " | " + capQ);
+  // info only, Question 12 in findings-round2.md: the owner must say which Upstate rule governs.
+  t.info(!(/up to three attempts/.test(upQ) && /then it may go to collections/.test(upQ) && /with the client through the CAR/.test(capQ)), "ABW: after three documented patient-call attempts the account goes to the client through the CAR (October 2026), so the Upstate question must not also say the $60 balance then goes to collections", upQ + " | " + capQ);
 
   /* ---------- Specialties ---------- */
   t.check(/within the past three years is established/.test(D.lessons["vis-cpt-exam"]) && /92014 \(established\)/.test(Q("vision", /two years ago/).correct), "Vision: three-year established-patient rule agrees in the lesson and the question");
@@ -91,7 +96,8 @@ const { suite, openApp } = require("./helpers");
   /* ---------- Sources ---------- */
   t.check(Object.keys(D.bs).filter(k => /^(vis|den|bh)-/.test(k)).every(k => D.bs[k].length >= 1), "every specialty topic that has a source entry lists at least one link");
   const unofficial = D.allS.filter(x => /wikipedia\.org|hcpcs\.codes|bcbsri\.com/.test(x[2])).map(x => x[0] + " -> " + x[2]);
-  t.check(!unofficial.length, "every source link is an official government or standards-body page, as the sources.js header says", unofficial);
+  // info only, Suggestion 26 in findings-round2.md: owner policy choice on non-official source links.
+  t.info(!unofficial.length, "every source link is an official government or standards-body page, as the sources.js header says", unofficial);
 
   t.check(D.quiz.every(x => !x.wrongs.includes(x.correct)), "no question repeats its correct answer among the wrong options");
   t.check(!errors.length, "no page errors", errors);

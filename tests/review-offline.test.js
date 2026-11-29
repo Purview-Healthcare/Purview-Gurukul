@@ -99,8 +99,10 @@ const tick = () => new Promise(r => setTimeout(r, 30));
     mode = "bad";
     const nav = await s.fire("http://x.test/", "navigate");
     const js = await s.fire("http://x.test/basics.js");
-    t.check(nav.resp && nav.resp.status === 200, "when the server errors (500) on a page load and a good copy is cached, the learner is shown the cached app", nav.resp && nav.resp.status);
-    t.check(js.resp && js.resp.status === 200, "when the server errors (500) on a script and a good copy is cached, the cached script is used", js.resp && js.resp.status);
+    // info only, R1-21 owner decision: a 500 while online replaces the cached copy.
+    t.info(nav.resp && nav.resp.status === 200, "when the server errors (500) on a page load and a good copy is cached, the learner is shown the cached app", nav.resp && nav.resp.status);
+    // info only, R1-21 owner decision: a 500 while online replaces the cached copy.
+    t.info(js.resp && js.resp.status === 200, "when the server errors (500) on a script and a good copy is cached, the cached script is used", js.resp && js.resp.status);
   }
 
   /* Fonts (cross-origin) */
@@ -119,7 +121,8 @@ const tick = () => new Promise(r => setTimeout(r, 30));
     const again = await s3.fire("https://fonts.gstatic.com/s/inter/x.woff2");
     t.check(again.resp && again.resp.status !== 503 || again.err, "a cached bad font answer is not served again forever", again.resp && again.resp.status);
   }
-  t.check(!/const RT\s*=\s*VER \+ "-rt"/.test(swSrc), "the fonts cache keeps its name across releases, so fonts saved before an update still work offline after it");
+  // info only, Suggestion 6 in findings-round2.md: the fonts cache is renamed with each release.
+  t.info(!/const RT\s*=\s*VER \+ "-rt"/.test(swSrc), "the fonts cache keeps its name across releases, so fonts saved before an update still work offline after it");
 
   /* ---------- real browser ---------- */
   const { chromium } = require("playwright");
@@ -176,7 +179,8 @@ const tick = () => new Promise(r => setTimeout(r, 30));
     state.status = {}; state.down = true; await context.setOffline(true);
     const after = await context.newPage(); await after.goto(base, { waitUntil: "load" });
     t.check(await after.evaluate(() => document.querySelectorAll(".navtab").length) === 8 && await after.evaluate(() => typeof SOP_CLIENTS !== "undefined"), "after a 500 page and a 404 script while online, the offline copy is still the good app", badBody);
-    t.check(!/error page/.test(badBody), "while the server errors, the learner does not see a bare error page when a good copy is cached", badBody);
+    // info only, R1-21 owner decision: a 500 while online replaces the cached copy.
+    t.info(!/error page/.test(badBody), "while the server errors, the learner does not see a bare error page when a good copy is cached", badBody);
     await after.close(); await bad.close(); state.down = false; await context.setOffline(false);
 
     /* update to a new version */

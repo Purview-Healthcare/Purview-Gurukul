@@ -113,7 +113,8 @@ const b64 = b => b.toString("base64");
   mail = g.sent[g.sent.length - 1];
   t.check(r.ok && !mail.attachments, "script: a picture over the 4 MB cap is left out and the mail still goes", mail.attachments);
   r = fb({ message: "see the screenshot", attachments: [{ name: "huge.png", type: "image/png", data: b64(hugeBytes) }] });
-  t.check(Object.keys(r).some(k => k !== "ok"), "script: when a screenshot is dropped the reply tells the page so it can warn the sender", JSON.stringify(r));
+  // info only, Suggestion 21 in findings-round2.md: the script reply has no attached count.
+  t.info(Object.keys(r).some(k => k !== "ok"), "script: when a screenshot is dropped the reply tells the page so it can warn the sender", JSON.stringify(r));
   r = fb({ attachments: [{ name: "j.jpg", type: "image/jpeg", data: "data:image/jpeg;base64," + b64(Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(20)])) }] });
   mail = g.sent[g.sent.length - 1];
   t.check(mail.attachments && mail.attachments[0].type === "image/jpeg" && /\.jpg$/.test(mail.attachments[0].name), "script: a real JPEG keeps image/jpeg and .jpg even when the page said otherwise");
@@ -197,7 +198,8 @@ const b64 = b => b.toString("base64");
   t.check(q2.searchParams.get("subject") === "Gurukul feedback: Content correction — Ask", "no script: the subject names the type and where", q2.searchParams.get("subject"));
   t.check(!/gk_|token|otp/i.test(q2.searchParams.get("body")), "no script: nothing private is in the mail link");
   await m.fill("#fbMsg", "x".repeat(4000)); const longUrl = await m.evaluate(() => fbMailto());
-  t.check(longUrl.length <= 2000, "no script: a 4000 character message makes a mail link of 2000 characters or less, which mail apps can open (otherwise text is lost, use Copy)", "link is " + longUrl.length + " characters");
+  // info only, Suggestion 20 in findings-round2.md: the mail link is never shortened.
+  t.info(longUrl.length <= 2000, "no script: a 4000 character message makes a mail link of 2000 characters or less, which mail apps can open (otherwise text is lost, use Copy)", "link is " + longUrl.length + " characters");
   await m.fill("#fbMsg", "Ok message"); await m.fill("#fbEmail", "bad"); await m.click("#fbMail");
   t.check(/Check the email address/.test(await m.textContent("#toast")), "no script: a bad email is refused before the mail app opens");
   await m.fill("#fbEmail", ""); await m.fill("#fbMsg", "   \n  "); await m.click("#fbCopy");

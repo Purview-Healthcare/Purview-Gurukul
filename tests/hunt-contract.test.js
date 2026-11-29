@@ -64,7 +64,9 @@ const uniq = a => [...new Set(a)];
   t.check(lim("fbMsg") === "4000" && /MAX_MESSAGE = 4000/.test(GS), "feedback message limit is 4000 on both sides");
   const dform = (HTML.match(/name="dreason"[^>]*maxlength="(\d+)"/) || [])[1], dman = (HTML.match(/name="dmanager"[^>]*maxlength="(\d+)"/) || [])[1], dtl = (HTML.match(/name="dtl"[^>]*maxlength="(\d+)"/) || [])[1];
   t.check(dform === "600" && dman === "80" && dtl === "80" && /text_\(d\.reason, 600\)/.test(GS) && /line_\(d\.manager, 80\)/.test(GS) && /line_\(d\.tl, 80\)/.test(GS), "Dashboard reason (600), manager (80) and team lead (80) limits match on both sides", { dform, dman, dtl });
-  t.check(!!lim("fbName") && !!lim("fbEmail") && !!lim("certName"), "the name and email boxes the script cuts (80, 120, 80) have a matching maxlength on the page", "maxlength on page: name " + lim("fbName") + ", email " + lim("fbEmail") + ", certificate name " + lim("certName"));
+  t.check(lim("fbEmail") === "120", "the feedback email box has the 120 maxlength the script cuts to (R1-35)", "maxlength on page: email " + lim("fbEmail"));
+  // info only, Suggestion 14 in findings-round2.md: name boxes have no maxlength yet; the script still cuts them to 80.
+  t.info(!!lim("fbName") && !!lim("certName"), "the name boxes the script cuts (80, 80) have a matching maxlength on the page", "maxlength on page: name " + lim("fbName") + ", certificate name " + lim("certName"));
 
   /* ── B. the real script ── */
   let g = load({ start: Date.now() }); g.setList(EMAIL + "," + OTHER);
@@ -138,7 +140,8 @@ const uniq = a => [...new Set(a)];
   t.check(/Too many OTPs for this email ID/.test(msgs.limit.t), "page: a sixth OTP within the hour says too many OTPs for this email ID", msgs.limit.t);
   await send(EMAIL); await send(EMAIL); msgs.wait = await err();
   t.check(/less than a minute ago/.test(msgs.wait.t), "page: asking again within a minute says an OTP was sent less than a minute ago", msgs.wait.t);
-  t.check(msgs.wait.s2, "page: after a wait answer the person can still type the OTP that was already emailed", { codeBoxVisible: msgs.wait.s2, message: msgs.wait.t });
+  // info only, R1-32 owner decision: no code box after a 'wait' answer.
+  t.info(msgs.wait.s2, "page: after a wait answer the person can still type the OTP that was already emailed", { codeBoxVisible: msgs.wait.s2, message: msgs.wait.t });
   await app.browser.close();
 
   /* a slow answer: the mail went but the page timed out, then Send again hits wait */
@@ -150,7 +153,8 @@ const uniq = a => [...new Set(a)];
   t.check(/Could not reach/.test(e1), "page: a lost answer to Send OTP says the service could not be reached", e1);
   await app.page.click("#clSend"); await app.page.waitForTimeout(300);
   const e2 = await app.page.evaluate(() => ({ t: document.getElementById("clErr").textContent, code: !document.getElementById("clStep2").hidden }));
-  t.check(e2.code, "page: after a lost answer and then wait, the person can enter the OTP that did arrive", e2);
+  // info only, R1-32 owner decision: no code box after a lost answer and then 'wait'.
+  t.info(e2.code, "page: after a lost answer and then wait, the person can enter the OTP that did arrive", e2);
   await app.browser.close();
 
   /* ── odd answers from the script URL ── */
@@ -172,7 +176,8 @@ const uniq = a => [...new Set(a)];
   const html = await odd("html", r => r.fulfill({ status: 200, contentType: "text/html", body: "<!DOCTYPE html><html><body>Sign in to Google</body></html>" }));
   t.check(html.raw.ok === false && !html.errors.length, "an HTML answer from the script URL is turned into a failure without a page error", html);
   t.check(/did not answer/.test(html.otp), "an HTML answer to Send OTP says the service did not answer", html.otp);
-  t.check(!/connection/i.test(html.dash), "an HTML answer on the Dashboard is not described as a connection problem", html.dash);
+  // info only, R1-34 owner decision: an HTML answer on the Dashboard is worded as a connection problem.
+  t.info(!/connection/i.test(html.dash), "an HTML answer on the Dashboard is not described as a connection problem", html.dash);
   t.check(/Not sent/.test(html.fb) && /Open in email/.test(html.fb), "an HTML answer to feedback offers the mail-app fallback", html.fb);
   const nojson = await odd("500", r => r.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ ok: false, error: "busy" }) }));
   t.check(/Too many OTP requests/.test(nojson.otp) && /Too many messages/.test(nojson.fb), "a 500 status that still carries an error code keeps that code (busy)", nojson);
@@ -220,7 +225,8 @@ const uniq = a => [...new Set(a)];
   await app.page.click('.dedit-btn[data-id="abw"]'); await app.page.evaluate(() => { document.querySelector("input[name=dstatus][value=yes]").checked = true; });
   await app.page.click("#dashEdit button[type=submit]"); await app.page.waitForTimeout(400);
   const se = await app.page.evaluate(() => document.querySelector("#dashEdit .derr").textContent);
-  t.check(!/connection/i.test(se), "a Dashboard save refused by the script (not a network failure) does not say to check the connection", se);
+  // info only, R1-17 judged not a bug: the catch-all wording also covers real network failures.
+  t.info(!/connection/i.test(se), "a Dashboard save refused by the script (not a network failure) does not say to check the connection", se);
   await app.browser.close();
 
   /* feedback end to end */

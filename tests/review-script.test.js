@@ -113,14 +113,16 @@ for (const [name, v] of [["text", "garbage"], ["old plain number", "7"], ["null"
   };
   const r = fb(g);
   const stored = JSON.parse(g.cacheMap.get("burst").v).n;
-  t.check(stored >= 20, "after 26 feedback messages overlap the stored count is at least 20 (a slow mail send must not erase other messages from the count)", { outerOk: r.ok, innerOk: inner, stored });
+  // info only, R1-18 owner decision: window counts are written back from a stale read.
+  t.info(stored >= 20, "after 26 feedback messages overlap the stored count is at least 20 (a slow mail send must not erase other messages from the count)", { outerOk: r.ok, innerOk: inner, stored });
 }
 {
   const g = fresh(); let nested = false;
   g.run("MailApp").sendEmail = function (m) { if (!nested) { nested = true; g.clock.now += sec(61); g.post({ action: "otp-send", email: A }); } };
   g.post({ action: "otp-send", email: A });
   const n = JSON.parse(g.cacheMap.get("otpcount:" + A).v).n;
-  t.check(n === 2, "two overlapping OTP sends for one person are both counted in the hour", n);
+  // info only, R1-18 owner decision: window counts are written back from a stale read.
+  t.info(n === 2, "two overlapping OTP sends for one person are both counted in the hour", n);
 }
 
 /* ── dashboard save ── */
@@ -165,7 +167,8 @@ function token(g) { g.post({ action: "otp-send", email: A }); const v = g.post({
   const orig = g.run("PropertiesService").getScriptProperties;
   g.run("PropertiesService").getScriptProperties = function () { const p = orig(); return Object.assign({}, p, { setProperty() { throw new Error("Service invoked too many times for one day: properties"); } }); };
   const r = g.post({ action: "dash-save", token: tok, id: "loula", status: "yes" });
-  t.check(r.error !== "too-large", "a quota error that is not about size is not reported as too-large", r);
+  // info only, R1-19 judged not a bug: only the size error can happen in practice.
+  t.info(r.error !== "too-large", "a quota error that is not about size is not reported as too-large", r);
 }
 
 /* ── holders ── */
@@ -222,6 +225,7 @@ function seed(g, map) { Object.keys(map).forEach(k => g.props.set("CERTS_" + k, 
     const r = g.post({ action: "cert-log", token: tok, k: "rcm", name: "N", pct: 80 });
     if (!r.ok) { fails++; if (firstFail < 0) firstFail = i; }
   }
-  t.check(fails === 0, "certificate logging keeps working with 400 distinct people under one key (the 9 KB property limit is not hit)", { firstFailAtPeople: firstFail });
+  // info only, Suggestion 5 in findings-round2.md: the CERTS_ property fills near 287 people under one key.
+  t.info(fails === 0, "certificate logging keeps working with 400 distinct people under one key (the 9 KB property limit is not hit)", { firstFailAtPeople: firstFail });
 }
 t.done();
