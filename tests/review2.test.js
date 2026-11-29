@@ -36,6 +36,12 @@ const A = "asha@example.com", B = "bala@example.com";
     t.check(r.src === "basics" && /Place of service/.test(r.title), "'what does Facility vs non-facility mean' answers with the Place of service lesson, like 'what is Facility vs non-facility'", r);
     r = await top("what does CO 45 mean");
     t.check(r.src === "denial" && /fee schedule/.test(r.title), "'what does CO 45 mean' is still read as code 45", r);
+    // a denial asked by its full name still opens that denial (28 of 72 went to a general lesson after the 'what does' rule was added)
+    const names = await page.evaluate(() => DATA.map(d => d.name)), missN = [];
+    for (const n of names) { const x = await top("what does " + n + " mean"); if (!(x.src === "denial" && x.title === n)) missN.push(n + " -> " + x.src + " | " + x.title); }
+    t.check(names.length > 60 && !missN.length, "'what does <denial name> mean' opens the denial with that name, for every denial", missN.slice(0, 6));
+    r = await top("what does duplicate claim mean on an eob");
+    t.check(r.src === "denial" && r.title === "Duplicate claim", "'what does duplicate claim mean on an eob' opens the Duplicate claim denial", r);
     t.check(!errors.length, "no page errors while asking", errors);
     await browser.close();
   }

@@ -1604,7 +1604,9 @@ function ask(){
   const termQ=!!topTerm&&(bare||nz(core)===nz(tb)||(!!ta&&nz(core)===ta));   // the question is exactly a course key term
   // a number counts as a denial code only when a denial actually carries it (queryCodes leaves out "ICD-10" and "13 steps")
   const qcodes=queryCodes(q), codeQ=qcodes.size>0&&r.length>0&&(r[0].d.codes||[]).some(c=>qcodes.has(normCode(c)));
-  const defQ=!!topTerm&&!codeQ&&(bare||(/^(what is|what are|what's|whats|what does|what do|define|definition of|meaning of|explain)\b/.test(ql)&&(termInQuery(topTerm,q)||termInQuery(tt,ql))));
+  // "what does Duplicate claim mean" names a denial in full: that denial answers, not a lesson that shares a word with it
+  const nameQ=r.length>0&&nz(ql).includes(nz(r[0].d.name));
+  const defQ=!!topTerm&&!codeQ&&(bare||((/^(what is|what are|what's|whats|define|definition of|meaning of|explain)\b/.test(ql)||(/^(what does|what do)\b/.test(ql)&&!nameQ))&&(termInQuery(topTerm,q)||termInQuery(tt,ql))));
   // a course lesson asked by its title or key term, or one that clearly beats the playbook, answers unless a client or specialty is named
   const bWins=!clientSelf&&s.length>0&&(bTitle&&!s.some(x=>isTitle(x.l))||(!specNamed&&(termQ&&!codeQ||b.length>0&&b[0].s>=100&&b[0].s>=1.5*s[0].s)));
   // "patient deceased denial" asks for that denial: the word denial does not hand it to a general lesson or topic,
