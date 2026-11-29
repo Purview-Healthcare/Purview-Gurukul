@@ -89,7 +89,7 @@ Seriousness: High = teaches or shows something wrong to many people. Medium = wr
 | R3-8 | Behavioral health denial turnaround was written two ways (24 to 48 hours, and 2 business days) | Staff follow different deadlines. Now 24 to 48 hours everywhere; see NEEDS OWNER | Low |
 | R3-9 | The ABW rules text said a timely-filing adjustment is allowed "everywhere" although the Upstate answer is blank | Staff adjust at Upstate without asking | Low |
 
-### Found by the reviewers of the fixes, and fixed (REVIEW_FIXED)
+### Found by the reviewers of the fixes, and fixed (11 fixed)
 
 | Bug | What it could cause | Serious? |
 |---|---|---|
@@ -101,7 +101,11 @@ Seriousness: High = teaches or shows something wrong to many people. Medium = wr
 | A late Save reply closed a different edit form that was opened meanwhile | Lost typing | Low |
 | "Lock now" left a half-typed QA claim for the next person | The next person sees someone's typing | Low |
 | Two screenshots with the same file name got the same attachment name | One attachment may replace the other | Low |
-REVIEW2_ROWS
+| The new "what does ... mean" rule sent 28 named denials ("what does Duplicate claim mean") to a general lesson | Wrong answer for a denial asked by its full name | Medium |
+| A Dashboard save that failed after its form was closed gave no message | The person believes a change was saved when it was not | Low |
+| "Lock now" left the previous person's email ID in the sign-in box | The next person on a shared computer sees someone's email ID | Low |
+
+The fixes were reviewed twice. The first review confirmed 8 problems, the second confirmed 2 and raised the "what does" one; all 11 are fixed. For Ask, the top answer to 17,367 questions was compared before and after: the last correction changed exactly the 28 named-denial questions back and nothing else.
 
 ## 3. NEEDS OWNER
 
@@ -130,9 +134,9 @@ These need a decision or an action from the owner. Nothing was changed for them 
 | 19 | **Hagion note that the Superior contract ends in November 2026** is still written as a future event. | Confirm what happened and update the note. |
 | 20 | **Pass mark on rounded score.** A score is rounded to a whole percent before the 80% rule. Today's papers (20 or 40 questions) cannot hit a rounding edge. | Keep, and write the rule down. |
 | 21 | **Unknown email IDs get a different OTP reply than approved ones**, and the count of approved people is public. | Accept for an internal tool. |
-| 22 | **Very large numbers of holders.** Past about 250 holders of one certificate, the oldest holders' marks are dropped so logging never gets stuck. The certificates-issued count stays exact; the "holders" figure can then read a little low. | Accept for now. |
+| 22 | **Very large numbers of holders.** Past about 250 holders of one certificate, the oldest holders' marks are dropped so logging never gets stuck (when many share one day, which of them is dropped is arbitrary). The certificates-issued count stays exact; the "holders" figure can then read a little low. | Accept for now. |
 | 23 | **Certificate "Date" line is the print date**; the body shows the date the test was cleared. | Keep as is (this is what was asked on 25 November). |
-| 24 | **"Pre-existing condition" typed in Ask** opens the RCM Basics short answer, while "preexisting condition" opens the denial. | Make both open the denial. |
+| 24 | **A denial asked by its exact name with "what is"** ("what is Duplicate claim", or "Pre-existing condition" on its own) opens a general lesson that shares a word with it. This is old behaviour; "what does Duplicate claim mean" opens the denial. | Make a denial asked by its full name open that denial in every form. |
 | 25 | **GitHub upload.** GitHub refused uploads from the test session. | Reconnect GitHub with write access so the pull request can be opened. |
 
 ## 4. Suggestions (not built)
