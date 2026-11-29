@@ -2630,7 +2630,7 @@ async function clVerifyOtp(){
   clErr(j.error==="wrong"?"That OTP is not right. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(CL_MSG[j.error]||CL_MSG.http));
   if(j.error==="expired"||j.error==="too-many") $("#clCode").value="";
 }
-function certLockNow(){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} CERT_ACCESS_MEM=null; CL_EMAIL=""; $("#certName").value=""; clearInterval(CL_TIMER);
+function certLockNow(){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} CERT_ACCESS_MEM=null; CL_EMAIL=""; $("#clEmail").value=""; $("#clCode").value=""; $("#certName").value=""; clearInterval(CL_TIMER);
   $$("#certPanes .carea").forEach(a=>{ a.innerHTML=""; }); $$("#certPanes .cstart").forEach(b=>{ b.hidden=false; });
   $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clStep(1); certLockRefresh(); toast("Certification is locked on this device"); }
 $("#clSend").addEventListener("click",()=>clSendOtp(false));
@@ -2819,7 +2819,9 @@ async function dashSave(f){
   err.textContent=""; const b=f.querySelector("button[type=submit]"); b.disabled=true; b.textContent="Saving…";
   const j=await callScript({action:"dash-save",token:dashToken(),id:id,status:status,reason:status==="yes"?"":reason,manager:manager,tl:tl,scope:scope},20000);
   b.disabled=false; b.textContent="Save";
-  if(!j.ok){ err.textContent=j.error==="no-access"?DASH_MSG.token:j.error==="reason-needed"?"A reason is needed for No and Other.":j.error==="too-large"?"Too much text to save; shorten the reason or scope.":"Could not save. Check your connection and try again."; return; }
+  if(!j.ok){ err.textContent=j.error==="no-access"?DASH_MSG.token:j.error==="reason-needed"?"A reason is needed for No and Other.":j.error==="too-large"?"Too much text to save; shorten the reason or scope.":"Could not save. Check your connection and try again.";
+    if(!f.isConnected) toast(err.textContent);   // the form was closed meanwhile, so its message would never be seen
+    return; }
   DASH.projects[id]=dashRow(j.row||{status:status,reason:reason,manager:manager,tl:tl,scope:scope,by:(certAccess()||{}).email,at:new Date().toISOString()});
   if(f.isConnected) $("#dashEdit").innerHTML="";   // a form closed meanwhile (and maybe another one opened) is left alone
   dashRender(); toast("Saved");

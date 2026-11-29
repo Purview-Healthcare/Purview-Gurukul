@@ -104,6 +104,40 @@ const A = "asha@example.com", B = "bala@example.com";
     await a.browser.close();
   }
 
+  /* ── a failed Dashboard save after its form was closed ── */
+  {
+    let hold = false;
+    const a = await C.openCert({ over: async b => { if (b.action === "dash-save" && hold) { await new Promise(r => setTimeout(r, 1500)); return { ok: false, error: "network" }; } return undefined; } });
+    const p = a.page;
+    await p.evaluate(() => { DASH.loaded = false; showPanel("dashPanel"); }); await p.waitForTimeout(500);
+    const id = await p.evaluate(() => dashItems()[0].id);
+    hold = true;
+    await p.evaluate(() => { const t = document.getElementById("toast"); window.__toasts = []; new MutationObserver(() => window.__toasts.push(t.textContent)).observe(t, { childList: true, subtree: true }); });
+    await p.click('.dedit-btn[data-id="' + id + '"]'); await p.waitForTimeout(100);
+    await p.click('#dashEdit .dseg label.yes'); await p.click('#dashEdit button[type=submit]');
+    await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+    await p.click('.dedit-btn[data-id="' + id + '"]'); await p.waitForTimeout(1800);
+    const toasts = await p.evaluate(() => window.__toasts);
+    const stored = JSON.parse(a.g.props.get("DASH_PROJECTS") || "{}")[id];
+    t.check(!stored && toasts.some(x => /Could not save/.test(x)), "a Save that fails after its form was closed still tells the person, in a toast, that it was not saved", { stored, toasts });
+    t.check(!a.errors.length, "no page errors with a late failed save", a.errors);
+    await a.browser.close();
+  }
+
+  /* ── Lock now clears the sign-in email ── */
+  {
+    const a = await C.openCert({ signedIn: false }); const p = a.page;
+    await p.evaluate(() => showPanel("certPanel"));
+    await C.sendOtp(p, A);
+    await p.fill("#clCode", a.g.codeOf()); await p.click("#clVerify"); await p.waitForTimeout(300);
+    const open = await p.evaluate(() => !!certAccess());
+    await p.evaluate(() => certLockNow()); await p.waitForTimeout(100);
+    const v = await p.evaluate(() => ({ email: $("#clEmail").value, code: $("#clCode").value, step2: !$("#clStep2").hidden }));
+    t.check(open && v.email === "" && v.code === "" && !v.step2, "after Lock now the next person sees an empty sign-in box, not the first person's email", { open, v });
+    t.check(!a.errors.length, "no page errors around sign-in and Lock now", a.errors);
+    await a.browser.close();
+  }
+
   /* ── Lock now in the QA pane ── */
   {
     const a = await C.openCert({ email: A }); const p = a.page;
