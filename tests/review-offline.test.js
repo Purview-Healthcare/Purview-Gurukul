@@ -114,7 +114,7 @@ const tick = () => new Promise(r => setTimeout(r, 30));
     await s2.fire("https://fonts.gstatic.com/s/inter/x.woff2"); await tick();
     const rt2 = s2.stores["purview-gurukul-v67-rt"];
     t.check(!rt2 || rt2.size === 0, "a failed (503) font file answer is not cached", rt2 && rt2.size);
-    const s3 = sandbox(async () => mkResp(503, "cors"));
+    let n3 = 0; const s3 = sandbox(async () => n3++ ? mkResp(200, "cors") : mkResp(503, "cors"));   // fails once, then the font server is back
     await s3.fire("https://fonts.gstatic.com/s/inter/x.woff2"); await tick();
     const again = await s3.fire("https://fonts.gstatic.com/s/inter/x.woff2");
     t.check(again.resp && again.resp.status !== 503 || again.err, "a cached bad font answer is not served again forever", again.resp && again.resp.status);

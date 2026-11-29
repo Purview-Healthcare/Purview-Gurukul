@@ -90,6 +90,7 @@ const shot = (name, w, h) => ({ name, mimeType: "image/png", buffer: makePng(w |
   t.check(a.g.sent.length === 2 && sent2.body.indexOf("long ".repeat(1200).trim()) < 0, "long: a 6000 character message is cut to 4000 by the script");
   // the box itself now stops at 4000 characters (fix 19), so nothing is dropped silently
   t.check(await p.getAttribute("#fbMsg", "maxlength") === "4000", "long: the message box stops at 4000 characters, the most the script keeps", "no maxlength on the box; the end of the message is dropped silently");
+  t.check(await p.getAttribute("#fbEmail", "maxlength") === "120", "long: the email box stops at 120 characters, the longest reply-to address the script uses", await p.getAttribute("#fbEmail", "maxlength"));
   /* html in message */
   await p.click("#fbAgain"); await p.fill("#fbMsg", "<script>alert(1)</script> & <b>bold</b>"); await p.click("#fbSend"); await p.waitForTimeout(400);
   const s3 = a.g.sent[a.g.sent.length - 1];
