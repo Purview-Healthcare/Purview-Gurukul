@@ -9,10 +9,10 @@ Nothing here was merged, deployed or sent to any outside system. Every test uses
 | Round | What | Test files | Checks | Result before fixes | Result after fixes |
 |---|---|---|---|---|---|
 | 1 | Every main workflow, edge cases, access, numbers, dates, uploads and emails, every screen, errors and recovery, speed, security, content | 14 | 843 | 808 passed, 39 failed | 843 passed, 0 failed |
-| 2 | Six reviews of the round 1 fixes, then twelve hunts in less-covered areas (quiz generators, Ask routing, content accuracy, two tabs at once, the Dashboard edit form, screenshots, the live assessment flow, script access rules, playbook meaning) | 32 | 1,863 | 1,731 passed, 132 failed | see the last row |
-| Review of the fixes | Reviewers tried to break the round 2 fixes; two skeptics checked each finding | 33 | FINAL_TOTAL | not applicable | FINAL_LINE |
+| 2 | Six reviews of the round 1 fixes, then twelve hunts in less-covered areas (quiz generators, Ask routing, content accuracy, two tabs at once, the Dashboard edit form, screenshots, the live assessment flow, script access rules, playbook meaning) | 32 | 1,863 | 1,731 passed, 132 failed | all passing: see the last row |
+| Review of the fixes | Reviewers tried to break the round 2 fixes; two skeptics checked each finding | 33 | 1,870 | not applicable | 1,870 passed, 0 failed |
 
-How a suspected bug was judged: each one was checked against the app's own rules (README and the test plan). In round 2 every suspected bug went to two separate skeptics who had to reproduce it, with a third as tie-breaker. Only confirmed bugs were fixed. Checks that turned out to be owner decisions or not bugs are kept as "info" lines: they still print what they measure, but they do not count as pass or fail (INFO_COUNT of them).
+How a suspected bug was judged: each one was checked against the app's own rules (README and the test plan). In round 2 every suspected bug went to two separate skeptics who had to reproduce it, with a third as tie-breaker. Only confirmed bugs were fixed. Checks that turned out to be owner decisions or not bugs are kept as "info" lines: they still print what they measure, but they do not count as pass or fail (81 of them in the final run).
 
 Areas covered: Ask, RCM Basics, All Denials, the four playbooks, the three specialty tracks, the Quiz tab, Certification (OTP lock, assessments, certificates, the QA record), the Dashboard and its edit form, feedback and screenshots, the email script (run in a local copy with stand-in Google services), offline use and install, phone and desktop screens, keyboard use, speed, and basic security.
 
