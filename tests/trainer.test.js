@@ -163,6 +163,10 @@ const print = async p => { await p.click(".certpane:not([hidden]) .cprint"); awa
     const cols = () => p.evaluate(() => ({ cols: [...document.querySelectorAll("#printSheet .certsign > div")].map(d => { const i = d.querySelector("img"); return { text: d.textContent, img: i ? i.getAttribute("src") : "", cls: i ? i.className : "", w: i ? i.naturalWidth : 0 }; }) }));
     let v = await cols();
     t.check(v.cols.length === 3 && v.cols[1].img === PNG && v.cols[1].cls === "sgimg" && v.cols[1].w === 1 && v.cols[1].text === "Dev KapoorManager" && !v.cols[0].img && !v.cols[2].img, "the printout shows the signature picture above the manager's name, and nowhere else", v.cols.map(c => Object.assign({}, c, { img: c.img.slice(0, 30) })));
+    await p.emulateMedia({ media: "print" });
+    const hh = await p.evaluate(() => { const s = document.querySelector("#printSheet .certsheet"), i = s.querySelector(".sgimg"); s.style.minHeight = "0"; const withImg = s.getBoundingClientRect().height, shown = i.getBoundingClientRect().height; i.remove(); return { withImg, without: s.getBoundingClientRect().height, shown }; });
+    await p.emulateMedia({ media: "screen" });
+    t.check(hh.shown > 30 && hh.withImg === hh.without, "the signature picture adds no height to the certificate (it must stay on one page)", hh);
     await p.evaluate(() => certLockNow()); await signIn(a, B); await C.showCert(p, "rcm"); await print(p); v = await cols();
     t.check(v.cols[1].img === PNG && v.cols[1].text === "Dev KapoorManager", "reprinted under another supervisor's sign-in, the certificate keeps its manager and signature", v.cols.map(c => c.text));
     await C.showCert(p, "denials"); await C.takeTest(p, "Asha Rao", "all"); await print(p); v = await cols();
