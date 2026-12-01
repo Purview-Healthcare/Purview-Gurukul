@@ -158,24 +158,36 @@ const print = async p => { await p.click(".certpane:not([hidden]) .cprint"); awa
     await signIn(a, A);
     await C.showCert(p, "rcm"); await C.takeTest(p, "Asha Rao", "all");
     const rec = await p.evaluate(() => certLoad().train.rcm);
-    t.check(rec.msign === PNG && !("tsign" in rec) && rec.manager === "Dev Kapoor", "the certificate record keeps the manager's signature picture, and no empty one for the trainer", Object.assign({}, rec, { msign: String(rec.msign).slice(0, 30) }));
+    t.check(rec.manager === "Dev Kapoor" && !JSON.stringify(await p.evaluate(() => localStorage.getItem("gk_cert"))).includes("iVBOR"), "the saved certificates hold the names but never a signature picture", rec);
     await print(p);
     const cols = () => p.evaluate(() => ({ cols: [...document.querySelectorAll("#printSheet .certsign > div")].map(d => { const i = d.querySelector("img"); return { text: d.textContent, img: i ? i.getAttribute("src") : "", cls: i ? i.className : "", w: i ? i.naturalWidth : 0 }; }) }));
     let v = await cols();
     t.check(v.cols.length === 3 && v.cols[1].img === PNG && v.cols[1].cls === "sgimg" && v.cols[1].w === 1 && v.cols[1].text === "Dev KapoorManager" && !v.cols[0].img && !v.cols[2].img, "the printout shows the signature picture above the manager's name, and nowhere else", v.cols.map(c => Object.assign({}, c, { img: c.img.slice(0, 30) })));
     await p.emulateMedia({ media: "print" });
-    const hh = await p.evaluate(() => { const s = document.querySelector("#printSheet .certsheet"), i = s.querySelector(".sgimg"); s.style.minHeight = "0"; const withImg = s.getBoundingClientRect().height, shown = i.getBoundingClientRect().height; i.remove(); return { withImg, without: s.getBoundingClientRect().height, shown }; });
+    const hh = await p.evaluate(() => { const s = document.querySelector("#printSheet .certsheet"), i = s.querySelector(".sgimg"); s.style.minHeight = "0"; const withImg = s.getBoundingClientRect().height, shown = i.getBoundingClientRect().height, top = document.elementFromPoint(i.getBoundingClientRect().left + 1, i.nextElementSibling.getBoundingClientRect().top + 4); i.remove(); return { withImg, without: s.getBoundingClientRect().height, shown, nameOnTop: !!top && top.className === "sgv" }; });
     await p.emulateMedia({ media: "screen" });
     t.check(hh.shown > 30 && hh.withImg === hh.without, "the signature picture adds no height to the certificate (it must stay on one page)", hh);
-    await p.evaluate(() => certLockNow()); await signIn(a, B); await C.showCert(p, "rcm"); await print(p); v = await cols();
-    t.check(v.cols[1].img === PNG && v.cols[1].text === "Dev KapoorManager", "reprinted under another supervisor's sign-in, the certificate keeps its manager and signature", v.cols.map(c => c.text));
-    await C.showCert(p, "denials"); await C.takeTest(p, "Asha Rao", "all"); await print(p); v = await cols();
-    t.check(v.cols.every(c => !c.img) && v.cols[1].text === "Meera NairManager", "a certificate under a supervisor whose manager has no picture has no signature picture", v);
+    t.check(hh.nameOnTop, "where the picture and the name meet, the name is drawn on top", hh);
+    /* an older certificate with the same manager: the picture is printed while this supervisor is signed in */
+    await p.evaluate(() => { const c = certLoad(); c.train.denials = { name: "Asha Rao", date: "20 November 2026", score: 18, n: 20, pct: 90, id: "GK-D-OLD001", trainer: "Someone Else", manager: "Dev Kapoor" }; c.train["proc:" + sopClients()[0].id] = { name: "Asha Rao", date: "20 November 2026", score: 18, n: 20, pct: 90, id: "GK-P-OLD001" }; certSave(c); certRefresh(); });
+    await C.showCert(p, "denials"); await print(p); v = await cols();
+    t.check(v.cols[1].img === PNG && !v.cols[0].img && v.cols[0].text === "Someone ElseTrainer", "a certificate saved earlier under the same manager gets the manager's picture; a trainer who is not signed in gets none", v.cols.map(c => c.text));
+    await C.showCert(p, "proc", await p.evaluate(() => sopClients()[0].id)); await print(p); v = await cols();
+    t.check(v.cols.every(c => !c.img) && v.cols[0].text === "Meera NairTrainer", "a certificate saved with no trainer shows the signed-in names but no signature picture", v.cols.map(c => c.text));
+    /* a picture that is not a small PNG in the access record is never printed */
     for (const bad of ["javascript:alert(1)", "https://example.com/x.png", PNG + "\" onerror=\"window.__x=1", "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=", 7]) {
-      await p.evaluate(b => { const c = certLoad(); c.train.rcm.msign = b; c.train.rcm.tsign = b; certSave(c); }, bad);
+      await p.evaluate(b => { const x = JSON.parse(localStorage.getItem("gk_cert_access")); x.managerSign = b; x.sign = b; localStorage.setItem("gk_cert_access", JSON.stringify(x)); }, bad);
       await C.showCert(p, "rcm"); await print(p); v = await cols();
-      t.check(v.cols.every(c => !c.img) && !(await p.evaluate(() => window.__x)), "a saved signature that is not a small PNG (" + String(bad).slice(0, 24) + ") is never put on the printout", v.cols.map(c => c.img.slice(0, 30)));
+      t.check(v.cols.every(c => !c.img) && !(await p.evaluate(() => window.__x)), "a signature in the access record that is not a small PNG (" + String(bad).slice(0, 24) + ") is never put on the printout", v.cols.map(c => c.img.slice(0, 30)));
     }
+    /* another supervisor (another manager), Lock now, and an ended sign-in: no picture, and none left on the device */
+    await p.evaluate(() => certLockNow());
+    t.check(!(await p.evaluate(() => JSON.stringify(Object.assign({}, localStorage)))).includes("iVBOR"), "after Lock now no signature picture is left in the browser's storage");
+    await signIn(a, B); await C.showCert(p, "rcm"); await print(p); v = await cols();
+    t.check(v.cols.every(c => !c.img) && v.cols[1].text === "Dev KapoorManager" && v.cols[0].text === "Meera NairTrainer", "reprinted under a supervisor with another manager, the certificate keeps its names and has no signature picture", v.cols.map(c => c.text));
+    await p.evaluate(([x, png]) => { localStorage.setItem("gk_cert_access", JSON.stringify({ email: x, name: "Meera Nair", manager: "Dev Kapoor", sign: png, managerSign: png, until: Date.now() - 1000, token: "" })); CERT_ACCESS_MEM = null; certLockRefresh(); }, [A, PNG]);
+    const left = await p.evaluate(() => ({ raw: localStorage.getItem("gk_cert_access"), locked: !document.getElementById("certLock").hidden }));
+    t.check(left.raw === null && left.locked, "a sign-in that has ended is removed from the browser's storage, with its signature pictures", { raw: left.raw && left.raw.slice(0, 40), locked: left.locked });
     t.check(!a.errors.length, "no page errors", a.errors);
     await a.browser.close();
   }

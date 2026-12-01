@@ -248,7 +248,7 @@ function digest_(s) {
 }
 /* a person's signature picture for the certificate, or "". It lives in a Script Property of its own (never
    in this public file) named SIGN_ plus the person's name as in STAFF_ROSTER, in small letters with _ for
-   every space: "Asha Rao" is SIGN_asha_rao. The value is a small PNG as a data URI, under 9 KB. */
+   every space: "Asha Rao" is SIGN_asha_rao. The value is a small PNG with a clear background, as a data URI, under 9 KB. */
 function signature_(name) {
   const slug = String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
   if (!slug) return "";

@@ -801,7 +801,8 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
   #printSheet .certsign .sgv{display:block;align-self:stretch;height:22px;line-height:22px;border-bottom:1px solid #333;margin-bottom:6px;padding-bottom:3px;font-size:12pt;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   /* a signature picture sits in the gap above the name and adds no height: the sheet already fills the page */
   #printSheet .certsign>div{position:relative}
-  #printSheet .certsign .sgimg{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% - 3.5mm);height:12.5mm;width:auto;max-width:none}
+  #printSheet .certsign .sgimg{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% - 3.5mm);height:12.5mm;width:auto;max-width:75mm;object-fit:contain;object-position:50% 100%;mix-blend-mode:multiply}
+  #printSheet .certsign .sgv{position:relative}
   #printSheet .certfoot{font-size:9.5pt;color:#666;margin-top:16px}
   #printSheet .qasheet table{width:100%;border-collapse:collapse;font-size:11pt;margin:12px 0}
   #printSheet .qasheet th,#printSheet .qasheet td{border:1px solid #999;padding:6px 8px;text-align:left}}
@@ -2302,6 +2303,15 @@ function qaPct(avg){ return (Math.floor(avg*10+1e-9)/10).toFixed(1)+"%"; }
 function qaMet(avg){ return avg*10+1e-9>=QA_MIN_SCORE*10; }
 /* the trainer (the signed-in supervisor) and that person's manager, as the email script gave them at sign-in */
 function certBy(){ const a=(typeof certAccess==="function"&&certAccess())||{}; return {trainer:typeof a.name==="string"?a.name:"",manager:typeof a.manager==="string"?a.manager:"",tsign:certSign(a.sign),msign:certSign(a.managerSign)}; }
+/* the Trainer and Manager lines of a printout. Names: the ones saved with the certificate, else the supervisor
+   signed in now. Signature pictures are never saved with a certificate: one is printed only while a supervisor
+   is signed in, and only for a saved name that is that supervisor or that supervisor's manager. */
+function certPrintBy(t){
+  const a=certBy();
+  if(!(typeof t.trainer==="string"&&t.trainer)) return {trainer:a.trainer,manager:a.manager,tsign:"",msign:""};
+  const m=typeof t.manager==="string"?t.manager:"", pic=n=>!n?"":n===a.trainer?a.tsign:n===a.manager?a.msign:"";
+  return {trainer:t.trainer,manager:m,tsign:pic(t.trainer),msign:pic(m)};
+}
 /* a signature picture as the email script sends it (a small PNG kept in the script's private settings), or "" */
 function certSign(v){ return typeof v==="string"&&v.length<=9000&&/^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/.test(v)?v:""; }
 function certDate(){ return new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}); }
@@ -2476,7 +2486,7 @@ function certStart(d,p){
     const pct=Math.round(score/n*100), c=certLoad(), nm=$("#certName").value.trim()||name, prev=c.train[d.k], areas=areaLine(picks||[]);
     c.name=nm; c.last[d.k]={date:certDate(),score:score,n:n,pct:pct};
     const issue=pct>=CERT_PASS&&(!prev||pct>prev.pct);
-    if(issue) c.train[d.k]=Object.assign({name:nm,date:certDate(),started:started,score:score,n:n,pct:pct,id:certId(d.idp)},by.trainer?Object.assign({trainer:by.trainer,manager:by.manager},by.tsign?{tsign:by.tsign}:{},by.msign?{msign:by.msign}:{}):{},d.k==="final"?{covers:finalCovers(),areas:areas}:{});
+    if(issue) c.train[d.k]=Object.assign({name:nm,date:certDate(),started:started,score:score,n:n,pct:pct,id:certId(d.idp)},by.trainer?{trainer:by.trainer,manager:by.manager}:{},d.k==="final"?{covers:finalCovers(),areas:areas}:{});
     const saved=certSave(c), nosave=saved?"":". This attempt could not be saved on this device: storage is full or blocked";
     if(issue&&saved&&typeof certLog==="function") certLog(d.k,nm,pct);
     if(issue&&!saved) toast("Cleared, but the certificate could not be saved on this device: storage is full or blocked");
@@ -2514,7 +2524,7 @@ function certSheet(kind,area,name,body,idline,signs,foot){
 const CERT_PAGE="size:A4 landscape;margin:12mm";   // certificates print landscape, one per page
 function certPrint(d,p){
   const c=certLoad(), st=certStatus(c,d); if(!st.ok) return;
-  if(d.kind!=="qa"){ const t=st.t, fin=d.k==="final", by=typeof t.trainer==="string"&&t.trainer?{trainer:t.trainer,manager:typeof t.manager==="string"?t.manager:"",tsign:certSign(t.tsign),msign:certSign(t.msign)}:certBy();   // no trainer saved: the supervisor signed in now
+  if(d.kind!=="qa"){ const t=st.t, fin=d.k==="final", by=certPrintBy(t);   // no trainer saved: the supervisor signed in now
     printHTML(certSheet(fin?"Certificate of Readiness":"Certificate of Training",d.client?d.client.name+" process":d.track?d.track.name+" specialty":d.title,t.name,
       '<p>has cleared the <b>'+esc(fin?"final readiness test":d.label)+'</b>'+(fin?'':' assessment')+' with a score of <b>'+esc(t.pct)+'%</b> ('+esc(t.score)+' of '+esc(t.n)+' questions) on '+esc(t.date)+', covering '+esc(t.covers||d.covers())+'. Pass mark '+CERT_PASS+'%.</p>'+(t.areas?'<p>By area: '+esc(t.areas)+'.</p>':''),
       'Certificate no. '+esc(t.id),[{l:"Trainer",v:by.trainer,img:by.tsign},{l:"Manager",v:by.manager,img:by.msign},{l:"Date",v:t.started||t.date}],"Issued from Purview Gurukul. Valid with the trainer’s signature."),CERT_PAGE);
@@ -2581,7 +2591,10 @@ const CERT_ACCESS_KEY="gk_cert_access";
 let CERT_ACCESS_MEM=null;   // used only when storage cannot keep or give back the access record (blocked or full): it lasts for this visit
 function certAccess(){
   let a=null; try{ a=JSON.parse(localStorage.getItem(CERT_ACCESS_KEY)||"null"); }catch(e){ a=null; }
-  if(!(a&&a.email&&a.until>Date.now())) a=CERT_ACCESS_MEM&&CERT_ACCESS_MEM.until>Date.now()?CERT_ACCESS_MEM:null;
+  if(!(a&&a.email&&a.until>Date.now())){
+    if(a){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} }   // an ended sign-in leaves nothing behind (it may hold signature pictures)
+    a=CERT_ACCESS_MEM&&CERT_ACCESS_MEM.until>Date.now()?CERT_ACCESS_MEM:null;
+  }
   return a;
 }
 function certLockRefresh(){
