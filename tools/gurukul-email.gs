@@ -73,6 +73,8 @@ const OTP_PER_HOUR = 5;        // OTPs per email ID per hour
 const OTP_BURST = 30;          // OTPs for everyone together in any 10 minutes
 const ACCESS_HOURS = 12;       // how long the Certification page stays open on that device
 
+const SIGN_RE = /^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/;   // a signature picture: PNG only
+const SIGN_MAX = 9000;         // characters
 const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 const RECENT_MAX = 60;         // certificates kept in the "recent" list
 const RECENT_BYTES = 8 * 1024; // ...and never more than this, safely under the 9 KB a Script Property holds
@@ -211,7 +213,7 @@ function otpVerify_(d) {
     cache.remove(key);                                       // an OTP works once
     const until = Date.now() + ACCESS_HOURS * 3600000;
     const who = roster_(email);
-    return { ok: true, email: email, hours: ACCESS_HOURS, token: token_(email, until), name: who.name, manager: who.manager };
+    return { ok: true, email: email, hours: ACCESS_HOURS, token: token_(email, until), name: who.name, manager: who.manager, sign: signature_(who.name), managerSign: signature_(who.manager) };
   }
   rec.t = (rec.t || 0) + 1;
   if (rec.t >= OTP_TRIES) { cache.remove(key); return { ok: false, error: "too-many" }; }
@@ -243,6 +245,15 @@ function otpCode_() {
 }
 function digest_(s) {
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8));
+}
+/* a person's signature picture for the certificate, or "". It lives in a Script Property of its own (never
+   in this public file) named SIGN_ plus the person's name as in STAFF_ROSTER, in small letters with _ for
+   every space: "Asha Rao" is SIGN_asha_rao. The value is a small PNG as a data URI, under 9 KB. */
+function signature_(name) {
+  const slug = String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  if (!slug) return "";
+  const v = String(PropertiesService.getScriptProperties().getProperty("SIGN_" + slug) || "").trim();
+  return v.length <= SIGN_MAX && SIGN_RE.test(v) ? v : "";
 }
 
 /* ── access tokens: email|until signed with a secret that lives only in Script Properties ── */
