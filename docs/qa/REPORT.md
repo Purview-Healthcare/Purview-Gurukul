@@ -137,7 +137,6 @@ These need a decision or an action from the owner. Nothing was changed for them 
 | 22 | **Very large numbers of holders.** Past about 250 holders of one certificate, the oldest holders' marks are dropped so logging never gets stuck (when many share one day, which of them is dropped is arbitrary). The certificates-issued count stays exact; the "holders" figure can then read a little low. | Accept for now. |
 | 23 | **Certificate "Date" line is the print date**; the body shows the date the test was cleared. | Keep as is (this is what was asked on 25 November). |
 | 24 | **A denial asked by its exact name with "what is"** ("what is Duplicate claim", or "Pre-existing condition" on its own) opens a general lesson that shares a word with it. This is old behaviour; "what does Duplicate claim mean" opens the denial. | Make a denial asked by its full name open that denial in every form. |
-| 25 | **GitHub upload.** GitHub refused uploads from the test session. | Reconnect GitHub with write access so the pull request can be opened. |
 
 ## 4. Suggestions (not built)
 

@@ -11,7 +11,7 @@ Find and fix everything that makes the app wrong, broken, slow or confusing; pro
 - All work is committed on the branch `claude/qa-full-test-round` (based on main at v66).
 - Final full run: `==== 33 files, 1870 checks passed, 0 failed ====`, plus 81 "info" lines (owner decisions and things judged not bugs).
 - 70 bugs are fixed: 19 in round 1, 40 in round 2, 11 found when reviewers tried to break the fixes.
-- **Not done: the branch is not on GitHub and the pull request is not open.**
+- The branch is on GitHub and the pull request is open: https://github.com/Purview-Healthcare/Purview-Gurukul/pull/64 (opened 1 December 2026). It is not merged and not deployed.
 - The app on the live site is unchanged (v66). `sw.js` VER on this branch is `v67`.
 
 ## 3. Active files
@@ -19,7 +19,6 @@ Find and fix everything that makes the app wrong, broken, slow or confusing; pro
 | File | What it is |
 |---|---|
 | `docs/qa/REPORT.md` | The full report: what was tested, every bug fixed, NEEDS OWNER (25 items), suggestions |
-| `docs/qa/PR-DESCRIPTION.md` | Ready text for the pull request |
 | `docs/qa/TEST-PLAN.md` | The app's roles, workflows, numbers, and the test plan |
 | `docs/qa/findings-*.md` | The testers' raw notes |
 | `tests/` | 33 test files. Run all with `node tests/run.js` (about 17 minutes); run some with `node tests/run.js ask cert` |
@@ -41,7 +40,7 @@ See `docs/qa/REPORT.md` section 2 for the full list, one line each. In short:
 
 ## 5. What failed and why
 
-- **Upload to GitHub fails with "403 Forbidden".** Cause found: the GitHub account connected to Claude has read access only on this repository (`permissions.push` is false). Wrong assumptions that are ruled out: it is not the network, not the spelling of the repository address, and not a stale session. A new session will fail the same way until the account has Write access.
+- **Upload to GitHub failed with "403 Forbidden" from 28 November to 1 December.** Cause: Claude was connected to a second GitHub account that could only read this repository (`permissions.push` was false); the repository belongs to another account of the owner. Wrong assumptions that were ruled out: it was not the network, not the spelling of the repository address, and not a stale session. Fixed when the connected account got write access. If uploads fail again, check `permissions.push` first.
 - **Starting a helper session to test access** was refused by the safety rules. Do not try to go around that.
 - **A "what does X mean" rule** added during review sent 28 named denials to a general lesson. It was corrected and a check was added (`tests/review2.test.js`). Lesson: every Ask change must be compared on a large list of questions before and after.
 - **Test subagents cannot write `.md` files**; the main session saves their notes.
@@ -49,11 +48,10 @@ See `docs/qa/REPORT.md` section 2 for the full list, one line each. In short:
 
 ## 6. Next step
 
-1. Check access: the connected GitHub account needs **Write** access to `Purview-Healthcare/Purview-Gurukul` (repository Settings, Collaborators and teams), or connect an account that already has it.
-2. Push the branch `claude/qa-full-test-round`. If this is a new session, first apply the bundle file the owner has (`gurukul-qa-round-final.bundle`) to that branch.
-3. Open a pull request to main with the text in `docs/qa/PR-DESCRIPTION.md`. Do not merge. Do not deploy.
-4. Tell the owner the pull request link and remind them: after merging, publish a new version of the email script (Deploy, Manage deployments, Edit, New version).
-5. Ask the owner for answers to the NEEDS OWNER list in `docs/qa/REPORT.md` section 3.
+1. Wait for the owner to review pull request 64. Do not merge and do not deploy unless the owner says so.
+2. After it is merged, remind the owner to publish a new version of the email script (Deploy, Manage deployments, Edit, New version), or the script fixes do not take effect.
+3. Ask the owner for answers to the NEEDS OWNER list in `docs/qa/REPORT.md` section 3.
+4. Any new change to Ask must be compared on a large list of questions before and after (see section 5).
 
 ## Standing rules from the owner
 
