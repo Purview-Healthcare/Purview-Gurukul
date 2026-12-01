@@ -31,7 +31,7 @@ async function openCert(o) {
   if (o.fixedTime) init.push(`(${function (ms) { const R = Date, off = ms - R.now(); class D extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } } window.Date = D; }})(${o.fixedTime})`);
   if (o.initExtra) init.push(o.initExtra);
   if (o.storage) init.push(`try{ ${Object.keys(o.storage).map(k => `localStorage.setItem(${JSON.stringify(k)},${JSON.stringify(o.storage[k])});`).join("")} }catch(e){}`);
-  const app = await openApp({ script: s.handler, context: o.context, init: new Function(init.join("\n")) });
+  const app = await openApp({ script: s.handler, context: o.context, url: o.url, init: new Function(init.join("\n")) });
   app.s = s; app.g = s.g; app.page.setDefaultTimeout(6000);
   /* keep the questions of every quiz so tests know the right answers */
   await app.page.evaluate(() => { const orig = mountQuiz; window.__qs = null; mountQuiz = function (area, makeQs, a, b, c, d) { return orig(area, () => { const qs = makeQs(); window.__qs = qs; return qs; }, a, b, c, d); }; });

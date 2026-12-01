@@ -26,6 +26,11 @@
         CERT_RECENT (name, step, score, date). A signed access token issued at
         OTP time is required for every dashboard call.
 
+     4. Certificates by email. When a certificate is issued, the page sends it as
+        a PDF and this script emails it to the person who is signed in (the
+        address is taken from the access token, so it cannot go to anyone else).
+        Nothing is stored.
+
    The approved list is NOT in this file, because the Gurukul code is public. It
    lives in this project's Script Properties, where only you can see it.
 
@@ -75,6 +80,10 @@ const ACCESS_HOURS = 12;       // how long the Certification page stays open on 
 
 const SIGN_RE = /^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/;   // a signature picture: PNG only
 const SIGN_MAX = 9000;         // characters
+const CERT_KEY_RE = /^(rcm|denials|final|proc:[a-z0-9-]+|qa:[a-z0-9-]+|spec:[a-z0-9-]+)$/;
+const CERT_PDF_MAX = 3 * 1024 * 1024;   // bytes: one certificate PDF
+const CERT_MAIL_PER_HOUR = 40; // certificate emails to one email ID per hour
+const CERT_MAIL_BURST = 60;    // ...and for everyone together in any 10 minutes
 const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 const RECENT_MAX = 60;         // certificates kept in the "recent" list
 const RECENT_BYTES = 8 * 1024; // ...and never more than this, safely under the 9 KB a Script Property holds
@@ -95,6 +104,7 @@ function doPost(e) {
     if (d.action === "dash-get") return json_(dashGet_(d));
     if (d.action === "dash-save") return json_(dashSave_(d));
     if (d.action === "cert-log") return json_(certLog_(d));
+    if (d.action === "cert-mail") return json_(certMail_(d));
     return json_(feedback_(d));
   } catch (err) {
     return json_({ ok: false, error: "send failed" });
@@ -342,7 +352,7 @@ function certLog_(d) {
   const email = tokenEmail_(d);
   if (!email) return { ok: false, error: "no-access" };
   const k = line_(d.k, 60);
-  if (!/^(rcm|denials|final|proc:[a-z0-9-]+|qa:[a-z0-9-]+|spec:[a-z0-9-]+)$/.test(k)) return { ok: false, error: "bad-key" };
+  if (!CERT_KEY_RE.test(k)) return { ok: false, error: "bad-key" };
   const name = line_(d.name, 80), pct = Math.max(0, Math.min(100, Math.round(Number(d.pct) || 0)));
   const lock = LockService.getScriptLock(); lock.waitLock(5000);
   try {
@@ -361,6 +371,41 @@ function certLog_(d) {
     catch (err) { if (old === null) props.deleteProperty("CERTS_" + k); else props.setProperty("CERTS_" + k, old); return { ok: false, error: "too-large" }; }
   } finally { lock.releaseLock(); }
   return { ok: true };
+}
+
+/* a certificate as a PDF, emailed to the person who is signed in and to nobody else: the address comes from
+   the access token, never from the request. Nothing is stored. */
+function certMail_(d) {
+  const email = tokenEmail_(d);
+  if (!email) return { ok: false, error: "no-access" };
+  if (!CERT_KEY_RE.test(line_(d.k, 60))) return { ok: false, error: "bad-key" };
+  if (typeof d.pdf !== "string" || !d.pdf || d.pdf.length > CERT_PDF_MAX * 1.4) return { ok: false, error: "bad-file" };
+  let bytes;
+  try { bytes = Utilities.base64Decode(d.pdf); } catch (err) { return { ok: false, error: "bad-file" }; }
+  const u = function (i) { return (bytes[i] + 256) % 256; };
+  if (!bytes || bytes.length < 200 || bytes.length > CERT_PDF_MAX || u(0) !== 0x25 || u(1) !== 0x50 || u(2) !== 0x44 || u(3) !== 0x46 || u(4) !== 0x2d) return { ok: false, error: "bad-file" };
+
+  const cache = CacheService.getScriptCache();
+  const per = window_(cache, "certmail:" + email, 3600);
+  if (per.n >= CERT_MAIL_PER_HOUR) return { ok: false, error: "limit" };
+  const burst = window_(cache, "certmailburst", 600);
+  if (burst.n >= CERT_MAIL_BURST) return { ok: false, error: "busy" };
+
+  const name = line_(d.name, 80), title = line_(d.title, 120);
+  const file = (line_(d.file, 90).replace(/\.pdf$/i, "").replace(/[^\w .-]+/g, " ").replace(/\s+/g, " ").trim() || "Gurukul certificate") + ".pdf";
+  MailApp.sendEmail({
+    to: email,
+    subject: "Gurukul certificate: " + (name || "(no name)") + (title ? " - " + title : ""),
+    body: "The certificate is attached as a PDF.\n\n" +
+      "Name: " + (name || "-") + "\n" +
+      "Certificate: " + (title || "-") + "\n\n" +
+      "It was sent to you because Certification was open under your email ID in Purview Gurukul when it was issued or sent.\n",
+    attachments: [Utilities.newBlob(bytes, "application/pdf", file)],
+    name: "Purview Gurukul"
+  });
+  windowAdd_(cache, "certmail:" + email, 3600, per);
+  windowAdd_(cache, "certmailburst", 600, burst);
+  return { ok: true, to: email };
 }
 
 /* ── helpers ───────────────────────────────────────────────────────────────── */

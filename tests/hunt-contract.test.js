@@ -19,7 +19,7 @@ const uniq = a => [...new Set(a)];
   /* ── A. both files side by side ── */
   const pageActions = uniq([...HTML.matchAll(/callScript\(\{action:"([a-z-]+)"/g)].map(m => m[1]));
   const gsActions = uniq([...GS.matchAll(/d\.action === "([a-z-]+)"/g)].map(m => m[1]));
-  t.check(pageActions.length === 5 && pageActions.every(a => gsActions.includes(a)), "every action the page sends (otp-send, otp-verify, dash-get, dash-save, cert-log) is handled by the script", { pageActions, gsActions });
+  t.check(pageActions.length === 6 && pageActions.every(a => gsActions.includes(a)), "every action the page sends (otp-send, otp-verify, dash-get, dash-save, cert-log, cert-mail) is handled by the script", { pageActions, gsActions });
   t.check(gsActions.every(a => pageActions.includes(a)), "the script has no action the page never uses", gsActions.filter(a => !pageActions.includes(a)));
 
   const sent = {

@@ -61,7 +61,7 @@ async function openApp(opts) {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   page.on("console", m => { if (m.type() === "error" && !/net::ERR_FAILED|Failed to load resource/.test(m.text())) errors.push("console: " + m.text()); });
-  await page.goto(PAGE, { waitUntil: "load" });
+  await page.goto(opts.url || PAGE, { waitUntil: "load" });   // opts.url: the app served by serveApp(), as a website
   await page.waitForTimeout(300);
   return { browser, context, page, errors, calls };
 }
@@ -71,4 +71,17 @@ async function tab(page, panel) {
   await page.waitForTimeout(150);
 }
 
-module.exports = { ROOT, PAGE, suite, openApp, mockScript, tab };
+/* The app folder served on this machine only (127.0.0.1, a free port), for the things a page opened from a
+   file cannot do, such as exporting a picture that holds the logo. Returns { url, close }. */
+function serveApp() {
+  const http = require("http"), fs = require("fs");
+  const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+  const srv = http.createServer((q, r) => {
+    const rel = decodeURIComponent(q.url.split("?")[0]).replace(/^\/+/, "") || "index.html", f = path.join(ROOT, rel);
+    if (!f.startsWith(ROOT + path.sep) || rel.startsWith(".") || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end(); return; }
+    r.writeHead(200, { "Content-Type": types[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
+  });
+  return new Promise(res => srv.listen(0, "127.0.0.1", () => res({ url: "http://127.0.0.1:" + srv.address().port + "/index.html", close: () => new Promise(r => srv.close(r)) })));
+}
+
+module.exports = { ROOT, PAGE, suite, openApp, mockScript, tab, serveApp };
