@@ -139,6 +139,27 @@ const waitNote = async (p, re) => { for (let i = 0; i < 60; i++) { if (re.test(a
     mode = "slow"; await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cmail"); await p.waitForTimeout(500);
     await p.evaluate(() => certLockNow()); await p.waitForTimeout(2200);
     t.check(await p.evaluate(() => [...document.querySelectorAll("#certPanes .cnote")].every(n => n.hidden && !n.textContent)), "an email still on its way when Lock now is pressed leaves no note behind for the next person");
+    /* another supervisor signs in while the first one's email is still on its way: they are not held up by it */
+    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); }, acc);
+    mode = "slow"; await C.showCert(p, "rcm"); const m0 = a.calls.filter(c => c.action === "cert-mail").length;
+    await p.click(".certpane:not([hidden]) .cmail"); await p.waitForTimeout(300);
+    await p.evaluate(() => certLockNow());
+    a.g.clock.now += 61000;   // past the one-minute wait between two OTPs for the same email ID
+    const accA = C.accessFor(a.g, A);
+    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); certRefresh(); }, accA);
+    await C.showCert(p, "rcm");
+    const usable = await p.evaluate(() => !document.querySelector(".certpane:not([hidden]) .cmail").disabled);
+    mode = "ok"; await p.click(".certpane:not([hidden]) .cmail");
+    const noted = await waitNote(p, /^Certificate emailed to asha@example\.com/);
+    await p.waitForTimeout(1600);
+    const after = a.calls.filter(c => c.action === "cert-mail").slice(m0);
+    t.check(usable && noted && after.length === 2 && after[0].token === acc.token && after[1].token === accA.token && /^Certificate emailed to asha@example\.com/.test(await note(p)) && !(await p.evaluate(() => document.querySelector(".certpane:not([hidden]) .cmail").disabled)),
+      "a supervisor who signs in while the previous supervisor's email is still on its way can email at once, and keeps their own note when the old send ends", { usable, noted, calls: after.length, note: await note(p) });
+    /* the keyboard focus comes back to the Email button after a send */
+    await p.focus(".certpane:not([hidden]) .cmail"); await p.keyboard.press("Enter");
+    await waitNote(p, /^Certificate emailed to/); await p.waitForTimeout(300);
+    t.check(await p.evaluate(() => document.activeElement === document.querySelector(".certpane:not([hidden]) .cmail")), "after Email certificate is pressed with the keyboard, the focus is back on the button when the send ends", await p.evaluate(() => document.activeElement.className || document.activeElement.tagName));
+    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); }, acc);
     /* a certificate issued while an earlier send is still under way is sent right after it */
     await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); const c = certLoad(); c.train.final = { name: "Asha Rao", date: "20 November 2026", score: 32, n: 40, pct: 80, id: "GK-F-OLD001" }; certSave(c); certLockRefresh(); certRefresh(); }, acc);
     await C.showCert(p, "final"); const n0 = a.calls.filter(c => c.action === "cert-mail").length;
