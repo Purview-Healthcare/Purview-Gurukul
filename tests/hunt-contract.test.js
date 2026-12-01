@@ -24,9 +24,9 @@ const uniq = a => [...new Set(a)];
 
   const sent = {
     "otp-send": ["email"], "otp-verify": ["email", "code"], "dash-get": ["token"],
-    "dash-save": ["token", "id", "status", "reason", "manager", "tl", "scope"], "cert-log": ["token", "k", "name", "pct"]
+    "dash-save": ["token", "id", "status", "reason", "manager", "tl", "scope"], "cert-log": ["token", "k", "name", "pct"], "cert-mail": ["token", "k", "name", "title", "file", "pdf"]
   };
-  const fnOf = { "otp-send": "otpSend_", "otp-verify": "otpVerify_", "dash-get": "tokenEmail_", "dash-save": "dashSave_", "cert-log": "certLog_" };
+  const fnOf = { "otp-send": "otpSend_", "otp-verify": "otpVerify_", "dash-get": "tokenEmail_", "dash-save": "dashSave_", "cert-log": "certLog_", "cert-mail": "certMail_" };
   Object.keys(sent).forEach(a => {
     const callLine = (HTML.match(new RegExp('callScript\\(\\{action:"' + a + '"[^\\n]*')) || [""])[0];
     const pageHas = sent[a].every(f => new RegExp("\\b" + f + "\\s*:").test(callLine));

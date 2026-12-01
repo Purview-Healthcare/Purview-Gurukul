@@ -12,7 +12,7 @@ const B64 = /^[A-Za-z0-9+/_-]*={0,2}$/;
 function load(opts) {
   opts = opts || {};
   const clock = { now: opts.start || Date.UTC(2026, 10, 25, 10, 0, 0) };
-  const props = new Map(); const sent = [];
+  const props = new Map(); const sent = []; const quota = { left: opts.quotaLeft === undefined ? 100 : opts.quotaLeft };   // the day's mail allowance still unused
   const limit = opts.propLimit === undefined ? 9 * 1024 : opts.propLimit;   // Apps Script: about 9 KB per property value
   const cacheMap = new Map();
   const cache = {
@@ -35,7 +35,7 @@ function load(opts) {
     }; } },
     CacheService: { getScriptCache() { return cache; } },
     LockService: { getScriptLock() { return { waitLock() {}, releaseLock() {} }; } },
-    MailApp: { sendEmail(m) { if (opts.mailFails) throw new Error("mail quota"); const c = JSON.parse(JSON.stringify(Object.assign({}, m, { attachments: undefined }))); if (m.attachments) c.attachments = m.attachments.map(a => ({ name: a.name, type: a.type, size: toBuf(a.bytes).length })); sent.push(c); } },
+    MailApp: { getRemainingDailyQuota() { return quota.left; }, sendEmail(m) { if (opts.mailFails) throw new Error("mail quota"); const c = JSON.parse(JSON.stringify(Object.assign({}, m, { attachments: undefined }))); if (m.attachments) c.attachments = m.attachments.map(a => ({ name: a.name, type: a.type, size: toBuf(a.bytes).length })); sent.push(c); } },
     ContentService: { MimeType: { JSON: "JSON" }, createTextOutput(s) { return { s, setMimeType() { return this; }, getContent() { return s; } }; } },
     Utilities: {
       Charset: { UTF_8: "UTF_8" }, DigestAlgorithm: { SHA_256: "SHA_256" },
@@ -55,7 +55,7 @@ function load(opts) {
   const exp = run("({doGet,doPost,FEEDBACK_TO,approved_,tokenEmail_,token_,sign_,digest_,otpCode_,line_,text_,EMAIL_RE,RECENT_MAX,OTP_MINUTES,ACCESS_HOURS,BURST_LIMIT,MAX_FILE_BYTES})");
   const otpMails = () => sent.filter(m => /OTP/.test(m.subject));   // certificate emails may arrive in between
   const post = body => JSON.parse(exp.doPost({ postData: { contents: typeof body === "string" ? body : JSON.stringify(body) } }).getContent());
-  return { clock, props, sent, cacheMap, post, get: () => JSON.parse(exp.doGet().getContent()), exp, run,
+  return { clock, props, sent, cacheMap, quota, post, get: () => JSON.parse(exp.doGet().getContent()), exp, run,
     setList(list) { props.set("CERT_EMAILS", list); },
     /* full sign-in: send the OTP, read it from the recorded mail, verify; returns the verify reply */
     login(email) { const r = post({ action: "otp-send", email }); if (!r.ok) return r; const m = otpMails()[otpMails().length - 1]; const code = /\n\n(\d{6})\n/.exec(m.body)[1]; return post({ action: "otp-verify", email, code }); },

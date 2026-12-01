@@ -29,7 +29,9 @@
      4. Certificates by email. When a certificate is issued, the page sends it as
         a PDF and this script emails it to the person who is signed in (the
         address is taken from the access token, so it cannot go to anyone else).
-        Nothing is stored.
+        Nothing is stored. Each one uses one of the day's emails, so the
+        script stops sending certificates while 30 or fewer emails are left for
+        the day: OTP sign-in always keeps working.
 
    The approved list is NOT in this file, because the Gurukul code is public. It
    lives in this project's Script Properties, where only you can see it.
@@ -82,8 +84,9 @@ const SIGN_RE = /^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/;   // a signature p
 const SIGN_MAX = 9000;         // characters
 const CERT_KEY_RE = /^(rcm|denials|final|proc:[a-z0-9-]+|qa:[a-z0-9-]+|spec:[a-z0-9-]+)$/;
 const CERT_PDF_MAX = 3 * 1024 * 1024;   // bytes: one certificate PDF
-const CERT_MAIL_PER_HOUR = 40; // certificate emails to one email ID per hour
-const CERT_MAIL_BURST = 60;    // ...and for everyone together in any 10 minutes
+const CERT_MAIL_PER_HOUR = 30; // certificate emails to one email ID per hour
+const CERT_MAIL_BURST = 40;    // ...and for everyone together in any 10 minutes
+const CERT_MAIL_RESERVE = 30;  // of the day's mail allowance, this much is kept back for OTP and feedback mail
 const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 const RECENT_MAX = 60;         // certificates kept in the "recent" list
 const RECENT_BYTES = 8 * 1024; // ...and never more than this, safely under the 9 KB a Script Property holds
@@ -385,15 +388,26 @@ function certMail_(d) {
   const u = function (i) { return (bytes[i] + 256) % 256; };
   if (!bytes || bytes.length < 200 || bytes.length > CERT_PDF_MAX || u(0) !== 0x25 || u(1) !== 0x50 || u(2) !== 0x44 || u(3) !== 0x46 || u(4) !== 0x2d) return { ok: false, error: "bad-file" };
 
+  /* certificates never use the last of the day's mail allowance: OTP sign-in needs it */
+  let left = 1000;
+  try { left = MailApp.getRemainingDailyQuota(); } catch (err) {}
+  if (left <= CERT_MAIL_RESERVE) return { ok: false, error: "quota" };
+  /* checked and counted together under the lock, before sending, so requests sent side by side cannot all pass */
   const cache = CacheService.getScriptCache();
-  const per = window_(cache, "certmail:" + email, 3600);
-  if (per.n >= CERT_MAIL_PER_HOUR) return { ok: false, error: "limit" };
-  const burst = window_(cache, "certmailburst", 600);
-  if (burst.n >= CERT_MAIL_BURST) return { ok: false, error: "busy" };
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const per = window_(cache, "certmail:" + email, 3600);
+    if (per.n >= CERT_MAIL_PER_HOUR) return { ok: false, error: "limit" };
+    const burst = window_(cache, "certmailburst", 600);
+    if (burst.n >= CERT_MAIL_BURST) return { ok: false, error: "busy" };
+    windowAdd_(cache, "certmail:" + email, 3600, per);
+    windowAdd_(cache, "certmailburst", 600, burst);
+  } finally { lock.releaseLock(); }
 
   const name = line_(d.name, 80), title = line_(d.title, 120);
-  const file = (line_(d.file, 90).replace(/\.pdf$/i, "").replace(/[^\w .-]+/g, " ").replace(/\s+/g, " ").trim() || "Gurukul certificate") + ".pdf";
-  MailApp.sendEmail({
+  const file = (line_(d.file, 90).replace(/\.pdf$/i, "").replace(/[^\p{L}\p{M}\p{N}_ .-]+/gu, " ").replace(/\s+/g, " ").trim() || "Gurukul certificate") + ".pdf";
+  try {
+    MailApp.sendEmail({
     to: email,
     subject: "Gurukul certificate: " + (name || "(no name)") + (title ? " - " + title : ""),
     body: "The certificate is attached as a PDF.\n\n" +
@@ -402,9 +416,13 @@ function certMail_(d) {
       "It was sent to you because Certification was open under your email ID in Purview Gurukul when it was issued or sent.\n",
     attachments: [Utilities.newBlob(bytes, "application/pdf", file)],
     name: "Purview Gurukul"
-  });
-  windowAdd_(cache, "certmail:" + email, 3600, per);
-  windowAdd_(cache, "certmailburst", 600, burst);
+    });
+  } catch (err) {
+    /* the mail did not go: give the two counts back */
+    lock.waitLock(10000);
+    try { windowSub_(cache, "certmail:" + email, 3600); windowSub_(cache, "certmailburst", 600); } finally { lock.releaseLock(); }
+    return { ok: false, error: "send failed" };
+  }
   return { ok: true, to: email };
 }
 
@@ -422,6 +440,14 @@ function windowAdd_(cache, key, seconds, w) {
   w.n += 1;
   const left = Math.ceil((Number(w.start) + seconds * 1000 - Date.now()) / 1000);
   cache.put(key, JSON.stringify(w), Math.max(1, left));
+}
+/* take one hit back out of a window (a send that failed after it was counted) */
+function windowSub_(cache, key, seconds) {
+  const w = window_(cache, key, seconds);
+  if (w.n < 1) return;
+  w.n -= 1;
+  if (w.n < 1) { cache.remove(key); return; }
+  cache.put(key, JSON.stringify(w), Math.max(1, Math.ceil((Number(w.start) + seconds * 1000 - Date.now()) / 1000)));
 }
 /* one line of plain text: no line breaks or control characters (C0, DEL, C1 such as U+0085, and the
    Unicode line and paragraph separators), trimmed and capped */

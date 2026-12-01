@@ -55,6 +55,7 @@ async function openApp(opts) {
   const browser = await chromium.launch();
   const context = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 } }, opts.context || {}));
   const calls = await mockScript(context, opts.script);
+  await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, r => r.abort("failed"));   // no outside service: web fonts are never fetched
   if (opts.init) await context.addInitScript(opts.init);
   await context.addInitScript(() => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; });
   const page = await context.newPage();
@@ -77,8 +78,9 @@ function serveApp() {
   const http = require("http"), fs = require("fs");
   const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".png": "image/png", ".webmanifest": "application/manifest+json" };
   const srv = http.createServer((q, r) => {
-    const rel = decodeURIComponent(q.url.split("?")[0]).replace(/^\/+/, "") || "index.html", f = path.join(ROOT, rel);
-    if (!f.startsWith(ROOT + path.sep) || rel.startsWith(".") || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end(); return; }
+    let rel = ""; try { rel = decodeURIComponent(q.url.split("?")[0]).replace(/^\/+/, "") || "index.html"; } catch (e) { r.writeHead(400); r.end(); return; }
+    const f = path.join(ROOT, rel);
+    if (!f.startsWith(ROOT + path.sep) || path.relative(ROOT, f).split(path.sep).some(s => s.startsWith(".")) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end(); return; }
     r.writeHead(200, { "Content-Type": types[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
   });
   return new Promise(res => srv.listen(0, "127.0.0.1", () => res({ url: "http://127.0.0.1:" + srv.address().port + "/index.html", close: () => new Promise(r => srv.close(r)) })));
