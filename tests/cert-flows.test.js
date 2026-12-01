@@ -135,7 +135,7 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     const html = await C.sheet(p), text = await C.sheetText(p);
     t.check(await C.printed(p) === 1 && /Asha Rao/.test(text), label + ": Print opens the print dialog once with the name");
     t.check(/with a score of 100% \((\d+) of \1 questions\)/.test(text) || tile === "final", label + ": printout shows 100% and all questions right");
-    const dm = text.match(/Trainer signature(\d+ \w+ \d{4})Date/);
+    const dm = text.match(/Manager(\d+ \w+ \d{4})Date/);
     t.check(dm && dm[1] === dayMonthYear(new Date()), label + ": the Date line is filled with today", dm && dm[1]);
     t.check(/Certificate no\. GK-[A-Z0-9-]+-[A-Z0-9]{6}/.test(text), label + ": printout has a certificate number");
     if (tile === "final") t.check(/Certificate of Readiness/.test(text) && /By area: RCM Basics 20\/20 \(100%\) · AR and denial management 20\/20 \(100%\)/.test(text), "final: printout shows both areas at 20 of 20", text.slice(150, 600));

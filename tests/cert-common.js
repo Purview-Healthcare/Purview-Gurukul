@@ -18,7 +18,7 @@ function server(over) {
 /* the access record the page keeps after a good OTP (token from the script itself) */
 function accessFor(g, email, hours) {
   const v = g.login(email || EMAIL);
-  return { email: v.email, until: Date.now() + (hours || 12) * 3600000, token: v.token };
+  return { email: v.email, name: v.name || "", manager: v.manager || "", until: Date.now() + (hours || 12) * 3600000, token: v.token };
 }
 /* open the app, optionally already signed in */
 async function openCert(o) {
@@ -34,7 +34,7 @@ async function openCert(o) {
   const app = await openApp({ script: s.handler, context: o.context, init: new Function(init.join("\n")) });
   app.s = s; app.g = s.g; app.page.setDefaultTimeout(6000);
   /* keep the questions of every quiz so tests know the right answers */
-  await app.page.evaluate(() => { const orig = mountQuiz; window.__qs = null; mountQuiz = function (area, makeQs, a, b, c, d) { const qs = makeQs(); window.__qs = qs; return orig(area, () => qs, a, b, c, d); }; });
+  await app.page.evaluate(() => { const orig = mountQuiz; window.__qs = null; mountQuiz = function (area, makeQs, a, b, c, d) { return orig(area, () => { const qs = makeQs(); window.__qs = qs; return qs; }, a, b, c, d); }; });
   return app;
 }
 async function showCert(page, tile, proc, spec) {
