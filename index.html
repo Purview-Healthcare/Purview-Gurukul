@@ -798,7 +798,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
   #printSheet .certid{font-size:10pt;color:#666;margin-top:12px}
   #printSheet .certsign{display:flex;justify-content:space-around;gap:30px;margin-top:34px;align-self:stretch}
   #printSheet .certsign>div{display:flex;flex-direction:column;align-items:center;min-width:190px;font-size:10.5pt;color:#333}
-  #printSheet .certsign .sgv{display:block;align-self:stretch;height:22px;line-height:22px;border-bottom:1px solid #333;margin-bottom:6px;padding-bottom:3px;font-size:12pt;color:#111}
+  #printSheet .certsign .sgv{display:block;align-self:stretch;height:22px;line-height:22px;border-bottom:1px solid #333;margin-bottom:6px;padding-bottom:3px;font-size:12pt;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #printSheet .certfoot{font-size:9.5pt;color:#666;margin-top:16px}
   #printSheet .qasheet table{width:100%;border-collapse:collapse;font-size:11pt;margin:12px 0}
   #printSheet .qasheet th,#printSheet .qasheet td{border:1px solid #999;padding:6px 8px;text-align:left}}
@@ -2463,12 +2463,15 @@ function certStart(d,p){
   const name=$("#certName").value.trim(); if(!name){ $("#certName").focus(); toast("Enter your name first; it goes on the certificate"); return; }
   const c0=certLoad(); c0.name=name; if(!certSave(c0)) toast("Your name could not be saved on this device: storage is full or blocked");
   const btn=p.querySelector(".cstart"); btn.hidden=true;
-  const by=certBy(), started=certDate();   // the supervisor whose sign-in opened Certification, and the day this attempt began
-  mountQuiz(p.querySelector(".carea"),d.build,()=>{ btn.hidden=false; },d.quizLabel||("the "+d.label+" assessment"),(score,n,picks)=>{
+  /* the supervisor whose sign-in opened Certification, and the day this attempt began: taken again for every
+     new set of questions, because "New set of questions" starts an attempt without coming back here */
+  let by=certBy(), started=certDate();
+  const build=()=>{ by=certBy(); started=certDate(); return d.build(); };
+  mountQuiz(p.querySelector(".carea"),build,()=>{ btn.hidden=false; },d.quizLabel||("the "+d.label+" assessment"),(score,n,picks)=>{
     const pct=Math.round(score/n*100), c=certLoad(), nm=$("#certName").value.trim()||name, prev=c.train[d.k], areas=areaLine(picks||[]);
     c.name=nm; c.last[d.k]={date:certDate(),score:score,n:n,pct:pct};
     const issue=pct>=CERT_PASS&&(!prev||pct>prev.pct);
-    if(issue) c.train[d.k]=Object.assign({name:nm,date:certDate(),started:started,trainer:by.trainer,manager:by.manager,score:score,n:n,pct:pct,id:certId(d.idp)},d.k==="final"?{covers:finalCovers(),areas:areas}:{});
+    if(issue) c.train[d.k]=Object.assign({name:nm,date:certDate(),started:started,score:score,n:n,pct:pct,id:certId(d.idp)},by.trainer?{trainer:by.trainer,manager:by.manager}:{},d.k==="final"?{covers:finalCovers(),areas:areas}:{});
     const saved=certSave(c), nosave=saved?"":". This attempt could not be saved on this device: storage is full or blocked";
     if(issue&&saved&&typeof certLog==="function") certLog(d.k,nm,pct);
     if(issue&&!saved) toast("Cleared, but the certificate could not be saved on this device: storage is full or blocked");
@@ -2506,7 +2509,7 @@ function certSheet(kind,area,name,body,idline,signs,foot){
 const CERT_PAGE="size:A4 landscape;margin:12mm";   // certificates print landscape, one per page
 function certPrint(d,p){
   const c=certLoad(), st=certStatus(c,d); if(!st.ok) return;
-  if(d.kind!=="qa"){ const t=st.t, fin=d.k==="final", by=typeof t.trainer==="string"?{trainer:t.trainer,manager:t.manager||""}:certBy();
+  if(d.kind!=="qa"){ const t=st.t, fin=d.k==="final", by=typeof t.trainer==="string"&&t.trainer?{trainer:t.trainer,manager:typeof t.manager==="string"?t.manager:""}:certBy();   // no trainer saved: the supervisor signed in now
     printHTML(certSheet(fin?"Certificate of Readiness":"Certificate of Training",d.client?d.client.name+" process":d.track?d.track.name+" specialty":d.title,t.name,
       '<p>has cleared the <b>'+esc(fin?"final readiness test":d.label)+'</b>'+(fin?'':' assessment')+' with a score of <b>'+esc(t.pct)+'%</b> ('+esc(t.score)+' of '+esc(t.n)+' questions) on '+esc(t.date)+', covering '+esc(t.covers||d.covers())+'. Pass mark '+CERT_PASS+'%.</p>'+(t.areas?'<p>By area: '+esc(t.areas)+'.</p>':''),
       'Certificate no. '+esc(t.id),[{l:"Trainer",v:by.trainer},{l:"Manager",v:by.manager},{l:"Date",v:t.started||t.date}],"Issued from Purview Gurukul. Valid with the trainer’s signature."),CERT_PAGE);

@@ -87,9 +87,21 @@ const print = async p => { await p.click(".certpane:not([hidden]) .cprint"); awa
     await signIn(a, A); await C.showCert(p, "rcm"); await C.takeTest(p, "Asha Rao", "all");
     const today = day(new Date()); let text = await print(p);
     t.check(text.includes("TrainerManager" + today + "Date"), "with no roster the Trainer and Manager lines are empty lines to sign, and the Date is filled", text.slice(-200));
+    const blank = await p.evaluate(() => certLoad().train.rcm);
+    t.check(!("trainer" in blank) && !("manager" in blank) && blank.started === today, "a certificate issued while no names are known saves no empty names", blank);
+    /* the names arrive later (roster set up, supervisor signs in again): the same certificate now shows them */
     await p.evaluate(() => certLockNow());
-    a.g.props.set("STAFF_ROSTER", JSON.stringify({ [B]: { name: "<img src=x onerror=window.__x=1>", manager: "<b>Dev</b> & \"Co\"" } }));
-    await signIn(a, B); await C.showCert(p, "denials"); await C.takeTest(p, "Asha Rao", "all");
+    a.g.props.set("STAFF_ROSTER", JSON.stringify(ROSTER));
+    const accB = C.accessFor(a.g, B);
+    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); }, accB);
+    await C.showCert(p, "rcm"); text = await print(p);
+    t.check(text.includes("Bala IyerTrainerMeera NairManager" + today + "Date"), "once the names are known, a certificate issued without them shows the supervisor signed in now", text.slice(-200));
+    await p.evaluate(() => { const c = certLoad(); c.train.rcm.trainer = ""; c.train.rcm.manager = ""; certSave(c); });
+    text = await print(p);
+    t.check(text.includes("Bala IyerTrainerMeera NairManager"), "a certificate saved with empty names (an earlier build) also falls back to the supervisor signed in now", text.slice(-200));
+    await p.evaluate(() => certLockNow());
+    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); }, Object.assign({}, accB, { name: "<img src=x onerror=window.__x=1>", manager: "<b>Dev</b> & \"Co\"" }));
+    await C.showCert(p, "denials"); await C.takeTest(p, "Asha Rao", "all");
     text = await print(p); await p.waitForTimeout(200);
     const dom = await p.evaluate(() => ({ imgs: document.querySelectorAll("#printSheet .certsign img, #printSheet .certsign b").length, x: window.__x || 0 }));
     t.check(dom.imgs === 0 && dom.x === 0 && text.includes("<img src=x onerror=window.__x=1>Trainer<b>Dev</b> & \"Co\"Manager"), "names with HTML in them are printed as plain text, never run", { dom, tail: text.slice(-200) });
@@ -101,14 +113,32 @@ const print = async p => { await p.click(".certpane:not([hidden]) .cprint"); awa
     await a.browser.close();
   }
 
+  /* ── "New set of questions" after a failed attempt: the retry takes its own supervisor and start day ── */
+  {
+    const a = await C.openCert({ signedIn: false, context: { timezoneId: "Asia/Kolkata" }, fixedTime: Date.UTC(2026, 10, 30, 6, 0) }); const p = a.page;
+    const until = Date.UTC(2026, 11, 5);
+    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); }, { email: A, name: "Meera Nair", manager: "Dev Kapoor", until, token: "" });
+    await C.showCert(p, "rcm"); await C.takeTest(p, "Asha Rao", 0);
+    t.check(!(await p.evaluate(() => certLoad().train.rcm)), "a failed attempt issues no certificate");
+    /* the result screen stays open; a day passes and another supervisor signs in */
+    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); const R = Date; class D extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + 86400000); } static now() { return R.now() + 86400000; } } window.Date = D; certLockRefresh(); },
+      { email: B, name: "Bala Iyer", manager: "Meera Nair", until, token: "" });
+    await p.click(".certpane:not([hidden]) .dqagain");
+    await p.evaluate(() => { const area = document.querySelector(".certpane:not([hidden]) .carea"), qs = window.__qs; for (let i = 0; i < qs.length; i++) { area.querySelectorAll(".opt")[qs[i].correct].click(); area.querySelector(".dqnext").click(); } });
+    const rec = await p.evaluate(() => certLoad().train.rcm);
+    t.check(rec && rec.pct === 100 && rec.trainer === "Bala Iyer" && rec.manager === "Meera Nair" && rec.started === "1 December 2026", "a retry with 'New set of questions' the next day, under another supervisor, saves that supervisor and that day", rec);
+    t.check(!a.errors.length, "no page errors", a.errors);
+    await a.browser.close();
+  }
+
   /* ── started just before midnight, cleared just after ── */
   {
-    const a = await C.openCert({ signedIn: false, context: { timezoneId: "Asia/Kolkata" }, fixedTime: Date.UTC(2026, 10, 30, 18, 29, 56) }); const p = a.page;   // 30 November 23:59:56 in India
+    const a = await C.openCert({ signedIn: false, context: { timezoneId: "Asia/Kolkata" }, fixedTime: Date.UTC(2026, 10, 30, 18, 29, 0) }); const p = a.page;   // 30 November 23:59:00 in India
     a.g.props.set("STAFF_ROSTER", JSON.stringify(ROSTER));
     await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); }, { email: A, name: "Meera Nair", manager: "Dev Kapoor", until: Date.UTC(2026, 11, 1, 6), token: "" });
     await C.showCert(p, "rcm");
     await p.fill("#certName", "Asha Rao"); await p.click(".certpane:not([hidden]) .cstart");
-    await p.waitForTimeout(6000);
+    await p.evaluate(() => { const R = Date; class D extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + 120000); } static now() { return R.now() + 120000; } } window.Date = D; });   // two minutes later: past midnight
     await p.evaluate(() => { const area = document.querySelector(".certpane:not([hidden]) .carea"), qs = window.__qs; for (let i = 0; i < qs.length; i++) { area.querySelectorAll(".opt")[qs[i].correct].click(); area.querySelector(".dqnext").click(); } });
     const rec = await p.evaluate(() => certLoad().train.rcm);
     t.check(rec && rec.started === "30 November 2026" && rec.date === "1 December 2026", "an assessment started at 23:59 and cleared after midnight keeps both days", rec);
