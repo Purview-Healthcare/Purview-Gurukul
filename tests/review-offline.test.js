@@ -73,7 +73,7 @@ const tick = () => new Promise(r => setTimeout(r, 30));
     const calls = [];
     const s = sandbox(async (u) => { calls.push(u); return mkResp(404); });
     let r = await s.fire("http://x.test/", "navigate"); await tick();
-    t.check(r.resp && r.resp.status === 404 && !(s.stores["purview-gurukul-v68"] || new Map()).has("./index.html"), "a 404 page load is not cached");
+    t.check(r.resp && r.resp.status === 404 && !(s.stores["purview-gurukul-v69"] || new Map()).has("./index.html"), "a 404 page load is not cached");
     const s2 = sandbox(async () => mkResp(500));
     await s2.fire("http://x.test/basics.js"); await tick();
     t.check(![...Object.values(s2.stores)].some(m => m.size), "a 500 for a script is not cached");
@@ -110,11 +110,11 @@ const tick = () => new Promise(r => setTimeout(r, 30));
     const s = sandbox(async () => mkResp(0, "opaque"));
     const r = await s.fire("https://fonts.googleapis.com/css2?family=Inter");
     await tick();
-    const rt = s.stores["purview-gurukul-v68-rt"];
+    const rt = s.stores["purview-gurukul-v69-rt"];
     t.check(r.resp && r.resp.type === "opaque" && rt && rt.size === 1, "an opaque Google Fonts answer is still kept for offline use (the r.ok guard did not touch fonts)");
     const s2 = sandbox(async () => mkResp(503, "cors"));
     await s2.fire("https://fonts.gstatic.com/s/inter/x.woff2"); await tick();
-    const rt2 = s2.stores["purview-gurukul-v68-rt"];
+    const rt2 = s2.stores["purview-gurukul-v69-rt"];
     t.check(!rt2 || rt2.size === 0, "a failed (503) font file answer is not cached", rt2 && rt2.size);
     let n3 = 0; const s3 = sandbox(async () => n3++ ? mkResp(200, "cors") : mkResp(503, "cors"));   // fails once, then the font server is back
     await s3.fire("https://fonts.gstatic.com/s/inter/x.woff2"); await tick();
@@ -140,10 +140,10 @@ const tick = () => new Promise(r => setTimeout(r, 30));
     await page.waitForTimeout(800);
     const info = await page.evaluate(async () => ({
       keys: await caches.keys(),
-      names: await caches.open("purview-gurukul-v68").then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname + new URL(r.url).search)),
+      names: await caches.open("purview-gurukul-v69").then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname + new URL(r.url).search)),
       link: document.querySelector('link[rel=manifest]') && document.querySelector('link[rel=manifest]').href
     }));
-    t.check(info.keys.includes("purview-gurukul-v68"), "the worker installs and creates its versioned cache", info.keys);
+    t.check(info.keys.includes("purview-gurukul-v69"), "the worker installs and creates its versioned cache", info.keys);
     t.check(info.names.includes("/manifest.webmanifest") && info.names.includes("/icon-512.png?v=2"), "install cached the manifest and icons", info.names.length);
     t.check(info.link === base + "manifest.webmanifest", "the manifest link resolves to the served manifest", info.link);
 
@@ -185,13 +185,13 @@ const tick = () => new Promise(r => setTimeout(r, 30));
 
     /* update to a new version */
     await page.reload({ waitUntil: "load" }); await page.waitForTimeout(500);
-    state.ver = "v69"; state.mark = "NEWBUILD";
+    state.ver = "v70"; state.mark = "NEWBUILD";
     const reg = await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); return !!r; });
     await page.waitForTimeout(1500);
     const upd = await page.evaluate(async () => ({ keys: await caches.keys(), bar: !document.getElementById("updbar").hidden }));
-    t.check(upd.keys.includes("purview-gurukul-v69") && !upd.keys.includes("purview-gurukul-v68"), "an update installs the new cache and removes the old one", upd.keys);
+    t.check(upd.keys.includes("purview-gurukul-v70") && !upd.keys.includes("purview-gurukul-v69"), "an update installs the new cache and removes the old one", upd.keys);
     t.check(upd.bar, "the running page is told an update is ready", upd);
-    const newHtml = await page.evaluate(async () => { const c = await caches.open("purview-gurukul-v69"); const r = await c.match("./index.html"); return r ? (await r.text()).includes("NEWBUILD") : null; });
+    const newHtml = await page.evaluate(async () => { const c = await caches.open("purview-gurukul-v70"); const r = await c.match("./index.html"); return r ? (await r.text()).includes("NEWBUILD") : null; });
     t.check(newHtml === true, "the new cache holds the new page", newHtml);
     state.down = true; await context.setOffline(true);
     const p3 = await context.newPage(); await p3.goto(base, { waitUntil: "load" });

@@ -26,6 +26,13 @@
         CERT_RECENT (name, step, score, date). A signed access token issued at
         OTP time is required for every dashboard call.
 
+     4. Certificates by email. When a certificate is issued, the page sends it as
+        a PDF and this script emails it to the person who is signed in (the
+        address is taken from the access token, so it cannot go to anyone else).
+        Nothing is stored. Each one uses one of the day's emails, so the
+        script stops sending certificates while 30 or fewer emails are left for
+        the day: OTP sign-in always keeps working.
+
    The approved list is NOT in this file, because the Gurukul code is public. It
    lives in this project's Script Properties, where only you can see it.
 
@@ -73,6 +80,13 @@ const OTP_PER_HOUR = 5;        // OTPs per email ID per hour
 const OTP_BURST = 30;          // OTPs for everyone together in any 10 minutes
 const ACCESS_HOURS = 12;       // how long the Certification page stays open on that device
 
+const SIGN_RE = /^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/;   // a signature picture: PNG only
+const SIGN_MAX = 9000;         // characters
+const CERT_KEY_RE = /^(rcm|denials|final|proc:[a-z0-9-]+|qa:[a-z0-9-]+|spec:[a-z0-9-]+)$/;
+const CERT_PDF_MAX = 3 * 1024 * 1024;   // bytes: one certificate PDF
+const CERT_MAIL_PER_HOUR = 30; // certificate emails to one email ID per hour
+const CERT_MAIL_BURST = 40;    // ...and for everyone together in any 10 minutes
+const CERT_MAIL_RESERVE = 30;  // of the day's mail allowance, this much is kept back for OTP and feedback mail
 const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 const RECENT_MAX = 60;         // certificates kept in the "recent" list
 const RECENT_BYTES = 8 * 1024; // ...and never more than this, safely under the 9 KB a Script Property holds
@@ -93,6 +107,7 @@ function doPost(e) {
     if (d.action === "dash-get") return json_(dashGet_(d));
     if (d.action === "dash-save") return json_(dashSave_(d));
     if (d.action === "cert-log") return json_(certLog_(d));
+    if (d.action === "cert-mail") return json_(certMail_(d));
     return json_(feedback_(d));
   } catch (err) {
     return json_({ ok: false, error: "send failed" });
@@ -211,7 +226,7 @@ function otpVerify_(d) {
     cache.remove(key);                                       // an OTP works once
     const until = Date.now() + ACCESS_HOURS * 3600000;
     const who = roster_(email);
-    return { ok: true, email: email, hours: ACCESS_HOURS, token: token_(email, until), name: who.name, manager: who.manager };
+    return { ok: true, email: email, hours: ACCESS_HOURS, token: token_(email, until), name: who.name, manager: who.manager, sign: signature_(who.name), managerSign: signature_(who.manager) };
   }
   rec.t = (rec.t || 0) + 1;
   if (rec.t >= OTP_TRIES) { cache.remove(key); return { ok: false, error: "too-many" }; }
@@ -243,6 +258,15 @@ function otpCode_() {
 }
 function digest_(s) {
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8));
+}
+/* a person's signature picture for the certificate, or "". It lives in a Script Property of its own (never
+   in this public file) named SIGN_ plus the person's name as in STAFF_ROSTER, in small letters with _ for
+   every space: "Asha Rao" is SIGN_asha_rao. The value is a small PNG with a clear background, as a data URI, under 9 KB. */
+function signature_(name) {
+  const slug = String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  if (!slug) return "";
+  const v = String(PropertiesService.getScriptProperties().getProperty("SIGN_" + slug) || "").trim();
+  return v.length <= SIGN_MAX && SIGN_RE.test(v) ? v : "";
 }
 
 /* ── access tokens: email|until signed with a secret that lives only in Script Properties ── */
@@ -331,7 +355,7 @@ function certLog_(d) {
   const email = tokenEmail_(d);
   if (!email) return { ok: false, error: "no-access" };
   const k = line_(d.k, 60);
-  if (!/^(rcm|denials|final|proc:[a-z0-9-]+|qa:[a-z0-9-]+|spec:[a-z0-9-]+)$/.test(k)) return { ok: false, error: "bad-key" };
+  if (!CERT_KEY_RE.test(k)) return { ok: false, error: "bad-key" };
   const name = line_(d.name, 80), pct = Math.max(0, Math.min(100, Math.round(Number(d.pct) || 0)));
   const lock = LockService.getScriptLock(); lock.waitLock(5000);
   try {
@@ -352,6 +376,56 @@ function certLog_(d) {
   return { ok: true };
 }
 
+/* a certificate as a PDF, emailed to the person who is signed in and to nobody else: the address comes from
+   the access token, never from the request. Nothing is stored. */
+function certMail_(d) {
+  const email = tokenEmail_(d);
+  if (!email) return { ok: false, error: "no-access" };
+  if (!CERT_KEY_RE.test(line_(d.k, 60))) return { ok: false, error: "bad-key" };
+  if (typeof d.pdf !== "string" || !d.pdf || d.pdf.length > CERT_PDF_MAX * 1.4) return { ok: false, error: "bad-file" };
+  let bytes;
+  try { bytes = Utilities.base64Decode(d.pdf); } catch (err) { return { ok: false, error: "bad-file" }; }
+  const u = function (i) { return (bytes[i] + 256) % 256; };
+  if (!bytes || bytes.length < 200 || bytes.length > CERT_PDF_MAX || u(0) !== 0x25 || u(1) !== 0x50 || u(2) !== 0x44 || u(3) !== 0x46 || u(4) !== 0x2d) return { ok: false, error: "bad-file" };
+
+  /* certificates never use the last of the day's mail allowance: OTP sign-in needs it */
+  let left = 1000;
+  try { left = MailApp.getRemainingDailyQuota(); } catch (err) {}
+  if (left <= CERT_MAIL_RESERVE) return { ok: false, error: "quota" };
+  /* checked and counted together under the lock, before sending, so requests sent side by side cannot all pass */
+  const cache = CacheService.getScriptCache();
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const per = window_(cache, "certmail:" + email, 3600);
+    if (per.n >= CERT_MAIL_PER_HOUR) return { ok: false, error: "limit" };
+    const burst = window_(cache, "certmailburst", 600);
+    if (burst.n >= CERT_MAIL_BURST) return { ok: false, error: "busy" };
+    windowAdd_(cache, "certmail:" + email, 3600, per);
+    windowAdd_(cache, "certmailburst", 600, burst);
+  } finally { lock.releaseLock(); }
+
+  const name = line_(d.name, 80), title = line_(d.title, 120);
+  const file = (line_(d.file, 90).replace(/\.pdf$/i, "").replace(/[^\p{L}\p{M}\p{N}_ .-]+/gu, " ").replace(/\s+/g, " ").trim() || "Gurukul certificate") + ".pdf";
+  try {
+    MailApp.sendEmail({
+    to: email,
+    subject: "Gurukul certificate: " + (name || "(no name)") + (title ? " - " + title : ""),
+    body: "The certificate is attached as a PDF.\n\n" +
+      "Name: " + (name || "-") + "\n" +
+      "Certificate: " + (title || "-") + "\n\n" +
+      "It was sent to you because Certification was open under your email ID in Purview Gurukul when it was issued or sent.\n",
+    attachments: [Utilities.newBlob(bytes, "application/pdf", file)],
+    name: "Purview Gurukul"
+    });
+  } catch (err) {
+    /* the mail did not go: give the two counts back */
+    lock.waitLock(10000);
+    try { windowSub_(cache, "certmail:" + email, 3600); windowSub_(cache, "certmailburst", 600); } finally { lock.releaseLock(); }
+    return { ok: false, error: "send failed" };
+  }
+  return { ok: true, to: email };
+}
+
 /* ── helpers ───────────────────────────────────────────────────────────────── */
 /* a fixed time window kept in the cache as {n, start}: the count goes back to 0 when the window that
    began with the first hit ends, however many hits came in between */
@@ -366,6 +440,14 @@ function windowAdd_(cache, key, seconds, w) {
   w.n += 1;
   const left = Math.ceil((Number(w.start) + seconds * 1000 - Date.now()) / 1000);
   cache.put(key, JSON.stringify(w), Math.max(1, left));
+}
+/* take one hit back out of a window (a send that failed after it was counted) */
+function windowSub_(cache, key, seconds) {
+  const w = window_(cache, key, seconds);
+  if (w.n < 1) return;
+  w.n -= 1;
+  if (w.n < 1) { cache.remove(key); return; }
+  cache.put(key, JSON.stringify(w), Math.max(1, Math.ceil((Number(w.start) + seconds * 1000 - Date.now()) / 1000)));
 }
 /* one line of plain text: no line breaks or control characters (C0, DEL, C1 such as U+0085, and the
    Unicode line and paragraph separators), trimmed and capped */

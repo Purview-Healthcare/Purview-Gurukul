@@ -131,6 +131,67 @@ const print = async p => { await p.click(".certpane:not([hidden]) .cprint"); awa
     await a.browser.close();
   }
 
+  /* ── signature pictures (Script Properties SIGN_<name>) ── */
+  {
+    const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+    const g = load(); g.setList(A + "," + B); g.props.set("STAFF_ROSTER", JSON.stringify(ROSTER)); g.props.set("SIGN_dev_kapoor", "  " + PNG + "\n");
+    g.post({ action: "otp-send", email: A }); const code = g.codeOf();
+    const wrong = g.post({ action: "otp-verify", email: A, code: code === "000000" ? "000001" : "000000" });
+    t.check(!("sign" in wrong) && !("managerSign" in wrong) && !JSON.stringify(g.get()).includes("iVBOR"), "the script gives no signature before the right OTP, and none on its status page", wrong);
+    const ok = g.post({ action: "otp-verify", email: A, code });
+    t.check(ok.ok === true && ok.managerSign === PNG && ok.sign === "", "the right OTP returns the manager's signature picture; a person with no picture gets none", { sign: ok.sign, m: (ok.managerSign || "").slice(0, 30) });
+    const rb = g.login(B);
+    t.check(rb.sign === "" && rb.managerSign === "", "a supervisor whose manager has no picture gets none", { s: rb.sign, m: rb.managerSign });
+    for (const [label, v] of [["a JPG", "data:image/jpeg;base64,/9j/4AAQ"], ["an SVG", "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="], ["a link", "https://example.com/s.png"], ["a script link", "javascript:alert(1)"],
+      ["a PNG with a quote in it", PNG + "\" onerror=\"x"], ["a PNG that is too large", "data:image/png;base64," + "A".repeat(9000)], ["an empty value", ""]]) {
+      const h = load(); h.setList(A); h.props.set("STAFF_ROSTER", JSON.stringify(ROSTER)); h.props.set("SIGN_dev_kapoor", v); h.props.set("SIGN_meera_nair", v);
+      const r = h.login(A);
+      t.check(r.ok === true && r.sign === "" && r.managerSign === "", "a signature setting that is " + label + " is not sent, and the sign-in still works", { s: String(r.sign).slice(0, 40), m: String(r.managerSign).slice(0, 40) });
+    }
+    const h = load(); h.setList(A); h.props.set("STAFF_ROSTER", JSON.stringify({ [A]: { name: " Meera  Nair-Rao Jr. ", manager: "" } })); h.props.set("SIGN_meera_nair_rao_jr", PNG); h.props.set("SIGN_", PNG);
+    const r = h.login(A);
+    t.check(r.sign === PNG && r.managerSign === "", "the setting name is the person's name in small letters with _ between the words; an empty manager name finds no picture", { s: r.sign.slice(0, 30), m: r.managerSign });
+
+    /* the page */
+    const a = await C.openCert({ signedIn: false }); const p = a.page;
+    a.g.props.set("STAFF_ROSTER", JSON.stringify(ROSTER)); a.g.props.set("SIGN_dev_kapoor", PNG);
+    await signIn(a, A);
+    await C.showCert(p, "rcm"); await C.takeTest(p, "Asha Rao", "all");
+    const rec = await p.evaluate(() => certLoad().train.rcm);
+    t.check(rec.manager === "Dev Kapoor" && !JSON.stringify(await p.evaluate(() => localStorage.getItem("gk_cert"))).includes("iVBOR"), "the saved certificates hold the names but never a signature picture", rec);
+    await print(p);
+    const cols = () => p.evaluate(() => ({ cols: [...document.querySelectorAll("#printSheet .certsign > div")].map(d => { const i = d.querySelector("img"); return { text: d.textContent, img: i ? i.getAttribute("src") : "", cls: i ? i.className : "", w: i ? i.naturalWidth : 0 }; }) }));
+    let v = await cols();
+    t.check(v.cols.length === 3 && v.cols[1].img === PNG && v.cols[1].cls === "sgimg" && v.cols[1].w === 1 && v.cols[1].text === "Dev KapoorManager" && !v.cols[0].img && !v.cols[2].img, "the printout shows the signature picture above the manager's name, and nowhere else", v.cols.map(c => Object.assign({}, c, { img: c.img.slice(0, 30) })));
+    await p.emulateMedia({ media: "print" });
+    const hh = await p.evaluate(() => { const s = document.querySelector("#printSheet .certsheet"), i = s.querySelector(".sgimg"); s.style.minHeight = "0"; const withImg = s.getBoundingClientRect().height, shown = i.getBoundingClientRect().height, top = document.elementFromPoint(i.getBoundingClientRect().left + 1, i.nextElementSibling.getBoundingClientRect().top + 2); i.remove(); return { withImg, without: s.getBoundingClientRect().height, shown, nameOnTop: !!top && top.className === "sgv" }; });
+    await p.emulateMedia({ media: "screen" });
+    t.check(hh.shown > 30 && hh.withImg === hh.without, "the signature picture adds no height to the certificate (it must stay on one page)", hh);
+    t.check(hh.nameOnTop, "where the picture and the name meet, the name is drawn on top", hh);
+    /* an older certificate with the same manager: the picture is printed while this supervisor is signed in */
+    await p.evaluate(() => { const c = certLoad(); c.train.denials = { name: "Asha Rao", date: "20 November 2026", score: 18, n: 20, pct: 90, id: "GK-D-OLD001", trainer: "Someone Else", manager: "Dev Kapoor" }; c.train["proc:" + sopClients()[0].id] = { name: "Asha Rao", date: "20 November 2026", score: 18, n: 20, pct: 90, id: "GK-P-OLD001" }; certSave(c); certRefresh(); });
+    await C.showCert(p, "denials"); await print(p); v = await cols();
+    t.check(v.cols[1].img === PNG && !v.cols[0].img && v.cols[0].text === "Someone ElseTrainer", "a certificate saved earlier under the same manager gets the manager's picture; a trainer who is not signed in gets none", v.cols.map(c => c.text));
+    await C.showCert(p, "proc", await p.evaluate(() => sopClients()[0].id)); await print(p); v = await cols();
+    t.check(v.cols.every(c => !c.img) && v.cols[0].text === "Meera NairTrainer", "a certificate saved with no trainer shows the signed-in names but no signature picture", v.cols.map(c => c.text));
+    /* a picture that is not a small PNG in the access record is never printed */
+    for (const bad of ["javascript:alert(1)", "https://example.com/x.png", PNG + "\" onerror=\"window.__x=1", "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=", 7]) {
+      await p.evaluate(b => { const x = JSON.parse(localStorage.getItem("gk_cert_access")); x.managerSign = b; x.sign = b; localStorage.setItem("gk_cert_access", JSON.stringify(x)); }, bad);
+      await C.showCert(p, "rcm"); await print(p); v = await cols();
+      t.check(v.cols.every(c => !c.img) && !(await p.evaluate(() => window.__x)), "a signature in the access record that is not a small PNG (" + String(bad).slice(0, 24) + ") is never put on the printout", v.cols.map(c => c.img.slice(0, 30)));
+    }
+    /* another supervisor (another manager), Lock now, and an ended sign-in: no picture, and none left on the device */
+    await p.evaluate(() => certLockNow());
+    t.check(!(await p.evaluate(() => JSON.stringify(Object.assign({}, localStorage)))).includes("iVBOR"), "after Lock now no signature picture is left in the browser's storage");
+    await signIn(a, B); await C.showCert(p, "rcm"); await print(p); v = await cols();
+    t.check(v.cols.every(c => !c.img) && v.cols[1].text === "Dev KapoorManager" && v.cols[0].text === "Meera NairTrainer", "reprinted under a supervisor with another manager, the certificate keeps its names and has no signature picture", v.cols.map(c => c.text));
+    await p.evaluate(([x, png]) => { localStorage.setItem("gk_cert_access", JSON.stringify({ email: x, name: "Meera Nair", manager: "Dev Kapoor", sign: png, managerSign: png, until: Date.now() - 1000, token: "" })); CERT_ACCESS_MEM = null; certLockRefresh(); }, [A, PNG]);
+    const left = await p.evaluate(() => ({ raw: localStorage.getItem("gk_cert_access"), locked: !document.getElementById("certLock").hidden }));
+    t.check(left.raw === null && left.locked, "a sign-in that has ended is removed from the browser's storage, with its signature pictures", { raw: left.raw && left.raw.slice(0, 40), locked: left.locked });
+    t.check(!a.errors.length, "no page errors", a.errors);
+    await a.browser.close();
+  }
+
   /* ── started just before midnight, cleared just after ── */
   {
     const a = await C.openCert({ signedIn: false, context: { timezoneId: "Asia/Kolkata" }, fixedTime: Date.UTC(2026, 10, 30, 18, 29, 0) }); const p = a.page;   // 30 November 23:59:00 in India

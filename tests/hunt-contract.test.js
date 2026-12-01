@@ -19,14 +19,14 @@ const uniq = a => [...new Set(a)];
   /* ── A. both files side by side ── */
   const pageActions = uniq([...HTML.matchAll(/callScript\(\{action:"([a-z-]+)"/g)].map(m => m[1]));
   const gsActions = uniq([...GS.matchAll(/d\.action === "([a-z-]+)"/g)].map(m => m[1]));
-  t.check(pageActions.length === 5 && pageActions.every(a => gsActions.includes(a)), "every action the page sends (otp-send, otp-verify, dash-get, dash-save, cert-log) is handled by the script", { pageActions, gsActions });
+  t.check(pageActions.length === 6 && pageActions.every(a => gsActions.includes(a)), "every action the page sends (otp-send, otp-verify, dash-get, dash-save, cert-log, cert-mail) is handled by the script", { pageActions, gsActions });
   t.check(gsActions.every(a => pageActions.includes(a)), "the script has no action the page never uses", gsActions.filter(a => !pageActions.includes(a)));
 
   const sent = {
     "otp-send": ["email"], "otp-verify": ["email", "code"], "dash-get": ["token"],
-    "dash-save": ["token", "id", "status", "reason", "manager", "tl", "scope"], "cert-log": ["token", "k", "name", "pct"]
+    "dash-save": ["token", "id", "status", "reason", "manager", "tl", "scope"], "cert-log": ["token", "k", "name", "pct"], "cert-mail": ["token", "k", "name", "title", "file", "pdf"]
   };
-  const fnOf = { "otp-send": "otpSend_", "otp-verify": "otpVerify_", "dash-get": "tokenEmail_", "dash-save": "dashSave_", "cert-log": "certLog_" };
+  const fnOf = { "otp-send": "otpSend_", "otp-verify": "otpVerify_", "dash-get": "tokenEmail_", "dash-save": "dashSave_", "cert-log": "certLog_", "cert-mail": "certMail_" };
   Object.keys(sent).forEach(a => {
     const callLine = (HTML.match(new RegExp('callScript\\(\\{action:"' + a + '"[^\\n]*')) || [""])[0];
     const pageHas = sent[a].every(f => new RegExp("\\b" + f + "\\s*:").test(callLine));

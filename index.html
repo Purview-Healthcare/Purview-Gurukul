@@ -538,6 +538,7 @@ details.day.spec>summary{background:linear-gradient(110deg,#0f5e57,#0b8f84)}
 .certproc span{font-size:13px;color:var(--ink-3)}
 .certcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px}
 .certpane[hidden]{display:none}
+.cnote{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--ink-3)}
 .certh{display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}
 .certh h3{margin:0;font-size:17px;flex:1}
 .certstat{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:#e8f2f1;color:var(--ink-3)}
@@ -799,6 +800,10 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
   #printSheet .certsign{display:flex;justify-content:space-around;gap:30px;margin-top:34px;align-self:stretch}
   #printSheet .certsign>div{display:flex;flex-direction:column;align-items:center;min-width:190px;font-size:10.5pt;color:#333}
   #printSheet .certsign .sgv{display:block;align-self:stretch;height:22px;line-height:22px;border-bottom:1px solid #333;margin-bottom:6px;padding-bottom:3px;font-size:12pt;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* a signature picture sits in the gap above the name and adds no height: the sheet already fills the page */
+  #printSheet .certsign>div{position:relative}
+  #printSheet .certsign .sgimg{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% - 1.2mm);height:10.4mm;width:auto;max-width:75mm;object-fit:contain;object-position:50% 100%;mix-blend-mode:multiply}
+  #printSheet .certsign .sgv{position:relative}
   #printSheet .certfoot{font-size:9.5pt;color:#666;margin-top:16px}
   #printSheet .qasheet table{width:100%;border-collapse:collapse;font-size:11pt;margin:12px 0}
   #printSheet .qasheet th,#printSheet .qasheet td{border:1px solid #999;padding:6px 8px;text-align:left}}
@@ -2298,7 +2303,18 @@ function qaPct(avg){ return (Math.floor(avg*10+1e-9)/10).toFixed(1)+"%"; }
 /* the 95% line, with the same float tolerance as qaPct, so an average shown as 95.0% always meets it */
 function qaMet(avg){ return avg*10+1e-9>=QA_MIN_SCORE*10; }
 /* the trainer (the signed-in supervisor) and that person's manager, as the email script gave them at sign-in */
-function certBy(){ const a=(typeof certAccess==="function"&&certAccess())||{}; return {trainer:typeof a.name==="string"?a.name:"",manager:typeof a.manager==="string"?a.manager:""}; }
+function certBy(){ const a=(typeof certAccess==="function"&&certAccess())||{}; return {trainer:typeof a.name==="string"?a.name:"",manager:typeof a.manager==="string"?a.manager:"",tsign:certSign(a.sign),msign:certSign(a.managerSign)}; }
+/* the Trainer and Manager lines of a printout. Names: the ones saved with the certificate, else the supervisor
+   signed in now. Signature pictures are never saved with a certificate: one is printed only while a supervisor
+   is signed in, and only for a saved name that is that supervisor or that supervisor's manager. */
+function certPrintBy(t){
+  const a=certBy();
+  if(!(typeof t.trainer==="string"&&t.trainer)) return {trainer:a.trainer,manager:a.manager,tsign:"",msign:""};
+  const m=typeof t.manager==="string"?t.manager:"", pic=n=>!n?"":n===a.trainer?a.tsign:n===a.manager?a.msign:"";
+  return {trainer:t.trainer,manager:m,tsign:pic(t.trainer),msign:pic(m)};
+}
+/* a signature picture as the email script sends it (a small PNG kept in the script's private settings), or "" */
+function certSign(v){ return typeof v==="string"&&v.length<=9000&&/^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/.test(v)?v:""; }
 function certDate(){ return new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}); }
 function certId(p){ return "GK-"+p+"-"+Date.now().toString(36).toUpperCase().slice(-6); }
 function listJoin(a){ return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1]; }
@@ -2419,12 +2435,12 @@ function certPaneHTML(d){
     '<ul class="certreq"></ul><div class="qalog"><div class="qahead"><b>QA record</b><span class="qasum"></span></div>'+
     '<table class="qatable"><thead><tr><th>Claim reference</th><th>Date audited</th><th>QA score</th><th></th></tr></thead><tbody></tbody></table>'+
     '<div class="certrow"><input class="fbin qaref" placeholder="Claim reference (no patient details)" aria-label="Claim reference"><input class="fbin qadate" type="date" aria-label="Date audited"><input class="fbin qascore" type="number" min="0" max="100" step="0.5" placeholder="Score %" aria-label="QA score"><button class="btn ghost qaadd">Add claim</button></div>'+
-    '<div class="certrow"><input class="fbin qarev" placeholder="QA reviewer name" aria-label="QA reviewer name"><button class="btn ghost qalogprint">'+IC.print+'Print QA record</button><button class="btn ghost cprint" hidden>'+IC.print+'Print certificate</button></div></div></div>';
+    '<div class="certrow"><input class="fbin qarev" placeholder="QA reviewer name" aria-label="QA reviewer name"><button class="btn ghost qalogprint">'+IC.print+'Print QA record</button><button class="btn ghost cprint" hidden>'+IC.print+'Print certificate</button><button class="btn ghost cdown" hidden>Download certificate</button><button class="btn ghost cmail" hidden>Email certificate</button></div><p class="cnote" role="status" hidden></p></div></div>';
   const has=d.client?procQCount(d.client)>0:d.track?specQCount(d.track)>0:true;
   const fin="";
   return '<div class="certcard certpane" data-k="'+esc(d.k)+'" hidden>'+head+
     '<p class="fintext">'+esc(d.about())+(has?' Pass mark <b>'+CERT_PASS+'%</b>. One question at a time, a new set every attempt, and you can retry.':'')+'</p>'+fin+
-    '<ul class="certreq"></ul><div class="certrow"><button class="btn cstart"'+(has?'':' disabled')+'>Start the assessment</button><button class="btn ghost cprint" hidden>'+IC.print+'Print certificate</button></div><div class="carea"></div></div>';
+    '<ul class="certreq"></ul><div class="certrow"><button class="btn cstart"'+(has?'':' disabled')+'>Start the assessment</button><button class="btn ghost cprint" hidden>'+IC.print+'Print certificate</button><button class="btn ghost cdown" hidden>Download certificate</button><button class="btn ghost cmail" hidden>Email certificate</button></div><p class="cnote" role="status" hidden></p><div class="carea"></div></div>';
 }
 function certRefresh(){
   const c=certLoad(), name=$("#certName").value.trim();
@@ -2435,7 +2451,7 @@ function certRefresh(){
   $$("#certPanes .certpane").forEach(p=>{
     const d=CERT_BY[p.dataset.k], st=certStatus(c,d), pill=p.querySelector(".certstat");
     pill.textContent=st.long; pill.className="certstat "+st.cls;
-    p.querySelector(".cprint").hidden=!st.ok;
+    p.querySelector(".cprint").hidden=!st.ok; p.querySelector(".cdown").hidden=!st.ok; p.querySelector(".cmail").hidden=!st.ok; if(!st.ok) certNote(p,"");
     if(d.kind!=="qa"){ p.querySelector(".certreq").innerHTML=certReqHTML([["Your name entered",!!name],["Assessment cleared at "+CERT_PASS+"% or more",st.ok]]); return; }
     const s=st.s;
     p.querySelector(".certreq").innerHTML=certReqHTML([[d.client.name+" process training cleared",st.trained],["At least "+QA_MIN_CLAIMS+" claims audited ("+s.n+" so far)",s.n>=QA_MIN_CLAIMS],["Overall QA score "+QA_MIN_SCORE+"% or more"+(s.n?" ("+qaPct(s.avg)+" now)":""),s.n>0&&qaMet(s.avg)]]);
@@ -2474,6 +2490,7 @@ function certStart(d,p){
     if(issue) c.train[d.k]=Object.assign({name:nm,date:certDate(),started:started,score:score,n:n,pct:pct,id:certId(d.idp)},by.trainer?{trainer:by.trainer,manager:by.manager}:{},d.k==="final"?{covers:finalCovers(),areas:areas}:{});
     const saved=certSave(c), nosave=saved?"":". This attempt could not be saved on this device: storage is full or blocked";
     if(issue&&saved&&typeof certLog==="function") certLog(d.k,nm,pct);
+    if(issue&&saved) setTimeout(()=>certMail(d,p,true),0);   // a copy goes to the supervisor who is signed in
     if(issue&&!saved) toast("Cleared, but the certificate could not be saved on this device: storage is full or blocked");
     else if(pct>=CERT_PASS) toast((!prev?capFirst(d.label)+" cleared: certificate issued":pct>prev.pct?"Cleared again with a higher score; the certificate now shows "+pct+"%":"Cleared again; the certificate keeps your best score")+nosave);
     else toast((prev?"Below "+CERT_PASS+"% this time; your certificate from "+prev.date+" stands":"Not cleared this time. Review and try again")+nosave);
@@ -2504,23 +2521,137 @@ function pvLogo(){
 }
 function certSheet(kind,area,name,body,idline,signs,foot){
   return '<div class="certsheet">'+pvLogo()+'<div class="certbrand">Purview Gurukul</div><h1>'+kind+'</h1><p class="certarea">'+esc(area)+'</p><p class="certof">This certifies that</p><p class="certname">'+esc(name)+'</p>'+body+
-    '<p class="certid">'+idline+'</p><div class="certsign">'+signs.map(s=>{ const o=typeof s==="string"?{l:s,v:""}:s; return '<div><span class="sgv">'+esc(o.v||"")+'</span>'+esc(o.l)+'</div>'; }).join("")+'</div><p class="certfoot">'+esc(foot)+'</p></div>';
+    '<p class="certid">'+idline+'</p><div class="certsign">'+signs.map(s=>{ const o=typeof s==="string"?{l:s,v:""}:s; return '<div>'+(o.img?'<img class="sgimg" src="'+esc(o.img)+'" alt="Signature">':'')+'<span class="sgv">'+esc(o.v||"")+'</span>'+esc(o.l)+'</div>'; }).join("")+'</div><p class="certfoot">'+esc(foot)+'</p></div>';
 }
 const CERT_PAGE="size:A4 landscape;margin:12mm";   // certificates print landscape, one per page
-function certPrint(d,p){
-  const c=certLoad(), st=certStatus(c,d); if(!st.ok) return;
-  if(d.kind!=="qa"){ const t=st.t, fin=d.k==="final", by=typeof t.trainer==="string"&&t.trainer?{trainer:t.trainer,manager:typeof t.manager==="string"?t.manager:""}:certBy();   // no trainer saved: the supervisor signed in now
-    printHTML(certSheet(fin?"Certificate of Readiness":"Certificate of Training",d.client?d.client.name+" process":d.track?d.track.name+" specialty":d.title,t.name,
-      '<p>has cleared the <b>'+esc(fin?"final readiness test":d.label)+'</b>'+(fin?'':' assessment')+' with a score of <b>'+esc(t.pct)+'%</b> ('+esc(t.score)+' of '+esc(t.n)+' questions) on '+esc(t.date)+', covering '+esc(t.covers||d.covers())+'. Pass mark '+CERT_PASS+'%.</p>'+(t.areas?'<p>By area: '+esc(t.areas)+'.</p>':''),
-      'Certificate no. '+esc(t.id),[{l:"Trainer",v:by.trainer},{l:"Manager",v:by.manager},{l:"Date",v:t.started||t.date}],"Issued from Purview Gurukul. Valid with the trainer’s signature."),CERT_PAGE);
-    return; }
+/* what a certificate says. The same parts go to the printout, the PDF download and the email. */
+function certSpec(d,p){
+  const c=certLoad(), st=certStatus(c,d); if(!st.ok) return null;
+  if(d.kind!=="qa"){ const t=st.t, fin=d.k==="final", by=certPrintBy(t);   // no trainer saved: the supervisor signed in now
+    return {kind:fin?"Certificate of Readiness":"Certificate of Training",area:d.client?d.client.name+" process":d.track?d.track.name+" specialty":d.title,name:t.name,
+      body:'<p>has cleared the <b>'+esc(fin?"final readiness test":d.label)+'</b>'+(fin?'':' assessment')+' with a score of <b>'+esc(t.pct)+'%</b> ('+esc(t.score)+' of '+esc(t.n)+' questions) on '+esc(t.date)+', covering '+esc(t.covers||d.covers())+'. Pass mark '+CERT_PASS+'%.</p>'+(t.areas?'<p>By area: '+esc(t.areas)+'.</p>':''),
+      idline:'Certificate no. '+esc(t.id),signs:[{l:"Trainer",v:by.trainer,img:by.tsign},{l:"Manager",v:by.manager,img:by.msign},{l:"Date",v:t.started||t.date}],foot:"Issued from Purview Gurukul. Valid with the trainer’s signature.",id:t.id};
+  }
   const pid=d.client.id, t=c.train["proc:"+pid], q=c.qa[pid], s=st.s, reviewer=p.querySelector(".qarev").value.trim()||q.reviewer||"";
   if(!q.id){ q.id=certId(d.idp); q.reviewer=reviewer; q.issued=certDate();
     if(!certSave(c)) toast("The certificate could not be saved on this device: storage is full or blocked");
     else if(typeof certLog==="function") certLog(d.k,t.name,Math.round(s.avg)); }
-  printHTML(certSheet("Certificate of Quality",d.client.name+" process",t.name,
-    '<p>has completed <b>'+esc(s.n)+' audited production claims</b> for the <b>'+esc(d.client.name)+'</b> process with an overall QA score of <b>'+qaPct(s.avg)+'</b>, meeting the standard of at least '+QA_MIN_CLAIMS+' claims at '+QA_MIN_SCORE+'% or more, after clearing the '+esc(d.client.name)+' process training on '+esc(t.date)+'.</p>'+(reviewer?'<p>QA reviewer: <b>'+esc(reviewer)+'</b></p>':''),
-    'Certificate no. '+esc(q.id)+' · issued '+esc(q.issued),["QA reviewer signature","Team lead signature",{l:"Date",v:certDate()}],"Issued from Purview Gurukul. Valid with the signatures above."),CERT_PAGE);
+  return {kind:"Certificate of Quality",area:d.client.name+" process",name:t.name,
+    body:'<p>has completed <b>'+esc(s.n)+' audited production claims</b> for the <b>'+esc(d.client.name)+'</b> process with an overall QA score of <b>'+qaPct(s.avg)+'</b>, meeting the standard of at least '+QA_MIN_CLAIMS+' claims at '+QA_MIN_SCORE+'% or more, after clearing the '+esc(d.client.name)+' process training on '+esc(t.date)+'.</p>'+(reviewer?'<p>QA reviewer: <b>'+esc(reviewer)+'</b></p>':''),
+    idline:'Certificate no. '+esc(q.id)+' · issued '+esc(q.issued),signs:["QA reviewer signature","Team lead signature",{l:"Date",v:certDate()}],foot:"Issued from Purview Gurukul. Valid with the signatures above.",id:q.id};
+}
+function certPrint(d,p){ const s=certSpec(d,p); if(s) printHTML(certSheet(s.kind,s.area,s.name,s.body,s.idline,s.signs,s.foot),CERT_PAGE); }
+
+/* ── the certificate as a PDF file: drawn on a canvas to the same plan as the printout (A4 landscape,
+   150 dots per inch), then wrapped as a one-page PDF. No library and nothing leaves the device. ── */
+function certPlain(html){ const e=document.createElement("div"); e.innerHTML=html; return e.textContent; }
+function certImg(src){ return new Promise(r=>{ if(!src){ r(null); return; } const i=new Image(), t=setTimeout(()=>r(null),2500);   // a stalled picture is left out, not waited for
+  i.onload=()=>{ clearTimeout(t); r(i.naturalWidth?i:null); }; i.onerror=()=>{ clearTimeout(t); r(null); }; i.src=src; }); }
+/* a picture the browser lets us export again (a page opened from a file, not a website, may not): else null */
+function certUsable(img){ if(!img) return null; try{ const c=document.createElement("canvas"); c.width=c.height=2; const x=c.getContext("2d"); x.drawImage(img,0,0,2,2); x.getImageData(0,0,1,1); return img; }catch(e){ return null; } }
+async function certCanvas(s){
+  const W=1754, H=1240, px=n=>n*150/96, pt=n=>n*150/72, mm=n=>n*150/25.4;
+  try{ if(document.fonts&&document.fonts.load) await Promise.race([document.fonts.load("700 60px Poppins"),new Promise(r=>setTimeout(r,1500))]); }catch(e){}
+  const serif='Georgia,"Times New Roman",serif', disp='Poppins,"Segoe UI",Roboto,Arial,sans-serif';
+  const signs=s.signs.map(x=>typeof x==="string"?{l:x,v:""}:x);
+  const imgs=await Promise.all([certImg("purview-logo.png")].concat(signs.map(x=>certImg(x.img||"")))), logo=certUsable(imgs[0]);
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d");
+  g.fillStyle="#fff"; g.fillRect(0,0,W,H); g.textBaseline="alphabetic"; g.textAlign="left";
+  const M=mm(12), sx=M, sy=M, sw=W-2*M, sh=mm(182), cx=W/2, inner=sw-2*px(48+6);
+  g.strokeStyle="#1f3b57"; g.lineWidth=px(2); g.strokeRect(sx+px(1),sy+px(1),sw-px(2),sh-px(2)); g.strokeRect(sx+px(5),sy+px(5),sw-px(10),sh-px(10));
+  const font=(size,weight,fam)=>{ g.font=(weight||400)+" "+size+"px "+(fam||serif); };
+  /* one centred line; `ls` is extra space between letters */
+  const line=(text,y,color,ls)=>{ g.fillStyle=color; if(!ls){ g.fillText(text,cx-g.measureText(text).width/2,y); return; }
+    const ch=Array.from(text), ws=ch.map(c=>g.measureText(c).width), tot=ws.reduce((a,b)=>a+b,0)+ls*(ch.length-1); let x=cx-tot/2; ch.forEach((c,i)=>{ g.fillText(c,x,y); x+=ws[i]+ls; }); };
+  /* the paragraphs: words with their weight, wrapped to the print width */
+  const P=pt(12.5), LH=P*1.6, maxw=Math.min(px(640),inner), box=document.createElement("div"); box.innerHTML=s.body;
+  const paras=Array.from(box.children).map(p=>{ const words=[];
+    p.childNodes.forEach(n=>{ const b=n.nodeType===1&&/^(B|STRONG)$/.test(n.tagName); (n.textContent||"").split(/(\s+)/).forEach(w=>{ if(w) words.push({t:/^\s+$/.test(w)?" ":w,b:b}); }); });
+    const lines=[]; let cur=[], w=0;
+    words.forEach(o=>{ font(P,o.b?700:400); o.w=g.measureText(o.t).width; });
+    /* a line breaks only at a space: a bold word and the comma after it stay together */
+    words.forEach((o,i)=>{ if(o.t!==" "&&cur.length&&cur[cur.length-1].t===" "){ let run=0; for(let j=i;j<words.length&&words[j].t!==" ";j++) run+=words[j].w;
+        if(w+run>maxw){ while(cur.length&&cur[cur.length-1].t===" ") w-=cur.pop().w; lines.push({seg:cur,w:w}); cur=[]; w=0; } }
+      if(o.t===" "&&!cur.length) return; cur.push(o); w+=o.w; });
+    while(cur.length&&cur[cur.length-1].t===" ") w-=cur.pop().w; if(cur.length) lines.push({seg:cur,w:w});
+    return lines; });
+  /* the blocks from top to bottom: [gap above, height, draw(top)] */
+  const B=[], add=(gap,h,draw)=>B.push({gap:gap,h:h,draw:draw});
+  if(logo){ const lh=mm(24), lw=Math.min(mm(70),lh*logo.naturalWidth/logo.naturalHeight); add(0,lh,y=>g.drawImage(logo,cx-lw/2,y,lw,lw*logo.naturalHeight/logo.naturalWidth)); }
+  else add(0,pt(34),y=>{ font(pt(26),800,disp); line("PURVIEW Healthcare",y+pt(27),"#0b1b26"); });   // the logo could not be used: its name in words
+  add(mm(3),pt(10.5)*1.2,y=>{ font(pt(10.5)); line("PURVIEW GURUKUL",y+pt(10.5),"#1f3b57",pt(10.5)*.22); });
+  add(px(8),pt(30)*1.2,y=>{ font(pt(30),700,disp); line(certPlain(s.kind),y+pt(30)*.98,"#0b8f84"); });
+  add(px(4),pt(13)*1.2,y=>{ font(pt(13),700); line(String(s.area).toUpperCase(),y+pt(13),"#1f3b57",pt(13)*.08); });
+  add(px(12),pt(12)*1.2,y=>{ font(pt(12)); line("This certifies that",y+pt(12),"#444"); });
+  add(px(4),pt(26)*1.2+px(5),y=>{ let size=pt(26); font(size,700); while(size>pt(12)&&g.measureText(s.name).width>inner-px(60)){ size-=2; font(size,700); }
+    const w=g.measureText(s.name).width; line(s.name,y+pt(26),"#111"); g.fillStyle="#999"; g.fillRect(cx-w/2-px(30),y+pt(26)*1.2+px(4),w+px(60),Math.max(1,px(1))); });
+  paras.forEach((lines,i)=>add(i?px(12):px(18),lines.length*LH,y=>lines.forEach((ln,k)=>{ let x=cx-ln.w/2; const by=y+k*LH+LH*.68; ln.seg.forEach(o=>{ font(P,o.b?700:400); g.fillStyle="#111"; g.fillText(o.t,x,by); x+=o.w; }); })));
+  add(px(18),pt(10)*1.2,y=>{ font(pt(10)); line(certPlain(s.idline),y+pt(10),"#666"); });
+  const n=signs.length, colw=inner/n;
+  add(px(47),px(22+3+1+6)+pt(10.5)*1.2,y=>signs.forEach((o,i)=>{ const x=sx+px(54)+colw*(i+.5), pic=imgs[i+1];
+    if(pic){ let h=mm(10.4), w=h*pic.naturalWidth/pic.naturalHeight; if(w>mm(75)){ w=mm(75); h=w*pic.naturalHeight/pic.naturalWidth; } g.drawImage(pic,x-w/2,y+mm(1.2)-h,w,h); }
+    let v=String(o.v||""); font(pt(12)); const lineW=Math.min(colw-px(30),Math.max(px(190),g.measureText(v).width+px(8)));
+    if(g.measureText(v).width>lineW){ while(v.length>1&&g.measureText(v+"…").width>lineW) v=v.slice(0,-1); v+="…"; }
+    g.fillStyle="#111"; g.fillText(v,x-g.measureText(v).width/2,y+px(17));
+    g.fillStyle="#333"; g.fillRect(x-lineW/2,y+px(25),lineW,Math.max(1,px(1)));
+    font(pt(10.5)); g.fillText(o.l,x-g.measureText(o.l).width/2,y+px(32)+pt(10.5)); }));
+  add(px(16),pt(9.5)*1.2,y=>{ font(pt(9.5)); line(s.foot,y+pt(9.5),"#666"); });
+  const total=B.reduce((a,b)=>a+b.gap+b.h,0); let y=sy+Math.max(px(20),(sh-total)/2);
+  B.forEach(b=>{ y+=b.gap; b.draw(y); y+=b.h; });
+  /* some browsers hand back a blank or scrambled picture instead of the drawing: then there is no file */
+  const near=(q,r,gr,b)=>Math.abs(q[0]-r)<14&&Math.abs(q[1]-gr)<14&&Math.abs(q[2]-b)<14;
+  if(!near(g.getImageData(3,3,1,1).data,255,255,255)||!near(g.getImageData(Math.round(sx+px(1)),Math.round(H/2),1,1).data,31,59,87)) throw new Error("canvas read-back blocked");
+  return cv;
+}
+/* a one-page PDF (A4 landscape) holding the picture; returned as a binary string, one character per byte */
+function certPdf(cv,title){
+  const jpg=atob(cv.toDataURL("image/jpeg",0.92).split(",")[1]||""); if(jpg.length<5000||jpg.charCodeAt(0)!==0xff||jpg.charCodeAt(1)!==0xd8) throw new Error("no picture");
+  const safe=String(title||"Certificate").replace(/[^\x20-\x7e]/g," ").replace(/[()\\]/g," ").slice(0,120);
+  const draw="q 841.89 0 0 595.28 0 0 cm /Im0 Do Q";
+  const objs=["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.28] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /XObject /Subtype /Image /Width "+cv.width+" /Height "+cv.height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpg.length+" >>\nstream\n"+jpg+"\nendstream",
+    "<< /Length "+draw.length+" >>\nstream\n"+draw+"\nendstream","<< /Title ("+safe+") /Producer (Purview Gurukul) >>"];
+  let out="%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"; const at=[];
+  objs.forEach((o,i)=>{ at.push(out.length); out+=(i+1)+" 0 obj\n"+o+"\nendobj\n"; });
+  const xref=out.length; out+="xref\n0 "+(objs.length+1)+"\n0000000000 65535 f \n"+at.map(a=>("0000000000"+a).slice(-10)+" 00000 n \n").join("");
+  return out+"trailer\n<< /Size "+(objs.length+1)+" /Root 1 0 R /Info "+objs.length+" 0 R >>\nstartxref\n"+xref+"\n%%EOF\n";
+}
+function certFileName(s){ return ("Gurukul certificate - "+s.name+" - "+s.id).replace(/[^\p{L}\p{M}\p{N}_ .-]+/gu," ").replace(/\s+/g," ").trim().slice(0,90)+".pdf"; }
+async function certFile(d,p){ const s=certSpec(d,p); if(!s) return null; const cv=await certCanvas(s); return {s:s,name:certFileName(s),bin:certPdf(cv,certPlain(s.kind)+" - "+s.name)}; }
+function certNote(p,msg){ const n=p.querySelector(".cnote"); if(n){ n.textContent=msg||""; n.hidden=!msg; } }
+async function certDownload(d,p){
+  const b=p.querySelector(".cdown"); if(b.disabled) return; b.disabled=true;
+  try{ const f=await certFile(d,p); if(!f) return;
+    const bytes=new Uint8Array(f.bin.length); for(let i=0;i<f.bin.length;i++) bytes[i]=f.bin.charCodeAt(i)&255;
+    const a=document.createElement("a"), url=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
+    a.href=url; a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),4000);
+    toast("Certificate downloaded");
+  }catch(e){ toast("The certificate file could not be made on this device. Use Print certificate instead."); }
+  finally{ b.disabled=false; }
+}
+const CERT_MAIL_MSG={
+  "no-access":"The sign-in has ended, so the certificate was not emailed. Verify your email ID again, then use Email certificate.",
+  "limit":"Too many certificates were emailed to this email ID in the last hour. Try again later, or use Download certificate.",
+  "busy":"Too many certificates are being emailed just now. Try again in a few minutes, or use Download certificate.",
+  "quota":"Today’s email limit is nearly used up, so the certificate was not emailed. Use Download certificate, or Email certificate tomorrow.",
+  "network":"Could not reach the email service, so the certificate was not emailed. Check your connection, then use Email certificate.",
+  "other":"The certificate could not be emailed. Use Email certificate to try again, or Download certificate."
+};
+/* email the certificate to the supervisor whose sign-in opened Certification (the script sends only to that email ID).
+   `auto`: sent by itself when a certificate is issued; with no sign-in or no script it then stays quiet. */
+async function certMail(d,p,auto){
+  const a=certAccess(), tok=a&&a.token?a.token:"", b=p.querySelector(".cmail");
+  if(!SCRIPT_URL){ if(!auto) certNote(p,CERT_MAIL_MSG["no-access"]); return; }
+  if(!tok){ certNote(p,CERT_MAIL_MSG["no-access"]); return; }
+  if(b.disabled){ if(auto) p.certMailAgain=true; return; }   // a send is under way: a newly issued certificate goes right after it
+  b.disabled=true; certNote(p,"Emailing the certificate to "+a.email+"…");
+  const same=()=>{ const c=certAccess(); return !!c&&c.token===tok; };   // notes are for the sign-in that asked
+  try{ const f=await certFile(d,p); if(!f){ if(same()) certNote(p,""); return; }
+    const j=await callScript({action:"cert-mail",token:tok,k:d.k,name:f.s.name,title:certPlain(f.s.kind)+", "+f.s.area,file:f.name,pdf:btoa(f.bin)},45000);
+    if(same()) certNote(p,j.ok?"Certificate emailed to "+(j.to||a.email)+" at "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+".":(CERT_MAIL_MSG[j.error]||CERT_MAIL_MSG.other));
+  }catch(e){ if(same()) certNote(p,CERT_MAIL_MSG.other); }
+  finally{ b.disabled=false; if(p.certMailAgain){ p.certMailAgain=false; if(same()) certMail(d,p,true); } }
 }
 function qaPrintLog(d,p){
   const c=certLoad(), s=qaStats(c,d.client.id), name=$("#certName").value.trim()||(c.train["proc:"+d.client.id]||{}).name||"", reviewer=p.querySelector(".qarev").value.trim()||s.q.reviewer||"";
@@ -2552,6 +2683,8 @@ function certBuild(){
   $$("#certPanes .certpane").forEach(p=>{
     const d=CERT_BY[p.dataset.k];
     p.querySelector(".cprint").addEventListener("click",()=>certPrint(d,p));
+    p.querySelector(".cdown").addEventListener("click",()=>certDownload(d,p));
+    p.querySelector(".cmail").addEventListener("click",()=>certMail(d,p,false));
     if(d.kind!=="qa"){ p.querySelector(".cstart").addEventListener("click",()=>certStart(d,p)); return; }
     p.querySelector(".qaadd").addEventListener("click",()=>qaAdd(d,p));
     p.querySelector(".qalogprint").addEventListener("click",()=>qaPrintLog(d,p));
@@ -2576,7 +2709,10 @@ const CERT_ACCESS_KEY="gk_cert_access";
 let CERT_ACCESS_MEM=null;   // used only when storage cannot keep or give back the access record (blocked or full): it lasts for this visit
 function certAccess(){
   let a=null; try{ a=JSON.parse(localStorage.getItem(CERT_ACCESS_KEY)||"null"); }catch(e){ a=null; }
-  if(!(a&&a.email&&a.until>Date.now())) a=CERT_ACCESS_MEM&&CERT_ACCESS_MEM.until>Date.now()?CERT_ACCESS_MEM:null;
+  if(!(a&&a.email&&a.until>Date.now())){
+    if(a){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} }   // an ended sign-in leaves nothing behind (it may hold signature pictures)
+    a=CERT_ACCESS_MEM&&CERT_ACCESS_MEM.until>Date.now()?CERT_ACCESS_MEM:null;
+  }
   return a;
 }
 function certLockRefresh(){
@@ -2629,17 +2765,17 @@ async function clVerifyOtp(){
   CL_BUSY=true; const j=await callScript({action:"otp-verify",email:CL_EMAIL,code:code},20000); CL_BUSY=false;
   b.disabled=false; b.textContent="Verify and open";
   if(j.ok){
-    const acc={email:j.email||CL_EMAIL,name:typeof j.name==="string"?j.name:"",manager:typeof j.manager==="string"?j.manager:"",until:Date.now()+(j.hours||12)*3600000,token:j.token||""};
+    const acc={email:j.email||CL_EMAIL,name:typeof j.name==="string"?j.name:"",manager:typeof j.manager==="string"?j.manager:"",sign:certSign(j.sign),managerSign:certSign(j.managerSign),until:Date.now()+(j.hours||12)*3600000,token:j.token||""};
     CERT_ACCESS_MEM=null; try{ localStorage.setItem(CERT_ACCESS_KEY,JSON.stringify(acc)); if(localStorage.getItem(CERT_ACCESS_KEY)!==JSON.stringify(acc)) CERT_ACCESS_MEM=acc; }catch(e){ CERT_ACCESS_MEM=acc; }
     if(typeof DASH!=="undefined"){ DASH.loaded=false; DASH.error=""; }
-    clearInterval(CL_TIMER); $("#clCode").value=""; $("#certName").value=""; clStep(1); certLockRefresh(); certRefresh(); toast("Certification is open");
+    clearInterval(CL_TIMER); $("#clCode").value=""; $("#certName").value=""; clStep(1); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; }); certLockRefresh(); certRefresh(); toast("Certification is open");
     return;
   }
   clErr(j.error==="wrong"?"That OTP is not right. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(CL_MSG[j.error]||CL_MSG.http));
   if(j.error==="expired"||j.error==="too-many") $("#clCode").value="";
 }
 function certLockNow(){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} CERT_ACCESS_MEM=null; CL_EMAIL=""; $("#clEmail").value=""; $("#clCode").value=""; $("#certName").value=""; clearInterval(CL_TIMER);
-  $$("#certPanes .carea").forEach(a=>{ a.innerHTML=""; }); $$("#certPanes .cstart").forEach(b=>{ b.hidden=false; });
+  $$("#certPanes .carea").forEach(a=>{ a.innerHTML=""; }); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; }); $$("#certPanes .cstart").forEach(b=>{ b.hidden=false; });
   $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clStep(1); certLockRefresh(); toast("Certification is locked on this device"); }
 $("#clSend").addEventListener("click",()=>clSendOtp(false));
 $("#clEmail").addEventListener("keydown",e=>{ if(e.key==="Enter") clSendOtp(false); });

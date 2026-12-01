@@ -279,10 +279,12 @@ const body = (g, action, tok) => {
     const until = await a.page.evaluate(() => JSON.parse(localStorage.getItem("gk_cert_access")).until);
     const nowMs = await a.page.evaluate(() => Date.now());
     t.check(until - nowMs > 12 * HOUR - 60000 && until - nowMs <= 12 * HOUR, "F: a fresh sign-in stored on the page ends 12 hours from now", until - nowMs);
-    const probe = at => a.page.evaluate(x => { window.__fz = x; return { open: !!certAccess(), left: JSON.parse(localStorage.getItem("gk_cert_access")).until - Date.now() }; }, at);
-    const r1 = await probe(until - 1), r2 = await probe(until), r3 = await probe(until + 1), r4 = await probe(until + 365 * 24 * HOUR), r5 = await probe(until - 5 * 24 * HOUR);
+    const probe = at => a.page.evaluate(([x, u]) => { window.__fz = x; return { open: !!certAccess(), left: u - Date.now(), stored: localStorage.getItem("gk_cert_access") !== null }; }, [at, until]);
+    /* the clock-moved-back probe runs before the end time is reached: once access has ended, the record is removed */
+    const r1 = await probe(until - 1), r5 = await probe(until - 5 * 24 * HOUR), r2 = await probe(until), r3 = await probe(until + 1), r4 = await probe(until + 365 * 24 * HOUR);
     t.check(r1.open && !r2.open && !r3.open, "F: the page keeps Certification open until one millisecond before the end time and locks it at the end time", [r1, r2, r3]);
     t.check(!r4.open, "F: a device clock moved far forward (one year) locks Certification");
+    t.check(r1.stored && r5.stored && !r2.stored && !r3.stored, "F: once access has ended, the access record is removed from the browser's storage", [r1, r2, r3]);
     t.check(r5.open, "F: a device clock moved back 5 days keeps access open (the script's token still ends on its own clock, so the Dashboard would refuse)");
     await a.browser.close();
   }
