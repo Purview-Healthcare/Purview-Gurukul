@@ -1,7 +1,7 @@
 /* Purview Gurukul offline service worker.
    Bump VER on any release to invalidate old caches. */
 const PRE = "purview-gurukul-";
-const VER = PRE + "v66";
+const VER = PRE + "v67";
 const RT  = VER + "-rt";
 const APP = ["./", "./index.html", "./basics.js", "./scenarios.js", "./calls.js", "./sources.js", "./sops.js", "./sops-abw.js", "./sops-hagion.js", "./sops-titan.js", "./sops-vec.js", "./specialties.js", "./spec-vision.js", "./spec-dental.js", "./spec-bh.js", "./manifest.webmanifest", "./purview-logo.png",
              "./icon-192.png?v=2", "./icon-512.png?v=2", "./icon-maskable-512.png?v=2",
@@ -29,8 +29,8 @@ self.addEventListener("fetch", e => {
   if (req.mode === "navigate") {
     e.respondWith(
       fetch(req).then(r => {
-        const cp = r.clone();
-        caches.open(VER).then(c => c.put(req.mode === "navigate" ? "./index.html" : req, cp));
+        // only a good answer is kept: a 404 or 500 page must never replace the cached app
+        if (r.ok) { const cp = r.clone(); caches.open(VER).then(c => c.put(req.mode === "navigate" ? "./index.html" : req, cp)); }
         return r;
       }).catch(() => caches.match(req).then(hit => hit || caches.match("./index.html")))
     );
@@ -42,8 +42,7 @@ self.addEventListener("fetch", e => {
   if (url.origin === location.origin && /\.js$/.test(url.pathname) && !/\/sw\.js$/.test(url.pathname)) {
     e.respondWith(
       fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then(r => {
-        const cp = r.clone();
-        caches.open(VER).then(c => c.put(req, cp));
+        if (r.ok) { const cp = r.clone(); caches.open(VER).then(c => c.put(req, cp)); }
         return r;
       }).catch(() => caches.match(req))
     );
@@ -54,8 +53,7 @@ self.addEventListener("fetch", e => {
   if (url.origin === location.origin) {
     e.respondWith(
       caches.match(req).then(hit => hit || fetch(req).then(r => {
-        const cp = r.clone();
-        caches.open(VER).then(c => c.put(req, cp));
+        if (r.ok) { const cp = r.clone(); caches.open(VER).then(c => c.put(req, cp)); }
         return r;
       }))
     );
@@ -67,7 +65,8 @@ self.addEventListener("fetch", e => {
     e.respondWith(
       caches.open(RT).then(async c => {
         const hit = await c.match(req);
-        const net = fetch(req).then(r => { c.put(req, r.clone()); return r; }).catch(() => hit);
+        // only a good or opaque (cross-origin) answer is kept, so a failed answer is never replayed
+        const net = fetch(req).then(r => { if (r.ok || r.type === "opaque") c.put(req, r.clone()).catch(() => {}); return r; }).catch(() => hit);
         return hit || net;
       })
     );

@@ -11,7 +11,8 @@ function sOpts(correct,wrongs,fmt){
   // keep options distinct; pad with nearby distractors if needed
   fmt=fmt||(x=>x); const seen=new Set([fmt(correct)]), out=[];
   wrongs.forEach(w=>{ const f=fmt(w); if(!seen.has(f)&&out.length<3){ seen.add(f); out.push(f); } });
-  let bump=5; while(out.length<3){ const f=fmt(typeof correct==="number"?correct+bump:correct+" (variant)"); if(!seen.has(f)){ seen.add(f); out.push(f); } bump+=5; }
+  // a number is bumped; a text answer has its first dollar amount bumped (never a filler word)
+  let bump=5; while(out.length<3&&bump<=500){ const f=fmt(typeof correct==="number"?correct+bump:String(correct).replace(/\$([\d,]+)/,(m,v)=>$m(+v.replace(/,/g,"")+bump))); if(!seen.has(f)){ seen.add(f); out.push(f); } bump+=5; }
   const options=shuffle([fmt(correct)].concat(out));
   return {options:options,correct:options.indexOf(fmt(correct))};
 }
@@ -32,7 +33,7 @@ const SCEN_GEN=[
   return Object.assign(o,{q:"In-network provider. Billed <b>"+$m(s.B)+"</b>, allowed <b>"+$m(s.A)+"</b>, plan paid "+$m(ins)+", patient owes "+$m(pat)+". What is the <b>contractual adjustment</b> the provider writes off?",
     ex:"Contractual adjustment = billed − allowed = "+$m(s.B)+" − "+$m(s.A)+" = "+$m(w)+". It appears on the remittance as CO-45 and is never billed to the patient. Allowed = plan paid + patient responsibility ("+$m(ins)+" + "+$m(pat)+" = "+$m(s.A)+")."}); }},
 {fam:"Payment math",make(){ const A=rint(90,250,10), C=pick([20,25,30,40,50]);
-  const o=sOpts("Patient "+$m(C)+"; plan "+$m(A-C),["Patient "+$m(A-C)+"; plan "+$m(C),"Patient "+$m(C)+"; plan "+$m(A),"Patient "+$m(C+A*0.2)+"; plan "+$m(A*0.8-C)]);
+  const o=sOpts("Patient "+$m(C)+"; plan "+$m(A-C),["Patient "+$m(A-C)+"; plan "+$m(C),"Patient "+$m(C)+"; plan "+$m(A),"Patient "+$m(C+A*0.2)+"; plan "+$m(A*0.8-C),"Patient $0; plan "+$m(A)]);
   return Object.assign(o,{q:"In-network office visit, allowed <b>"+$m(A)+"</b>. The plan has a <b>"+$m(C)+" copay</b> for office visits and waives the deductible and coinsurance for them. Who pays what?",
     ex:"A copay is a flat amount collected at the visit. Patient pays the "+$m(C)+" copay; the plan pays the rest of the allowed amount, "+$m(A)+" − "+$m(C)+" = "+$m(A-C)+". Billed charges above the allowed are written off."}); }},
 {fam:"Payment math",make(){ const A=rint(60,200,10), D=A+rint(50,400,10), B=A+rint(20,120,10);
@@ -45,7 +46,7 @@ const SCEN_GEN=[
     ex:"Normally the patient would owe "+$m(s.D)+" + "+s.c+"% of "+$m(rem)+" = "+$m(P)+". But cost sharing stops at the out-of-pocket maximum, so the patient pays only the remaining "+$m(R)+" and the plan pays "+$m(s.A-R)+". After this claim the plan pays 100% of allowed amounts for the rest of the year."}); }},
 {fam:"Payment math",make(){ const s=pmSetup(), rem=s.A-s.D, coins=rem*s.c/100, pat=s.D+coins, ins=rem-coins, w=s.B-s.A;
   const line=(a,p,i,x)=>"Allowed "+$m(a)+" · patient "+$m(p)+" · plan "+$m(i)+" · write-off "+$m(x);
-  const o=sOpts(line(s.A,pat,ins,w),[line(s.B,pat,ins,w),line(s.A,ins,pat,w),line(s.A,pat+w,ins,0)]);
+  const o=sOpts(line(s.A,pat,ins,w),[line(s.B,pat,ins,w),line(s.A,ins,pat,w),line(s.A,pat+w,ins,0),line(s.A,pat,ins+w,0)]);
   return Object.assign(o,{q:"Billed <b>"+$m(s.B)+"</b>, allowed <b>"+$m(s.A)+"</b>, in-network, deductible remaining "+$m(s.D)+", patient coinsurance "+s.c+"%. Which EOB breakdown is correct?",
     ex:"Allowed "+$m(s.A)+" splits into patient "+$m(pat)+" ("+$m(s.D)+" deductible + "+$m(coins)+" coinsurance) and plan "+$m(ins)+". Billed − allowed = "+$m(w)+" is the contractual write-off. The allowed amount, not the billed amount, is the base for every split."}); }},
 /* ── in vs out of network ── */
@@ -116,9 +117,11 @@ const SCEN_GEN=[
 {fam:"Medicare & Medicaid",make(){ const A=rint(60,400,5)*1; const AA=Math.round(A/5)*5; const mc=AA*0.8, pt=AA*0.2;
   const o=sOpts("Medicare "+$m(mc)+"; patient "+$m(pt),["Medicare "+$m(AA)+"; patient $0","Medicare "+$m(pt)+"; patient "+$m(mc),"Medicare "+$m(mc)+"; patient "+$m(pt+20)]);
   return Object.assign(o,{q:"Medicare <b>Part B</b> patient, no secondary coverage, Part B deductible already met. Medicare fee schedule allowed <b>"+$m(AA)+"</b>. Who pays what?",ex:"Part B pays 80% of the fee schedule amount after the deductible: 80% of "+$m(AA)+" = "+$m(mc)+". The patient owes the 20% coinsurance, "+$m(pt)+". A participating provider writes off anything billed above "+$m(AA)+"."}); }},
-{fam:"Medicare & Medicaid",make(){ const A=rint(150,500,5), D=pick([283,183,83,53]); const rem=A-D, mc=rem*0.8, pt=D+rem*0.2;
-  const o=sOpts(pt,[A*0.2,D,A*0.2+D],$m);
-  return Object.assign(o,{q:"Medicare Part B allowed <b>"+$m(A)+"</b>. The patient still has <b>"+$m(D)+"</b> of the 2026 Part B deductible ($283) to meet and has no Medigap. What does the patient owe?",ex:"Deductible first: "+$m(D)+". Remaining "+$m(A)+" − "+$m(D)+" = "+$m(rem)+". Medicare pays 80% = "+$m(mc)+"; the patient owes 20% = "+$m(rem*0.2)+". Total patient = "+$m(D)+" + "+$m(rem*0.2)+" = "+$m(pt)+"."}); }},
+{fam:"Medicare & Medicaid",make(){ const A=rint(150,500,5), D=pick([283,183,83,53]); const rem=Math.max(0,A-D), mc=rem*0.8, pt=Math.min(A,D)+rem*0.2;
+  // the deductible can never take more than the allowed amount, and no option is above the allowed amount
+  const o=sOpts(pt,(rem?[A*0.2,D,A*0.2+D,rem*0.2,A]:[A*0.2,A*0.8,0]).filter(w=>w<=A),$m);
+  return Object.assign(o,{q:"Medicare Part B allowed <b>"+$m(A)+"</b>. The patient still has <b>"+$m(D)+"</b> of the 2026 Part B deductible ($283) to meet and has no Medigap. What does the patient owe?",ex:rem?"Deductible first: "+$m(D)+". Remaining "+$m(A)+" − "+$m(D)+" = "+$m(rem)+". Medicare pays 80% = "+$m(mc)+"; the patient owes 20% = "+$m(rem*0.2)+". Total patient = "+$m(D)+" + "+$m(rem*0.2)+" = "+$m(pt)+"."
+    :"Deductible first, and it can never take more than the allowed amount. The allowed "+$m(A)+" is not more than the "+$m(D)+" deductible left, so all of it goes to the deductible: Medicare pays $0 and the patient owes "+$m(pt)+". The deductible still left drops to "+$m(D-A)+"."}); }},
 {fam:"Medicare & Medicaid",make(){ const A=rint(60,400,5); const o=sOpts(0,[A*0.2,A*0.8,20],$m);
   return Object.assign(o,{q:"Medicare Part B allowed <b>"+$m(A)+"</b>, deductible met. The patient has a <b>Medigap Plan G</b> policy. What does the <b>patient</b> owe?",ex:"Medicare pays 80% ("+$m(A*0.8)+"). The claim crosses over automatically to the Medigap plan, which pays the 20% coinsurance ("+$m(A*0.2)+"). Patient owes $0. Medigap exists to cover Original Medicare's cost sharing."}); }},
 {fam:"Medicare & Medicaid",make(){ const n=pick([12,18,45,120,350]); const big=n>=20;
