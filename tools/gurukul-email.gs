@@ -210,8 +210,8 @@ function otpVerify_(d) {
   if (code.length === 6 && digest_(rec.s + code) === rec.h) {
     cache.remove(key);                                       // an OTP works once
     const until = Date.now() + ACCESS_HOURS * 3600000;
-    const r = roster_()[email] || {};
-    return { ok: true, email: email, hours: ACCESS_HOURS, token: token_(email, until), name: r.name || "", manager: r.manager || "" };
+    const who = roster_(email);
+    return { ok: true, email: email, hours: ACCESS_HOURS, token: token_(email, until), name: who.name, manager: who.manager };
   }
   rec.t = (rec.t || 0) + 1;
   if (rec.t >= OTP_TRIES) { cache.remove(key); return { ok: false, error: "too-many" }; }
@@ -219,8 +219,21 @@ function otpVerify_(d) {
   return { ok: false, error: "wrong", left: OTP_TRIES - rec.t };
 }
 
-function roster_() {
-  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("STAFF_ROSTER") || "{}") || {}; } catch (err) { return {}; }
+/* the name of the person behind an approved email ID, and of that person's manager, for the Trainer and
+   Manager lines of a certificate. They live in the Script Property STAFF_ROSTER (never in this public
+   file), as JSON: {"<email ID>": {"name": "...", "manager": "..."}, ...}. No entry gives two empty names. */
+function roster_(email) {
+  const out = { name: "", manager: "" };
+  let all = null;
+  try { all = JSON.parse(PropertiesService.getScriptProperties().getProperty("STAFF_ROSTER") || "{}"); } catch (err) { all = null; }
+  if (!all || typeof all !== "object" || Array.isArray(all)) return out;
+  Object.keys(all).forEach(function (k) {
+    const r = all[k];
+    if (String(k).trim().toLowerCase() !== email || !r || typeof r !== "object") return;
+    out.name = typeof r.name === "string" ? line_(r.name, 80) : "";
+    out.manager = typeof r.manager === "string" ? line_(r.manager, 80) : "";
+  });
+  return out;
 }
 
 /* six random digits from a random UUID (48 bits, so every code is equally likely in practice) */

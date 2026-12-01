@@ -1,0 +1,122 @@
+/* The Trainer, Manager and Date lines of a training certificate: the names come from the email script
+   (Script Property STAFF_ROSTER) when the supervisor signs in, and are kept with the certificate.
+   Real script code with mocked Google services; made-up names only. */
+"use strict";
+const { suite } = require("./helpers");
+const { load } = require("./gas-harness");
+const C = require("./cert-common");
+const t = suite("Trainer and manager names on the certificate");
+const A = C.EMAIL, B = C.OTHER, OUT = "cara@example.com";
+const ROSTER = { [A]: { name: "Meera Nair", manager: "Dev Kapoor" }, [B]: { name: "Bala Iyer", manager: "Meera Nair" } };
+const day = d => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const signIn = async (a, email) => {
+  const p = a.page; await p.evaluate(() => showPanel("certPanel"));
+  await C.sendOtp(p, email); await p.fill("#clCode", a.g.codeOf()); await p.click("#clVerify"); await p.waitForTimeout(300);
+};
+const print = async p => { await p.click(".certpane:not([hidden]) .cprint"); await p.waitForTimeout(200); return C.sheetText(p); };
+
+(async () => {
+  /* ── the script ── */
+  {
+    const g = load(); g.setList(A + "," + B + "," + OUT); g.props.set("STAFF_ROSTER", JSON.stringify(ROSTER));
+    const send = g.post({ action: "otp-send", email: A }), code = g.codeOf();
+    const wrong = g.post({ action: "otp-verify", email: A, code: code === "000000" ? "000001" : "000000" });
+    t.check(!("name" in send) && !("manager" in send) && !("name" in wrong) && !("manager" in wrong), "the script gives no name before the right OTP is typed", { send, wrong });
+    const ok = g.post({ action: "otp-verify", email: A, code });
+    t.check(ok.ok === true && ok.name === "Meera Nair" && ok.manager === "Dev Kapoor" && ok.token, "the right OTP returns the supervisor's name and the manager's name", Object.assign({}, ok, { token: "…" }));
+    const out = g.login(OUT);
+    t.check(out.ok === true && out.name === "" && out.manager === "", "an approved email ID that is not in the roster still signs in, with two empty names", Object.assign({}, out, { token: "…" }));
+    t.check(!/Meera|Kapoor|STAFF/.test(JSON.stringify(g.get())), "the status page of the script shows nothing from the roster", g.get());
+    for (const [label, raw] of [["no roster", null], ["a roster that is not JSON", "{oops"], ["a roster that is a list", "[1,2]"], ["a roster that is a word", "\"x\""], ["a roster that is null", "null"],
+      ["an entry that is a word", JSON.stringify({ [B]: "Bala" })], ["an entry that is null", JSON.stringify({ [B]: null })], ["names that are numbers", JSON.stringify({ [B]: { name: 7, manager: { a: 1 } } })]]) {
+      const h = load(); h.setList(B); if (raw !== null) h.props.set("STAFF_ROSTER", raw);
+      const r = h.login(B);
+      t.check(r.ok === true && r.name === "" && r.manager === "" && !!r.token, "with " + label + " the sign-in still works and the names are empty", Object.assign({}, r, { token: "…" }));
+    }
+    const h = load(); h.setList(B);
+    h.props.set("STAFF_ROSTER", JSON.stringify({ ["  " + B.toUpperCase() + " "]: { name: "  Bala\n Iyer\u0007 ", manager: "M".repeat(200) } }));
+    const r = h.login(B);
+    t.check(r.name === "Bala Iyer" && r.manager.length === 80, "a roster key typed in capitals with spaces still matches; names come back as one clean line of at most 80 characters", { name: r.name, len: r.manager.length });
+    const h2 = load(); h2.setList(B); h2.props.set("STAFF_ROSTER", JSON.stringify({ ["x" + B]: { name: "Wrong Person", manager: "Wrong" } }));
+    t.check(h2.login(B).name === "", "a roster entry for a different email ID is never used", h2.login(B));
+  }
+
+  /* ── the page: sign in, take the test, print ── */
+  {
+    const a = await C.openCert({ signedIn: false }); const p = a.page;
+    a.g.props.set("STAFF_ROSTER", JSON.stringify(ROSTER));
+    await signIn(a, A);
+    const acc = await p.evaluate(() => certAccess());
+    t.check(acc && acc.name === "Meera Nair" && acc.manager === "Dev Kapoor" && acc.email === A, "after sign-in the page keeps the supervisor's name and the manager's name with the access record", acc && { name: acc.name, manager: acc.manager });
+    const who = await p.evaluate(() => document.getElementById("certAccess").textContent);
+    t.check(who.includes(A) && !/Dev Kapoor/.test(who), "the 'Open for' line still shows the email ID", who);
+    await C.showCert(p, "rcm"); await C.takeTest(p, "Asha Rao", "all");
+    const rec = await p.evaluate(() => certLoad().train.rcm), today = day(new Date());
+    t.check(rec && rec.trainer === "Meera Nair" && rec.manager === "Dev Kapoor" && rec.started === today, "the certificate record keeps the trainer, the manager and the day the assessment was started", rec);
+    let text = await print(p);
+    t.check(text.includes("Meera NairTrainerDev KapoorManager" + today + "Date"), "the printout shows the trainer's name, the manager's name and the start day on the three lines", text.slice(-220));
+    t.check(!/Trainer signature/.test(text) && !text.includes(A), "the printout has no empty 'Trainer signature' line and no email ID", text.slice(-220));
+    t.check(await p.evaluate(() => document.querySelectorAll("#printSheet .certsign > div").length) === 3, "the certificate has three lines: Trainer, Manager, Date");
+
+    /* another supervisor signs in later and reprints: the certificate keeps its own trainer */
+    await p.evaluate(() => certLockNow()); await signIn(a, B); await C.showCert(p, "rcm");
+    text = await print(p);
+    t.check(text.includes("Meera NairTrainerDev KapoorManager") && !/Bala Iyer/.test(text), "reprinted under another supervisor's sign-in, the certificate still names the supervisor who started it", text.slice(-220));
+
+    /* a certificate saved before names were kept: the signed-in supervisor is shown */
+    await p.evaluate(() => { const c = certLoad(); c.train.rcm = { name: "Asha Rao", date: "20 November 2026", score: 18, n: 20, pct: 90, id: "GK-R-OLD001" }; certSave(c); certRefresh(); });
+    text = await print(p);
+    t.check(text.includes("Bala IyerTrainerMeera NairManager20 November 2026Date"), "an older certificate (no trainer saved) shows the supervisor signed in now, and the day it was cleared", text.slice(-220));
+
+    /* a better score under the second supervisor replaces the record, a repeat of the same score does not */
+    await C.takeTest(p, "Asha Rao", "all");
+    const rec2 = await p.evaluate(() => certLoad().train.rcm);
+    t.check(rec2.pct === 100 && rec2.trainer === "Bala Iyer" && rec2.manager === "Meera Nair", "clearing with a higher score under another supervisor issues the certificate with that supervisor", rec2);
+    await p.evaluate(() => certLockNow()); await signIn(a, OUT_OR(a)); await C.showCert(p, "rcm");
+    await p.click(".certpane:not([hidden]) .dqclose").catch(() => {});
+    await C.takeTest(p, "Asha Rao", "all");
+    const rec3 = await p.evaluate(() => certLoad().train.rcm);
+    t.check(rec3.trainer === "Bala Iyer" && rec3.id === rec2.id, "clearing again with the same score keeps the certificate and its trainer", rec3);
+    t.check(!a.errors.length, "no page errors", a.errors);
+    await a.browser.close();
+  }
+
+  /* ── no roster yet, and names that look like code ── */
+  {
+    const a = await C.openCert({ signedIn: false }); const p = a.page;
+    await signIn(a, A); await C.showCert(p, "rcm"); await C.takeTest(p, "Asha Rao", "all");
+    const today = day(new Date()); let text = await print(p);
+    t.check(text.includes("TrainerManager" + today + "Date"), "with no roster the Trainer and Manager lines are empty lines to sign, and the Date is filled", text.slice(-200));
+    await p.evaluate(() => certLockNow());
+    a.g.props.set("STAFF_ROSTER", JSON.stringify({ [B]: { name: "<img src=x onerror=window.__x=1>", manager: "<b>Dev</b> & \"Co\"" } }));
+    await signIn(a, B); await C.showCert(p, "denials"); await C.takeTest(p, "Asha Rao", "all");
+    text = await print(p); await p.waitForTimeout(200);
+    const dom = await p.evaluate(() => ({ imgs: document.querySelectorAll("#printSheet .certsign img, #printSheet .certsign b").length, x: window.__x || 0 }));
+    t.check(dom.imgs === 0 && dom.x === 0 && text.includes("<img src=x onerror=window.__x=1>Trainer<b>Dev</b> & \"Co\"Manager"), "names with HTML in them are printed as plain text, never run", { dom, tail: text.slice(-200) });
+    /* a tampered access record with names that are not text */
+    await p.evaluate(() => { const x = JSON.parse(localStorage.getItem("gk_cert_access")); x.name = { a: 1 }; x.manager = 5; localStorage.setItem("gk_cert_access", JSON.stringify(x)); const c = certLoad(); delete c.train.denials.trainer; delete c.train.denials.manager; certSave(c); });
+    text = await print(p);
+    t.check(/TrainerManager\d+ \w+ \d{4}Date/.test(text), "an access record whose names are not text prints empty lines, not '[object Object]'", text.slice(-200));
+    t.check(!a.errors.length, "no page errors", a.errors);
+    await a.browser.close();
+  }
+
+  /* ── started just before midnight, cleared just after ── */
+  {
+    const a = await C.openCert({ signedIn: false, context: { timezoneId: "Asia/Kolkata" }, fixedTime: Date.UTC(2026, 10, 30, 18, 29, 56) }); const p = a.page;   // 30 November 23:59:56 in India
+    a.g.props.set("STAFF_ROSTER", JSON.stringify(ROSTER));
+    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); }, { email: A, name: "Meera Nair", manager: "Dev Kapoor", until: Date.UTC(2026, 11, 1, 6), token: "" });
+    await C.showCert(p, "rcm");
+    await p.fill("#certName", "Asha Rao"); await p.click(".certpane:not([hidden]) .cstart");
+    await p.waitForTimeout(6000);
+    await p.evaluate(() => { const area = document.querySelector(".certpane:not([hidden]) .carea"), qs = window.__qs; for (let i = 0; i < qs.length; i++) { area.querySelectorAll(".opt")[qs[i].correct].click(); area.querySelector(".dqnext").click(); } });
+    const rec = await p.evaluate(() => certLoad().train.rcm);
+    t.check(rec && rec.started === "30 November 2026" && rec.date === "1 December 2026", "an assessment started at 23:59 and cleared after midnight keeps both days", rec);
+    const text = await print(p);
+    t.check(/on 1 December 2026/.test(text) && text.includes("Manager30 November 2026Date"), "its Date line shows the start day (30 November); the text shows the day it was cleared (1 December)", text.slice(-420));
+    t.check(!a.errors.length, "no page errors", a.errors);
+    await a.browser.close();
+  }
+  t.done();
+})().catch(e => { console.log("  FAIL  crashed: " + (e && e.stack || e)); process.exit(1); });
+function OUT_OR(a) { a.g.setList(A + "," + B + "," + OUT); return OUT; }

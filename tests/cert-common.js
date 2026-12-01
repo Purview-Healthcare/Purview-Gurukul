@@ -18,7 +18,7 @@ function server(over) {
 /* the access record the page keeps after a good OTP (token from the script itself) */
 function accessFor(g, email, hours) {
   const v = g.login(email || EMAIL);
-  return { email: v.email, until: Date.now() + (hours || 12) * 3600000, token: v.token };
+  return { email: v.email, name: v.name || "", manager: v.manager || "", until: Date.now() + (hours || 12) * 3600000, token: v.token };
 }
 /* open the app, optionally already signed in */
 async function openCert(o) {

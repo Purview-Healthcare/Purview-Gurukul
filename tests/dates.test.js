@@ -12,7 +12,7 @@ async function printed(zone, instant) {
   await C.takeTest(a.page, "Asha Rao", "all");
   await a.page.click(".certpane:not([hidden]) .cprint"); await a.page.waitForTimeout(150);
   const text = await C.sheetText(a.page);
-  const out = { line: (text.match(/Trainer signature(\d+ \w+ \d{4})Date/) || [])[1], body: (text.match(/questions\) on (\d+ \w+ \d{4})/) || [])[1], stored: await a.page.evaluate(() => certLoad().train.rcm.date), errors: a.errors };
+  const out = { line: (text.match(/Manager(\d+ \w+ \d{4})Date/) || [])[1], body: (text.match(/questions\) on (\d+ \w+ \d{4})/) || [])[1], stored: await a.page.evaluate(() => certLoad().train.rcm.date), errors: a.errors };
   await a.browser.close();
   return out;
 }
@@ -38,14 +38,19 @@ const cases = [
     else console.log("  info  " + name + ": the same instant prints " + i.line + " in India and " + n.line + " in New York");
     t.check(!i.errors.length && !n.errors.length, name + ": no page errors");
   }
-  /* the Date line is the print day, the text is the day it was cleared (Q1) */
+  /* the Date line is the day the assessment was started, whatever day it is printed; a certificate saved
+     before the start day was kept shows the day it was cleared */
   {
     const a = await C.openCert({ context: { timezoneId: "Asia/Kolkata" }, fixedTime: U(2026, 10, 25, 6, 0) });
     await a.page.evaluate(() => { const c = certLoad(); c.train.rcm = { name: "Asha Rao", date: "20 November 2026", score: 18, n: 20, pct: 90, id: "GK-R-TEST01" }; certSave(c); });
     await C.showCert(a.page, "rcm");
     await a.page.click(".certpane:not([hidden]) .cprint"); await a.page.waitForTimeout(150);
     const text = await C.sheetText(a.page);
-    t.check(/on 20 November 2026/.test(text) && /Trainer signature25 November 2026Date/.test(text), "print day: the text keeps the day it was cleared (20 November) and the Date line shows the day it was printed (25 November)", text.slice(100, 400));
+    t.check(/on 20 November 2026/.test(text) && /Manager20 November 2026Date/.test(text), "print day: an older certificate keeps the day it was cleared (20 November) in the text and on the Date line, not the day it was printed (25 November)", text.slice(100, 400));
+    await a.page.evaluate(() => { const c = certLoad(); c.train.rcm.started = "19 November 2026"; certSave(c); });
+    await a.page.click(".certpane:not([hidden]) .cprint"); await a.page.waitForTimeout(150);
+    const text2 = await C.sheetText(a.page);
+    t.check(/on 20 November 2026/.test(text2) && /Manager19 November 2026Date/.test(text2), "print day: the Date line shows the day the assessment was started (19 November), the text the day it was cleared (20 November)", text2.slice(100, 400));
     await a.browser.close();
   }
   /* dashboard dates follow the device zone as well */
