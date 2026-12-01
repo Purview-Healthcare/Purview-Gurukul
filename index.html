@@ -2506,7 +2506,7 @@ function certPrint(d,p){
   if(d.kind!=="qa"){ const t=st.t, fin=d.k==="final";
     printHTML(certSheet(fin?"Certificate of Readiness":"Certificate of Training",d.client?d.client.name+" process":d.track?d.track.name+" specialty":d.title,t.name,
       '<p>has cleared the <b>'+esc(fin?"final readiness test":d.label)+'</b>'+(fin?'':' assessment')+' with a score of <b>'+esc(t.pct)+'%</b> ('+esc(t.score)+' of '+esc(t.n)+' questions) on '+esc(t.date)+', covering '+esc(t.covers||d.covers())+'. Pass mark '+CERT_PASS+'%.</p>'+(t.areas?'<p>By area: '+esc(t.areas)+'.</p>':''),
-      ‘Certificate no. ‘+esc(t.id),[{l:"Trainer signature",v:(certAccess()||{}).email||""},{l:"Date",v:certDate()}],"Issued from Purview Gurukul. Valid with the trainer’s signature."),CERT_PAGE);
+      ‘Certificate no. ‘+esc(t.id),[{l:"Trainer",v:(certAccess()||{}).name||""},{l:"Manager",v:(certAccess()||{}).manager||""},{l:"Date",v:certDate()}],"Issued from Purview Gurukul. Valid with the trainer’s signature."),CERT_PAGE);
     return; }
   const pid=d.client.id, t=c.train["proc:"+pid], q=c.qa[pid], s=st.s, reviewer=p.querySelector(".qarev").value.trim()||q.reviewer||"";
   if(!q.id){ q.id=certId(d.idp); q.reviewer=reviewer; q.issued=certDate();
@@ -2623,7 +2623,7 @@ async function clVerifyOtp(){
   CL_BUSY=true; const j=await callScript({action:"otp-verify",email:CL_EMAIL,code:code},20000); CL_BUSY=false;
   b.disabled=false; b.textContent="Verify and open";
   if(j.ok){
-    const acc={email:j.email||CL_EMAIL,until:Date.now()+(j.hours||12)*3600000,token:j.token||""};
+    const acc={email:j.email||CL_EMAIL,name:j.name||"",manager:j.manager||"",until:Date.now()+(j.hours||12)*3600000,token:j.token||""};
     CERT_ACCESS_MEM=null; try{ localStorage.setItem(CERT_ACCESS_KEY,JSON.stringify(acc)); if(localStorage.getItem(CERT_ACCESS_KEY)!==JSON.stringify(acc)) CERT_ACCESS_MEM=acc; }catch(e){ CERT_ACCESS_MEM=acc; }
     if(typeof DASH!=="undefined"){ DASH.loaded=false; DASH.error=""; }
     clearInterval(CL_TIMER); $("#clCode").value=""; $("#certName").value=""; clStep(1); certLockRefresh(); certRefresh(); toast("Certification is open");

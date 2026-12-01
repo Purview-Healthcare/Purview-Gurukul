@@ -210,12 +210,17 @@ function otpVerify_(d) {
   if (code.length === 6 && digest_(rec.s + code) === rec.h) {
     cache.remove(key);                                       // an OTP works once
     const until = Date.now() + ACCESS_HOURS * 3600000;
-    return { ok: true, email: email, hours: ACCESS_HOURS, token: token_(email, until) };
+    const r = roster_()[email] || {};
+    return { ok: true, email: email, hours: ACCESS_HOURS, token: token_(email, until), name: r.name || "", manager: r.manager || "" };
   }
   rec.t = (rec.t || 0) + 1;
   if (rec.t >= OTP_TRIES) { cache.remove(key); return { ok: false, error: "too-many" }; }
   cache.put(key, JSON.stringify(rec), Math.max(1, left));
   return { ok: false, error: "wrong", left: OTP_TRIES - rec.t };
+}
+
+function roster_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("STAFF_ROSTER") || "{}") || {}; } catch (err) { return {}; }
 }
 
 /* six random digits from a random UUID (48 bits, so every code is equally likely in practice) */
