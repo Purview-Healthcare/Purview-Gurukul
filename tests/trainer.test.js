@@ -174,6 +174,10 @@ const print = async p => { await p.click(".certpane:not([hidden]) .cprint"); awa
     t.check(v.cols[1].img === PNG && !v.cols[0].img && v.cols[0].text === "Someone ElseTrainer", "a certificate saved earlier under the same manager gets the manager's picture; a trainer who is not signed in gets none", v.cols.map(c => c.text));
     await C.showCert(p, "proc", await p.evaluate(() => sopClients()[0].id)); await print(p); v = await cols();
     t.check(v.cols.every(c => !c.img) && v.cols[0].text === "Meera NairTrainer", "a certificate saved with no trainer shows the signed-in names but no signature picture", v.cols.map(c => c.text));
+    /* the same manager written with other capitals or spacing still gets the picture */
+    await p.evaluate(() => { const c = certLoad(); c.train.denials.manager = "dev  KAPOOR"; certSave(c); });
+    await C.showCert(p, "denials"); await print(p); v = await cols();
+    t.check(v.cols[1].img === PNG && v.cols[1].text === "dev  KAPOORManager", "a saved manager name that differs only in capitals or spacing still gets that manager's picture (the name prints as saved)", v.cols.map(c => c.text));
     /* a picture that is not a small PNG in the access record is never printed */
     for (const bad of ["javascript:alert(1)", "https://example.com/x.png", PNG + "\" onerror=\"window.__x=1", "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=", 7]) {
       await p.evaluate(b => { const x = JSON.parse(localStorage.getItem("gk_cert_access")); x.managerSign = b; x.sign = b; localStorage.setItem("gk_cert_access", JSON.stringify(x)); }, bad);

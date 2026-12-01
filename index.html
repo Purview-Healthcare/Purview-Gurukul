@@ -2310,7 +2310,8 @@ function certBy(){ const a=(typeof certAccess==="function"&&certAccess())||{}; r
 function certPrintBy(t){
   const a=certBy();
   if(!(typeof t.trainer==="string"&&t.trainer)) return {trainer:a.trainer,manager:a.manager,tsign:"",msign:""};
-  const m=typeof t.manager==="string"?t.manager:"", pic=n=>!n?"":n===a.trainer?a.tsign:n===a.manager?a.msign:"";
+  /* the same person whatever the capitals or spacing, as the script finds the picture */
+  const m=typeof t.manager==="string"?t.manager:"", fold=x=>String(x||"").trim().replace(/\s+/g," ").toLowerCase(), pic=n=>!fold(n)?"":fold(n)===fold(a.trainer)?a.tsign:fold(n)===fold(a.manager)?a.msign:"";
   return {trainer:t.trainer,manager:m,tsign:pic(t.trainer),msign:pic(m)};
 }
 /* a signature picture as the email script sends it (a small PNG kept in the script's private settings), or "" */
@@ -2644,14 +2645,19 @@ async function certMail(d,p,auto){
   const a=certAccess(), tok=a&&a.token?a.token:"", b=p.querySelector(".cmail");
   if(!SCRIPT_URL){ if(!auto) certNote(p,CERT_MAIL_MSG["no-access"]); return; }
   if(!tok){ certNote(p,CERT_MAIL_MSG["no-access"]); return; }
-  if(b.disabled){ if(auto) p.certMailAgain=true; return; }   // a send is under way: a newly issued certificate goes right after it
-  b.disabled=true; certNote(p,"Emailing the certificate to "+a.email+"…");
+  /* a send under way belongs to the sign-in that began it (p.certMailBusy holds its token): for that sign-in a
+     newly issued certificate goes right after it; another sign-in is not held up by it */
+  if(p.certMailBusy===tok){ if(auto) p.certMailAgain=true; return; }
+  const focused=document.activeElement===b;
+  p.certMailBusy=tok; p.certMailAgain=false; b.disabled=true; certNote(p,"Emailing the certificate to "+a.email+"…");
   const same=()=>{ const c=certAccess(); return !!c&&c.token===tok; };   // notes are for the sign-in that asked
   try{ const f=await certFile(d,p); if(!f){ if(same()) certNote(p,""); return; }
     const j=await callScript({action:"cert-mail",token:tok,k:d.k,name:f.s.name,title:certPlain(f.s.kind)+", "+f.s.area,file:f.name,pdf:btoa(f.bin)},45000);
     if(same()) certNote(p,j.ok?"Certificate emailed to "+(j.to||a.email)+" at "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+".":(CERT_MAIL_MSG[j.error]||CERT_MAIL_MSG.other));
   }catch(e){ if(same()) certNote(p,CERT_MAIL_MSG.other); }
-  finally{ b.disabled=false; if(p.certMailAgain){ p.certMailAgain=false; if(same()) certMail(d,p,true); } }
+  finally{ if(p.certMailBusy===tok){ p.certMailBusy=""; b.disabled=false;
+      if(focused&&b.isConnected&&!b.hidden&&(document.activeElement===document.body||!document.activeElement)) b.focus();   // a button loses the keyboard focus while it is off
+      if(p.certMailAgain){ p.certMailAgain=false; certMail(d,p,true); } } }
 }
 function qaPrintLog(d,p){
   const c=certLoad(), s=qaStats(c,d.client.id), name=$("#certName").value.trim()||(c.train["proc:"+d.client.id]||{}).name||"", reviewer=p.querySelector(".qarev").value.trim()||s.q.reviewer||"";
@@ -2776,6 +2782,7 @@ async function clVerifyOtp(){
 }
 function certLockNow(){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} CERT_ACCESS_MEM=null; CL_EMAIL=""; $("#clEmail").value=""; $("#clCode").value=""; $("#certName").value=""; clearInterval(CL_TIMER);
   $$("#certPanes .carea").forEach(a=>{ a.innerHTML=""; }); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; }); $$("#certPanes .cstart").forEach(b=>{ b.hidden=false; });
+  $$("#certPanes .certpane").forEach(p=>{ p.certMailBusy=""; p.certMailAgain=false; p.querySelector(".cmail").disabled=false; });
   $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clStep(1); certLockRefresh(); toast("Certification is locked on this device"); }
 $("#clSend").addEventListener("click",()=>clSendOtp(false));
 $("#clEmail").addEventListener("keydown",e=>{ if(e.key==="Enter") clSendOtp(false); });
