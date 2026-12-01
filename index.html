@@ -2506,7 +2506,7 @@ function certPrint(d,p){
   if(d.kind!=="qa"){ const t=st.t, fin=d.k==="final";
     printHTML(certSheet(fin?"Certificate of Readiness":"Certificate of Training",d.client?d.client.name+" process":d.track?d.track.name+" specialty":d.title,t.name,
       '<p>has cleared the <b>'+esc(fin?"final readiness test":d.label)+'</b>'+(fin?'':' assessment')+' with a score of <b>'+esc(t.pct)+'%</b> ('+esc(t.score)+' of '+esc(t.n)+' questions) on '+esc(t.date)+', covering '+esc(t.covers||d.covers())+'. Pass mark '+CERT_PASS+'%.</p>'+(t.areas?'<p>By area: '+esc(t.areas)+'.</p>':''),
-      'Certificate no. '+esc(t.id),["Trainer signature",{l:"Date",v:certDate()}],"Issued from Purview Gurukul. Valid with the trainer’s signature."),CERT_PAGE);
+      ‘Certificate no. ‘+esc(t.id),[{l:"Trainer signature",v:(certAccess()||{}).email||""},{l:"Date",v:certDate()}],"Issued from Purview Gurukul. Valid with the trainer’s signature."),CERT_PAGE);
     return; }
   const pid=d.client.id, t=c.train["proc:"+pid], q=c.qa[pid], s=st.s, reviewer=p.querySelector(".qarev").value.trim()||q.reviewer||"";
   if(!q.id){ q.id=certId(d.idp); q.reviewer=reviewer; q.issued=certDate();
