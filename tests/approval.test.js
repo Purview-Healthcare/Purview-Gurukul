@@ -34,11 +34,13 @@ const codeFor = (g, name) => { const m = g.sent.filter(x => x.subject.indexOf("O
     g3.clock.now += 601000;   // past the 10-minute limit for everyone together, still inside the hour
     const over = g3.post({ action: "otp-send", email: SUP, name: "Trainee Zz" });
     t.check(last.ok === true && over.error === "limit", "40 OTPs an hour can go to one supervisor; the 41st is refused", { last, over });
-    /* a page that sends no request id uses the latest request */
+    /* an older page sends no name and no request id: it gets no OTP and cannot use anyone else's */
     const g4 = load(); g4.setList(SUP);
-    g4.post({ action: "otp-send", email: SUP, name: "Ravi Kumar" }); g4.post({ action: "otp-send", email: SUP, name: "Neha Shah" });
-    const legacyOld = g4.post({ action: "otp-verify", email: SUP, code: codeFor(g4, "Ravi Kumar") }), legacy = g4.post({ action: "otp-verify", email: SUP, code: codeFor(g4, "Neha Shah") });
-    t.check(legacy.ok === true && legacy.trainee === "Neha Shah", "a page that sends no request id can still use the latest OTP", { legacyOld, legacy: legacy.trainee });
+    const noName = g4.post({ action: "otp-send", email: SUP, name: "" }), onlyMarks = g4.post({ action: "otp-send", email: SUP, name: "<>!!" });
+    t.check(noName.error === "no-name" && onlyMarks.error === "no-name" && g4.sent.length === 0, "a request without a name gets no OTP (no-name), so an older page cannot ask for an open-ended one", { noName, onlyMarks });
+    const sx = g4.post({ action: "otp-send", email: SUP, name: "Neha Shah" });
+    const noRid = g4.post({ action: "otp-verify", email: SUP, code: codeFor(g4, "Neha Shah"), rid: "" }), withRid = g4.post({ action: "otp-verify", email: SUP, code: codeFor(g4, "Neha Shah"), rid: sx.rid });
+    t.check(noRid.ok === false && noRid.error === "expired" && withRid.ok === true, "an OTP is checked only with its own request id: without it, nothing opens and the request is not harmed", { noRid, withRid: withRid.ok });
     /* a name with HTML, line breaks or odd characters */
     const g5 = load(); g5.setList(SUP);
     const bad = g5.post({ action: "otp-send", email: SUP, name: "<img src=x onerror=alert(1)>Asha\r\nBcc: x@example.com <b>Rao</b>" }), m5 = g5.sent[0];
@@ -119,6 +121,41 @@ const codeFor = (g, name) => { const m = g.sent.filter(x => x.subject.indexOf("O
     t.check(!lk.name && !lk.email && !lk.cn && !lk.ro, "Lock now clears the name and email boxes for the next person", lk);
     t.check(!a.errors.length && !b.errors.length, "no page errors", a.errors.concat(b.errors));
     await a.browser.close(); await b.browser.close();
+  }
+
+  /* ── a quiz in progress, two approvals on one computer, and records kept per person ── */
+  {
+    const a = await C.openCert({ signedIn: false }); a.g.setList(SUP + "," + SUP2); a.g.props.set("STAFF_ROSTER", JSON.stringify(ROSTER)); const p = a.page;
+    const approve = async name => { await p.evaluate(() => showPanel("certPanel")); a.g.clock.now += 61000; await p.fill("#clName", name); await p.fill("#clEmail", SUP); await p.click("#clSend"); await p.waitForTimeout(250); await p.fill("#clCode", codeFor(a.g, name)); await p.click("#clVerify"); await p.waitForTimeout(300); };
+    const answer = (n, right) => p.evaluate(([n, right]) => { const area = document.querySelector(".certpane:not([hidden]) .carea"), qs = window.__qs; for (let i = 0; i < n; i++) { area.querySelectorAll(".opt")[right ? qs[i].correct : (qs[i].correct + 1) % 4].click(); area.querySelector(".dqnext").click(); } }, [n, right]);
+    await approve("Ravi Kumar");
+    await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cstart"); await answer(5, true);
+    const mid = await p.evaluate(() => ({ bar: $("#certAccessText").textContent, btn: !$("#certNewOtp").hidden }));
+    t.check(/assessment in progress/.test(mid.bar) && !mid.btn, "while the assessment is on screen the bar says it is in progress and offers no new OTP", mid);
+    await C.showCert(p, "denials"); await p.click(".certpane:not([hidden]) .cstart"); await p.waitForTimeout(150);
+    await C.showCert(p, "rcm");
+    const kept = await p.evaluate(() => ({ quiz: !!document.querySelector(".certpane:not([hidden]) .carea .dq .opt"), locked: !$("#certLock").hidden, toast: $("#toast").textContent }));
+    t.check(kept.quiz && !kept.locked && /Finish or close the assessment in progress first/.test(kept.toast), "Start on another assessment does not wipe the one in progress; it says to finish it first", kept);
+    /* another approval arrives in a second tab while this quiz runs: the quiz still finishes in Ravi's name */
+    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); }, Object.assign(C.accessFor(a.g, SUP), { trainee: "Neha Shah", once: true, used: false }));
+    await p.evaluate(() => { const area = document.querySelector(".certpane:not([hidden]) .carea"), qs = window.__qs; for (let i = 5; i < qs.length; i++) { area.querySelectorAll(".opt")[qs[i].correct].click(); area.querySelector(".dqnext").click(); } });
+    await p.waitForTimeout(400);
+    const r1 = await p.evaluate(() => ({ rec: certLoad().train.rcm, used: certAccess().used }));
+    t.check(r1.rec && r1.rec.name === "Ravi Kumar" && r1.used === false, "a quiz begun under Ravi's approval finishes in Ravi's name, and Neha's newer approval stays unused", r1);
+    await p.evaluate(() => certLockNow());
+    /* records are kept per person on one computer */
+    await approve("Neha Shah");
+    const n1 = await p.evaluate(() => ({ rcm: certLoad().train.rcm || null, open: !$("#certBody").hidden }));
+    t.check(n1.open && !n1.rcm, "on the same computer, Neha does not see or reuse Ravi's certificate", n1);
+    await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cstart"); await answer(20, true); await p.waitForTimeout(400);
+    const n2 = await p.evaluate(() => certLoad().train.rcm);
+    t.check(n2 && n2.name === "Neha Shah", "Neha's pass issues her own certificate", n2);
+    await p.evaluate(() => certLockNow());
+    await approve("ravi  kumar");
+    const back = await p.evaluate(() => ({ rcm: certLoad().train.rcm, others: Object.keys(certLoad().others || {}) }));
+    t.check(back.rcm && back.rcm.name === "Ravi Kumar" && back.others.includes("neha shah"), "when Ravi is approved again (any capitals), his own certificate comes back and Neha's is kept aside", back);
+    t.check(!a.errors.length, "no page errors", a.errors);
+    await a.browser.close();
   }
 
   /* ── an older sign-in (from before this change) still works as before until it ends ── */

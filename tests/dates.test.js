@@ -70,8 +70,8 @@ const cases = [
     await a.page.fill("#clCode", a.g.codeOf()); await a.page.click("#clVerify"); await a.page.waitForTimeout(300);
     const rec = await a.page.evaluate(() => JSON.parse(localStorage.getItem("gk_cert_access")));
     t.check(Math.abs(rec.until - (U(2026, 10, 25, 10, 0) + 12 * 3600000)) < 60000, "access: 12 hours counts from the moment of the OTP on the device clock", new Date(rec.until).toISOString());
-    const shown = await a.page.textContent("#certAccessUntil");
-    t.check(/\d\d:\d\d/.test(shown), "access: the page shows until what time access is open", shown);
+    const shown = await a.page.textContent("#certAccessText");
+    t.check(rec.once === true && /one assessment/.test(shown), "access: the page says the approval is for one assessment", shown);
     await a.browser.close();
   }
   t.done();

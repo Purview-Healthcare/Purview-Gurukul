@@ -42,7 +42,7 @@ async function showCert(page, tile, proc, spec) {
 }
 /* start the open assessment and answer; `right` = how many of the first questions to get right (rest wrong) */
 async function takeTest(page, name, right) {
-  await page.fill("#certName", name === undefined ? "Asha Rao" : name);
+  if (!(await page.evaluate(() => document.getElementById("certName").readOnly))) await page.fill("#certName", name === undefined ? "Asha Rao" : name);
   await page.click(".certpane:not([hidden]) .cstart");
   return page.evaluate(nc => {
     const area = document.querySelector(".certpane:not([hidden]) .carea"), qs = window.__qs;

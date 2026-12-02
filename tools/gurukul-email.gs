@@ -191,9 +191,11 @@ function otpSend_(d) {
   if (!list.length) return { ok: false, error: "no-list" };
   if (list.indexOf(email) < 0) return { ok: false, error: "not-allowed" };
 
+  /* every request names the team member it is for: the supervisor sees who asks, and the approval is for that person */
   const name = cleanName_(d.name);
+  if (!name) return { ok: false, error: "no-name" };
   /* the wait between two requests is per person asking, so team members can ask the same supervisor side by side */
-  const gapKey = "otpgap:" + email + (name ? "|" + name.toLowerCase() : "");
+  const gapKey = "otpgap:" + email + "|" + name.toLowerCase();
   const cache = CacheService.getScriptCache();
   if (cache.get(gapKey)) return { ok: false, error: "wait", seconds: OTP_GAP };
   const count = window_(cache, "otpcount:" + email, 3600);
@@ -207,7 +209,7 @@ function otpSend_(d) {
 
   const code = otpCode_(), salt = Utilities.getUuid(), until = Date.now() + OTP_MINUTES * 60000;
   const rid = Utilities.getUuid().replace(/-/g, "").slice(0, 16);   // this request's own OTP
-  MailApp.sendEmail(name ? {
+  MailApp.sendEmail({
     to: email,
     subject: "Purview Gurukul OTP for " + name + ": " + code,
     body: name + " asks to take one assessment on the Purview Gurukul Certification page.\n\n" +
@@ -218,18 +220,8 @@ function otpSend_(d) {
       '<p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:12px 0">' + code + '</p>' +
       '<p>It works once, for ' + OTP_MINUTES + ' minutes, for one assessment. If you do not approve, do not share it.</p>',
     name: "Purview Gurukul"
-  } : {
-    to: email,
-    subject: "Your Purview Gurukul OTP is " + code,
-    body: "Your one-time password (OTP) for the Purview Gurukul Certification page is:\n\n" + code +
-      "\n\nIt works once, for " + OTP_MINUTES + " minutes. If you did not ask for it, you can ignore this email.\n",
-    htmlBody: '<p>Your one-time password (OTP) for the Purview Gurukul Certification page is:</p>' +
-      '<p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:12px 0">' + code + '</p>' +
-      '<p>It works once, for ' + OTP_MINUTES + ' minutes. If you did not ask for it, you can ignore this email.</p>',
-    name: "Purview Gurukul"
   });
   cache.put("otp:" + email + ":" + rid, JSON.stringify({ s: salt, h: digest_(salt + code), t: 0, x: until, n: name }), OTP_MINUTES * 60);
-  cache.put("otp:" + email, rid, OTP_MINUTES * 60);           // the latest request, for a page that sends no request id
   cache.put(gapKey, "1", OTP_GAP);
   windowAdd_(cache, "otpcount:" + email, 3600, count);
   windowAdd_(cache, "otpburst", 600, burst);
@@ -240,13 +232,15 @@ function otpVerify_(d) {
   const email = line_(d.email, 120).toLowerCase();
   const code = String(d.code == null ? "" : d.code).replace(/\D/g, "").slice(0, 6);
   if (approved_().indexOf(email) < 0) return { ok: false, error: "not-allowed" };
-  const cache = CacheService.getScriptCache(), latest = cache.get("otp:" + email);
-  const rid = String(d.rid || "").replace(/[^a-f0-9]/g, "").slice(0, 16) || (latest && /^[a-f0-9]{16}$/.test(latest) ? latest : "");
-  const key = "otp:" + email + ":" + rid, raw = rid ? cache.get(key) : null;
+  /* each request has its own OTP: the request id comes back with the code */
+  const cache = CacheService.getScriptCache(), rid = String(d.rid || "").replace(/[^a-f0-9]/g, "").slice(0, 16);
+  const key = "otp:" + email + ":" + rid, raw = rid.length === 16 ? cache.get(key) : null;
   if (!raw) return { ok: false, error: "expired" };
-  const rec = JSON.parse(raw);
+  const done = function () { cache.remove(key); };
+  let rec = null;
+  try { rec = JSON.parse(raw); } catch (err) { rec = null; }
+  if (!rec || typeof rec !== "object" || !rec.n) { done(); return { ok: false, error: "expired" }; }
   const left = Math.floor((rec.x - Date.now()) / 1000);
-  const done = function () { cache.remove(key); if (latest === rid) cache.remove("otp:" + email); };
   if (left <= 0) { done(); return { ok: false, error: "expired" }; }
   if (code.length === 6 && digest_(rec.s + code) === rec.h) {
     done();                                                  // an OTP works once

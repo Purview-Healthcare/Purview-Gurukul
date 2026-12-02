@@ -49,7 +49,7 @@ const print = async p => { await p.click(".certpane:not([hidden]) .cprint"); awa
     const acc = await p.evaluate(() => certAccess());
     t.check(acc && acc.name === "Meera Nair" && acc.manager === "Dev Kapoor" && acc.email === A, "after sign-in the page keeps the supervisor's name and the manager's name with the access record", acc && { name: acc.name, manager: acc.manager });
     const who = await p.evaluate(() => document.getElementById("certAccess").textContent);
-    t.check(who.includes(A) && !/Dev Kapoor/.test(who), "the 'Open for' line still shows the email ID", who);
+    t.check(who.includes("Meera Nair") && who.includes("Asha Rao") && !/Dev Kapoor/.test(who), "the bar names the approving supervisor and the team member", who);
     await C.showCert(p, "rcm"); await C.takeTest(p, "Asha Rao", "all");
     const rec = await p.evaluate(() => certLoad().train.rcm), today = day(new Date());
     t.check(rec && rec.trainer === "Meera Nair" && rec.manager === "Dev Kapoor" && rec.started === today, "the certificate record keeps the trainer, the manager and the day the assessment was started", rec);

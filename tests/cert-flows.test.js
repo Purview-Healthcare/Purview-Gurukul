@@ -20,7 +20,7 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     await C.sendOtp(p, "not-an-email");
     t.check(/full email ID/.test(await p.textContent("#clErr")) && a.calls.length === 0, "lock: a bad email ID is refused on the page, no call is made");
     await C.sendOtp(p, "mallory@example.com");
-    t.check(/not approved/.test(await p.textContent("#clErr")) && a.g.sent.length === 0, "lock: an email ID not on the list gets the not-approved message and no mail");
+    t.check(/not an approved supervisor/.test(await p.textContent("#clErr")) && a.g.sent.length === 0, "lock: an email ID not on the list gets the not-approved message and no mail");
     await C.sendOtp(p, "  ASHA@Example.com ");
     t.check(await p.isVisible("#clStep2") && a.g.sent.length === 1 && a.g.sent[0].to === C.EMAIL, "lock: a good email ID gets one OTP mail to that address and moves to the code step");
     t.check(/asha@example\.com/.test(await p.textContent("#clSent")), "lock: the page says which email ID the OTP went to");

@@ -190,7 +190,7 @@ const body = (g, action, tok) => {
   const evil = "<script>alert(1)</script>\r\nBcc: evil@example.com\nTo: evil@example.com";
   g.post({ action: "otp-send", email: A });
   const m = g.sent[0];
-  t.check(m.to === A && !/[\r\n]/.test(m.subject) && /^Your Purview Gurukul OTP is \d{6}$/.test(m.subject), "D: the OTP mail goes to one address and its subject is one clean line", m.subject);
+  t.check(m.to === A && !/[\r\n]/.test(m.subject) && /^Purview Gurukul OTP for Test Person: \d{6}$/.test(m.subject), "D: the OTP mail goes to one address and its subject is one clean line", m.subject);
   t.check(!/<script|evil|Bcc/i.test(m.htmlBody + m.body), "D: the OTP mail contains nothing but the code and fixed text");
   const g2 = fresh();
   g2.post({ message: "Hello there, a problem on this page.", type: evil, where: evil, name: evil, email: "ria@example.com", page: evil });
@@ -215,8 +215,8 @@ const body = (g, action, tok) => {
     { action: "otp-verify", email: A, code: "1" }, { action: "otp-verify", email: A, code: null }, { action: "dash-get" }, { action: "dash-get", token: "a.b" }, { action: "dash-save", token: tok, id: "A B", status: "yes" },
     { action: "dash-save", token: tok, id: "abw", status: "bad" }, { action: "dash-save", token: tok, id: "abw", status: "no" }, { action: "cert-log", token: tok, k: "evil" }, { message: "" }, { message: "ok message", attachments: "no" } ];
   calls.forEach(c => { const r = gl.exp.doPost({ postData: { contents: typeof c === "string" ? c : JSON.stringify(c) } }).getContent(); seen.push(r); });
-  gl.cacheMap.set("otp:" + B, { v: "{broken", exp: Date.now() + 1e7 });
-  seen.push(gl.exp.doPost({ postData: { contents: JSON.stringify({ action: "otp-verify", email: B, code: "123456" }) } }).getContent());
+  gl.cacheMap.set("otp:" + B + ":0123456789abcdef", { v: "{broken", exp: Date.now() + 1e7 });
+  seen.push(gl.exp.doPost({ postData: { contents: JSON.stringify({ action: "otp-verify", email: B, code: "123456", rid: "0123456789abcdef" }) } }).getContent());
   const secret = gl.props.get("GK_SECRET"), joined = seen.join("\n");
   t.check(!joined.includes("example.com") && !joined.includes("purview") && !joined.includes(secret) && !joined.includes(tok) && !/\bat [\w.]+ \(|Exception|Error:|TypeError|\.gs\b|stack/.test(joined), "D: no error reply contains an approved email, a recipient address, the secret, a token or a stack trace", joined.match(/.{0,30}(example\.com|purview|Exception|Error:|stack).{0,30}/i));
   const pub = JSON.stringify(gl.get());

@@ -92,7 +92,7 @@ function serve(state) {
   const lesson = await page.evaluate(() => { const d = document.querySelector("#basicsTree details.les"); let p = d.parentElement; while (p && p.id !== "basicsTree") { if (p.tagName === "DETAILS") p.open = true; p = p.parentElement; } d.open = true; return d; }).then(() => page.waitForTimeout(300)).then(() => page.evaluate(() => !!document.querySelector("#basicsTree details.les[open] .lesbody")));
   t.check(lesson, "offline: a course topic opens with its content");
   await page.click('.navtab[data-panel="certPanel"]');
-  await page.fill("#clEmail", "someone@example.com"); await page.click("#clSend"); await page.waitForTimeout(500);
+  await page.fill("#clName", "Asha Rao"); await page.fill("#clEmail", "someone@example.com"); await page.click("#clSend"); await page.waitForTimeout(500);
   const msg = await page.textContent("#clErr");
   t.check(/connect|reach|network/i.test(msg) && !errors.length, "offline: asking for an OTP gives a plain connection message, not a crash", msg);
   await context.setOffline(false);

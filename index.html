@@ -2510,8 +2510,8 @@ function certStart(d,p){
      new set of questions, because "New set of questions" starts an attempt without coming back here */
   let by=certBy(), started=certDate();
   const build=()=>{ by=certBy(); started=certDate(); return d.build(); };
-  mountQuiz(p.querySelector(".carea"),build,()=>{ btn.hidden=false; },d.quizLabel||("the "+d.label+" assessment"),(score,n,picks)=>{
-    const pct=Math.round(score/n*100), c=certLoad(), nm=$("#certName").value.trim()||name, prev=c.train[d.k], areas=areaLine(picks||[]);
+  mountQuiz(p.querySelector(".carea"),build,()=>{ btn.hidden=false; certLockRefresh(); },d.quizLabel||("the "+d.label+" assessment"),(score,n,picks)=>{
+    const pct=Math.round(score/n*100), c=certLoad(), nm=acc.once?name:($("#certName").value.trim()||name), prev=c.train[d.k], areas=areaLine(picks||[]);
     c.name=nm; c.last[d.k]={date:certDate(),score:score,n:n,pct:pct};
     const issue=pct>=CERT_PASS&&(!prev||pct>prev.pct);
     if(issue) c.train[d.k]=Object.assign({name:nm,date:certDate(),started:started,score:score,n:n,pct:pct,id:certId(d.idp)},by.trainer?{trainer:by.trainer,manager:by.manager}:{},d.k==="final"?{covers:finalCovers(),areas:areas}:{});
@@ -2523,7 +2523,7 @@ function certStart(d,p){
     else toast((prev?"Below "+CERT_PASS+"% this time; your certificate from "+prev.date+" stands":"Not cleared this time. Review and try again")+nosave);
     certRefresh();
     /* a new set of questions is a new attempt: with an approval by OTP it needs a new OTP */
-    if(acc.once) setTimeout(()=>{ const ag=p.querySelector(".carea .dqagain"); if(!ag) return; const nb=ag.cloneNode(false); nb.className="btn dqnewotp"; nb.textContent="Get a new OTP for another attempt"; nb.addEventListener("click",certNewOtp); ag.replaceWith(nb); },0);
+    if(acc.once) setTimeout(()=>{ certLockRefresh(); const ag=p.querySelector(".carea .dqagain"); if(!ag) return; const nb=ag.cloneNode(false); nb.className="btn dqnewotp"; nb.textContent="Get a new OTP for another attempt"; nb.addEventListener("click",certNewOtp); ag.replaceWith(nb); },0);
   },d.extra);
 }
 function printHTML(html,page){
@@ -2753,10 +2753,12 @@ function certLockRefresh(){
   const a=certAccess();
   $("#certLock").hidden=!!a; $("#certBody").hidden=!a; $("#certAccess").hidden=!a;
   const bar=$("#certAccess"), txt=$("#certAccessText"), nb=$("#certNewOtp"), once=!!(a&&a.once);
-  bar.classList.toggle("used",once&&!!a.used); nb.hidden=!(once&&a.used);
+  const busy=certQuizBusy();
+  bar.classList.toggle("used",once&&!!a.used&&!busy); nb.hidden=!(once&&a.used)||busy;
   if(a&&once){
     const sup=a.name||a.email;
-    txt.innerHTML=a.used?"<b>"+esc(a.trainee||"This")+"</b>’s approval from <b>"+esc(sup)+"</b> has been used for one assessment. For another assessment, get a new OTP from the supervisor."
+    txt.innerHTML=a.used&&busy?"Approved by <b>"+esc(sup)+"</b> for <b>"+esc(a.trainee)+"</b>: assessment in progress."
+      :a.used?"<b>"+esc(a.trainee||"This")+"</b>’s approval from <b>"+esc(sup)+"</b> has been used for one assessment. For another assessment, get a new OTP from the supervisor."
       :"Approved by <b>"+esc(sup)+"</b> for <b>"+esc(a.trainee)+"</b>: one assessment.";
   } else if(a){ txt.innerHTML='Open for <b id="certAccessWho"></b> on this device until <b id="certAccessUntil"></b>.'; $("#certAccessWho").textContent=a.email; $("#certAccessUntil").textContent=new Date(a.until).toLocaleString("en-GB",{weekday:"short",hour:"2-digit",minute:"2-digit"}); }
   /* an approval is for the person it names: their name is used, and cannot be changed */
@@ -2765,10 +2767,28 @@ function certLockRefresh(){
 }
 /* a name as it goes on a certificate and in the supervisor's email: letters (any script), digits, spaces, . ' - */
 function certCleanName(s){ return String(s||"").normalize("NFC").replace(/[^\p{L}\p{M}\p{N} .'’-]+/gu," ").replace(/\s+/g," ").trim().slice(0,80); }
+/* one computer, several team members: the certificate records on this device are kept per person. When an
+   approval names someone else, the previous person's records are put aside and this person's own come back. */
+function certSwitchPerson(name){
+  const k=s=>String(s||"").trim().replace(/\s+/g," ").toLowerCase(), c=certLoad();
+  const owner=c.name||(Object.values(c.train).find(r=>r&&r.name)||{}).name||"";
+  if(owner&&k(owner)!==k(name)){
+    c.others=isObj(c.others)?c.others:{};
+    c.others[k(owner)]={name:owner,train:c.train,last:c.last,qa:c.qa};
+    const mine=isObj(c.others[k(name)])?c.others[k(name)]:{};
+    c.train=isObj(mine.train)?mine.train:{}; c.last=isObj(mine.last)?mine.last:{}; c.qa=isObj(mine.qa)?mine.qa:{};
+    delete c.others[k(name)];
+  }
+  c.name=name;
+  if(!certSave(c)) toast("Your records could not be saved on this device: storage is full or blocked");
+}
+/* a certification assessment is on screen and not finished */
+function certQuizBusy(){ return $$("#certPanes .carea .dq").some(q=>!q.querySelector(".result")); }
 /* mark the approval as used (it allows one assessment) */
 function certUseApproval(a){ a.used=true; try{ localStorage.setItem(CERT_ACCESS_KEY,JSON.stringify(a)); if(localStorage.getItem(CERT_ACCESS_KEY)!==JSON.stringify(a)) CERT_ACCESS_MEM=a; }catch(e){ CERT_ACCESS_MEM=a; } certLockRefresh(); }
 /* back to the lock screen to ask for a new OTP, with the same name and supervisor filled in */
-function certNewOtp(){ const a=certAccess()||{}; certLockNow(true); $("#clName").value=a.trainee||""; $("#clEmail").value=a.email||""; showPanel("certPanel"); clStep(1); toast("Ask your supervisor for a new OTP"); }
+function certNewOtp(){ if(certQuizBusy()){ toast("Finish or close the assessment in progress first"); return; }
+  const a=certAccess()||{}; certLockNow(true); $("#clName").value=a.trainee||""; $("#clEmail").value=a.email||""; showPanel("certPanel"); clStep(1); toast("Ask your supervisor for a new OTP"); }
 let CL_EMAIL="", CL_NAME="", CL_RID="", CL_TIMER=null, CL_BUSY=false;   // CL_BUSY: an OTP send or verify call is in flight
 const CL_MSG={
   "not-set":"The OTP email service is not set up yet, so an OTP cannot be sent. Please contact the Gurukul admin.",
@@ -2815,14 +2835,15 @@ async function clVerifyOtp(){
   const code=$("#clCode").value.replace(/\D/g,"");
   if(code.length!==6){ clErr("Enter the 6-digit OTP from the email."); $("#clCode").focus(); return; }
   const b=$("#clVerify"); b.disabled=true; b.textContent="Checking…"; clErr("");
-  CL_BUSY=true; const j=await callScript(Object.assign({action:"otp-verify",email:CL_EMAIL,code:code},CL_RID?{rid:CL_RID}:{}),20000); CL_BUSY=false;
+  CL_BUSY=true; const j=await callScript({action:"otp-verify",email:CL_EMAIL,code:code,rid:CL_RID},20000); CL_BUSY=false;
   b.disabled=false; b.textContent="Verify and open";
   if(j.ok){
     const acc={email:j.email||CL_EMAIL,name:typeof j.name==="string"?j.name:"",manager:typeof j.manager==="string"?j.manager:"",sign:certSign(j.sign),managerSign:certSign(j.managerSign),trainee:certCleanName(typeof j.trainee==="string"&&j.trainee?j.trainee:CL_NAME),once:true,used:false,until:Date.now()+(j.hours||12)*3600000,token:j.token||""};
     CERT_ACCESS_MEM=null; try{ localStorage.setItem(CERT_ACCESS_KEY,JSON.stringify(acc)); if(localStorage.getItem(CERT_ACCESS_KEY)!==JSON.stringify(acc)) CERT_ACCESS_MEM=acc; }catch(e){ CERT_ACCESS_MEM=acc; }
     if(typeof DASH!=="undefined"){ DASH.loaded=false; DASH.error=""; }
     clearInterval(CL_TIMER); $("#clCode").value=""; $("#clName").value=""; CL_RID=""; clStep(1); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; });
-    if(acc.trainee){ const c=certLoad(); c.name=acc.trainee; certSave(c); try{ localStorage.setItem("gk_name",acc.trainee); }catch(e){} }
+    $$("#certPanes .carea").forEach(x=>{ x.innerHTML=""; }); $$("#certPanes .cstart").forEach(x=>{ x.hidden=false; });
+    if(acc.trainee){ certSwitchPerson(acc.trainee); try{ localStorage.setItem("gk_name",acc.trainee); }catch(e){} }
     certLockRefresh(); certRefresh(); toast("Approved: you can take one assessment");
     return;
   }
