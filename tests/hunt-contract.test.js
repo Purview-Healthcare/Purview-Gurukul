@@ -168,7 +168,7 @@ const uniq = a => [...new Set(a)];
       document.getElementById("fbMsg").value = "A made up note for the maintainers"; await fbSendDirect(); out.fb = document.getElementById("fbErr").textContent;
       return out;
     });
-    await ap.page.evaluate(() => { certLockNow(); showPanel("certPanel"); });
+    await ap.page.evaluate(() => { certLockNow(); showPanel("certPanel"); }); await ap.page.waitForTimeout(500);   // let the Dashboard answer settle first
     await ap.page.fill("#clName", "Asha Rao"); await ap.page.fill("#clEmail", EMAIL); await ap.page.click("#clSend"); await ap.page.waitForTimeout(400);
     r.otp = await ap.page.evaluate(() => document.getElementById("clErr").textContent);
     r.errors = ap.errors; await ap.browser.close(); return r;

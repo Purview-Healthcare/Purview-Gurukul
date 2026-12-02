@@ -42,7 +42,8 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     t.check(!(await p.evaluate(() => JSON.stringify(localStorage)).then(s => /\b\d{6}\b/.test(s.replace(/\d{13}/g, "")))) , "access: the OTP itself is not kept in the browser");
     await p.reload(); await p.waitForTimeout(300); await p.evaluate(() => showPanel("certPanel"));
     t.check(await p.isVisible("#certBody"), "access: still open after the page is reloaded");
-    await p.fill("#certName", "Someone"); await p.click("#certLockNow");
+    t.check(await p.inputValue("#certName") === "Asha Rao" && await p.evaluate(() => $("#certName").readOnly), "access: the name box holds the approved name and cannot be changed", await p.inputValue("#certName"));
+    await p.click("#certLockNow");
     t.check(await p.isVisible("#certLock") && !(await p.evaluate(() => localStorage.getItem("gk_cert_access"))) && await p.inputValue("#certName") === "", "lock now: closes Certification, removes the access record and clears the name box");
     await p.evaluate(() => showPanel("dashPanel")); await p.waitForTimeout(100);
     t.check(await p.isVisible("#dashLock"), "lock now: the Dashboard is locked as well");
