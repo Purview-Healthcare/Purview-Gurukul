@@ -2511,13 +2511,21 @@ function certStart(d,p){
   let by=certBy(), started=certDate();
   const build=()=>{ by=certBy(); started=certDate(); return d.build(); };
   mountQuiz(p.querySelector(".carea"),build,()=>{ btn.hidden=false; certLockRefresh(); },d.quizLabel||("the "+d.label+" assessment"),(score,n,picks)=>{
-    const pct=Math.round(score/n*100), c=certLoad(), nm=acc.once?name:($("#certName").value.trim()||name), prev=c.train[d.k], areas=areaLine(picks||[]);
-    c.name=nm; c.last[d.k]={date:certDate(),score:score,n:n,pct:pct};
+    const pct=Math.round(score/n*100), c=certLoad(), nm=acc.once?name:($("#certName").value.trim()||name), areas=areaLine(picks||[]);
+    /* another person may have been approved on this computer (another tab) while this quiz ran: the result is
+       kept with the records of the person who took it, never with theirs */
+    const here=!acc.once||!c.name||certKeyName(c.name)===certKeyName(nm);
+    let r=c;
+    if(!here){ c.others=isObj(c.others)?c.others:{}; const o=isObj(c.others[certKeyName(nm)])?c.others[certKeyName(nm)]:{name:nm};
+      o.train=isObj(o.train)?o.train:{}; o.last=isObj(o.last)?o.last:{}; o.qa=isObj(o.qa)?o.qa:{}; c.others[certKeyName(nm)]=o; r=o; }
+    const prev=r.train[d.k];
+    if(here) c.name=nm; r.last[d.k]={date:certDate(),score:score,n:n,pct:pct};
     const issue=pct>=CERT_PASS&&(!prev||pct>prev.pct);
-    if(issue) c.train[d.k]=Object.assign({name:nm,date:certDate(),started:started,score:score,n:n,pct:pct,id:certId(d.idp)},by.trainer?{trainer:by.trainer,manager:by.manager}:{},d.k==="final"?{covers:finalCovers(),areas:areas}:{});
+    if(issue) r.train[d.k]=Object.assign({name:nm,date:certDate(),started:started,score:score,n:n,pct:pct,id:certId(d.idp)},by.trainer?{trainer:by.trainer,manager:by.manager}:{},d.k==="final"?{covers:finalCovers(),areas:areas}:{});
     const saved=certSave(c), nosave=saved?"":". This attempt could not be saved on this device: storage is full or blocked";
     if(issue&&saved&&typeof certLog==="function") certLog(d.k,nm,pct);
-    if(issue&&saved) setTimeout(()=>certMail(d,p,true),0);   // a copy goes to the supervisor who is signed in
+    if(issue&&saved&&here) setTimeout(()=>certMail(d,p,true),0);   // a copy goes to the supervisor who is signed in
+    if(!here){ toast((issue?"Cleared: the certificate is kept with "+nm+"’s records":"Saved with "+nm+"’s records")+nosave+". "+nm+" sees it when approved again."); certRefresh(); return; }
     if(issue&&!saved) toast("Cleared, but the certificate could not be saved on this device: storage is full or blocked");
     else if(pct>=CERT_PASS) toast((!prev?capFirst(d.label)+" cleared: certificate issued":pct>prev.pct?"Cleared again with a higher score; the certificate now shows "+pct+"%":"Cleared again; the certificate keeps your best score")+nosave);
     else toast((prev?"Below "+CERT_PASS+"% this time; your certificate from "+prev.date+" stands":"Not cleared this time. Review and try again")+nosave);
@@ -2767,21 +2775,29 @@ function certLockRefresh(){
   if(once&&a.trainee){ if(cn.value!==a.trainee) cn.value=a.trainee; cn.readOnly=true; } else cn.readOnly=false;
 }
 /* a name as it goes on a certificate and in the supervisor's email: letters (any script), digits, spaces, . ' - */
-function certCleanName(s){ return String(s||"").normalize("NFC").replace(/[^\p{L}\p{M}\p{N} .'’-]+/gu," ").replace(/\s+/g," ").trim().slice(0,80); }
+function certCleanName(s){
+  const t=String(s||"").normalize("NFC").replace(/[^\p{L}\p{M}\p{N}\u200c\u200d .'’-]+/gu," ").replace(/\s+/g," ")
+    .replace(/ ?[\u200c\u200d]+ ?/g,m=>/^ | $/.test(m)?" ":m).replace(/^[\u200c\u200d]+|[\u200c\u200d]+$/g,"").replace(/\s+/g," ").trim();
+  return Array.from(t).slice(0,80).join("").trim();   // cut by whole characters, never half of one
+}
+/* the same person whatever the capitals or spacing */
+function certKeyName(s){ return String(s||"").trim().replace(/\s+/g," ").toLowerCase(); }
 /* one computer, several team members: the certificate records on this device are kept per person. When an
    approval names someone else, the previous person's records are put aside and this person's own come back. */
 function certSwitchPerson(name){
-  const k=s=>String(s||"").trim().replace(/\s+/g," ").toLowerCase(), c=certLoad();
+  const k=certKeyName, c=certLoad();
   const owner=c.name||(Object.values(c.train).find(r=>r&&r.name)||{}).name||"";
   if(owner&&k(owner)!==k(name)){
     c.others=isObj(c.others)?c.others:{};
     c.others[k(owner)]={name:owner,train:c.train,last:c.last,qa:c.qa};
     const mine=isObj(c.others[k(name)])?c.others[k(name)]:{};
     c.train=isObj(mine.train)?mine.train:{}; c.last=isObj(mine.last)?mine.last:{}; c.qa=isObj(mine.qa)?mine.qa:{};
+    if(typeof mine.name==="string"&&mine.name) name=mine.name;   // the spelling this person's certificates already carry
     delete c.others[k(name)];
-  }
+  } else if(owner) name=owner;
   c.name=name;
   if(!certSave(c)) toast("Your records could not be saved on this device: storage is full or blocked");
+  return name;
 }
 /* a certification assessment is on screen and not finished */
 function certQuizBusy(){ return $$("#certPanes .carea .dq").some(q=>!q.querySelector(".result")); }
@@ -2798,7 +2814,7 @@ const CL_MSG={
   "bad-email":"Enter your supervisor’s full email ID, like name@purview-healthcare.com.",
   "no-name":"Enter your full name first. It goes on the certificate and in the email to your supervisor.",
   "quota":"Today’s email limit is used up, so no OTP can be sent. Please try again tomorrow.",
-  "wait":"An OTP for you was sent to this supervisor less than a minute ago. Ask them for it, or ask again in a minute.",
+  "wait":"An OTP for this name was sent to this supervisor less than a minute ago from another page. Wait a minute, then send again.",
   "limit":"Too many OTPs went to this supervisor in the last hour. Try again later.",
   "busy":"Too many OTP requests just now. Try again in a few minutes.",
   "expired":"That OTP has expired or was already used. Send a new OTP.",
@@ -2824,12 +2840,26 @@ async function clSendOtp(again){
   if(!again){ b.disabled=false; b.textContent=label; }
   if(j.ok){
     CL_EMAIL=email; CL_NAME=name; CL_RID=typeof j.rid==="string"?j.rid:"";
+    if(CL_RID) clPendingSet({email:email,name:name,rid:CL_RID,sentAt:Date.now(),until:Date.now()+(j.minutes||10)*60000});
     $("#clSent").innerHTML="The OTP for <b>"+esc(name)+"</b> has been sent to your supervisor at <b>"+esc(email)+"</b>. Ask them for it. It works for "+(j.minutes||10)+" minutes, for one assessment.";
     $("#clCode").value=""; clStep(2); clCountdown(60); if(again) toast("A new OTP is on its way");
     return;
   }
   if(again) b.disabled=false;
+  const pend=clPendingGet();
+  if(j.error==="wait"&&pend&&pend.email===email&&certKeyName(pend.name)===certKeyName(name)){ clResume(pend); return; }
   clErr(CL_MSG[j.error]||CL_MSG.http);
+}
+/* the request this page sent (supervisor, name, request id), kept for this browser tab only, so a reload or
+   "Change name or email ID" does not lose an OTP the supervisor already has */
+const CL_PENDING_KEY="gk_cl_pending";
+function clPendingSet(v){ try{ if(v) sessionStorage.setItem(CL_PENDING_KEY,JSON.stringify(v)); else sessionStorage.removeItem(CL_PENDING_KEY); }catch(e){} }
+function clPendingGet(){ let v=null; try{ v=JSON.parse(sessionStorage.getItem(CL_PENDING_KEY)||"null"); }catch(e){ v=null; }
+  return v&&typeof v.email==="string"&&typeof v.name==="string"&&typeof v.rid==="string"&&/^[a-f0-9]{16}$/.test(v.rid)&&v.until>Date.now()?v:null; }
+function clResume(v){
+  CL_EMAIL=v.email; CL_NAME=v.name; CL_RID=v.rid; $("#clName").value=v.name; $("#clEmail").value=v.email;
+  $("#clSent").innerHTML="The OTP for <b>"+esc(v.name)+"</b> was already sent to your supervisor at <b>"+esc(v.email)+"</b>. Ask them for it. It works until "+new Date(v.until).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+", for one assessment.";
+  $("#clCode").value=""; clStep(2); clCountdown(Math.max(0,Math.ceil((v.sentAt+60000-Date.now())/1000)||0));
 }
 async function clVerifyOtp(){
   if(CL_BUSY) return;
@@ -2844,14 +2874,17 @@ async function clVerifyOtp(){
     if(typeof DASH!=="undefined"){ DASH.loaded=false; DASH.error=""; }
     clearInterval(CL_TIMER); $("#clCode").value=""; $("#clName").value=""; CL_RID=""; clStep(1); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; });
     $$("#certPanes .carea").forEach(x=>{ x.innerHTML=""; }); $$("#certPanes .cstart").forEach(x=>{ x.hidden=false; });
-    if(acc.trainee){ certSwitchPerson(acc.trainee); try{ localStorage.setItem("gk_name",acc.trainee); }catch(e){} }
+    $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clPendingSet(null);
+    if(acc.trainee){ const nm=certSwitchPerson(acc.trainee);
+      if(nm!==acc.trainee){ acc.trainee=nm; try{ localStorage.setItem(CERT_ACCESS_KEY,JSON.stringify(acc)); if(localStorage.getItem(CERT_ACCESS_KEY)!==JSON.stringify(acc)) CERT_ACCESS_MEM=acc; }catch(e){ CERT_ACCESS_MEM=acc; } }
+      try{ localStorage.setItem("gk_name",nm); }catch(e){} }
     certLockRefresh(); certRefresh(); toast("Approved: you can take one assessment");
     return;
   }
   clErr(j.error==="wrong"?"That OTP is not right. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(CL_MSG[j.error]||CL_MSG.http));
   if(j.error==="expired"||j.error==="too-many") $("#clCode").value="";
 }
-function certLockNow(quiet){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} CERT_ACCESS_MEM=null; CL_EMAIL=""; CL_NAME=""; CL_RID=""; $("#clEmail").value=""; $("#clName").value=""; $("#clCode").value=""; $("#certName").value=""; $("#certName").readOnly=false; clearInterval(CL_TIMER);
+function certLockNow(quiet){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} clPendingSet(null); CERT_ACCESS_MEM=null; CL_EMAIL=""; CL_NAME=""; CL_RID=""; $("#clEmail").value=""; $("#clName").value=""; $("#clCode").value=""; $("#certName").value=""; $("#certName").readOnly=false; clearInterval(CL_TIMER);
   $$("#certPanes .carea").forEach(a=>{ a.innerHTML=""; }); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; }); $$("#certPanes .cstart").forEach(b=>{ b.hidden=false; });
   $$("#certPanes .certpane").forEach(p=>{ p.certMailBusy=""; p.certMailAgain=false; p.querySelector(".cmail").disabled=false; });
   $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clStep(1); certLockRefresh(); if(quiet!==true) toast("Certification is locked on this device"); }
@@ -3067,6 +3100,7 @@ $("#certLockNow").addEventListener("click",()=>certLockNow());
 $("#certNewOtp").addEventListener("click",certNewOtp);
 $("#clName").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#clEmail").focus(); });
 certLockRefresh();
+{ const v=clPendingGet(); if(v&&!certAccess()) clResume(v); }   // a reload keeps the OTP box for a request already sent
 
 /* Ask tab: SOP topics answer when they clearly match; a weak match is discounted so client rules do not hijack general questions */
 function sSearch(q){

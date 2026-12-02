@@ -158,6 +158,55 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     await a.browser.close();
   }
 
+  /* ── fixes from the bug hunt ── */
+  {
+    /* the script: holders are the people certified; names are cut by whole characters and keep joiners */
+    const g = load(); g.setList(SUP); const tok = g.login(SUP).token;
+    g.post({ action: "cert-log", token: tok, k: "rcm", name: "Ravi Kumar", pct: 90 }); g.post({ action: "cert-log", token: tok, k: "rcm", name: "Neha Shah", pct: 95 }); g.post({ action: "cert-log", token: tok, k: "rcm", name: "ravi  kumar", pct: 100 });
+    const dg = g.post({ action: "dash-get", token: tok });
+    t.check(dg.counts.rcm.n === 3 && dg.counts.rcm.people === 2 && dg.holders.rcm === 2, "the Dashboard counts the people certified (2), not the supervisor who signed in (1)", { counts: dg.counts.rcm, holders: dg.holders.rcm });
+    const g2 = load(); g2.setList(SUP);
+    const long = "a" + "\ud835\udc00".repeat(100), trail = "a".repeat(79) + " b", zw = "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645";
+    const out = [long, trail, zw].map((n, i) => { g2.clock.now += 61000; const r = g2.post({ action: "otp-send", email: SUP, name: n }); const m = g2.sent[g2.sent.length - 1]; const v = g2.post({ action: "otp-verify", email: SUP, code: /: (\d{6})$/.exec(m.subject)[1], rid: r.rid }); return v.trainee; });
+    t.check(!/[\ud800-\udbff](?![\udc00-\udfff])/.test(out[0]) && Array.from(out[0]).length === 80 && !/ $/.test(out[1]) && out[2] === zw, "names are cut by whole characters, never end in a space, and keep the joiners some scripts need", out.map(x => x.length));
+
+    const a = await C.openCert({ signedIn: false }); a.g.setList(SUP + "," + SUP2); a.g.props.set("STAFF_ROSTER", JSON.stringify(ROSTER)); const p = a.page;
+    const approve = async name => { await p.evaluate(() => showPanel("certPanel")); a.g.clock.now += 61000; await p.fill("#clName", name); await p.fill("#clEmail", SUP); await p.click("#clSend"); await p.waitForTimeout(250); await p.fill("#clCode", codeFor(a.g, name)); await p.click("#clVerify"); await p.waitForTimeout(300); };
+    const answerAll = () => p.evaluate(() => { const area = document.querySelector(".certpane:not([hidden]) .carea"), qs = window.__qs; for (let i = 0; i < qs.length; i++) { area.querySelectorAll(".opt")[qs[i].correct].click(); area.querySelector(".dqnext").click(); } });
+    /* a reload after Send OTP keeps the OTP box, and the OTP still works */
+    await p.evaluate(() => showPanel("certPanel")); await p.fill("#clName", "Ravi Kumar"); await p.fill("#clEmail", SUP); await p.click("#clSend"); await p.waitForTimeout(250);
+    await p.reload(); await p.waitForTimeout(400); await p.evaluate(() => showPanel("certPanel"));
+    await p.evaluate(() => { const orig = mountQuiz; window.__qs = null; mountQuiz = function (area, makeQs, a, b, c, d) { return orig(area, () => { const qs = makeQs(); window.__qs = qs; return qs; }, a, b, c, d); }; });   // the test's quiz helper, again after the reload
+    const rl = await p.evaluate(() => ({ step2: !$("#clStep2").hidden, sent: $("#clSent").textContent }));
+    t.check(rl.step2 && /The OTP for Ravi Kumar was already sent/.test(rl.sent), "after a reload the page still has the OTP box for the request it sent", rl);
+    await p.click("#clChange"); await p.click("#clSend"); await p.waitForTimeout(250);
+    t.check(await p.evaluate(() => !$("#clStep2").hidden && !$("#clErr").textContent), "'Change name or email ID' and Send again within a minute goes back to the OTP box, not to a confusing wait message");
+    await p.fill("#clCode", codeFor(a.g, "Ravi Kumar")); await p.click("#clVerify"); await p.waitForTimeout(300);
+    t.check(await p.evaluate(() => !$("#certBody").hidden && $("#certName").value === "Ravi Kumar"), "the OTP the supervisor already had opens the page after the reload");
+    /* typed QA boxes of the previous person are cleared by a new approval */
+    await p.evaluate(() => { document.querySelectorAll("#certPanes .qarev, #certPanes .qaref").forEach(x => { x.value = "Left over"; }); });
+    /* a quiz finished after another person was approved in a second tab stays with the person who took it */
+    await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cstart");
+    const mails0 = a.calls.filter(c => c.action === "cert-mail").length;
+    await p.evaluate(x => { certSwitchPerson("Neha Shah"); localStorage.setItem("gk_cert_access", JSON.stringify(x)); }, Object.assign(C.accessFor(a.g, SUP), { trainee: "Neha Shah", once: true, used: false }));
+    await answerAll(); await p.waitForTimeout(800);
+    const tab = await p.evaluate(() => { const c = certLoad(); return { name: c.name, rcm: c.train.rcm || null, ravi: ((c.others || {})["ravi kumar"] || {}).train }; });
+    t.check(tab.name === "Neha Shah" && !tab.rcm && tab.ravi && tab.ravi.rcm && tab.ravi.rcm.name === "Ravi Kumar" && a.calls.filter(c => c.action === "cert-mail").length === mails0, "a quiz finished after another person was approved in another tab is kept with the records of the person who took it; the other person does not get it", tab);
+    await p.evaluate(() => certLockNow());
+    await approve("Neha Shah");
+    t.check(await p.evaluate(() => ![...document.querySelectorAll("#certPanes .qarev, #certPanes .qaref")].some(x => x.value)), "a new approval clears the QA boxes typed for the previous person");
+    await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cstart"); await answerAll(); await p.waitForTimeout(500);
+    const neha = await p.evaluate(() => certLoad().train.rcm);
+    t.check(neha && neha.name === "Neha Shah", "Neha can then earn her own certificate", neha);
+    await p.evaluate(() => certLockNow());
+    /* the same person typed with other capitals keeps the spelling of their certificates */
+    await approve("RAVI   KUMAR");
+    const sp = await p.evaluate(() => ({ field: $("#certName").value, trainee: certAccess().trainee, rcm: (certLoad().train.rcm || {}).name }));
+    t.check(sp.field === "Ravi Kumar" && sp.trainee === "Ravi Kumar" && sp.rcm === "Ravi Kumar", "approved again as 'RAVI   KUMAR', the person keeps the spelling their certificates already carry, and gets their certificate back", sp);
+    t.check(!a.errors.length, "no page errors", a.errors);
+    await a.browser.close();
+  }
+
   /* ── an older sign-in (from before this change) still works as before until it ends ── */
   {
     const a = await C.openCert({ email: SUP }); const p = a.page;

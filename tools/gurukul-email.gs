@@ -380,7 +380,7 @@ function certLog_(d) {
   const lock = LockService.getScriptLock(); lock.waitLock(5000);
   try {
     const props = PropertiesService.getScriptProperties();
-    const c = certsFor_(k); c.n = (Number(c.n) || 0) + 1; c.people = c.people || {}; c.people[digest_(email).slice(0, 16)] = new Date().toISOString().slice(0, 10);
+    const c = certsFor_(k); c.n = (Number(c.n) || 0) + 1; c.people = c.people || {}; c.people[digest_(name ? email + "|" + name.toLowerCase().replace(/\s+/g, " ").trim() : email).slice(0, 16)] = new Date().toISOString().slice(0, 10);
     // past about 250 holders of one key the fingerprints no longer fit: the oldest are dropped, the count is kept
     const fps = Object.keys(c.people).sort(function (a, b) { return String(c.people[a]).localeCompare(String(c.people[b])); });
     while (fps.length > 1 && utf8Bytes_(JSON.stringify(c)) > RECENT_BYTES) delete c.people[fps.shift()];
@@ -464,7 +464,9 @@ function windowAdd_(cache, key, seconds, w) {
 /* a person's name as it goes in the supervisor's email and on the certificate: letters (any script), digits,
    spaces and . ' - only, at most 80 characters */
 function cleanName_(s) {
-  return line_(s, 200).normalize("NFC").replace(/[^\p{L}\p{M}\p{N} .'\u2019-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+  const t = line_(s, 200).normalize("NFC").replace(/[^\p{L}\p{M}\p{N}\u200c\u200d .'\u2019-]+/gu, " ").replace(/\s+/g, " ")
+    .replace(/ ?[\u200c\u200d]+ ?/g, function (m) { return /^ | $/.test(m) ? " " : m; }).replace(/^[\u200c\u200d]+|[\u200c\u200d]+$/g, "").replace(/\s+/g, " ").trim();
+  return Array.from(t).slice(0, 80).join("").trim();   // cut by whole characters, never half of one
 }
 /* text made safe inside an HTML email */
 function html_(s) {
