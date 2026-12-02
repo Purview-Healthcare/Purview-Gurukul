@@ -2525,6 +2525,7 @@ function certStart(d,p){
     /* a new set of questions is a new attempt: with an approval by OTP it needs a new OTP */
     if(acc.once) setTimeout(()=>{ certLockRefresh(); const ag=p.querySelector(".carea .dqagain"); if(!ag) return; const nb=ag.cloneNode(false); nb.className="btn dqnewotp"; nb.textContent="Get a new OTP for another attempt"; nb.addEventListener("click",certNewOtp); ag.replaceWith(nb); },0);
   },d.extra);
+  if(acc.once) certLockRefresh();   // the bar now sees the assessment on screen
 }
 function printHTML(html,page){
   $("#printSheet").innerHTML=html; document.body.classList.add("printing");

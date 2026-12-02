@@ -75,6 +75,7 @@ const { suite, openApp } = require("./helpers");
   // capture callback differently: wrap mountQuiz globally
   await page.evaluate(() => { window.mountQuiz = function (a, b, c, d, onDone) { window.__cb = onDone; }; window.certLog = () => { window.__logs = (window.__logs || 0) + 1; }; });
   const run = async (score, failWrite) => page.evaluate(([score, failWrite]) => {
+    localStorage.setItem("gk_cert_access", JSON.stringify({ email: "t@example.com", until: Date.now() + 3600000, token: "" }));   // an assessment needs a sign-in
     window.__logs = 0; $("#certName").value = "Test Person"; certStart(CERT_BY[certKey("rcm")], document.querySelector('.certpane[data-k="' + certKey("rcm") + '"]'));
     const o = Storage.prototype.setItem; if (failWrite) Storage.prototype.setItem = function () { throw new Error("quota"); };
     try { window.__cb(score, 20, []); } finally { Storage.prototype.setItem = o; }

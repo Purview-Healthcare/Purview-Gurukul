@@ -8,7 +8,7 @@ const C = require("./cert-common");
 const t = suite("Approval: one OTP from the supervisor for one assessment");
 const SUP = C.EMAIL, SUP2 = C.OTHER, OUT = "cara@example.com";
 const ROSTER = { [SUP]: { name: "Meera Nair", manager: "Dev Kapoor" }, [SUP2]: { name: "Bala Iyer", manager: "Meera Nair" } };
-const codeFor = (g, name) => { const m = g.sent.filter(x => x.subject.indexOf("OTP for " + name + ":") >= 0).pop(); return m ? /: (\d{6})$/.exec(m.subject)[1] : ""; };
+const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m = g.sent.filter(x => x.subject.indexOf("OTP for " + name + ":") >= 0).pop(); return m ? /: (\d{6})$/.exec(m.subject)[1] : ""; };
 
 (async () => {
   /* ── the script ── */
