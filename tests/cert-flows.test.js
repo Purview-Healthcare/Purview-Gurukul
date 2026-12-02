@@ -20,7 +20,7 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     await C.sendOtp(p, "not-an-email");
     t.check(/full email ID/.test(await p.textContent("#clErr")) && a.calls.length === 0, "lock: a bad email ID is refused on the page, no call is made");
     await C.sendOtp(p, "mallory@example.com");
-    t.check(/not approved/.test(await p.textContent("#clErr")) && a.g.sent.length === 0, "lock: an email ID not on the list gets the not-approved message and no mail");
+    t.check(/not an approved supervisor/.test(await p.textContent("#clErr")) && a.g.sent.length === 0, "lock: an email ID not on the list gets the not-approved message and no mail");
     await C.sendOtp(p, "  ASHA@Example.com ");
     t.check(await p.isVisible("#clStep2") && a.g.sent.length === 1 && a.g.sent[0].to === C.EMAIL, "lock: a good email ID gets one OTP mail to that address and moves to the code step");
     t.check(/asha@example\.com/.test(await p.textContent("#clSent")), "lock: the page says which email ID the OTP went to");
@@ -42,7 +42,8 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     t.check(!(await p.evaluate(() => JSON.stringify(localStorage)).then(s => /\b\d{6}\b/.test(s.replace(/\d{13}/g, "")))) , "access: the OTP itself is not kept in the browser");
     await p.reload(); await p.waitForTimeout(300); await p.evaluate(() => showPanel("certPanel"));
     t.check(await p.isVisible("#certBody"), "access: still open after the page is reloaded");
-    await p.fill("#certName", "Someone"); await p.click("#certLockNow");
+    t.check(await p.inputValue("#certName") === "Asha Rao" && await p.evaluate(() => $("#certName").readOnly), "access: the name box holds the approved name and cannot be changed", await p.inputValue("#certName"));
+    await p.click("#certLockNow");
     t.check(await p.isVisible("#certLock") && !(await p.evaluate(() => localStorage.getItem("gk_cert_access"))) && await p.inputValue("#certName") === "", "lock now: closes Certification, removes the access record and clears the name box");
     await p.evaluate(() => showPanel("dashPanel")); await p.waitForTimeout(100);
     t.check(await p.isVisible("#dashLock"), "lock now: the Dashboard is locked as well");

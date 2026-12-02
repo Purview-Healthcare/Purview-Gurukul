@@ -82,12 +82,12 @@ async function passRcm(page) {
   t.check(fbOk !== false && A.errors.length === 0, "storage blocked: the feedback form still works", A.errors);
   await A.page.click("#fbWrap .fbx, #fbClose").catch(() => {});
   /* OTP verified but the sign-in cannot be remembered */
-  A.st.json = b => (b.action === "otp-send" ? { ok: true, minutes: 10 } : b.action === "otp-verify" ? { ok: true, email: "tester@example.com", hours: 12, token: "t.1" } : { ok: false });
+  A.st.json = b => (b.action === "otp-send" ? { ok: true, minutes: 10, rid: "0123456789abcdef" } : b.action === "otp-verify" ? { ok: true, email: "tester@example.com", hours: 12, token: "t.1" } : { ok: false });
   await tab(A.page, "certPanel");
-  await A.page.fill("#clEmail", "tester@example.com"); await A.page.click("#clSend"); await A.page.waitForTimeout(300);
+  await A.page.fill("#clName", "Asha Rao"); await A.page.fill("#clEmail", "tester@example.com"); await A.page.click("#clSend"); await A.page.waitForTimeout(300);
   await A.page.fill("#clCode", "123456"); await A.page.click("#clVerify"); await A.page.waitForTimeout(400);
   const stillLocked = await A.page.evaluate(() => ({ lockShown: !$("#certLock").hidden, body: !$("#certBody").hidden, toast: $("#toast").textContent, err: $("#clErr").textContent }));
-  t.check(!(stillLocked.lockShown && /is open/i.test(stillLocked.toast)), "storage blocked: after a correct OTP the page never says 'Certification is open' while it stays locked", stillLocked);
+  t.check(!(stillLocked.lockShown && /is open|approved/i.test(stillLocked.toast)), "storage blocked: after a correct OTP the page never says 'Certification is open' while it stays locked", stillLocked);
   t.check(!stillLocked.lockShown || stillLocked.err.length > 0, "storage blocked: if the sign-in cannot be kept, the person is told why (not left at an unchanged lock screen)", stillLocked);
   t.check((await rejections(A.page)).length === 0, "storage blocked: no unhandled promise errors", await rejections(A.page));
   await A.browser.close();
@@ -176,7 +176,7 @@ async function passRcm(page) {
     /* otp send: sign out first */
     await B.page.evaluate(() => { localStorage.removeItem("gk_cert_access"); });
     await tab(B.page, "certPanel");
-    await B.page.fill("#clEmail", "tester@example.com"); await B.page.click("#clSend"); await B.page.waitForTimeout(500);
+    await B.page.fill("#clName", "Asha Rao"); await B.page.fill("#clEmail", "tester@example.com"); await B.page.click("#clSend"); await B.page.waitForTimeout(500);
     r.otp = await B.page.evaluate(() => ({ err: $("#clErr").hidden ? "" : $("#clErr").textContent, btnOff: $("#clSend").disabled, label: $("#clSend").textContent }));
     const ok = r.dash.lock && r.dash.msg.length > 20 && r.dash.retry === false || r.dash.lock;
     t.check(r.dash.lock && r.dash.msg.length > 20, "script answers " + label + ": the Dashboard shows a plain message instead of data", r.dash);
@@ -202,7 +202,7 @@ async function passRcm(page) {
   const fb2 = await H.page.evaluate(() => ({ off: $("#fbSend").disabled, err: !$("#fbErr").hidden && $("#fbErr").textContent, kept: $("#fbMsg").value }));
   t.check(!fb2.off && /Not sent/.test(fb2.err) && fb2.kept.includes("Waiting"), "script hangs: after 20 seconds feedback reports 'Not sent', keeps the message and lets the person retry or use email", fb2);
   await H.page.evaluate(() => { fbClose(); localStorage.removeItem("gk_cert_access"); }); await tab(H.page, "certPanel");
-  await H.page.fill("#clEmail", "tester@example.com"); await H.page.click("#clSend"); await H.page.waitForTimeout(100);
+  await H.page.fill("#clName", "Asha Rao"); await H.page.fill("#clEmail", "tester@example.com"); await H.page.click("#clSend"); await H.page.waitForTimeout(100);
   const sOff = await H.page.evaluate(() => $("#clSend").disabled);
   await H.page.clock.runFor(21000); await H.page.waitForTimeout(300);
   const otpH = await H.page.evaluate(() => ({ off: $("#clSend").disabled, err: $("#clErr").textContent }));

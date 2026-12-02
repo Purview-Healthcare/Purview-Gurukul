@@ -673,6 +673,14 @@ details.day.spec>summary{background:linear-gradient(110deg,#0f5e57,#0b8f84)}
 .clsub{margin:10px 0 0;color:var(--ink-2);font-size:14.5px;line-height:1.55}
 .clrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .clrow .fbin{flex:1 1 220px;min-width:0;margin:0}
+.certlock .clname{display:block;width:100%;box-sizing:border-box;margin:0 0 12px}
+.clguide{margin:14px 0 4px;padding:12px 14px 10px;border-radius:8px;background:#eef6fa;border:1px solid #cfe3ec;color:var(--ink-2);font-size:14px;line-height:1.5}
+.clguide>b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:4px}
+.clguide ol{margin:0;padding-left:20px;display:grid;gap:3px}
+.certaccess.used{background:#fff6e5;border-color:#f3d79b;color:#7a4a00}
+.certaccess #certNewOtp{margin-left:auto}
+.certaccess #certNewOtp:not([hidden])+#certLockNow{margin-left:0}
+#certName[readonly]{background:var(--bg-2,#f3f6f8);cursor:default}
 .clrow .btn{white-space:nowrap}
 .clrow .btn:disabled{opacity:.6;cursor:progress}
 .clsent{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:#e9f6f0;border-left:4px solid var(--green);color:#0c5c3e;font-size:14px;line-height:1.5}
@@ -1144,22 +1152,35 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
     <div class="band"><h2>Certification</h2><p>Five steps, in this order: RCM Basics, Denial management, Process training, QA certification, then the final readiness test. Each training step has its own assessment; clear it at 80% or more. Process training has a separate assessment for each process: choose the process from the drop-down. QA certification comes after that process’s training: at least 5 claims audited with an overall QA score of 95% or more. Specialty training is an add-on for the teams that work a specialty (vision care first): its own assessment, chosen from the drop-down, best taken before the process training of a client in that specialty. The final readiness test comes last: one assessment across RCM Basics and AR and denial management, with a verdict by area. Print each certificate and get it signed.</p></div>
     <div class="certlock" id="certLock" hidden>
       <div class="clhead"><span class="clic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><h3>Certification is locked</h3></div>
+      <div class="clguide">
+        <b>How it works</b>
+        <ol>
+          <li>Type your <b>full name</b>. It goes on your certificate and cannot be changed after approval.</li>
+          <li>Type your <b>supervisor’s email ID</b> and click <b>Send OTP to supervisor</b>.</li>
+          <li>The OTP goes to your <b>supervisor’s email</b>, not yours. Ask your supervisor for it.</li>
+          <li>Type the OTP and click <b>Verify and open</b>. The OTP works for 10 minutes.</li>
+          <li><b>One OTP = one assessment.</b> For a retake or the next assessment, ask for a new OTP.</li>
+          <li>Pass mark is <b>80%</b>. When you pass, your certificate is emailed to your supervisor, and you can print or download it.</li>
+          <li>Many team members can take assessments at the same time, each on their own computer.</li>
+        </ol>
+      </div>
       <div class="clstep" id="clStep1">
-        <p class="clsub">Enter your email ID. A one-time password (OTP) will be sent to it.</p>
-        <label class="fbl" for="clEmail">Email ID</label>
-        <div class="clrow"><input type="email" id="clEmail" class="fbin" autocomplete="email" placeholder="name@purview-healthcare.com"><button class="btn" id="clSend">Send OTP</button></div>
+        <label class="fbl" for="clName">Your full name (it goes on the certificate)</label>
+        <input type="text" id="clName" class="fbin clname" maxlength="80" autocomplete="name" placeholder="Full name">
+        <label class="fbl" for="clEmail">Supervisor’s email ID</label>
+        <div class="clrow"><input type="email" id="clEmail" class="fbin" autocomplete="off" placeholder="name@purview-healthcare.com"><button class="btn" id="clSend">Send OTP to supervisor</button></div>
       </div>
       <div class="clstep" id="clStep2" hidden>
         <p class="clsent" id="clSent"></p>
         <label class="fbl" for="clCode">Enter OTP</label>
         <div class="clrow"><input type="text" id="clCode" class="fbin" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit OTP"><button class="btn" id="clVerify">Verify and open</button></div>
-        <p class="cllinks"><button class="linkbtn" id="clResend">Send OTP again</button> · <button class="linkbtn" id="clChange">Use a different email ID</button></p>
+        <p class="cllinks"><button class="linkbtn" id="clResend">Send OTP again</button> · <button class="linkbtn" id="clChange">Change name or email ID</button></p>
       </div>
       <div class="fberr" id="clErr" role="alert" hidden></div>
-      <p class="clnote">Only approved email IDs can open Certification. If the OTP does not arrive within a minute, check your spam or junk folder.</p>
+      <p class="clnote">Only approved supervisor email IDs can approve. If the OTP does not arrive within a minute, the supervisor can check the spam or junk folder.</p>
     </div>
     <div id="certBody">
-    <div class="certaccess" id="certAccess" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg><span>Open for <b id="certAccessWho"></b> on this device until <b id="certAccessUntil"></b>.</span><button class="linkbtn" id="certLockNow">Lock now</button></div>
+    <div class="certaccess" id="certAccess" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg><span id="certAccessText">Open for <b id="certAccessWho"></b> on this device until <b id="certAccessUntil"></b>.</span><button class="linkbtn" id="certNewOtp" hidden>Get a new OTP</button><button class="linkbtn" id="certLockNow">Lock now</button></div>
     <div class="certwho"><label for="certName">Your name</label><input class="fbin" id="certName" placeholder="Full name for your certificates" autocomplete="off"></div>
     <div class="certtiles" id="certTiles"></div>
     <div class="certproc" id="certProcRow" hidden><label for="certProc">Process</label><select id="certProc"></select><span>Each process has its own assessment, built from its playbook.</span></div>
@@ -2477,26 +2498,42 @@ function certShow(tile){
 /* open a certificate from elsewhere in the app, e.g. the end of a client playbook */
 function certOpen(tile,pid){ if(pid){ if(tile==="spec") CERT_SPEC=pid; else CERT_PROC=pid; } showPanel("certPanel"); certShow(tile); scrollTo({top:0,behavior:"smooth"}); }
 function certStart(d,p){
+  const acc=certAccess(); if(!acc){ certLockRefresh(); return; }
+  /* an approval by OTP allows one assessment, for the person it names */
+  if(acc.once&&acc.used){ certNewOtp(); return; }
+  if(acc.once&&acc.trainee) $("#certName").value=acc.trainee;
   const name=$("#certName").value.trim(); if(!name){ $("#certName").focus(); toast("Enter your name first; it goes on the certificate"); return; }
+  if(acc.once) certUseApproval(acc);
   const c0=certLoad(); c0.name=name; if(!certSave(c0)) toast("Your name could not be saved on this device: storage is full or blocked");
   const btn=p.querySelector(".cstart"); btn.hidden=true;
   /* the supervisor whose sign-in opened Certification, and the day this attempt began: taken again for every
      new set of questions, because "New set of questions" starts an attempt without coming back here */
   let by=certBy(), started=certDate();
   const build=()=>{ by=certBy(); started=certDate(); return d.build(); };
-  mountQuiz(p.querySelector(".carea"),build,()=>{ btn.hidden=false; },d.quizLabel||("the "+d.label+" assessment"),(score,n,picks)=>{
-    const pct=Math.round(score/n*100), c=certLoad(), nm=$("#certName").value.trim()||name, prev=c.train[d.k], areas=areaLine(picks||[]);
-    c.name=nm; c.last[d.k]={date:certDate(),score:score,n:n,pct:pct};
+  mountQuiz(p.querySelector(".carea"),build,()=>{ btn.hidden=false; certLockRefresh(); },d.quizLabel||("the "+d.label+" assessment"),(score,n,picks)=>{
+    const pct=Math.round(score/n*100), c=certLoad(), nm=acc.once?name:($("#certName").value.trim()||name), areas=areaLine(picks||[]);
+    /* another person may have been approved on this computer (another tab) while this quiz ran: the result is
+       kept with the records of the person who took it, never with theirs */
+    const here=!acc.once||!c.name||certKeyName(c.name)===certKeyName(nm);
+    let r=c;
+    if(!here){ c.others=isObj(c.others)?c.others:{}; const o=isObj(c.others[certKeyName(nm)])?c.others[certKeyName(nm)]:{name:nm};
+      o.train=isObj(o.train)?o.train:{}; o.last=isObj(o.last)?o.last:{}; o.qa=isObj(o.qa)?o.qa:{}; c.others[certKeyName(nm)]=o; r=o; }
+    const prev=r.train[d.k];
+    if(here) c.name=nm; r.last[d.k]={date:certDate(),score:score,n:n,pct:pct};
     const issue=pct>=CERT_PASS&&(!prev||pct>prev.pct);
-    if(issue) c.train[d.k]=Object.assign({name:nm,date:certDate(),started:started,score:score,n:n,pct:pct,id:certId(d.idp)},by.trainer?{trainer:by.trainer,manager:by.manager}:{},d.k==="final"?{covers:finalCovers(),areas:areas}:{});
+    if(issue) r.train[d.k]=Object.assign({name:nm,date:certDate(),started:started,score:score,n:n,pct:pct,id:certId(d.idp)},by.trainer?{trainer:by.trainer,manager:by.manager}:{},d.k==="final"?{covers:finalCovers(),areas:areas}:{});
     const saved=certSave(c), nosave=saved?"":". This attempt could not be saved on this device: storage is full or blocked";
     if(issue&&saved&&typeof certLog==="function") certLog(d.k,nm,pct);
-    if(issue&&saved) setTimeout(()=>certMail(d,p,true),0);   // a copy goes to the supervisor who is signed in
+    if(issue&&saved&&here) setTimeout(()=>certMail(d,p,true),0);   // a copy goes to the supervisor who is signed in
+    if(!here){ toast((issue?"Cleared: the certificate is kept with "+nm+"’s records":"Saved with "+nm+"’s records")+nosave+". "+nm+" sees it when approved again."); certRefresh(); return; }
     if(issue&&!saved) toast("Cleared, but the certificate could not be saved on this device: storage is full or blocked");
     else if(pct>=CERT_PASS) toast((!prev?capFirst(d.label)+" cleared: certificate issued":pct>prev.pct?"Cleared again with a higher score; the certificate now shows "+pct+"%":"Cleared again; the certificate keeps your best score")+nosave);
     else toast((prev?"Below "+CERT_PASS+"% this time; your certificate from "+prev.date+" stands":"Not cleared this time. Review and try again")+nosave);
     certRefresh();
+    /* a new set of questions is a new attempt: with an approval by OTP it needs a new OTP */
+    if(acc.once) setTimeout(()=>{ certLockRefresh(); const ag=p.querySelector(".carea .dqagain"); if(!ag) return; const nb=ag.cloneNode(false); nb.className="btn dqnewotp"; nb.textContent="Get a new OTP for another attempt"; nb.addEventListener("click",certNewOtp); ag.replaceWith(nb); },0);
   },d.extra);
+  if(acc.once) certLockRefresh();   // the bar now sees the assessment on screen
 }
 function printHTML(html,page){
   $("#printSheet").innerHTML=html; document.body.classList.add("printing");
@@ -2724,16 +2761,61 @@ function certAccess(){
 function certLockRefresh(){
   const a=certAccess();
   $("#certLock").hidden=!!a; $("#certBody").hidden=!a; $("#certAccess").hidden=!a;
-  if(a){ $("#certAccessWho").textContent=a.email; $("#certAccessUntil").textContent=new Date(a.until).toLocaleString("en-GB",{weekday:"short",hour:"2-digit",minute:"2-digit"}); }
+  const bar=$("#certAccess"), txt=$("#certAccessText"), nb=$("#certNewOtp"), once=!!(a&&a.once);
+  const busy=certQuizBusy();
+  bar.classList.toggle("used",once&&!!a.used&&!busy); nb.hidden=!(once&&a.used)||busy;
+  if(a&&once){
+    const sup=a.name||a.email;
+    txt.innerHTML=a.used&&busy?"Approved by <b>"+esc(sup)+"</b> for <b>"+esc(a.trainee)+"</b>: assessment in progress."
+      :a.used?"<b>"+esc(a.trainee||"This")+"</b>’s approval from <b>"+esc(sup)+"</b> has been used for one assessment. For another assessment, get a new OTP from the supervisor."
+      :"Approved by <b>"+esc(sup)+"</b> for <b>"+esc(a.trainee)+"</b>: one assessment.";
+  } else if(a){ txt.innerHTML='Open for <b id="certAccessWho"></b> on this device until <b id="certAccessUntil"></b>.'; $("#certAccessWho").textContent=a.email; $("#certAccessUntil").textContent=new Date(a.until).toLocaleString("en-GB",{weekday:"short",hour:"2-digit",minute:"2-digit"}); }
+  /* an approval is for the person it names: their name is used, and cannot be changed */
+  const cn=$("#certName");
+  if(once&&a.trainee){ if(cn.value!==a.trainee) cn.value=a.trainee; cn.readOnly=true; } else cn.readOnly=false;
 }
-let CL_EMAIL="", CL_TIMER=null, CL_BUSY=false;   // CL_BUSY: an OTP send or verify call is in flight
+/* a name as it goes on a certificate and in the supervisor's email: letters (any script), digits, spaces, . ' - */
+function certCleanName(s){
+  const t=String(s||"").normalize("NFC").replace(/[^\p{L}\p{M}\p{N}\u200c\u200d .'’-]+/gu," ").replace(/\s+/g," ")
+    .replace(/ ?[\u200c\u200d]+ ?/g,m=>/^ | $/.test(m)?" ":m).replace(/^[\u200c\u200d]+|[\u200c\u200d]+$/g,"").replace(/\s+/g," ").trim();
+  return Array.from(t).slice(0,80).join("").trim();   // cut by whole characters, never half of one
+}
+/* the same person whatever the capitals or spacing */
+function certKeyName(s){ return String(s||"").trim().replace(/\s+/g," ").toLowerCase(); }
+/* one computer, several team members: the certificate records on this device are kept per person. When an
+   approval names someone else, the previous person's records are put aside and this person's own come back. */
+function certSwitchPerson(name){
+  const k=certKeyName, c=certLoad();
+  const owner=c.name||(Object.values(c.train).find(r=>r&&r.name)||{}).name||"";
+  if(owner&&k(owner)!==k(name)){
+    c.others=isObj(c.others)?c.others:{};
+    c.others[k(owner)]={name:owner,train:c.train,last:c.last,qa:c.qa};
+    const mine=isObj(c.others[k(name)])?c.others[k(name)]:{};
+    c.train=isObj(mine.train)?mine.train:{}; c.last=isObj(mine.last)?mine.last:{}; c.qa=isObj(mine.qa)?mine.qa:{};
+    if(typeof mine.name==="string"&&mine.name) name=mine.name;   // the spelling this person's certificates already carry
+    delete c.others[k(name)];
+  } else if(owner) name=owner;
+  c.name=name;
+  if(!certSave(c)) toast("Your records could not be saved on this device: storage is full or blocked");
+  return name;
+}
+/* a certification assessment is on screen and not finished */
+function certQuizBusy(){ return $$("#certPanes .carea .dq").some(q=>!q.querySelector(".result")); }
+/* mark the approval as used (it allows one assessment) */
+function certUseApproval(a){ a.used=true; try{ localStorage.setItem(CERT_ACCESS_KEY,JSON.stringify(a)); if(localStorage.getItem(CERT_ACCESS_KEY)!==JSON.stringify(a)) CERT_ACCESS_MEM=a; }catch(e){ CERT_ACCESS_MEM=a; } certLockRefresh(); }
+/* back to the lock screen to ask for a new OTP, with the same name and supervisor filled in */
+function certNewOtp(){ if(certQuizBusy()){ toast("Finish or close the assessment in progress first"); return; }
+  const a=certAccess()||{}; certLockNow(true); $("#clName").value=a.trainee||""; $("#clEmail").value=a.email||""; showPanel("certPanel"); clStep(1); toast("Ask your supervisor for a new OTP"); }
+let CL_EMAIL="", CL_NAME="", CL_RID="", CL_TIMER=null, CL_BUSY=false;   // CL_BUSY: an OTP send or verify call is in flight
 const CL_MSG={
   "not-set":"The OTP email service is not set up yet, so an OTP cannot be sent. Please contact the Gurukul admin.",
   "no-list":"The approved email list is not set up yet. Please contact the Gurukul admin.",
-  "not-allowed":"This email ID is not approved for Certification. Check the spelling, or ask your trainer to add it.",
-  "bad-email":"Enter your full email ID, like name@purview-healthcare.com.",
-  "wait":"An OTP was sent less than a minute ago. Check your inbox, or ask again in a minute.",
-  "limit":"Too many OTPs for this email ID in the last hour. Try again later.",
+  "not-allowed":"This email ID is not an approved supervisor for Certification. Check the spelling, or ask your trainer.",
+  "bad-email":"Enter your supervisor’s full email ID, like name@purview-healthcare.com.",
+  "no-name":"Enter your full name first. It goes on the certificate and in the email to your supervisor.",
+  "quota":"Today’s email limit is used up, so no OTP can be sent. Please try again tomorrow.",
+  "wait":"An OTP for this name was sent to this supervisor less than a minute ago from another page. Wait a minute, then send again.",
+  "limit":"Too many OTPs went to this supervisor in the last hour. Try again later.",
   "busy":"Too many OTP requests just now. Try again in a few minutes.",
   "expired":"That OTP has expired or was already used. Send a new OTP.",
   "too-many":"Too many wrong tries. Send a new OTP.",
@@ -2749,41 +2831,63 @@ function clCountdown(sec){
 }
 async function clSendOtp(again){
   if(CL_BUSY) return;
-  const email=(again?CL_EMAIL:$("#clEmail").value).trim().toLowerCase();
+  const email=(again?CL_EMAIL:$("#clEmail").value).trim().toLowerCase(), name=again?CL_NAME:certCleanName($("#clName").value);
   if(!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(email)){ clErr(CL_MSG["bad-email"]); $("#clEmail").focus(); return; }
+  if(!name){ clErr(CL_MSG["no-name"]); $("#clName").focus(); return; }
   if(!SCRIPT_URL){ clErr(CL_MSG["not-set"]); return; }
   const b=again?$("#clResend"):$("#clSend"), label=b.textContent; b.disabled=true; if(!again) b.textContent="Sending…"; clErr("");
-  CL_BUSY=true; const j=await callScript({action:"otp-send",email:email},20000); CL_BUSY=false;
+  CL_BUSY=true; const j=await callScript({action:"otp-send",email:email,name:name},20000); CL_BUSY=false;
   if(!again){ b.disabled=false; b.textContent=label; }
   if(j.ok){
-    CL_EMAIL=email; $("#clSent").innerHTML="OTP has been shared to your email <b>"+esc(email)+"</b>. It works for "+(j.minutes||10)+" minutes.";
+    CL_EMAIL=email; CL_NAME=name; CL_RID=typeof j.rid==="string"?j.rid:"";
+    if(CL_RID) clPendingSet({email:email,name:name,rid:CL_RID,sentAt:Date.now(),until:Date.now()+(j.minutes||10)*60000});
+    $("#clSent").innerHTML="The OTP for <b>"+esc(name)+"</b> has been sent to your supervisor at <b>"+esc(email)+"</b>. Ask them for it. It works for "+(j.minutes||10)+" minutes, for one assessment.";
     $("#clCode").value=""; clStep(2); clCountdown(60); if(again) toast("A new OTP is on its way");
     return;
   }
   if(again) b.disabled=false;
+  const pend=clPendingGet();
+  if(j.error==="wait"&&pend&&pend.email===email&&certKeyName(pend.name)===certKeyName(name)){ clResume(pend); return; }
   clErr(CL_MSG[j.error]||CL_MSG.http);
+}
+/* the request this page sent (supervisor, name, request id), kept for this browser tab only, so a reload or
+   "Change name or email ID" does not lose an OTP the supervisor already has */
+const CL_PENDING_KEY="gk_cl_pending";
+function clPendingSet(v){ try{ if(v) sessionStorage.setItem(CL_PENDING_KEY,JSON.stringify(v)); else sessionStorage.removeItem(CL_PENDING_KEY); }catch(e){} }
+function clPendingGet(){ let v=null; try{ v=JSON.parse(sessionStorage.getItem(CL_PENDING_KEY)||"null"); }catch(e){ v=null; }
+  return v&&typeof v.email==="string"&&typeof v.name==="string"&&typeof v.rid==="string"&&/^[a-f0-9]{16}$/.test(v.rid)&&v.until>Date.now()?v:null; }
+function clResume(v){
+  CL_EMAIL=v.email; CL_NAME=v.name; CL_RID=v.rid; $("#clName").value=v.name; $("#clEmail").value=v.email;
+  $("#clSent").innerHTML="The OTP for <b>"+esc(v.name)+"</b> was already sent to your supervisor at <b>"+esc(v.email)+"</b>. Ask them for it. It works until "+new Date(v.until).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+", for one assessment.";
+  $("#clCode").value=""; clStep(2); clCountdown(Math.max(0,Math.ceil((v.sentAt+60000-Date.now())/1000)||0));
 }
 async function clVerifyOtp(){
   if(CL_BUSY) return;
   const code=$("#clCode").value.replace(/\D/g,"");
   if(code.length!==6){ clErr("Enter the 6-digit OTP from the email."); $("#clCode").focus(); return; }
   const b=$("#clVerify"); b.disabled=true; b.textContent="Checking…"; clErr("");
-  CL_BUSY=true; const j=await callScript({action:"otp-verify",email:CL_EMAIL,code:code},20000); CL_BUSY=false;
+  CL_BUSY=true; const j=await callScript({action:"otp-verify",email:CL_EMAIL,code:code,rid:CL_RID},20000); CL_BUSY=false;
   b.disabled=false; b.textContent="Verify and open";
   if(j.ok){
-    const acc={email:j.email||CL_EMAIL,name:typeof j.name==="string"?j.name:"",manager:typeof j.manager==="string"?j.manager:"",sign:certSign(j.sign),managerSign:certSign(j.managerSign),until:Date.now()+(j.hours||12)*3600000,token:j.token||""};
+    const acc={email:j.email||CL_EMAIL,name:typeof j.name==="string"?j.name:"",manager:typeof j.manager==="string"?j.manager:"",sign:certSign(j.sign),managerSign:certSign(j.managerSign),trainee:certCleanName(typeof j.trainee==="string"&&j.trainee?j.trainee:CL_NAME),once:true,used:false,until:Date.now()+(j.hours||12)*3600000,token:j.token||""};
     CERT_ACCESS_MEM=null; try{ localStorage.setItem(CERT_ACCESS_KEY,JSON.stringify(acc)); if(localStorage.getItem(CERT_ACCESS_KEY)!==JSON.stringify(acc)) CERT_ACCESS_MEM=acc; }catch(e){ CERT_ACCESS_MEM=acc; }
     if(typeof DASH!=="undefined"){ DASH.loaded=false; DASH.error=""; }
-    clearInterval(CL_TIMER); $("#clCode").value=""; $("#certName").value=""; clStep(1); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; }); certLockRefresh(); certRefresh(); toast("Certification is open");
+    clearInterval(CL_TIMER); $("#clCode").value=""; $("#clName").value=""; CL_RID=""; clStep(1); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; });
+    $$("#certPanes .carea").forEach(x=>{ x.innerHTML=""; }); $$("#certPanes .cstart").forEach(x=>{ x.hidden=false; });
+    $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clPendingSet(null);
+    if(acc.trainee){ const nm=certSwitchPerson(acc.trainee);
+      if(nm!==acc.trainee){ acc.trainee=nm; try{ localStorage.setItem(CERT_ACCESS_KEY,JSON.stringify(acc)); if(localStorage.getItem(CERT_ACCESS_KEY)!==JSON.stringify(acc)) CERT_ACCESS_MEM=acc; }catch(e){ CERT_ACCESS_MEM=acc; } }
+      try{ localStorage.setItem("gk_name",nm); }catch(e){} }
+    certLockRefresh(); certRefresh(); toast("Approved: you can take one assessment");
     return;
   }
   clErr(j.error==="wrong"?"That OTP is not right. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(CL_MSG[j.error]||CL_MSG.http));
   if(j.error==="expired"||j.error==="too-many") $("#clCode").value="";
 }
-function certLockNow(){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} CERT_ACCESS_MEM=null; CL_EMAIL=""; $("#clEmail").value=""; $("#clCode").value=""; $("#certName").value=""; clearInterval(CL_TIMER);
+function certLockNow(quiet){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} clPendingSet(null); CERT_ACCESS_MEM=null; CL_EMAIL=""; CL_NAME=""; CL_RID=""; $("#clEmail").value=""; $("#clName").value=""; $("#clCode").value=""; $("#certName").value=""; $("#certName").readOnly=false; clearInterval(CL_TIMER);
   $$("#certPanes .carea").forEach(a=>{ a.innerHTML=""; }); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; }); $$("#certPanes .cstart").forEach(b=>{ b.hidden=false; });
   $$("#certPanes .certpane").forEach(p=>{ p.certMailBusy=""; p.certMailAgain=false; p.querySelector(".cmail").disabled=false; });
-  $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clStep(1); certLockRefresh(); toast("Certification is locked on this device"); }
+  $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clStep(1); certLockRefresh(); if(quiet!==true) toast("Certification is locked on this device"); }
 $("#clSend").addEventListener("click",()=>clSendOtp(false));
 $("#clEmail").addEventListener("keydown",e=>{ if(e.key==="Enter") clSendOtp(false); });
 $("#clVerify").addEventListener("click",clVerifyOtp);
@@ -2992,8 +3096,11 @@ $("#clCode").addEventListener("keydown",e=>{ if(e.key==="Enter") clVerifyOtp(); 
 $("#clCode").addEventListener("input",()=>{ const v=$("#clCode").value.replace(/\D/g,"").slice(0,6); if(v!==$("#clCode").value) $("#clCode").value=v; });
 $("#clResend").addEventListener("click",()=>clSendOtp(true));
 $("#clChange").addEventListener("click",()=>{ clearInterval(CL_TIMER); clStep(1); });
-$("#certLockNow").addEventListener("click",certLockNow);
+$("#certLockNow").addEventListener("click",()=>certLockNow());
+$("#certNewOtp").addEventListener("click",certNewOtp);
+$("#clName").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#clEmail").focus(); });
 certLockRefresh();
+{ const v=clPendingGet(); if(v&&!certAccess()) clResume(v); }   // a reload keeps the OTP box for a request already sent
 
 /* Ask tab: SOP topics answer when they clearly match; a weak match is discounted so client rules do not hijack general questions */
 function sSearch(q){

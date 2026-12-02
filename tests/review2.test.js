@@ -55,7 +55,7 @@ const A = "asha@example.com", B = "bala@example.com";
     const c = JSON.parse(g.props.get("CERTS_rcm")), rec = JSON.parse(g.props.get("CERT_RECENT") || "[]");
     t.check(rs.every(x => x.ok === true), "with 300 holders already stored, three more rcm certificates are all logged", rs);
     t.check(c.n === 303 && rec.length === 3, "the count goes to 303 and the recent list has 3 entries", { n: c.n, recent: rec.length });
-    t.check(Buffer.byteLength(g.props.get("CERTS_rcm")) <= 9 * 1024 && g.exp.digest_(A).slice(0, 16) in c.people, "the stored holders fit in one Script Property and keep the newest holder (the oldest are dropped)", Buffer.byteLength(g.props.get("CERTS_rcm")));
+    t.check(Buffer.byteLength(g.props.get("CERTS_rcm")) <= 9 * 1024 && g.exp.digest_(A + "|asha 2").slice(0, 16) in c.people, "the stored holders fit in one Script Property and keep the newest holder (the oldest are dropped)", Buffer.byteLength(g.props.get("CERTS_rcm")));
     const gone = Object.keys(people).filter(f => !(f in c.people)), kept = Object.keys(people).filter(f => f in c.people);
     t.check(gone.length > 0 && gone.every(f => kept.every(k => people[f] <= people[k])), "the holders dropped are the ones with the oldest dates", { dropped: gone.length, kept: kept.length });
     /* a refused write changes nothing */

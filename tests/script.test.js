@@ -118,9 +118,9 @@ const sec = n => n * 1000;
   t.check(g.post({ action: "otp-send", email: A }).error === "wait", "otp-send: a second request inside 60 seconds is told to wait");
   g.clock.now += sec(61);
   t.check(g.post({ action: "otp-send", email: A }).ok === true, "otp-send: after 61 seconds another OTP can be sent");
-  for (let i = 0; i < 3; i++) { g.clock.now += sec(61); g.post({ action: "otp-send", email: A }); }
+  for (let i = 0; i < 38; i++) { g.clock.now += sec(61); g.post({ action: "otp-send", email: A }); }
   g.clock.now += sec(61);
-  t.check(g.post({ action: "otp-send", email: A }).error === "limit", "otp-send: the 6th OTP within an hour is refused", g.sent.length);
+  t.check(g.post({ action: "otp-send", email: A }).error === "limit", "otp-send: the 41st OTP to one supervisor within an hour is refused", g.sent.length);
   g.clock.now += sec(3600);
   t.check(g.post({ action: "otp-send", email: A }).ok === true, "otp-send: an hour later the limit is clear");
 }

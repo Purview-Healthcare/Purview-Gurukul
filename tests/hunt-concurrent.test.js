@@ -40,7 +40,7 @@ async function addClaim(p, ref, score) {
   {
     const a = await C.openCert({ signedIn: false }); const p = a.page;
     await p.evaluate(() => showPanel("certPanel"));
-    await p.fill("#clEmail", C.EMAIL);
+    await p.fill("#clName", "Asha Rao"); await p.fill("#clEmail", C.EMAIL);
     await p.dblclick("#clSend"); await p.waitForTimeout(500);
     t.check(a.g.sent.length === 1 && a.calls.filter(c => c.action === "otp-send").length === 1, "double click on Send OTP sends one OTP mail and one call", { mails: a.g.sent.length });
     t.check(await p.isVisible("#clStep2") && !(await p.isVisible("#clErr")), "after a double click on Send OTP the page shows the code step with no error");
@@ -49,7 +49,7 @@ async function addClaim(p, ref, score) {
   {
     const a = await C.openCert({ signedIn: false }); const p = a.page;
     await p.evaluate(() => showPanel("certPanel"));
-    await p.fill("#clEmail", C.EMAIL);
+    await p.fill("#clName", "Asha Rao"); await p.fill("#clEmail", C.EMAIL);
     await p.evaluate(() => { const e = document.querySelector("#clEmail"); for (let i = 0; i < 2; i++) e.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); }); await p.waitForTimeout(600);
     t.check(a.g.sent.length === 1, "pressing Enter twice in the email box still sends only one OTP mail", { mails: a.g.sent.length });
     const err = (await p.isVisible("#clErr")) ? await p.textContent("#clErr") : "";

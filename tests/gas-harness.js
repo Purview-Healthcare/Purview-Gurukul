@@ -54,7 +54,17 @@ function load(opts) {
   const run = code => vm.runInContext(code, ctx);
   const exp = run("({doGet,doPost,FEEDBACK_TO,approved_,tokenEmail_,token_,sign_,digest_,otpCode_,line_,text_,EMAIL_RE,RECENT_MAX,OTP_MINUTES,ACCESS_HOURS,BURST_LIMIT,MAX_FILE_BYTES})");
   const otpMails = () => sent.filter(m => /OTP/.test(m.subject));   // certificate emails may arrive in between
-  const post = body => JSON.parse(exp.doPost({ postData: { contents: typeof body === "string" ? body : JSON.stringify(body) } }).getContent());
+  const lastRid = {}, key = e => String(e == null ? "" : e).trim().toLowerCase();
+  const post = body => {
+    if (body && typeof body === "object" && !Array.isArray(body)) {
+      body = Object.assign({}, body);
+      if (body.action === "otp-send" && !("name" in body)) body.name = "Test Person";
+      if (body.action === "otp-verify" && !("rid" in body)) body.rid = lastRid[key(body.email)] || "";
+    }
+    const r = JSON.parse(exp.doPost({ postData: { contents: typeof body === "string" ? body : JSON.stringify(body) } }).getContent());
+    if (body && body.action === "otp-send" && r && r.ok && r.rid) lastRid[key(body.email)] = r.rid;
+    return r;
+  };
   return { clock, props, sent, cacheMap, quota, post, get: () => JSON.parse(exp.doGet().getContent()), exp, run,
     setList(list) { props.set("CERT_EMAILS", list); },
     /* full sign-in: send the OTP, read it from the recorded mail, verify; returns the verify reply */

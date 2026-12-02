@@ -23,7 +23,7 @@ const uniq = a => [...new Set(a)];
   t.check(gsActions.every(a => pageActions.includes(a)), "the script has no action the page never uses", gsActions.filter(a => !pageActions.includes(a)));
 
   const sent = {
-    "otp-send": ["email"], "otp-verify": ["email", "code"], "dash-get": ["token"],
+    "otp-send": ["email", "name"], "otp-verify": ["email", "code", "rid"], "dash-get": ["token"],
     "dash-save": ["token", "id", "status", "reason", "manager", "tl", "scope"], "cert-log": ["token", "k", "name", "pct"], "cert-mail": ["token", "k", "name", "title", "file", "pdf"]
   };
   const fnOf = { "otp-send": "otpSend_", "otp-verify": "otpVerify_", "dash-get": "tokenEmail_", "dash-save": "dashSave_", "cert-log": "certLog_", "cert-mail": "certMail_" };
@@ -40,7 +40,7 @@ const uniq = a => [...new Set(a)];
 
   const codes = uniq([...GS.matchAll(/error: "([^"]+)"/g)].map(m => m[1]));
   const clMsg = (HTML.match(/const CL_MSG=\{([\s\S]*?)\n\};/) || ["", ""])[1];
-  const otpCodes = ["bad-email", "no-list", "not-allowed", "wait", "limit", "busy", "expired", "too-many"];
+  const otpCodes = ["bad-email", "no-list", "not-allowed", "no-name", "quota", "wait", "limit", "busy", "expired", "too-many"];
   t.check(otpCodes.every(c => codes.includes(c) && clMsg.indexOf('"' + c + '"') >= 0), "every OTP error code the script can return has its own page message", otpCodes.filter(c => clMsg.indexOf('"' + c + '"') < 0));
   t.check(codes.includes("wrong") && /j\.error==="wrong"/.test(HTML), "the wrong-OTP code is handled with a tries-left message");
   const dashCodes = ["no-access", "bad-id", "bad-status", "reason-needed", "too-large", "bad-key"];
@@ -111,13 +111,13 @@ const uniq = a => [...new Set(a)];
   const P = app.page, g4 = app.g;
   await P.evaluate(() => showPanel("certPanel"));
   const step1 = async () => { if (await P.isHidden("#clStep1")) { await P.click("#clChange"); } };
-  const send = async e => { await step1(); await P.fill("#clEmail", e); await P.click("#clSend"); await P.waitForTimeout(300); };
+  const send = async e => { await step1(); await P.fill("#clName", "Asha Rao"); await P.fill("#clEmail", e); await P.click("#clSend"); await P.waitForTimeout(300); };
   const err = () => P.evaluate(() => ({ t: document.getElementById("clErr").textContent, hid: document.getElementById("clErr").hidden, s2: !document.getElementById("clStep2").hidden }));
   await send("zed@example.com"); msgs.notAllowed = await err();
-  t.check(/not approved/.test(msgs.notAllowed.t) && !/connection/.test(msgs.notAllowed.t), "page: an email not on the list says it is not approved", msgs.notAllowed.t);
+  t.check(/not an approved supervisor/.test(msgs.notAllowed.t) && !/connection/.test(msgs.notAllowed.t), "page: an email not on the list says it is not approved", msgs.notAllowed.t);
   g4.props.set("CERT_EMAILS", ""); await send(EMAIL); msgs.noList = await err(); g4.setList(EMAIL + "," + OTHER);
   t.check(/list is not set up/.test(msgs.noList.t), "page: an empty approved list says the list is not set up", msgs.noList.t);
-  await P.fill("#clEmail", "abc"); await P.click("#clSend"); msgs.bad = await err();
+  await P.fill("#clName", "Asha Rao"); await P.fill("#clEmail", "abc"); await P.click("#clSend"); msgs.bad = await err();
   t.check(/full email ID/.test(msgs.bad.t), "page: a malformed email asks for the full email ID", msgs.bad.t);
   await send(EMAIL); t.check((await err()).s2, "page: a good email moves to the OTP step");
   const code0 = g4.codeOf();
@@ -134,12 +134,15 @@ const uniq = a => [...new Set(a)];
   const code1 = g4.codeOf(); g4.clock.now += 11 * 60000;
   await P.fill("#clCode", code1); await P.click("#clVerify"); await P.waitForTimeout(250);
   t.check(/expired/.test((await err()).t), "page: an OTP typed after 10 minutes says expired", (await err()).t);
-  /* limit: five per hour */
-  for (let i = 0; i < 5; i++) { g4.clock.now += 61000; await send(OTHER); }
+  /* limit: forty per hour to one supervisor */
+  for (let i = 0; i < 40; i++) { g4.clock.now += 61000; await send(OTHER); }
   g4.clock.now += 61000; await send(OTHER); msgs.limit = await err();
-  t.check(/Too many OTPs for this email ID/.test(msgs.limit.t), "page: a sixth OTP within the hour says too many OTPs for this email ID", msgs.limit.t);
-  await send(EMAIL); await send(EMAIL); msgs.wait = await err();
-  t.check(/less than a minute ago/.test(msgs.wait.t), "page: asking again within a minute says an OTP was sent less than a minute ago", msgs.wait.t);
+  t.check(/Too many OTPs went to this supervisor/.test(msgs.limit.t), "page: a 41st OTP to one supervisor within the hour says too many OTPs went to this supervisor", msgs.limit.t);
+  await send(EMAIL); await send(EMAIL);
+  const resumed = await P.evaluate(() => ({ step2: !$("#clStep2").hidden, err: $("#clErr").textContent }));
+  t.check(resumed.step2 && !resumed.err, "page: asking again within a minute from the same page goes back to the box for the OTP already sent", resumed);
+  await P.evaluate(() => sessionStorage.clear()); await send(EMAIL); msgs.wait = await err();
+  t.check(/less than a minute ago/.test(msgs.wait.t), "page: asking again within a minute from another page says an OTP was sent less than a minute ago", msgs.wait.t);
   // info only, R1-32 owner decision: no code box after a 'wait' answer.
   t.info(msgs.wait.s2, "page: after a wait answer the person can still type the OTP that was already emailed", { codeBoxVisible: msgs.wait.s2, message: msgs.wait.t });
   await app.browser.close();
@@ -148,7 +151,7 @@ const uniq = a => [...new Set(a)];
   let first = true;
   app = await openCert({ signedIn: false, over: async (body, gg) => { if (body.action === "otp-send" && first) { first = false; gg.post(body); return "abort"; } } });
   await app.page.evaluate(() => showPanel("certPanel"));
-  await app.page.fill("#clEmail", EMAIL); await app.page.click("#clSend"); await app.page.waitForTimeout(300);
+  await app.page.fill("#clName", "Asha Rao"); await app.page.fill("#clEmail", EMAIL); await app.page.click("#clSend"); await app.page.waitForTimeout(300);
   const e1 = await app.page.evaluate(() => document.getElementById("clErr").textContent);
   t.check(/Could not reach/.test(e1), "page: a lost answer to Send OTP says the service could not be reached", e1);
   await app.page.click("#clSend"); await app.page.waitForTimeout(300);
@@ -168,8 +171,8 @@ const uniq = a => [...new Set(a)];
       document.getElementById("fbMsg").value = "A made up note for the maintainers"; await fbSendDirect(); out.fb = document.getElementById("fbErr").textContent;
       return out;
     });
-    await ap.page.evaluate(() => { certLockNow(); showPanel("certPanel"); });
-    await ap.page.fill("#clEmail", EMAIL); await ap.page.click("#clSend"); await ap.page.waitForTimeout(400);
+    await ap.page.evaluate(() => { certLockNow(); showPanel("certPanel"); }); await ap.page.waitForTimeout(500);   // let the Dashboard answer settle first
+    await ap.page.fill("#clName", "Asha Rao"); await ap.page.fill("#clEmail", EMAIL); await ap.page.click("#clSend"); await ap.page.waitForTimeout(400);
     r.otp = await ap.page.evaluate(() => document.getElementById("clErr").textContent);
     r.errors = ap.errors; await ap.browser.close(); return r;
   };

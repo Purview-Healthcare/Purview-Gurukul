@@ -71,9 +71,9 @@ for (const [name, v] of [["text", "garbage"], ["old plain number", "7"], ["null"
   t.check(send().ok === true, "first OTP is sent");
   g.clock.now = t0 + sec(59) + 999; t.check(send().error === "wait", "OTP gap still applies 1 ms before 60 s");
   g.clock.now = t0 + sec(60); t.check(send().ok === true, "OTP allowed again at exactly 60 s");
-  let last; for (let i = 2; i < 5; i++) { g.clock.now = t0 + sec(i * 61); last = send(); }
-  t.check(last.ok === true && g.sent.length === 5, "5 OTPs in the hour are sent", g.sent.length);
-  g.clock.now = t0 + sec(5 * 61); t.check(send().error === "limit", "the 6th OTP in the hour is refused as limit");
+  let last; for (let i = 2; i < 40; i++) { g.clock.now = t0 + sec(i * 61); last = send(); }
+  t.check(last.ok === true && g.sent.length === 40, "40 OTPs in the hour are sent", g.sent.length);
+  g.clock.now = t0 + sec(40 * 61); t.check(send().error === "limit", "the 41st OTP in the hour is refused as limit");
   g.clock.now = t0 + sec(3599) + 999; t.check(send().error === "limit", "still limited 1 ms before 3600 s");
   g.clock.now = t0 + sec(3600); t.check(send().ok === true, "exactly 3600 s after the first OTP the hourly count has reset");
   const e = g.cacheMap.get("otpcount:" + A);
