@@ -9,11 +9,14 @@
         so the web app cannot be used to email anyone else, and only real PNG or
         JPG images go through as attachments.
 
-     2. Certification lock. The Certification page opens only for approved email
-        IDs. The page asks for an email ID; if it is on the approved list, this
-        script emails a 6-digit one-time password (OTP) to it, and checks the OTP
-        when it is typed in. An OTP works once, for 10 minutes, with 5 tries. Only
-        a fingerprint of each OTP is kept, in Google's short-term cache.
+     2. Certification approval. A team member types their full name and their
+        supervisor's email ID. If that email ID is on the approved list, this script
+        emails the supervisor a 6-digit one-time password (OTP) that names the team
+        member, and checks the OTP when it is typed in. Each OTP lets that person
+        take one assessment. An OTP works once, for 10 minutes, with 5 tries. Many
+        team members can ask the same supervisor at the same time: each request has
+        its own OTP. Only a fingerprint of each OTP is kept, in Google's short-term
+        cache.
 
      3. Dashboard. The Dashboard page (same approved email IDs, same OTP) shows,
         for every project and specialty track, whether its training material is
@@ -75,8 +78,8 @@ const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
 
 const OTP_MINUTES = 10;        // an OTP works this long
 const OTP_TRIES = 5;           // wrong guesses before it is cancelled
-const OTP_GAP = 60;            // seconds before the same email ID can ask again
-const OTP_PER_HOUR = 5;        // OTPs per email ID per hour
+const OTP_GAP = 60;            // seconds before the same person can ask the same supervisor again
+const OTP_PER_HOUR = 40;       // OTPs to one supervisor's email ID per hour
 const OTP_BURST = 30;          // OTPs for everyone together in any 10 minutes
 const ACCESS_HOURS = 12;       // how long the Certification page stays open on that device
 
@@ -188,15 +191,34 @@ function otpSend_(d) {
   if (!list.length) return { ok: false, error: "no-list" };
   if (list.indexOf(email) < 0) return { ok: false, error: "not-allowed" };
 
+  const name = cleanName_(d.name);
+  /* the wait between two requests is per person asking, so team members can ask the same supervisor side by side */
+  const gapKey = "otpgap:" + email + (name ? "|" + name.toLowerCase() : "");
   const cache = CacheService.getScriptCache();
-  if (cache.get("otpgap:" + email)) return { ok: false, error: "wait", seconds: OTP_GAP };
+  if (cache.get(gapKey)) return { ok: false, error: "wait", seconds: OTP_GAP };
   const count = window_(cache, "otpcount:" + email, 3600);
   if (count.n >= OTP_PER_HOUR) return { ok: false, error: "limit" };
   const burst = window_(cache, "otpburst", 600);
   if (burst.n >= OTP_BURST) return { ok: false, error: "busy" };
 
+  let left = 1;
+  try { left = MailApp.getRemainingDailyQuota(); } catch (err) {}
+  if (left < 1) return { ok: false, error: "quota" };
+
   const code = otpCode_(), salt = Utilities.getUuid(), until = Date.now() + OTP_MINUTES * 60000;
-  MailApp.sendEmail({
+  const rid = Utilities.getUuid().replace(/-/g, "").slice(0, 16);   // this request's own OTP
+  MailApp.sendEmail(name ? {
+    to: email,
+    subject: "Purview Gurukul OTP for " + name + ": " + code,
+    body: name + " asks to take one assessment on the Purview Gurukul Certification page.\n\n" +
+      "If you approve, give " + name + " this one-time password (OTP):\n\n" + code +
+      "\n\nIt works once, for " + OTP_MINUTES + " minutes, for one assessment. If you do not approve, do not share it.\n",
+    htmlBody: '<p><b>' + html_(name) + '</b> asks to take one assessment on the Purview Gurukul Certification page.</p>' +
+      '<p>If you approve, give ' + html_(name) + ' this one-time password (OTP):</p>' +
+      '<p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:12px 0">' + code + '</p>' +
+      '<p>It works once, for ' + OTP_MINUTES + ' minutes, for one assessment. If you do not approve, do not share it.</p>',
+    name: "Purview Gurukul"
+  } : {
     to: email,
     subject: "Your Purview Gurukul OTP is " + code,
     body: "Your one-time password (OTP) for the Purview Gurukul Certification page is:\n\n" + code +
@@ -206,30 +228,34 @@ function otpSend_(d) {
       '<p>It works once, for ' + OTP_MINUTES + ' minutes. If you did not ask for it, you can ignore this email.</p>',
     name: "Purview Gurukul"
   });
-  cache.put("otp:" + email, JSON.stringify({ s: salt, h: digest_(salt + code), t: 0, x: until }), OTP_MINUTES * 60);
-  cache.put("otpgap:" + email, "1", OTP_GAP);
+  cache.put("otp:" + email + ":" + rid, JSON.stringify({ s: salt, h: digest_(salt + code), t: 0, x: until, n: name }), OTP_MINUTES * 60);
+  cache.put("otp:" + email, rid, OTP_MINUTES * 60);           // the latest request, for a page that sends no request id
+  cache.put(gapKey, "1", OTP_GAP);
   windowAdd_(cache, "otpcount:" + email, 3600, count);
   windowAdd_(cache, "otpburst", 600, burst);
-  return { ok: true, minutes: OTP_MINUTES };
+  return { ok: true, minutes: OTP_MINUTES, rid: rid };
 }
 
 function otpVerify_(d) {
   const email = line_(d.email, 120).toLowerCase();
   const code = String(d.code == null ? "" : d.code).replace(/\D/g, "").slice(0, 6);
   if (approved_().indexOf(email) < 0) return { ok: false, error: "not-allowed" };
-  const cache = CacheService.getScriptCache(), key = "otp:" + email, raw = cache.get(key);
+  const cache = CacheService.getScriptCache(), latest = cache.get("otp:" + email);
+  const rid = String(d.rid || "").replace(/[^a-f0-9]/g, "").slice(0, 16) || (latest && /^[a-f0-9]{16}$/.test(latest) ? latest : "");
+  const key = "otp:" + email + ":" + rid, raw = rid ? cache.get(key) : null;
   if (!raw) return { ok: false, error: "expired" };
   const rec = JSON.parse(raw);
   const left = Math.floor((rec.x - Date.now()) / 1000);
-  if (left <= 0) { cache.remove(key); return { ok: false, error: "expired" }; }
+  const done = function () { cache.remove(key); if (latest === rid) cache.remove("otp:" + email); };
+  if (left <= 0) { done(); return { ok: false, error: "expired" }; }
   if (code.length === 6 && digest_(rec.s + code) === rec.h) {
-    cache.remove(key);                                       // an OTP works once
+    done();                                                  // an OTP works once
     const until = Date.now() + ACCESS_HOURS * 3600000;
     const who = roster_(email);
-    return { ok: true, email: email, hours: ACCESS_HOURS, token: token_(email, until), name: who.name, manager: who.manager, sign: signature_(who.name), managerSign: signature_(who.manager) };
+    return { ok: true, email: email, hours: ACCESS_HOURS, token: token_(email, until), name: who.name, manager: who.manager, sign: signature_(who.name), managerSign: signature_(who.manager), trainee: String(rec.n || "") };
   }
   rec.t = (rec.t || 0) + 1;
-  if (rec.t >= OTP_TRIES) { cache.remove(key); return { ok: false, error: "too-many" }; }
+  if (rec.t >= OTP_TRIES) { done(); return { ok: false, error: "too-many" }; }
   cache.put(key, JSON.stringify(rec), Math.max(1, left));
   return { ok: false, error: "wrong", left: OTP_TRIES - rec.t };
 }
@@ -440,6 +466,15 @@ function windowAdd_(cache, key, seconds, w) {
   w.n += 1;
   const left = Math.ceil((Number(w.start) + seconds * 1000 - Date.now()) / 1000);
   cache.put(key, JSON.stringify(w), Math.max(1, left));
+}
+/* a person's name as it goes in the supervisor's email and on the certificate: letters (any script), digits,
+   spaces and . ' - only, at most 80 characters */
+function cleanName_(s) {
+  return line_(s, 200).normalize("NFC").replace(/[^\p{L}\p{M}\p{N} .'\u2019-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+}
+/* text made safe inside an HTML email */
+function html_(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 /* take one hit back out of a window (a send that failed after it was counted) */
 function windowSub_(cache, key, seconds) {

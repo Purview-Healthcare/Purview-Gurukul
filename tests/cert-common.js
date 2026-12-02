@@ -58,5 +58,5 @@ async function takeTest(page, name, right) {
 const sheet = page => page.evaluate(() => document.getElementById("printSheet").innerHTML);
 const sheetText = page => page.evaluate(() => document.getElementById("printSheet").textContent);
 const printed = page => page.evaluate(() => window.__printed || 0);
-const sendOtp = async (page, email) => { await page.fill("#clEmail", email); await page.click("#clSend"); await page.waitForTimeout(250); };
+const sendOtp = async (page, email, name) => { if (name !== "" && !(await page.inputValue("#clName"))) await page.fill("#clName", name || "Asha Rao"); await page.fill("#clEmail", email); await page.click("#clSend"); await page.waitForTimeout(250); };
 module.exports = { server, accessFor, openCert, showCert, takeTest, sheet, sheetText, printed, sendOtp, EMAIL, OTHER };
