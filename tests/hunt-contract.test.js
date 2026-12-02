@@ -138,8 +138,11 @@ const uniq = a => [...new Set(a)];
   for (let i = 0; i < 40; i++) { g4.clock.now += 61000; await send(OTHER); }
   g4.clock.now += 61000; await send(OTHER); msgs.limit = await err();
   t.check(/Too many OTPs went to this supervisor/.test(msgs.limit.t), "page: a 41st OTP to one supervisor within the hour says too many OTPs went to this supervisor", msgs.limit.t);
-  await send(EMAIL); await send(EMAIL); msgs.wait = await err();
-  t.check(/less than a minute ago/.test(msgs.wait.t), "page: asking again within a minute says an OTP was sent less than a minute ago", msgs.wait.t);
+  await send(EMAIL); await send(EMAIL);
+  const resumed = await P.evaluate(() => ({ step2: !$("#clStep2").hidden, err: $("#clErr").textContent }));
+  t.check(resumed.step2 && !resumed.err, "page: asking again within a minute from the same page goes back to the box for the OTP already sent", resumed);
+  await P.evaluate(() => sessionStorage.clear()); await send(EMAIL); msgs.wait = await err();
+  t.check(/less than a minute ago/.test(msgs.wait.t), "page: asking again within a minute from another page says an OTP was sent less than a minute ago", msgs.wait.t);
   // info only, R1-32 owner decision: no code box after a 'wait' answer.
   t.info(msgs.wait.s2, "page: after a wait answer the person can still type the OTP that was already emailed", { codeBoxVisible: msgs.wait.s2, message: msgs.wait.t });
   await app.browser.close();
