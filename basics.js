@@ -21,7 +21,7 @@ const BASICS_MODULES=[
   compare:{head:["US time zone","Abbreviation","Behind IST by","When it is 9 am there, IST is"],rows:[["Eastern","ET (EST/EDT)","9.5 h (10.5 h in winter)","6:30 pm (7:30 pm)"],["Central","CT","10.5 h (11.5 h)","7:30 pm (8:30 pm)"],["Mountain","MT","11.5 h (12.5 h)","8:30 pm (9:30 pm)"],["Pacific","PT","12.5 h (13.5 h)","9:30 pm (10:30 pm)"]]},
   terms:[["Federal holiday","A nationwide public holiday when government offices, banks and most payers close."],["Daylight saving time","Most US states move clocks forward one hour from the second Sunday of March to the first Sunday of November, so the gap to India shrinks by an hour in summer."],["Business day","Monday to Friday, excluding holidays. Timely filing and appeal deadlines are usually counted in calendar days, but payer turnaround times are quoted in business days."]],
   tips:["Dates are written month/day/year in the US: 03/04/2026 is 4 March, not 3 April. Every DOS you read or type follows this.","Money is written with a period for decimals and a comma for thousands: $1,736.00.","Names are first name then last name. The last name is the family name; payers index members by last name and DOB."],
-  remember:"When you call a payer at 7 pm IST, it is morning on the US East Coast. Pacific-coast payers only open around 9:30 pm IST."},
+  remember:"When you call a payer at 7 pm IST, it is morning on the US East Coast. Pacific-coast payers only open around 8:30 pm IST (9:30 pm in winter)."},
  {id:"us-fun-facts",title:"US fun facts for the break room",
   line:"Ten pieces of trivia from the induction deck. Useful for small talk, and a reminder that the country you bill in has its own stories.",
   body:[
