@@ -117,7 +117,7 @@ const SCEN_GEN=[
 {fam:"Medicare & Medicaid",make(){ const A=rint(60,400,5)*1; const AA=Math.round(A/5)*5; const mc=AA*0.8, pt=AA*0.2;
   const o=sOpts("Medicare "+$m(mc)+"; patient "+$m(pt),["Medicare "+$m(AA)+"; patient $0","Medicare "+$m(pt)+"; patient "+$m(mc),"Medicare "+$m(mc)+"; patient "+$m(pt+20)]);
   return Object.assign(o,{q:"Medicare <b>Part B</b> patient, no secondary coverage, Part B deductible already met. Medicare fee schedule allowed <b>"+$m(AA)+"</b>. Who pays what?",ex:"Part B pays 80% of the fee schedule amount after the deductible: 80% of "+$m(AA)+" = "+$m(mc)+". The patient owes the 20% coinsurance, "+$m(pt)+". A participating provider writes off anything billed above "+$m(AA)+"."}); }},
-{fam:"Medicare & Medicaid",make(){ const A=rint(150,500,5), D=pick([283,183,83,53]); const rem=Math.max(0,A-D), mc=rem*0.8, pt=Math.min(A,D)+rem*0.2;
+{fam:"Medicare & Medicaid",make(){ const A=rint(150,500,5)+3, D=pick([283,183,83,53]); /* A and every D end in 3 or 8, so A-D and its 20% are whole dollars */ const rem=Math.max(0,A-D), mc=rem*0.8, pt=Math.min(A,D)+rem*0.2;
   // the deductible can never take more than the allowed amount, and no option is above the allowed amount
   const o=sOpts(pt,(rem?[A*0.2,D,A*0.2+D,rem*0.2,A]:[A*0.2,A*0.8,0]).filter(w=>w<=A),$m);
   return Object.assign(o,{q:"Medicare Part B allowed <b>"+$m(A)+"</b>. The patient still has <b>"+$m(D)+"</b> of the 2026 Part B deductible ($283) to meet and has no Medigap. What does the patient owe?",ex:rem?"Deductible first: "+$m(D)+". Remaining "+$m(A)+" − "+$m(D)+" = "+$m(rem)+". Medicare pays 80% = "+$m(mc)+"; the patient owes 20% = "+$m(rem*0.2)+". Total patient = "+$m(D)+" + "+$m(rem*0.2)+" = "+$m(pt)+"."
