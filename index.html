@@ -2642,7 +2642,7 @@ function certPdf(cv,title){
   const xref=out.length; out+="xref\n0 "+(objs.length+1)+"\n0000000000 65535 f \n"+at.map(a=>("0000000000"+a).slice(-10)+" 00000 n \n").join("");
   return out+"trailer\n<< /Size "+(objs.length+1)+" /Root 1 0 R /Info "+objs.length+" 0 R >>\nstartxref\n"+xref+"\n%%EOF\n";
 }
-function certFileName(s){ return ("Gurukul certificate - "+s.name+" - "+s.id).replace(/[^\p{L}\p{M}\p{N}_ .-]+/gu," ").replace(/\s+/g," ").trim().slice(0,90)+".pdf"; }
+function certFileName(s){ const clean=t=>String(t||"").replace(/[^\p{L}\p{M}\p{N}_ .-]+/gu," ").replace(/\s+/g," ").trim(); return "Gurukul certificate - "+Array.from(clean(s.name)).slice(0,50).join("").trim()+" - "+clean(s.id)+".pdf"; }   // a long name is cut, never the certificate number
 async function certFile(d,p){ const s=certSpec(d,p); if(!s) return null; const cv=await certCanvas(s); return {s:s,name:certFileName(s),bin:certPdf(cv,certPlain(s.kind)+" - "+s.name)}; }
 function certNote(p,msg){ const n=p.querySelector(".cnote"); if(n){ n.textContent=msg||""; n.hidden=!msg; } }
 async function certDownload(d,p){
