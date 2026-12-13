@@ -111,6 +111,7 @@ function doPost(e) {
     if (d.action === "dash-save") return json_(dashSave_(d));
     if (d.action === "cert-log") return json_(certLog_(d));
     if (d.action === "cert-mail") return json_(certMail_(d));
+    if (d.action !== undefined && d.action !== "" && d.action !== "feedback") return json_({ ok: false, error: "bad-action" });   // a misspelled action is refused, never mailed as feedback
     return json_(feedback_(d));
   } catch (err) {
     return json_({ ok: false, error: "send failed" });

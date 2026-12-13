@@ -79,7 +79,7 @@ const uniq = a => [...new Set(a)];
   t.check(fb.ok === false && fb.error === "empty", "feedback under 3 characters returns the empty code");
   const g2 = load({ start: Date.now(), mailFails: true }); g2.setList(EMAIL);
   t.check(g2.post({ message: "hello there" }).error === "send failed" && g2.post({ action: "otp-send", email: EMAIL }).error === "send failed", "a mail failure returns send failed for both feedback and OTP, and nothing is counted");
-  t.check(g2.get().approved === 1 && g2.post({ action: "nope" }).error === "empty", "an unknown action is treated as feedback and answers empty (what an old page would see)");
+  t.check(g2.get().approved === 1 && g2.post({ action: "nope" }).error === "bad-action", "an unknown action is refused (bad-action), never mailed as feedback");
   t.check(g.post("{not json").error === "bad request" && g.post("null").error === "bad request", "bad JSON bodies answer bad request");
 
   const lg = g.login(EMAIL);

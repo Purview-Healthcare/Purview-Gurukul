@@ -18,7 +18,8 @@ const sec = n => n * 1000;
   t.check(g.post("null").ok === false, "a body of null is refused");
   t.check(g.post("[]").ok === false, "an empty list body gives no email and no crash");
   t.check(g.sent.length === 0, "none of those bad calls sent mail");
-  t.check(g.post({ action: "nothing-like-this", message: "hello there" }).ok === true, "an unknown action is treated as feedback (documented fall-through)");
+  { const n = g.sent.length; const r = g.post({ action: "nothing-like-this", message: "hello there" }); t.check(r.ok === false && r.error === "bad-action" && g.sent.length === n, "an unknown action is refused and sends no email", r); }
+  t.check(g.post({ action: "feedback", message: "hello there" }).ok === true && g.post({ message: "hello there again" }).ok === true, "feedback with action 'feedback' or with no action is still sent");
 }
 
 /* ── feedback ── */
