@@ -3721,8 +3721,8 @@ $$(".qtype").forEach(b=>b.addEventListener("click",()=>showQuizType(b.dataset.ty
 if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){
   /* A new version takes over in the background; tell the learner instead of reloading under them
      (a quiz may be in progress). The first install is silent. Long-open tabs check for updates too. */
-  const hadController=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("controllerchange",function(){ if(hadController) $("#updbar").hidden=false; });
+  let claimed=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange",function(){ if(claimed) $("#updbar").hidden=false; claimed=true; });
   $("#updReload").addEventListener("click",function(){ location.reload(); });
   addEventListener("load",function(){ navigator.serviceWorker.register("./sw.js").then(function(reg){
     document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="visible") reg.update().catch(function(){}); });
