@@ -90,9 +90,7 @@ svg{display:block;flex:0 0 auto}
 .pillbtn:hover{filter:brightness(1.08)}
 .pillbtn.amber{background:var(--orange);color:#3b2704}
 .pillbtn[hidden]{display:none}
-#installBtn{margin:0 0 6px auto}
 .pvlock{margin-left:14px}
-#installBtn:not([hidden])+.pvlock{margin-left:14px}
 
 /* ── shell ───────────────────────────────── */
 .wrap{max-width:1180px;margin:0 auto;padding:20px 22px 80px}
@@ -3716,7 +3714,7 @@ $$(".qtype").forEach(b=>b.addEventListener("click",()=>showQuizType(b.dataset.ty
 
 /* ── installable app wiring ─────────────────────────────
    Registers the offline service worker when served over https (or localhost),
-   and surfaces the Install button only when the browser offers installation.
+   so the site works offline; installing is left to the browser's own menu.
    Opening the file directly from disk skips all of this harmlessly. */
 if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){
   /* A new version takes over in the background; tell the learner instead of reloading under them
