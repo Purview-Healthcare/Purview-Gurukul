@@ -1220,13 +1220,13 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
     <div class="fbhead"><h2 id="fbTitle">Send feedback</h2><button class="fbx" id="fbClose" aria-label="Close">&times;</button></div>
     <div id="fbForm">
     <p class="fbsub">Found a mistake, a confusing topic, or something missing? It goes by email to the team that maintains Gurukul.</p>
-    <label class="fbl">What is it about?</label>
-    <div class="chips fbtypes" id="fbTypes">
-      <button class="chip on" data-t="Content correction">Content correction</button>
-      <button class="chip" data-t="Something is confusing">Something is confusing</button>
-      <button class="chip" data-t="Missing topic or denial">Missing topic or denial</button>
-      <button class="chip" data-t="Bug or display problem">Bug or display problem</button>
-      <button class="chip" data-t="Suggestion">Suggestion</button>
+    <span class="fbl" id="fbTypesLbl">What is it about?</span>
+    <div class="chips fbtypes" id="fbTypes" role="group" aria-labelledby="fbTypesLbl">
+      <button class="chip on" aria-pressed="true" data-t="Content correction">Content correction</button>
+      <button class="chip" aria-pressed="false" data-t="Something is confusing">Something is confusing</button>
+      <button class="chip" aria-pressed="false" data-t="Missing topic or denial">Missing topic or denial</button>
+      <button class="chip" aria-pressed="false" data-t="Bug or display problem">Bug or display problem</button>
+      <button class="chip" aria-pressed="false" data-t="Suggestion">Suggestion</button>
     </div>
     <label class="fbl" for="fbCtx">Where you were</label>
     <input type="text" id="fbCtx" class="fbin" readonly>
@@ -1794,7 +1794,7 @@ $("#fbWrap").addEventListener("click",e=>{ if(e.target===$("#fbWrap")) fbClose()
 addEventListener("keydown",e=>{ if($("#fbWrap").hidden) return; if(e.key==="Escape"){ fbClose(); return; } if(e.key!=="Tab") return;
   const c=$("#fbWrap .fbcard"), els=[...c.querySelectorAll("button,input,textarea,a[href]")].filter(x=>!x.disabled&&x.offsetParent&&x.tabIndex>=0), a=document.activeElement, first=els[0], last=els[els.length-1];
   if(first&&(!c.contains(a)||a===(e.shiftKey?first:last))){ e.preventDefault(); (e.shiftKey?last:first).focus(); } });
-$$("#fbTypes .chip").forEach(b=>b.addEventListener("click",()=>{ $$("#fbTypes .chip").forEach(x=>x.classList.toggle("on",x===b)); }));
+$$("#fbTypes .chip").forEach(b=>b.addEventListener("click",()=>{ $$("#fbTypes .chip").forEach(x=>{ const on=x===b; x.classList.toggle("on",on); x.setAttribute("aria-pressed",on?"true":"false"); }); }));
 $("#fbSend").addEventListener("click",fbSendDirect);
 $("#fbMail").addEventListener("click",()=>{ if(!fbReady()) return; location.href=fbMailto(); toast(FB_FILES.length?"Opening your email app. Attach your screenshots there before you send":"Opening your email app"); setTimeout(fbClose,FB_FILES.length?2500:600); });
 $("#fbPick").addEventListener("click",()=>$("#fbFile").click());
@@ -2167,7 +2167,7 @@ function renderSops(){
     '<div class="sopbody"><p>'+esc(sec.blurb)+'</p>'+(sec.items.length?'<ul>'+sec.items.map(x=>'<li>'+fmt(x)+'</li>').join("")+'</ul>':
     '<div class="empty"><span>No content yet.</span><button class="btn ghost sm" data-sopfb="'+esc(sec.title)+'">Send this procedure</button></div>')+'</div></details>').join("");
   $$("#sopList [data-sopfb]").forEach(b=>b.addEventListener("click",()=>{
-    fbOpen(); $$("#fbTypes .chip").forEach(x=>x.classList.toggle("on",x.dataset.t==="Suggestion"));
+    fbOpen(); $$("#fbTypes .chip").forEach(x=>{ const on=x.dataset.t==="Suggestion"; x.classList.toggle("on",on); x.setAttribute("aria-pressed",on?"true":"false"); });
     $("#fbCtx").value="Purview SOPs — "+b.dataset.sopfb; $("#fbMsg").value="SOP for: "+b.dataset.sopfb+"\n\n";
   }));
 }
