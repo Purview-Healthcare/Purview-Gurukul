@@ -1855,7 +1855,7 @@ function bToggleRead(id,on){ try{ const s=bRead(); if(on==null) on=!s.has(id); i
    cannot undo a tick; it must not open or close the dropdown */
 function tickWire(sel,fn){ $$(sel).forEach(t=>{ const go=e=>{ e.preventDefault(); e.stopPropagation(); const d=t.closest("details"); fn(d.dataset.id,!d.classList.contains("done")); };
   t.addEventListener("click",go); t.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" ") go(e); }); t.addEventListener("keyup",e=>{ if(e.key===" ") e.preventDefault(); }); }); }
-function bResetRead(){ try{ localStorage.removeItem(B_KEY); }catch(e){} refreshCounts(); toast("Progress cleared"); }
+function bResetRead(){ if(!confirm("Clear all your read ticks in RCM Basics? This cannot be undone.")) return; try{ localStorage.removeItem(B_KEY); }catch(e){} refreshCounts(); toast("Progress cleared"); }
 
 function cmpTables(l){ return Array.isArray(l.compare)?l.compare:(l.compare?[l.compare]:[]); }
 function bScore(l,q){
@@ -2164,7 +2164,7 @@ function openAny(id){ if(S_BY_ID[id]) openSop(id); else if(X_BY_ID[id]) openSpec
 let S_CUR=null; const S_KEY="gk_sop_read";
 function sRead(){ try{ return new Set(JSON.parse(localStorage.getItem(S_KEY)||"[]")); }catch(e){ return new Set(); } }
 function sToggleRead(id,on){ try{ const s=sRead(); if(on==null) on=!s.has(id); if(on) s.add(id); else s.delete(id); localStorage.setItem(S_KEY,JSON.stringify(Array.from(s))); }catch(e){ saveWarn(); } refreshSopCounts(); }
-function sResetRead(){ try{ localStorage.removeItem(S_KEY); }catch(e){} refreshSopCounts(); toast("Progress cleared"); }
+function sResetRead(){ if(!confirm("Clear all your read ticks in the client playbooks? This cannot be undone.")) return; try{ localStorage.removeItem(S_KEY); }catch(e){} refreshSopCounts(); toast("Progress cleared"); }
 function refreshSopCounts(){
   const read=sRead();
   $$("#sopTree details.les").forEach(d=>{ const on=read.has(d.dataset.id); d.classList.toggle("done",on);
@@ -2227,7 +2227,7 @@ buildSopTree();
 let X_CUR=null; const X_KEY="gk_spec_read";
 function xRead(){ try{ return new Set(JSON.parse(localStorage.getItem(X_KEY)||"[]")); }catch(e){ return new Set(); } }
 function xToggleRead(id,on){ try{ const s=xRead(); if(on==null) on=!s.has(id); if(on) s.add(id); else s.delete(id); localStorage.setItem(X_KEY,JSON.stringify(Array.from(s))); }catch(e){ saveWarn(); } refreshSpecCounts(); }
-function xResetRead(){ try{ localStorage.removeItem(X_KEY); }catch(e){} refreshSpecCounts(); toast("Progress cleared"); }
+function xResetRead(){ if(!confirm("Clear all your read ticks in the specialty tracks? This cannot be undone.")) return; try{ localStorage.removeItem(X_KEY); }catch(e){} refreshSpecCounts(); toast("Progress cleared"); }
 function refreshSpecCounts(){
   const read=xRead();
   $$("#specTree details.les").forEach(d=>{ const on=read.has(d.dataset.id); d.classList.toggle("done",on);

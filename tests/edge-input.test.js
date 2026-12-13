@@ -28,7 +28,7 @@ const TABS = ["askPanel", "basicsPanel", "browsePanel", "sopPanel", "specPanel",
     await page.locator("#basicsTree details.les").first().locator("[data-mark]").click();
     await tab(page, "sopPanel"); await page.evaluate(() => { document.querySelectorAll("#sopTree .les .tick")[0].click(); });
     await tab(page, "specPanel"); await page.evaluate(() => { document.querySelectorAll("#specTree .les .tick")[0].click(); });
-    await page.click("#xReset");
+    page.once("dialog", d => d.accept()); await page.click("#xReset");
     t.check(!errors.length && /^0 of /.test(await page.textContent("#xprog")), "with storage blocked, marking topics read and resetting does not crash", errors.slice(0, 3));
     await tab(page, "quizPanel");
     const s = await playQuiz(page, "#quizArea", "#nextQ", i => i % 2);

@@ -109,7 +109,7 @@ async function playIn(page, root, right) {
       t.check(r.s0.prog === "0 of " + r.total + " topics read ·" && r.s1.prog === "1 of " + r.total + " topics read ·" && /^1\//.test(r.s1.mod) && /^1\//.test(r.s1.day) && r.s1.done, name + ": ticking a topic updates the progress line, the module count and the day count", [r.s0, r.s1]);
       t.check(r.l1 === "Read ✓ — tap to unmark" && r.l2 === "Mark as read" && r.s2.prog.startsWith("0 of") && r.s2.mod.startsWith("0/") && !r.s2.done && r.s3.prog.startsWith("1 of"), name + ": the Mark as read button inside a topic flips the label and every counter both ways", [r.l1, r.l2, r.s2, r.s3]);
       const kb = await page.evaluate(() => { localStorage.clear(); return 0; });
-      await page.evaluate(([tree, reset]) => { document.querySelector(reset).click(); }, [tree, reset]);
+      page.once("dialog", d => d.accept()); await page.evaluate(([tree, reset]) => { document.querySelector(reset).click(); }, [tree, reset]);
       const cleared = await page.evaluate(([prog, tree]) => [document.querySelector(prog).textContent, document.querySelectorAll(tree + " details.les.done").length, document.getElementById("toast").textContent], [prog, tree]);
       t.check(cleared[0].startsWith("0 of") && cleared[1] === 0, name + ": Reset progress returns every counter to zero", cleared);
     }
