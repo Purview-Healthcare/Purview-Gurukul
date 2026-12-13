@@ -407,7 +407,8 @@ details.les>summary .hitterm:empty{display:none}
 .markbtn{display:inline-flex;align-items:center;gap:7px;background:var(--green)}
 .markbtn:hover{background:#0f7a52}
 .markbtn.on{background:#fff;color:var(--green);border:1.5px solid var(--green)}
-details.les>summary .tick{cursor:pointer}
+details.les>summary .tick{cursor:pointer;position:relative}
+details.les>summary .tick::after{content:"";position:absolute;inset:-7px;border-radius:50%}
 details.les>summary .tick:hover{border-color:var(--green)}
 .lesfoot .done-msg{display:inline-flex;align-items:center;gap:6px;color:var(--green);font-weight:700;font-size:13.5px}
 .dayquiz{background:#fff;border:1.5px dashed var(--line-2);border-radius:var(--r);padding:16px 18px}
