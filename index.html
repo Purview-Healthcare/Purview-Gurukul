@@ -2871,7 +2871,7 @@ async function clVerifyOtp(){
   clErr(j.error==="wrong"?"That OTP is not right. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(CL_MSG[j.error]||CL_MSG.http));
   if(j.error==="expired"||j.error==="too-many") $("#clCode").value="";
 }
-function certLockNow(quiet){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} clPendingSet(null); CERT_ACCESS_MEM=null; CL_EMAIL=""; CL_NAME=""; CL_RID=""; $("#clEmail").value=""; $("#clName").value=""; $("#clCode").value=""; $("#certName").value=""; $("#certName").readOnly=false; clearInterval(CL_TIMER);
+function certLockNow(quiet){ try{ localStorage.removeItem(CERT_ACCESS_KEY); localStorage.removeItem("gk_name"); }catch(e){} clPendingSet(null); CERT_ACCESS_MEM=null; CL_EMAIL=""; CL_NAME=""; CL_RID=""; $("#clEmail").value=""; $("#clName").value=""; $("#clCode").value=""; $("#certName").value=""; $("#certName").readOnly=false; clearInterval(CL_TIMER);
   $$("#certPanes .carea").forEach(a=>{ a.innerHTML=""; }); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; }); $$("#certPanes .cstart").forEach(b=>{ b.hidden=false; });
   $$("#certPanes .certpane").forEach(p=>{ p.certMailBusy=""; p.certMailAgain=false; p.querySelector(".cmail").disabled=false; });
   $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clStep(1); certLockRefresh(); if(quiet!==true) toast("Certification is locked on this device"); }
