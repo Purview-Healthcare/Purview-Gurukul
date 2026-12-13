@@ -22,6 +22,16 @@ const t = suite("QA fixes: toasts, Ask chips, badges, Dashboard text, file names
   const tz = await page.evaluate(() => { const el = $("#toast"), cs = getComputedStyle(el); return { z: +cs.zIndex, role: el.getAttribute("role"), live: el.getAttribute("aria-live") }; });
   t.check(tz.z > 1500 && tz.role === "status" && tz.live === "polite", "the toast is above the Feedback dialog and is a polite live region", tz);
 
+  /* with the update bar showing, a long toast sits above it and hides fully off screen */
+  const tb = await page.evaluate(async () => {
+    const msg = "The certificate file could not be made on this device. Use Print certificate instead.", r = () => $("#toast").getBoundingClientRect();
+    $("#updbar").hidden = false; const bar = $("#updbar").getBoundingClientRect();
+    toast(msg); await new Promise(z => setTimeout(z, 400)); const shown = r();
+    await new Promise(z => setTimeout(z, 3000)); const hidden = r(); $("#updbar").hidden = true;
+    return { above: shown.bottom <= bar.top, off: hidden.top >= innerHeight, inside: shown.left >= 0 && shown.right <= innerWidth };
+  });
+  t.check(tb.above && tb.off && tb.inside, "a long toast shows above the update bar, inside the screen, and hides fully off screen", tb);
+
   /* the open tab is announced */
   await tab(page, "basicsPanel");
   const cur = await page.evaluate(() => [...document.querySelectorAll(".navtab[aria-current=page]")].map(b => b.dataset.panel));
