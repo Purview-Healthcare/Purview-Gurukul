@@ -3635,7 +3635,7 @@ $$(".qmode").forEach(b=>b.addEventListener("click",()=>startQuizUI(b.dataset.mod
 startQuizUI("rcm","All");
 /* the category quiz boxes in the denial library state the real round size; a round shorter than 10 has used every question the category has */
 $$("#browseList .dayquiz[data-fam]").forEach(box=>{ const k=famDenials(box.dataset.fam).length, n=buildRoundAR(box.dataset.fam).length;
-  box.querySelector(".dq-head span").textContent=n+(n<10?"":" random")+" questions on "+(k===1?"this denial":"these "+k+" denials")+": wording, meaning, what to ask, what to do, true or false, and call scenarios. "+(n<10?"The same questions come in a new order each time.":"A new set every time."); });
+  box.querySelector(".dq-head span").textContent="Theory: "+n+(n<10?"":" random")+" questions on "+(k===1?"this denial":"these "+k+" denials")+": wording, meaning, what to ask, what to do, true or false, and call scenarios. "+(n<10?"The same questions come in a new order each time.":"A new set every time.")+" Call: role-play calls on this category. Scenario: mixed questions plus a call, a new mix every time."; });
 
 /* ── scenario quiz tab: generated cases from scenarios.js, rendered with the same widget as the day quizzes ── */
 let SCEN_FILTER="All";
