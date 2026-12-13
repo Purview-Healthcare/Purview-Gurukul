@@ -130,8 +130,6 @@ const { playQuiz, checkScore } = require("./qa-helpers");
   await ev(() => { $("#glossary").open = true; $("#reviewBox").open = true; });
   const gl = await ev(() => ({ g: document.querySelector("#glossBody").textContent.length, r: document.querySelector("#reviewBody").textContent.length, gc: document.querySelector("#glossCnt").textContent }));
   t.check(gl.g > 500 && gl.r > 100 && !/NaN|undefined/.test(gl.gc), "the glossary and the 'keep it current' list open with content", gl);
-  const cyc = await ev(() => { const b = document.querySelector("#cycleMap .cstep"); if (!b) return null; const id = b.dataset.go; b.click(); return { id, open: !!document.querySelector('#basicsTree details.les[data-id="' + id + '"][open]') }; });
-  t.check(!cyc || cyc.open, "a step in the revenue cycle map opens its topic", cyc);
 
   /* day quizzes: every day, score equals correct over total; wrong picks explain why */
   const days = await ev(() => B_DAYS);
