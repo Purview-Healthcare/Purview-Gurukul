@@ -1906,6 +1906,7 @@ function lessonSources(l){ return (typeof BASICS_SOURCES!=="undefined"&&BASICS_S
 function lessonBody(l){
   const m=l.mod, list=l.sop?S_LESSONS:l.spec?X_LESSONS:B_LESSONS, idx=list.indexOf(l); let next=list[idx+1];
   if(l.spec&&next&&next.mod.track!==m.track) next=null;   // a specialty track ends with its own last topic
+  if(l.sop&&next&&next.mod.client!==m.client) next=null;   // so does a client playbook
   const head=(ic,t,n)=>'<div class="sec">'+ic+'<h3>'+t+'</h3>'+(n?'<span class="n">'+n+'</span>':'')+'</div>';
   let h='<div class="lesbody"><div class="ltags">'+(l.sop?'<span class="tag client">'+esc(m.client.short)+' playbook</span>':l.spec?'<span class="tag spec">'+esc(m.track.short)+' specialty</span>':'')+'<span class="tag">'+esc(m.short)+'</span>'+(l.step?'<span class="tag step">RCM step '+l.step+'</span>':'')+'</div>'+
     (l.sop&&updFor(l)?(u=>'<div class="updbanner">'+IC.spark+'<div><b>Updated '+esc(updWhen(u.date))+(u.by?', shared by '+esc(u.by):'')+'</b><span>'+esc(u.title)+'</span></div></div>')(updFor(l)):'')+
