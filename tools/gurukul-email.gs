@@ -72,6 +72,7 @@ const FEEDBACK_TO = ["shreya.k@purview-healthcare.com", "sweety.t@purviewservice
 const MAX_MESSAGE = 4000;      // characters
 const BURST_LIMIT = 20;        // feedback messages from everyone together...
 const BURST_WINDOW = 600;      // ...in any 10 minutes (seconds)
+const FEEDBACK_RESERVE = 30;   // of the day's mail allowance, this much is kept back for OTPs: feedback stops first
 const MAX_FILES = 3;           // screenshots per message
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
@@ -127,6 +128,9 @@ function feedback_(d) {
   const cache = CacheService.getScriptCache();
   const burst = window_(cache, "burst", BURST_WINDOW);
   if (burst.n >= BURST_LIMIT) return { ok: false, error: "busy" };
+  let left = 100;
+  try { left = MailApp.getRemainingDailyQuota(); } catch (err) {}
+  if (left < FEEDBACK_RESERVE + FEEDBACK_TO.length) return { ok: false, error: "busy" };   // never spend the OTPs' share
 
   const type = line_(d.type, 60) || "Feedback";
   const where = line_(d.where, 200);

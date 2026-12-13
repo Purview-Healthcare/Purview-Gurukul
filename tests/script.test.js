@@ -53,6 +53,8 @@ const sec = n => n * 1000;
   t.check(busy === 20 && g.sent.length === 20, "feedback: burst limit stops the 21st message in 10 minutes", { busy, sent: g.sent.length });
   g.clock.now += sec(601);
   t.check(fb(g).ok === true, "feedback: sending works again after the 10 minute window");
+  { const q = fresh(); q.quota.left = 31; const n = q.sent.length; const r = fb(q); t.check(r.ok === false && r.error === "busy" && q.sent.length === n, "feedback: stops while the day's mail allowance is down to the share kept for OTPs", r);
+    q.quota.left = 32; t.check(fb(q).ok === true, "feedback: sends while more than the OTPs' share is left"); }
   const h = fresh();
   for (let i = 0; i < 20; i++) { fb(h); h.clock.now += sec(60); }
   t.check(fb(h).ok === true, "feedback: 20 messages spread over 20 minutes are not blocked (each stays within the limit per 10 minutes)", "blocked although only ~10 in any 10 minutes");
