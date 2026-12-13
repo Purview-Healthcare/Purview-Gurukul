@@ -213,7 +213,7 @@ const { suite, openApp, tab } = require("./helpers");
     B_DAYS.forEach(d => same("day " + d, () => { const p = dayPool(d); return shuffle(p).slice(0, Math.min(dayQuizSize(d), p.length)); }, '#basicsTree .dayquiz[data-day="' + d + '"]'));
     RCM_TOPICS.forEach(tp => same("RCM topic " + tp, () => buildRoundRCM(tp), null));
     fams.forEach(f => same("denial category " + f, () => buildRoundAR(f), '#browseList .dayquiz[data-fam="' + f + '"]'));
-    fams.forEach(f => { const sizes = []; for (let i = 0; i < 30; i++) sizes.push(buildRoundAR(f).length); const n = +(said('#browseList .dayquiz[data-fam="' + f + '"]').match(/^(\d+) /) || [])[1]; if (Math.max(...sizes) !== n || Math.min(...sizes) !== n) out.short.push(f + " gives " + Math.min(...sizes) + " to " + Math.max(...sizes) + " but the box says " + n); });
+    fams.forEach(f => { const sizes = []; for (let i = 0; i < 30; i++) sizes.push(buildRoundAR(f).length); const n = +(said('#browseList .dayquiz[data-fam="' + f + '"]').match(/^Theory: (\d+) /) || [])[1]; if (Math.max(...sizes) !== n || Math.min(...sizes) !== n) out.short.push(f + " gives " + Math.min(...sizes) + " to " + Math.max(...sizes) + " but the box says " + n); });
     const box = document.querySelector('#browseList .dayquiz[data-fam="Timely filing"] .dq-head span');
     out.tfText = box ? box.textContent : "";
     out.day = B_DAYS.filter(d => dayPool(d).length < dayQuizSize(d));

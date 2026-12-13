@@ -1,0 +1,80 @@
+/* Regression checks for the December 2026 QA fixes. Made-up names only; no outside service is called. */
+"use strict";
+const { suite, openApp, tab } = require("./helpers");
+const t = suite("QA fixes: toasts, Ask chips, badges, Dashboard text, file names, accessibility");
+
+(async () => {
+  const { browser, page, errors } = await openApp({ context: { viewport: { width: 390, height: 800 } } });
+
+  /* the two suggested questions answer with confidence */
+  await tab(page, "askPanel");
+  const ask = q => page.evaluate(q => { $("#q").value = q; ask(); const a = $("#answers"); return { none: /Nothing here matches/.test(a.textContent), weak: !!a.querySelector(".caveat"), head: (a.querySelector(".card h2") || {}).textContent || "" }; }, q);
+  const a1 = await ask("Which code for a 53 minute therapy session?");
+  t.check(!a1.none && a1.head.length > 0, "'53 minute therapy session' gets an answer, not 'Nothing here matches'", a1);
+  const a2 = await ask("No permission from the insurance");
+  t.check(!a2.none && !a2.weak && /Authorization/i.test(a2.head), "'No permission from the insurance' answers the authorization denial without a low-confidence warning", a2);
+
+  /* a long word in the question wraps inside the card */
+  const a3 = await page.evaluate(() => { $("#q").value = "x".repeat(300); ask(); const c = document.querySelector("#answers .card-q"); return c ? c.scrollWidth <= c.clientWidth + 1 : true; });
+  t.check(a3, "a long query with no spaces stays inside the answer card header");
+
+  /* toasts sit above the Feedback dialog and are announced */
+  const tz = await page.evaluate(() => { const el = $("#toast"), cs = getComputedStyle(el); return { z: +cs.zIndex, role: el.getAttribute("role"), live: el.getAttribute("aria-live") }; });
+  t.check(tz.z > 1500 && tz.role === "status" && tz.live === "polite", "the toast is above the Feedback dialog and is a polite live region", tz);
+
+  /* with the update bar showing, a long toast sits above it and hides fully off screen */
+  const tb = await page.evaluate(async () => {
+    const msg = "The certificate file could not be made on this device. Use Print certificate instead.", r = () => $("#toast").getBoundingClientRect();
+    $("#updbar").hidden = false; const bar = $("#updbar").getBoundingClientRect();
+    toast(msg); await new Promise(z => setTimeout(z, 400)); const shown = r();
+    await new Promise(z => setTimeout(z, 3000)); const hidden = r(); $("#updbar").hidden = true;
+    return { above: shown.bottom <= bar.top, off: hidden.top >= innerHeight, inside: shown.left >= 0 && shown.right <= innerWidth };
+  });
+  t.check(tb.above && tb.off && tb.inside, "a long toast shows above the update bar, inside the screen, and hides fully off screen", tb);
+
+  /* the open tab is announced */
+  await tab(page, "basicsPanel");
+  const cur = await page.evaluate(() => [...document.querySelectorAll(".navtab[aria-current=page]")].map(b => b.dataset.panel));
+  t.check(cur.length === 1 && cur[0] === "basicsPanel", "exactly the open tab carries aria-current", cur);
+
+  /* plural in day headers */
+  const plural = await page.evaluate(() => [...document.querySelectorAll("#basicsTree .dtitle small")].map(s => s.textContent).filter(x => /\b1 modules\b/.test(x)));
+  t.check(plural.length === 0, "no header says '1 modules'", plural);
+
+  /* badges and dates */
+  const dates = await page.evaluate(() => {
+    const d = n => { const x = new Date(Date.now() + n * 86400000); return x.toISOString().slice(0, 10); };
+    return { future: updIsNew(d(10)), today: updIsNew(d(0)), recent: updIsNew(d(-5)), old: updIsNew(d(-40)), bad: updIsNew("not-a-date"), when: dashWhen("nope"), whenEmpty: dashWhen("") };
+  });
+  t.check(!dates.future && dates.today && dates.recent && !dates.old && !dates.bad, "the Updated badge shows for recent updates only, not future, old or bad dates", dates);
+  t.check(dates.when === "" && dates.whenEmpty === "", "a bad or missing date shows nothing instead of 'Invalid Date'", dates);
+
+  /* the certificate file name keeps the whole number */
+  const fn = await page.evaluate(() => certFileName({ name: "Asha ".repeat(40), id: "GK-R-AB12CD" }));
+  t.check(/ - GK-R-AB12CD\.pdf$/.test(fn), "a long name never cuts the certificate number from the PDF file name", fn);
+
+  /* the last topic of a client playbook has no Next into another client */
+  const nx = await page.evaluate(() => {
+    const bad = [];
+    for (let i = 0; i + 1 < S_LESSONS.length; i++) {
+      const l = S_LESSONS[i], n = S_LESSONS[i + 1];
+      if (n.mod.client === l.mod.client) continue;
+      if (lessonBody(l).includes('data-go="' + n.id + '"')) bad.push(l.id);
+    }
+    return bad;
+  });
+  t.check(nx.length === 0, "no client playbook's last topic links Next into another client's playbook", nx);
+
+  /* the Medicare remaining-deductible scenario is whole dollars */
+  const med = await page.evaluate(() => {
+    const gens = SCEN_GEN.filter(g => g.fam === "Medicare & Medicaid"), bad = []; let n = 0;
+    const num = s => +String(s).replace(/[$,]/g, "");
+    for (let i = 0; i < 400; i++) for (const g of gens) { const o = g.make(); const m = /allowed <b>(\$[\d,]+)<\/b>.*still has <b>(\$[\d,]+)<\/b>/.exec(o.q); if (!m) continue; n++; const A = num(m[1]), D = num(m[2]), rem = Math.max(0, A - D); if (Math.abs(rem * 0.2 - Math.round(rem * 0.2)) > 1e-9) bad.push(A + "/" + D); }
+    return { n, cents: bad.length, bad: bad.slice(0, 5) };
+  });
+  t.check(med.n > 0 && med.cents === 0, "the remaining-deductible scenario always uses whole dollars", med);
+
+  t.check(!errors.length, "no page errors", errors);
+  await browser.close();
+  t.done();
+})();

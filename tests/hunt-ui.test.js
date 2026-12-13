@@ -155,7 +155,7 @@ async function playIn(page, root, right) {
       t.check(r.badges === badges && r.pills === pills, "Updated badge (" + label + "): " + badges + " topic badges and " + pills + " New tag(s)", r);
       await a.browser.close();
     }
-    const a = await openApp();
+    const a = await openApp({ init: fake("2026-11-29T09:00:00") });
     const lesBadge = await a.page.evaluate(() => { const ids = S_LESSONS.filter(l => updIsNew(l.upd)).map(l => l.id), shown = [...document.querySelectorAll("#sopTree details.les")].filter(d => d.querySelector(".updnew")).map(d => d.dataset.id); return { ids, shown }; });
     t.check(JSON.stringify(lesBadge.ids.sort()) === JSON.stringify(lesBadge.shown.sort()) && lesBadge.ids.length > 0, "Updated badge: exactly the topics updated within 30 days carry it, and its tooltip date is the update date", lesBadge);
     await a.browser.close();
