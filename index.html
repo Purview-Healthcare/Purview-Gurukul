@@ -2917,7 +2917,7 @@ function dashClean(j){
   const holders=isObj(j.holders)?j.holders:null;
   return {projects:projects,counts:counts,recent:recent,holders:holders};
 }
-function dashWhen(iso){ try{ return new Date(iso).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); }catch(e){ return ""; } }
+function dashWhen(iso){ const d=new Date(iso); if(!iso||isNaN(d.getTime())) return ""; try{ return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); }catch(e){ return ""; } }
 async function dashLoad(force){
   const a=certAccess(), tok=dashToken();
   if(!a){ DASH.error="locked"; dashRender(); return; }
