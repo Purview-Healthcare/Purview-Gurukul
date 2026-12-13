@@ -975,7 +975,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
     </div>
     <div class="navrow">
       <div class="tabsw"><div class="tabs" role="navigation" aria-label="Sections">
-        <button class="navtab on" data-panel="askPanel">Ask</button>
+        <button class="navtab on" data-panel="askPanel" aria-current="page">Ask</button>
         <button class="navtab" data-panel="basicsPanel">RCM Basics</button>
         <button class="navtab" data-panel="browsePanel">All Denials</button>
         <button class="navtab" data-panel="sopPanel">Purview SOPs</button>
@@ -1821,7 +1821,7 @@ $("#fbDoneClose").addEventListener("click",fbClose);
 function showPanel(id){
   $$(".panel").forEach(p=>p.classList.toggle("on",p.id===id));
   document.body.classList.toggle("nohero",id==="basicsPanel"||id==="sopPanel"||id==="specPanel"||id==="certPanel"||id==="dashPanel");   // the hero is about denials; the course and SOPs have their own headers
-  $$(".navtab").forEach(b=>{ const on=b.dataset.panel===id; b.classList.toggle("on",on); if(on&&b.scrollIntoView) b.scrollIntoView({block:"nearest",inline:"nearest"}); });
+  $$(".navtab").forEach(b=>{ const on=b.dataset.panel===id; b.classList.toggle("on",on); if(on) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); if(on&&b.scrollIntoView) b.scrollIntoView({block:"nearest",inline:"nearest"}); });
   // Deal a fresh set every time the quiz is opened — but never wipe a round in progress,
   // since answering a question can send you to the Ask tab and back.
   if(id==="quizPanel" && typeof showQuizType==="function") showQuizType(Q_TYPE);
