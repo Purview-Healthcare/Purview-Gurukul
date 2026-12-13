@@ -1756,7 +1756,7 @@ function fbOpen(){
   try{ if(!$("#fbName").value) $("#fbName").value=localStorage.getItem("gk_name")||""; }catch(e){}
   setTimeout(()=>$("#fbMsg").focus(),50);
 }
-function fbClose(){ if($("#fbWrap").hidden) return; $("#fbWrap").hidden=true; const o=FB_OPENER; FB_OPENER=null; if(o&&o.isConnected&&o.focus) o.focus(); }
+function fbClose(){ if($("#fbWrap").hidden) return; $("#fbWrap").hidden=true; $("#fbPhi").checked=false; const o=FB_OPENER; FB_OPENER=null; if(o&&o.isConnected&&o.focus) o.focus(); }
 async function fbSendDirect(){
   if(!fbReady(true)) return;
   const b=$("#fbSend"); b.disabled=true; b.textContent="Sending…"; $("#fbErr").hidden=true;
