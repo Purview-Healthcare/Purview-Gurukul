@@ -2185,7 +2185,7 @@ function openSop(id){
    touches carries upd:"YYYY-MM-DD". Shown as a "What changed" panel, an Updated badge for 30 days, and a banner in the topic. */
 const UPD_NEW_DAYS=30;
 function updWhen(d){ try{ return new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}); }catch(e){ return d; } }
-function updIsNew(d){ return !!d&&(Date.now()-Date.parse(d+"T12:00:00"))<UPD_NEW_DAYS*86400000; }
+function updIsNew(d){ if(!d) return false; const age=Date.now()-Date.parse(d+"T12:00:00"); return age>=-86400000&&age<UPD_NEW_DAYS*86400000; }   // a day of slack for time zones; a future date is not new yet
 function clientUpdates(c){ return (c.updates||[]).slice().sort((a,b)=>b.date<a.date?-1:b.date>a.date?1:0); }
 function updFor(l){ const c=l.mod&&l.mod.client; if(!c||!l.upd) return null; const ups=clientUpdates(c); return ups.find(u=>u.date===l.upd&&(u.lessons||[]).indexOf(l.id)>=0)||ups.find(u=>u.date===l.upd)||null; }
 function updPanel(c){
