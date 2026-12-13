@@ -2443,7 +2443,7 @@ function certPaneHTML(d){
     '<p>Work at least <b>'+QA_MIN_CLAIMS+' claims</b> in production on '+esc(d.client.name)+'. The QA reviewer audits them and records each score here. The certificate is issued when at least '+QA_MIN_CLAIMS+' claims are audited, the overall QA score is <b>'+QA_MIN_SCORE+'% or more</b>, and the '+esc(d.client.name)+' process training is cleared.</p>'+
     '<ul class="certreq"></ul><div class="qalog"><div class="qahead"><b>QA record</b><span class="qasum"></span></div>'+
     '<table class="qatable"><thead><tr><th>Claim reference</th><th>Date audited</th><th>QA score</th><th></th></tr></thead><tbody></tbody></table>'+
-    '<div class="certrow"><input class="fbin qaref" placeholder="Claim reference (no patient details)" aria-label="Claim reference"><input class="fbin qadate" type="date" aria-label="Date audited"><input class="fbin qascore" type="number" min="0" max="100" step="0.5" placeholder="Score %" aria-label="QA score"><button class="btn ghost qaadd">Add claim</button></div>'+
+    '<div class="certrow"><input class="fbin qaref" placeholder="Claim reference (no patient details)" aria-label="Claim reference"><input class="fbin qadate" type="date" aria-label="Date audited" max="'+localDay()+'"><input class="fbin qascore" type="number" min="0" max="100" step="0.5" placeholder="Score %" aria-label="QA score"><button class="btn ghost qaadd">Add claim</button></div>'+
     '<div class="certrow"><input class="fbin qarev" placeholder="QA reviewer name" aria-label="QA reviewer name"><button class="btn ghost qalogprint">'+IC.print+'Print QA record</button><button class="btn ghost cprint" hidden>'+IC.print+'Print certificate</button><button class="btn ghost cdown" hidden>Download certificate</button><button class="btn ghost cmail" hidden>Email certificate</button></div><p class="cnote" role="status" hidden></p></div></div>';
   const has=d.client?procQCount(d.client)>0:d.track?specQCount(d.track)>0:true;
   const fin="";
@@ -2692,6 +2692,7 @@ function qaPrintLog(d,p){
 function qaAdd(d,p){
   const ref=p.querySelector(".qaref").value.trim(), date=p.querySelector(".qadate").value, score=parseFloat(p.querySelector(".qascore").value);
   if(!ref){ p.querySelector(".qaref").focus(); toast("Enter the claim reference"); return; }
+  if(date&&date>localDay()){ p.querySelector(".qadate").focus(); toast("The date audited cannot be in the future"); return; }
   if(!(score>=0&&score<=100)){ p.querySelector(".qascore").focus(); toast("Enter a QA score between 0 and 100"); return; }
   const c=certLoad(), pid=d.client.id; c.qa[pid]=c.qa[pid]||{}; c.qa[pid].rows=c.qa[pid].rows||[];
   if(c.qa[pid].rows.some(r=>String(r.ref).trim().toLowerCase()===ref.toLowerCase())){ p.querySelector(".qaref").focus(); toast("This claim reference is already in the QA record"); return; }
