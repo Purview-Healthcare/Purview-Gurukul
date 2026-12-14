@@ -2788,7 +2788,7 @@ certBuild();
    device for the hours the script allows (4), or until "Lock now". The access record
    never holds signature pictures. */
 const CERT_ACCESS_KEY="gk_cert_access";
-let IDLE_MEM=0, IDLE_WAS=false;   // IDLE_MEM: this tab's own last activity (for when storage is blocked); IDLE_WAS: someone was signed in at the last check
+let IDLE_MEM=0, IDLE_WAS=false, IDLE_UNTIL=0;   // IDLE_MEM: this tab's own last activity (for when storage is blocked); IDLE_WAS: someone was signed in at the last check, until IDLE_UNTIL
 let CERT_ACCESS_MEM=null;   // used only when storage cannot keep or give back the access record (blocked or full): it lasts for this visit
 function certAccess(){
   let a=null; try{ a=JSON.parse(localStorage.getItem(CERT_ACCESS_KEY)||"null"); }catch(e){ a=null; }
@@ -2912,7 +2912,7 @@ async function clVerifyOtp(){
   if(j.ok){
     const acc={email:j.email||CL_EMAIL,name:typeof j.name==="string"?j.name:"",manager:typeof j.manager==="string"?j.manager:"",trainee:certCleanName(typeof j.trainee==="string"&&j.trainee?j.trainee:CL_NAME),once:true,used:false,until:Date.now()+(j.hours||4)*3600000,token:j.token||""};
     CERT_ACCESS_MEM=null; try{ localStorage.setItem(CERT_ACCESS_KEY,JSON.stringify(acc)); if(localStorage.getItem(CERT_ACCESS_KEY)!==JSON.stringify(acc)) CERT_ACCESS_MEM=acc; }catch(e){ CERT_ACCESS_MEM=acc; }
-    idleMark(); IDLE_WAS=true;   // the 10 minutes start from the sign-in
+    idleMark(); IDLE_WAS=true; IDLE_UNTIL=acc.until;   // the 10 minutes start from the sign-in
     clearInterval(CL_TIMER); $("#clCode").value=""; $("#clName").value=""; CL_RID=""; clStep(1); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; });
     $$("#certPanes .carea").forEach(x=>{ x.innerHTML=""; }); $$("#certPanes .cstart").forEach(x=>{ x.hidden=false; });
     $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clPendingSet(null);
@@ -3008,7 +3008,7 @@ async function dsVerifyOtp(){
   if(j.kind!=="sup"){ dsErr(DS_MSG["no-name"]); return; }
   const acc={email:j.email||DS_EMAIL,name:typeof j.name==="string"?j.name:"",token:j.token||"",until:Date.now()+(j.hours||12)*3600000};
   DASH_ACCESS_MEM=null; try{ localStorage.setItem(DASH_ACCESS_KEY,JSON.stringify(acc)); if(localStorage.getItem(DASH_ACCESS_KEY)!==JSON.stringify(acc)) DASH_ACCESS_MEM=acc; }catch(e){ DASH_ACCESS_MEM=acc; }
-  idleMark(); IDLE_WAS=true;   // the 10 minutes start from the sign-in
+  idleMark(); IDLE_WAS=true; IDLE_UNTIL=Math.max(IDLE_UNTIL,acc.until);   // the 10 minutes start from the sign-in
   dsReset(); $("#dsEmail").value=""; DASH.loaded=false; DASH.error="";
   toast("Signed in to the Dashboard"); dashLoad(true);
 }
@@ -3244,13 +3244,17 @@ function idleSignedIn(){ return !!certAccess()||!!dashAccess(); }
 function idleLast(){ let v=0; try{ v=Number(localStorage.getItem(IDLE_KEY))||0; }catch(e){} return Math.max(v,IDLE_MEM); }
 function idleMark(){ const now=Date.now(); IDLE_MEM=now; try{ localStorage.setItem(IDLE_KEY,String(now)); }catch(e){} }
 /* lock if someone is (or was, in another tab) signed in and the last activity is too old; true when it locked.
-   When nobody is signed in any more but someone was at the last check (Lock now or Sign out in another tab, or
-   the sign-in ended), this tab is cleared too, without a message, so nothing of that person stays on screen. */
+   When nobody is signed in any more but someone was at the last check, before their sign-in would have ended
+   (Lock now or Sign out in another tab), this tab is cleared too, without a message, so nothing of that person
+   stays on screen. A sign-in that simply ended leaves an assessment on screen to be finished. */
 function idleCheck(){
-  const signed=idleSignedIn();
+  let kept=false; try{ kept=!!(localStorage.getItem(CERT_ACCESS_KEY)||localStorage.getItem(DASH_ACCESS_KEY)); }catch(e){}   // a record still there has ended; a removed one was locked
+  const a=certAccess(), d=dashAccess(), signed=!!a||!!d;
+  if(signed) IDLE_UNTIL=Math.max(a?a.until:0,d?d.until:0);
   if(!signed&&!IDLE_WAS) return false;
   const last=idleLast();
-  if(!signed&&last&&Date.now()-last<=IDLE_LOCK_MS){ IDLE_WAS=false; certLockNow(true); dashSignOut(true); lockClearScreen(); return true; }
+  if(!signed&&last&&Date.now()-last<=IDLE_LOCK_MS){ const gone=!kept&&Date.now()<IDLE_UNTIL; IDLE_WAS=false; IDLE_UNTIL=0;
+    if(gone){ certLockNow(true); dashSignOut(true); lockClearScreen(); } return gone; }
   if(!last){ idleMark(); IDLE_WAS=signed; return false; }   // signed in before this page kept a time: count from now
   if(Date.now()-last<=IDLE_LOCK_MS){ IDLE_WAS=signed; return false; }
   IDLE_WAS=false;
