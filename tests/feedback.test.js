@@ -129,6 +129,9 @@ const shot = (name, w, h) => ({ name, mimeType: "image/png", buffer: makePng(w |
     t.check(shown === PHI_MSG && qcalls().length === 0, "phi: refused on the page with the message shown inside the dialog: " + m, shown);
   }
   t.check(await q.evaluate(() => document.activeElement && document.activeElement.id) === "fbMsg", "phi: focus goes back to the message box");
+  const pr = await q.evaluate(() => ({ bad: ["Subscriber ID: ABCDE12345 is wrong", "member ID ending 4521"].filter(m => !fbLooksLikePhi(m)), good: ["The DOB is 2 days off in question 4", "Check member ID 3 ways"].filter(fbLooksLikePhi) }));
+  t.check(!pr.bad.length && !pr.good.length, "phi: a labelled ID with letters, or after 'ending', is refused; a small number after a label is not", pr);
+  t.check(/dates written in words/.test(await q.getAttribute("#fbMsg", "placeholder")), "phi: the message box asks for dates in words when quoting a content line");
   await q.evaluate(() => { location.hash = ""; }); const href0 = await q.evaluate(() => location.href);
   await q.click("#fbCopy"); await q.waitForTimeout(150);
   t.check(await errShownInDialog() === PHI_MSG && await q.evaluate(() => location.href) === href0, "phi: Copy instead is refused too");

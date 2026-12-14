@@ -105,14 +105,16 @@ const sec = n => n * 1000;
     "Patient born 03/14/1962 got a denial", "DOB 3-14-1962", "the date 1962-03-14 is wrong", "Date of birth: 3/14/62",
     "DOB: March 14, 1962", "dob is 3/14/62", "MRN 445566", "MRN: A12345", "medical record number 7788",
     "SSN 123-45-6789", "id 123-45-6789 on the claim", "member ID: W123456", "Member ID XYZ98765", "subscriber id 55512",
-    "claim 123456789 denied", "call back at 5551234567"
+    "claim 123456789 denied", "call back at 5551234567",
+    "Subscriber ID: ABCDE12345 is wrong", "member ID ending 4521", "member ID ends in 4521", "MRN #445566"
   ];
   bad.forEach(m => { const n = g.sent.length, r = fb(g, { message: m }); t.check(r.ok === false && r.error === "phi" && g.sent.length === n, "phi: refused and not mailed: " + m, r); });
   { const n = g.sent.length, r = fb(g, { message: "A plain message", name: "Asha DOB 03/14/1962" }); t.check(r.error === "phi" && g.sent.length === n, "phi: patient details hidden in the name box are refused too", r); }
   const good = [
     "CPT 92015 was denied as not covered", "Denial code CO-16 needs a better example", "The SOP says to follow up by 10 November 2026",
     "ZIP 90210 is in the address example", "The member ID field should be checked first", "Ask the payer for the DOB on file",
-    "Add CO-45, PR-1 and N130 to the list", "Version 2.3.1 has a typo", "Call 555-123-4567 is the payer line", "Use modifier 25 with 99213"
+    "Add CO-45, PR-1 and N130 to the list", "Version 2.3.1 has a typo", "Call 555-123-4567 is the payer line", "Use modifier 25 with 99213",
+    "The DOB is 2 days off in question 4", "Check member ID 3 ways", "The member ID is wrong in Q4", "ZIP 94105-1234 is in the example"
   ];
   good.forEach(m => { const n = g.sent.length, r = fb(g, { message: m }); t.check(r.ok === true && g.sent.length === n + 1, "phi: normal feedback still goes: " + m, r); });
 }

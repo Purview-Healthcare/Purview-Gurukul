@@ -176,12 +176,12 @@ function feedback_(d) {
 }
 
 /* patient details: a numeric date with a 4 digit year, a DOB, MRN, SSN, member ID or subscriber ID label
-   followed by a value, an SSN pattern, or a run of 9 or more digits. A CPT code (92015), a denial code (CO-16),
+   followed by a value (4 or more characters with a digit in it), an SSN pattern, or a run of 9 or more digits. A CPT code (92015), a denial code (CO-16),
    a written-out date (10 November 2026) or a ZIP code still go. The page runs the same test (fbLooksLikePhi) */
 const PHI_RE = [
   /\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}\b/,
   /\b\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}\b/,
-  /\b(?:dob|d\.o\.b\.?|date of birth|birth ?date|mrn|medical record (?:number|no\.?|#)|ssn|social security (?:number|no\.?|#)|member ?id|subscriber ?id)(?:\s*(?:is|was|of|number|no\.?|#|:|=|-))*\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*)?[a-z]{0,4}\d/i,
+  /\b(?:dob|d\.o\.b\.?|date of birth|birth ?date|mrn|medical record (?:number|no\.?|#)|ssn|social security (?:number|no\.?|#)|member ?id|subscriber ?id)(?:\s*(?:is|was|of|number|no\.?|ending(?: in| with)?|ends (?:in|with)|starting(?: with)?|starts with|#|:|=|-))*\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*\d|(?=[a-z\/.-]*\d)[a-z0-9][a-z0-9\/.-]{3,})/i,
   /\b\d{3}-\d{2}-\d{4}\b/,
   /\d{9,}/
 ];
