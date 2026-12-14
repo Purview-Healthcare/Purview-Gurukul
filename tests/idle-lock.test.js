@@ -163,5 +163,44 @@ const open = o => C.openCert(Object.assign({ initExtra: CLOCK }, o || {}));
     t.check(!a.errors.length, "no page errors (two tabs)", a.errors);
     await a.browser.close(); srv.close();
   }
+  /* ── two tabs: Lock now or Sign out in one tab clears the other tab too (not only after 10 minutes) ── */
+  {
+    const MIME = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/json", ".css": "text/css" };
+    const srv = http.createServer((q, r) => { let f = path.join(path.resolve(__dirname, ".."), decodeURIComponent(q.url.split("?")[0])); if (f.endsWith(path.sep)) f += "index.html";
+      try { const b = fs.readFileSync(f); r.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream" }); r.end(b); } catch (e) { r.writeHead(404); r.end(); } });
+    await new Promise(r => srv.listen(0, "127.0.0.1", r)); const URL_ = "http://127.0.0.1:" + srv.address().port + "/index.html";
+    /* (a) the Dashboard only, in both tabs: Sign out in one */
+    {
+      const a = await open({ signedIn: false }); const p = a.page; await p.goto(URL_, { waitUntil: "load" }); await p.waitForTimeout(300);
+      const dacc = C.dashAccessFor(a.g);
+      await p.evaluate(acc => localStorage.setItem("gk_dash_access", JSON.stringify(acc)), dacc);
+      const q = await a.context.newPage(); q.on("pageerror", e => a.errors.push("tab2: " + e.message)); await q.goto(URL_, { waitUntil: "load" }); await q.waitForTimeout(300);
+      for (const x of [p, q]) { await x.evaluate(() => { DASH.loaded = false; showPanel("dashPanel"); idleCheck(); }); await x.waitForTimeout(500); }
+      t.check((await state(q)).dashBody && /@example\.com/.test(await q.evaluate(() => $("#dashWho").textContent)), "setup: two tabs show the Dashboard");
+      await p.click("#dashSignOut"); await sleep(200);
+      const r = await q.evaluate(() => idleCheck()), s = await state(q), who = await q.evaluate(() => $("#dashWho").textContent);
+      t.check(r === true && !s.dashBody && !who && s.toast !== IDLE_MSG, "Sign out in one tab clears the Dashboard in the other tab at its next check, without the idle message", Object.assign(s, { who }));
+      await advance(p, 30 * MIN);
+      t.check(await q.evaluate(() => idleCheck()) === false && !(await state(q)).dashBody, "after that the other tab stays signed out");
+      t.check(!a.errors.length, "no page errors (Sign out in another tab)", a.errors);
+      await a.browser.close();
+    }
+    /* (b) Certification only, with a feedback draft in the other tab: Lock now in one */
+    {
+      const a = await open({ dash: false }); const p = a.page; await p.goto(URL_, { waitUntil: "load" }); await p.waitForTimeout(300);
+      const q = await a.context.newPage(); q.on("pageerror", e => a.errors.push("tab2: " + e.message)); await q.goto(URL_, { waitUntil: "load" }); await q.waitForTimeout(300);
+      await C.showCert(p, "rcm"); await C.showCert(q, "rcm"); await p.evaluate(() => idleCheck()); await q.evaluate(() => idleCheck());
+      await q.evaluate(() => { fbOpen(); $("#fbMsg").value = "draft by Asha"; $("#fbName").value = "Asha Rao"; fbClose(); });
+      await p.click("#certLockNow"); await sleep(200);
+      const r = await q.evaluate(() => idleCheck()), s = await state(q), fb = await q.evaluate(() => $("#fbMsg").value + $("#fbName").value);
+      t.check(r === true && s.certLocked && !s.certBody && !fb, "Lock now in one tab locks Certification in the other tab and clears its feedback draft", Object.assign(s, { fb }));
+      /* the tab where Lock now was pressed: the next person's typing is not cleared by the check */
+      await p.fill("#clName", "Ravi Kumar");
+      t.check(await p.evaluate(() => idleCheck()) === false && await p.inputValue("#clName") === "Ravi Kumar", "in the tab where Lock now was pressed, the next person's typing stays");
+      t.check(!a.errors.length, "no page errors (Lock now in another tab)", a.errors);
+      await a.browser.close();
+    }
+    srv.close();
+  }
   t.done();
 })().catch(e => { console.log("  FAIL  crashed: " + (e && e.stack || e)); process.exitCode = 1; });

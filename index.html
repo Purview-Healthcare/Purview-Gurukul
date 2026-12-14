@@ -2788,6 +2788,7 @@ certBuild();
    device for the hours the script allows (4), or until "Lock now". The access record
    never holds signature pictures. */
 const CERT_ACCESS_KEY="gk_cert_access";
+let IDLE_MEM=0, IDLE_WAS=false;   // IDLE_MEM: this tab's own last activity (for when storage is blocked); IDLE_WAS: someone was signed in at the last check
 let CERT_ACCESS_MEM=null;   // used only when storage cannot keep or give back the access record (blocked or full): it lasts for this visit
 function certAccess(){
   let a=null; try{ a=JSON.parse(localStorage.getItem(CERT_ACCESS_KEY)||"null"); }catch(e){ a=null; }
@@ -2924,7 +2925,7 @@ async function clVerifyOtp(){
   clErr(j.error==="wrong"?"That OTP is not right. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(CL_MSG[j.error]||CL_MSG.http));
   if(j.error==="expired"||j.error==="too-many") $("#clCode").value="";
 }
-function certLockNow(quiet){ try{ localStorage.removeItem(CERT_ACCESS_KEY); localStorage.removeItem("gk_name"); }catch(e){} clPendingSet(null); CERT_ACCESS_MEM=null; CL_EMAIL=""; CL_NAME=""; CL_RID=""; $("#clEmail").value=""; $("#clName").value=""; $("#clCode").value=""; $("#clSent").innerHTML=""; $("#certName").value=""; $("#certName").readOnly=false; clearInterval(CL_TIMER);
+function certLockNow(quiet){ IDLE_WAS=false; try{ localStorage.removeItem(CERT_ACCESS_KEY); localStorage.removeItem("gk_name"); }catch(e){} clPendingSet(null); CERT_ACCESS_MEM=null; CL_EMAIL=""; CL_NAME=""; CL_RID=""; $("#clEmail").value=""; $("#clName").value=""; $("#clCode").value=""; $("#clSent").innerHTML=""; $("#certName").value=""; $("#certName").readOnly=false; clearInterval(CL_TIMER);
   $$("#certPanes .carea").forEach(a=>{ a.innerHTML=""; }); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; }); $$("#certPanes .cstart").forEach(b=>{ b.hidden=false; });
   $$("#certPanes .certpane").forEach(p=>{ p.certMailBusy=""; p.certMailAgain=false; p.querySelector(".cmail").disabled=false; });
   $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clStep(1); certLockRefresh(); if(quiet!==true) toast("Certification is locked on this device"); }
@@ -2957,6 +2958,7 @@ function dashAccess(){
 function dashToken(){ const a=dashAccess(); return a&&a.token?a.token:""; }
 /* forget the Dashboard sign-in on this device and everything it showed */
 function dashSignOut(quiet){
+  IDLE_WAS=false;   // signed out here on purpose: the idle check does not clear this screen again
   try{ localStorage.removeItem(DASH_ACCESS_KEY); }catch(e){} DASH_ACCESS_MEM=null;
   Object.assign(DASH,{projects:{},counts:{},recent:[],holders:null,loaded:false,error:"locked"}); DASH_STAMP=0;
   $("#dashEdit").innerHTML=""; dsReset(); $("#dsEmail").value=""; $("#dsSent").innerHTML=""; $("#dashWho").textContent=""; dashRender();
@@ -3238,15 +3240,17 @@ $("#clName").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#clEmail").f
    The last-active time is kept in localStorage, so activity in any tab counts, and a reload after a long
    break locks before anything is shown. Nothing happens while nobody is signed in. ── */
 const IDLE_LOCK_MS=10*60*1000, IDLE_CHECK_MS=30000, IDLE_KEY="gk_last_active";
-let IDLE_MEM=0, IDLE_WAS=false;   // IDLE_MEM: this tab's own last activity (for when storage is blocked); IDLE_WAS: someone was signed in at the last check
 function idleSignedIn(){ return !!certAccess()||!!dashAccess(); }
 function idleLast(){ let v=0; try{ v=Number(localStorage.getItem(IDLE_KEY))||0; }catch(e){} return Math.max(v,IDLE_MEM); }
 function idleMark(){ const now=Date.now(); IDLE_MEM=now; try{ localStorage.setItem(IDLE_KEY,String(now)); }catch(e){} }
-/* lock if someone is (or was, in another tab) signed in and the last activity is too old; true when it locked */
+/* lock if someone is (or was, in another tab) signed in and the last activity is too old; true when it locked.
+   When nobody is signed in any more but someone was at the last check (Lock now or Sign out in another tab, or
+   the sign-in ended), this tab is cleared too, without a message, so nothing of that person stays on screen. */
 function idleCheck(){
   const signed=idleSignedIn();
   if(!signed&&!IDLE_WAS) return false;
   const last=idleLast();
+  if(!signed&&last&&Date.now()-last<=IDLE_LOCK_MS){ IDLE_WAS=false; certLockNow(true); dashSignOut(true); lockClearScreen(); return true; }
   if(!last){ idleMark(); IDLE_WAS=signed; return false; }   // signed in before this page kept a time: count from now
   if(Date.now()-last<=IDLE_LOCK_MS){ IDLE_WAS=signed; return false; }
   IDLE_WAS=false;
