@@ -273,6 +273,8 @@ const sec = n => n * 1000;
   const log = (tk, o) => g.post(Object.assign({ action: "cert-log", token: tk, k: "rcm", name: "Ravi Kumar", pct: 90 }, o));
   const wrong = log(one.token, { name: "Someone Else" });
   t.check(wrong.ok === false && wrong.error === "no-access" && !g.props.has("CERTS_rcm") && !/data:image/.test(JSON.stringify(wrong)), "one: cert-log for a name other than the approved trainee is refused and gives no signatures", wrong);
+  const low = [log(one.token, { pct: 0 }), log(one.token, { pct: 79 }), log(one.token, { k: "final", pct: 79.4 }), log(one.token, { k: "qa:abw", pct: 94 })];
+  t.check(low.every(r => r.ok === false && r.error === "low" && !/data:image/.test(JSON.stringify(r))) && !g.props.has("CERTS_rcm") && !g.props.has("CERTS_final") && !g.props.has("CERTS_qa:abw") && !g.props.has("CERT_RECENT"), "one: cert-log below the pass mark (80%, or 95% for QA) is refused, counts nothing and gives no signatures", low);
   const first = log(one.token, { name: "  RAVI   kumar " });
   t.check(first.ok === true && first.sign === PNG && first.managerSign === PNG2, "one: cert-log for the approved trainee (any capitals or spacing) works and returns both signature pictures", Object.keys(first));
   const again = log(one.token);

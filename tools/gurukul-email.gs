@@ -17,9 +17,10 @@
         team members can ask the same supervisor at the same time: each request has
         its own OTP. Only a fingerprint of each OTP is kept, in Google's short-term
         cache. The OTP gives the team member's browser a token for that one
-        assessment only (kind "one", 4 hours): it can record one certificate (which
-        is when the Trainer and Manager signature pictures are handed out, for that
-        certificate only) and email it a few times, and it never opens the Dashboard.
+        assessment only (kind "one", 4 hours): it can record one certificate at or
+        above the pass mark (which is when the Trainer and Manager signature pictures
+        are handed out, for that certificate only) and email it a few times. It never
+        opens the Dashboard.
 
      3. Dashboard. The Dashboard page (same approved email IDs, with their own
         sign-in: the supervisor asks for an OTP for themselves and types it in) shows,
@@ -92,6 +93,8 @@ const OTP_BURST = 30;          // OTPs for everyone together in any 10 minutes
 const ACCESS_HOURS = 12;       // how long a supervisor's own Dashboard sign-in lasts
 const ASSESS_HOURS = 4;        // how long a team member's one-assessment approval lasts
 const ONE_MAILS = 3;           // certificate emails for one approval (the automatic one and two resends)
+const CERT_PASS = 80;          // percent: the pass mark of an assessment (the page uses the same)
+const QA_PASS = 95;            // percent: the QA score a Quality certificate needs (the page uses the same)
 
 const SIGN_RE = /^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/;   // a signature picture: PNG only
 const SIGN_MAX = 9000;         // characters
@@ -441,8 +444,8 @@ function dashSave_(d) {
   return { ok: true, id: id, row: row };
 }
 /* one certificate issued: count it under its key, remember who (a fingerprint, not the ID), and list it as recent.
-   A one-assessment token records one certificate, for the person it names. The reply carries the Trainer and
-   Manager signature pictures, so they go out only for a certificate that is issued. */
+   A one-assessment token records one certificate at or above the pass mark, for the person it names. The
+   reply carries the Trainer and Manager signature pictures, so they go out only for a certificate that is issued. */
 function certLog_(d) {
   const info = tokenInfo_(d);
   if (!info) return { ok: false, error: "no-access" };
@@ -451,6 +454,8 @@ function certLog_(d) {
   if (!CERT_KEY_RE.test(k)) return { ok: false, error: "bad-key" };
   const name = line_(d.name, 80), pct = Math.max(0, Math.min(100, Math.round(Number(d.pct) || 0)));
   if (info.kind === "one" && !sameName_(name, info.trainee)) return { ok: false, error: "no-access" };
+  const qa = k.indexOf("qa:") === 0;
+  if (info.kind === "one" && pct < (qa ? QA_PASS : CERT_PASS)) return { ok: false, error: "low" };
   const cache = CacheService.getScriptCache(), usedKey = "certlogrid:" + info.rid;
   const lock = LockService.getScriptLock(); lock.waitLock(5000);
   try {
