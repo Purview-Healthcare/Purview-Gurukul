@@ -279,6 +279,18 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     t.check(!a.errors.length, "QA with an approval: no page errors", a.errors);
     await a.browser.close();
   }
+  /* ── an access record saved by the older version (with signature pictures) is removed on load ── */
+  {
+    const a = await C.openCert({ signedIn: false });
+    const p = a.page, PNG = "data:image/png;base64,iVBORw0KGgo=";
+    const old = Object.assign(C.accessFor(a.g), { trainee: "Asha Rao", once: true, used: false, sign: PNG, managerSign: PNG, token: "b2xk.x", until: Date.now() + 3600000 });
+    await p.evaluate(x => localStorage.setItem("gk_cert_access", JSON.stringify(x)), old);
+    await p.reload(); await p.waitForTimeout(300); await p.evaluate(() => showPanel("certPanel"));
+    t.check(await p.evaluate(() => localStorage.getItem("gk_cert_access") === null && !certAccess() && !/data:image/.test(JSON.stringify(localStorage))), "older access record: removed on load, with its signature pictures");
+    t.check(await p.isVisible("#certLock") && !(await p.isVisible("#certBody")), "older access record: Certification stays locked until a new OTP");
+    t.check(!a.errors.length, "older access record: no page errors", a.errors);
+    await a.browser.close();
+  }
   /* ── another person is approved on this computer (another tab) while the quiz runs: the certificate is
      logged and emailed with the approval that started the quiz ── */
   {

@@ -2791,7 +2791,8 @@ const CERT_ACCESS_KEY="gk_cert_access";
 let CERT_ACCESS_MEM=null;   // used only when storage cannot keep or give back the access record (blocked or full): it lasts for this visit
 function certAccess(){
   let a=null; try{ a=JSON.parse(localStorage.getItem(CERT_ACCESS_KEY)||"null"); }catch(e){ a=null; }
-  if(!(a&&a.email&&a.until>Date.now())){
+  /* a record saved by the older version holds signature pictures and a token the script no longer takes: it is removed */
+  if(!(a&&a.email&&a.until>Date.now()&&!("sign" in a)&&!("managerSign" in a))){
     if(a){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} }   // an ended sign-in leaves nothing behind
     a=CERT_ACCESS_MEM&&CERT_ACCESS_MEM.until>Date.now()?CERT_ACCESS_MEM:null;
   }
