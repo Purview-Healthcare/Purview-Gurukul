@@ -2554,8 +2554,9 @@ function certStart(d,p){
     const saved=certSave(c), nosave=saved?"":". This attempt could not be saved on this device: storage is full or blocked";
     /* the certificate is recorded with the email script, which answers with the signature pictures for it;
        then a copy is emailed to the supervisor who approved (with or without the pictures) */
-    if(issue&&saved){ const logged=typeof certLog==="function"?certLog(d.k,nm,pct,r.train[d.k].id):null;
-      if(here) Promise.resolve(logged).then(()=>certMail(d,p,true)); }
+    /* with the token of the approval that started this quiz: another person may have been approved meanwhile */
+    if(issue&&saved){ const logged=typeof certLog==="function"?certLog(d.k,nm,pct,r.train[d.k].id,acc.token||""):null;
+      if(here) Promise.resolve(logged).then(()=>certMail(d,p,true,acc)); }
     if(!here){ toast((issue?"Cleared: the certificate is kept with "+nm+"’s records":"Saved with "+nm+"’s records")+nosave+". "+nm+" sees it when approved again."); certRefresh(); return; }
     if(issue&&!saved) toast("Cleared, but the certificate could not be saved on this device: storage is full or blocked");
     else if(pct>=CERT_PASS) toast((!prev?capFirst(d.label)+" cleared: certificate issued":pct>prev.pct?"Cleared again with a higher score; the certificate now shows "+pct+"%":"Cleared again; the certificate keeps your best score")+nosave);
@@ -2711,9 +2712,10 @@ const CERT_MAIL_MSG={
   "other":"The certificate could not be emailed. Use Email certificate to try again, or Download certificate."
 };
 /* email the certificate to the supervisor whose sign-in opened Certification (the script sends only to that email ID).
-   `auto`: sent by itself when a certificate is issued; with no sign-in or no script it then stays quiet. */
-async function certMail(d,p,auto){
-  const a=certAccess(), tok=a&&a.token?a.token:"", b=p.querySelector(".cmail");
+   `auto`: sent by itself when a certificate is issued; with no sign-in or no script it then stays quiet.
+   `from`: the approval that started the assessment; its token is used while someone is still signed in. */
+async function certMail(d,p,auto,from){
+  const now=certAccess(), a=now&&from&&from.token?from:now, tok=a&&a.token?a.token:"", b=p.querySelector(".cmail");
   if(!SCRIPT_URL){ if(!auto) certNote(p,CERT_MAIL_MSG["no-access"]); return; }
   if(!tok){ certNote(p,CERT_MAIL_MSG["no-access"]); return; }
   /* a send under way belongs to the sign-in that began it (p.certMailBusy holds its token): for that sign-in a
@@ -3195,8 +3197,9 @@ async function dashSave(f){
    pictures for this certificate; they are kept with this certificate's own record (`id`), so printing,
    the PDF and the email show them later. Best effort: it never blocks, and the returned promise always
    resolves (a failure leaves the certificate without signature pictures). */
-function certLog(k,name,pct,id){
-  const a=certAccess(), tok=a&&a.token?a.token:""; if(!tok||!SCRIPT_URL) return Promise.resolve(false);
+function certLog(k,name,pct,id,tok){
+  if(tok===undefined){ const a=certAccess(); tok=a&&a.token?a.token:""; }   // `tok`: the approval that started the assessment
+  if(!tok||!SCRIPT_URL) return Promise.resolve(false);
   return callScript({action:"cert-log",token:tok,k:k,name:name,pct:pct},15000).then(j=>{
     if(typeof DASH!=="undefined") DASH.loaded=false;
     if(j&&j.ok&&id) certKeepSigns(k,id,certSign(j.sign),certSign(j.managerSign));
