@@ -2310,17 +2310,14 @@ function localDay(){ const d=new Date(); return d.getFullYear()+"-"+String(d.get
 function qaPct(avg){ return (Math.floor(avg*10+1e-9)/10).toFixed(1)+"%"; }
 /* the 95% line, with the same float tolerance as qaPct, so an average shown as 95.0% always meets it */
 function qaMet(avg){ return avg*10+1e-9>=QA_MIN_SCORE*10; }
-/* the trainer (the signed-in supervisor) and that person's manager, as the email script gave them at sign-in */
-function certBy(){ const a=(typeof certAccess==="function"&&certAccess())||{}; return {trainer:typeof a.name==="string"?a.name:"",manager:typeof a.manager==="string"?a.manager:"",tsign:certSign(a.sign),msign:certSign(a.managerSign)}; }
+/* the trainer (the supervisor who approved) and that person's manager, as the email script gave them at sign-in */
+function certBy(){ const a=(typeof certAccess==="function"&&certAccess())||{}; return {trainer:typeof a.name==="string"?a.name:"",manager:typeof a.manager==="string"?a.manager:"",tsign:"",msign:""}; }
 /* the Trainer and Manager lines of a printout. Names: the ones saved with the certificate, else the supervisor
-   signed in now. Signature pictures are never saved with a certificate: one is printed only while a supervisor
-   is signed in, and only for a saved name that is that supervisor or that supervisor's manager. */
+   signed in now. Signature pictures come only from the certificate's own record: the email script hands them
+   out once, when the certificate is issued (cert-log), and they are kept with that certificate only. */
 function certPrintBy(t){
-  const a=certBy();
-  if(!(typeof t.trainer==="string"&&t.trainer)) return {trainer:a.trainer,manager:a.manager,tsign:"",msign:""};
-  /* the same person whatever the capitals or spacing, as the script finds the picture */
-  const m=typeof t.manager==="string"?t.manager:"", fold=x=>String(x||"").trim().replace(/\s+/g," ").toLowerCase(), pic=n=>!fold(n)?"":fold(n)===fold(a.trainer)?a.tsign:fold(n)===fold(a.manager)?a.msign:"";
-  return {trainer:t.trainer,manager:m,tsign:pic(t.trainer),msign:pic(m)};
+  if(!(typeof t.trainer==="string"&&t.trainer)){ const a=certBy(); return {trainer:a.trainer,manager:a.manager,tsign:"",msign:""}; }
+  return {trainer:t.trainer,manager:typeof t.manager==="string"?t.manager:"",tsign:certSign(t.tsign),msign:certSign(t.msign)};
 }
 /* a signature picture as the email script sends it (a small PNG kept in the script's private settings), or "" */
 function certSign(v){ return typeof v==="string"&&v.length<=9000&&/^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/.test(v)?v:""; }
@@ -2510,8 +2507,10 @@ function certStart(d,p){
     const issue=pct>=CERT_PASS&&(!prev||pct>prev.pct);
     if(issue) r.train[d.k]=Object.assign({name:nm,date:certDate(),started:started,score:score,n:n,pct:pct,id:certId(d.idp)},by.trainer?{trainer:by.trainer,manager:by.manager}:{},d.k==="final"?{covers:finalCovers(),areas:areas}:{});
     const saved=certSave(c), nosave=saved?"":". This attempt could not be saved on this device: storage is full or blocked";
-    if(issue&&saved&&typeof certLog==="function") certLog(d.k,nm,pct);
-    if(issue&&saved&&here) setTimeout(()=>certMail(d,p,true),0);   // a copy goes to the supervisor who is signed in
+    /* the certificate is recorded with the email script, which answers with the signature pictures for it;
+       then a copy is emailed to the supervisor who approved (with or without the pictures) */
+    if(issue&&saved){ const logged=typeof certLog==="function"?certLog(d.k,nm,pct,r.train[d.k].id):null;
+      if(here) Promise.resolve(logged).then(()=>certMail(d,p,true)); }
     if(!here){ toast((issue?"Cleared: the certificate is kept with "+nm+"’s records":"Saved with "+nm+"’s records")+nosave+". "+nm+" sees it when approved again."); certRefresh(); return; }
     if(issue&&!saved) toast("Cleared, but the certificate could not be saved on this device: storage is full or blocked");
     else if(pct>=CERT_PASS) toast((!prev?capFirst(d.label)+" cleared: certificate issued":pct>prev.pct?"Cleared again with a higher score; the certificate now shows "+pct+"%":"Cleared again; the certificate keeps your best score")+nosave);
@@ -2560,7 +2559,8 @@ function certSpec(d,p){
   const pid=d.client.id, t=c.train["proc:"+pid], q=c.qa[pid], s=st.s, reviewer=p.querySelector(".qarev").value.trim()||q.reviewer||"";
   if(!q.id){ q.id=certId(d.idp); q.reviewer=reviewer; q.issued=certDate();
     if(!certSave(c)) toast("The certificate could not be saved on this device: storage is full or blocked");
-    else if(typeof certLog==="function") certLog(d.k,t.name,Math.round(s.avg)); }
+    /* an approval for one assessment records one certificate: the QA certificate does not use it up before the assessment */
+    else if(typeof certLog==="function"){ const a=certAccess(); if(!(a&&a.once&&!a.used)) certLog(d.k,t.name,Math.round(s.avg)); } }
   return {kind:"Certificate of Quality",area:d.client.name+" process",name:t.name,
     body:'<p>has completed <b>'+esc(s.n)+' audited production claims</b> for the <b>'+esc(d.client.name)+'</b> process with an overall QA score of <b>'+qaPct(s.avg)+'</b>, meeting the standard of at least '+QA_MIN_CLAIMS+' claims at '+QA_MIN_SCORE+'% or more, after clearing the '+esc(d.client.name)+' process training on '+esc(t.date)+'.</p>'+(reviewer?'<p>QA reviewer: <b>'+esc(reviewer)+'</b></p>':''),
     idline:'Certificate no. '+esc(q.id)+' · issued '+esc(q.issued),signs:["QA reviewer signature","Team lead signature",{l:"Date",v:certDate()}],foot:"Issued from Purview Gurukul. Valid with the signatures above.",id:q.id};
@@ -2659,6 +2659,7 @@ const CERT_MAIL_MSG={
   "no-access":"The sign-in has ended, so the certificate was not emailed. Verify your email ID again, then use Email certificate.",
   "limit":"Too many certificates were emailed to this email ID in the last hour. Try again later, or use Download certificate.",
   "busy":"Too many certificates are being emailed just now. Try again in a few minutes, or use Download certificate.",
+  "used":"This approval has already emailed its certificate 3 times, so it was not emailed again. Use Download certificate instead.",
   "quota":"Today’s email limit is nearly used up, so the certificate was not emailed. Use Download certificate, or Email certificate tomorrow.",
   "network":"Could not reach the email service, so the certificate was not emailed. Check your connection, then use Email certificate.",
   "other":"The certificate could not be emailed. Use Email certificate to try again, or Download certificate."
@@ -2735,13 +2736,14 @@ certBuild();
    The page asks for an email ID. The email script sends a 6-digit OTP if that ID
    is on its approved list (kept only in the script's settings, not in this public
    code) and checks it when it is typed in. Then Certification stays open on this
-   device for the hours the script allows (12), or until "Lock now". */
+   device for the hours the script allows (4), or until "Lock now". The access record
+   never holds signature pictures. */
 const CERT_ACCESS_KEY="gk_cert_access";
 let CERT_ACCESS_MEM=null;   // used only when storage cannot keep or give back the access record (blocked or full): it lasts for this visit
 function certAccess(){
   let a=null; try{ a=JSON.parse(localStorage.getItem(CERT_ACCESS_KEY)||"null"); }catch(e){ a=null; }
   if(!(a&&a.email&&a.until>Date.now())){
-    if(a){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} }   // an ended sign-in leaves nothing behind (it may hold signature pictures)
+    if(a){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} }   // an ended sign-in leaves nothing behind
     a=CERT_ACCESS_MEM&&CERT_ACCESS_MEM.until>Date.now()?CERT_ACCESS_MEM:null;
   }
   return a;
@@ -2857,9 +2859,8 @@ async function clVerifyOtp(){
   CL_BUSY=true; const j=await callScript({action:"otp-verify",email:CL_EMAIL,code:code,rid:CL_RID},20000); CL_BUSY=false;
   b.disabled=false; b.textContent="Verify and open";
   if(j.ok){
-    const acc={email:j.email||CL_EMAIL,name:typeof j.name==="string"?j.name:"",manager:typeof j.manager==="string"?j.manager:"",sign:certSign(j.sign),managerSign:certSign(j.managerSign),trainee:certCleanName(typeof j.trainee==="string"&&j.trainee?j.trainee:CL_NAME),once:true,used:false,until:Date.now()+(j.hours||12)*3600000,token:j.token||""};
+    const acc={email:j.email||CL_EMAIL,name:typeof j.name==="string"?j.name:"",manager:typeof j.manager==="string"?j.manager:"",trainee:certCleanName(typeof j.trainee==="string"&&j.trainee?j.trainee:CL_NAME),once:true,used:false,until:Date.now()+(j.hours||4)*3600000,token:j.token||""};
     CERT_ACCESS_MEM=null; try{ localStorage.setItem(CERT_ACCESS_KEY,JSON.stringify(acc)); if(localStorage.getItem(CERT_ACCESS_KEY)!==JSON.stringify(acc)) CERT_ACCESS_MEM=acc; }catch(e){ CERT_ACCESS_MEM=acc; }
-    if(typeof DASH!=="undefined"){ DASH.loaded=false; DASH.error=""; }
     clearInterval(CL_TIMER); $("#clCode").value=""; $("#clName").value=""; CL_RID=""; clStep(1); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; });
     $$("#certPanes .carea").forEach(x=>{ x.innerHTML=""; }); $$("#certPanes .cstart").forEach(x=>{ x.hidden=false; });
     $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clPendingSet(null);
@@ -3069,10 +3070,26 @@ async function dashSave(f){
   if(f.isConnected) $("#dashEdit").innerHTML="";   // a form closed meanwhile (and maybe another one opened) is left alone
   dashRender(); toast("Saved");
 }
-/* a certificate was issued on this device: count it on the dashboard (best effort, never blocks) */
-function certLog(k,name,pct){
-  const tok=dashToken(); if(!tok||!SCRIPT_URL) return;
-  callScript({action:"cert-log",token:tok,k:k,name:name,pct:pct},15000).then(()=>{ DASH.loaded=false; }).catch(()=>{});
+/* a certificate was issued on this device: record it with the email script, using the Certification
+   approval's token (never the Dashboard's). The script answers with the Trainer and Manager signature
+   pictures for this certificate; they are kept with this certificate's own record (`id`), so printing,
+   the PDF and the email show them later. Best effort: it never blocks, and the returned promise always
+   resolves (a failure leaves the certificate without signature pictures). */
+function certLog(k,name,pct,id){
+  const a=certAccess(), tok=a&&a.token?a.token:""; if(!tok||!SCRIPT_URL) return Promise.resolve(false);
+  return callScript({action:"cert-log",token:tok,k:k,name:name,pct:pct},15000).then(j=>{
+    if(typeof DASH!=="undefined") DASH.loaded=false;
+    if(j&&j.ok&&id) certKeepSigns(k,id,certSign(j.sign),certSign(j.managerSign));
+    return !!(j&&j.ok);
+  }).catch(()=>false);
+}
+/* save the signature pictures with the certificate whose number is `id` (this person's or a person put aside) */
+function certKeepSigns(k,id,tsign,msign){
+  if(!tsign&&!msign) return;
+  const c=certLoad(), books=[c.train].concat(isObj(c.others)?Object.values(c.others).filter(isObj).map(o=>o.train).filter(isObj):[]);
+  const t=books.map(b=>b[k]).find(x=>isObj(x)&&x.id===id); if(!t) return;
+  if(tsign) t.tsign=tsign; if(msign) t.msign=msign;
+  if(!certSave(c)) toast("The signatures could not be saved with the certificate: storage is full or blocked");
 }
 $("#dashGoCert").addEventListener("click",()=>{ showPanel("certPanel"); scrollTo({top:0,behavior:"smooth"}); });
 $("#dashRetry").addEventListener("click",()=>dashLoad(true));
