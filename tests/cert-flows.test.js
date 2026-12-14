@@ -279,6 +279,22 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     t.check(!a.errors.length, "QA with an approval: no page errors", a.errors);
     await a.browser.close();
   }
+  /* ── another person is approved on this computer (another tab) while the quiz runs: the certificate is
+     logged and emailed with the approval that started the quiz ── */
+  {
+    const a = await C.openCert({ signedIn: false });
+    const asha = Object.assign(C.accessFor(a.g), { trainee: "Asha Rao", once: true, used: false });
+    const neha = Object.assign(C.accessFor(a.g, undefined, 0, "Neha Shah"), { trainee: "Neha Shah", once: true, used: false });
+    const p = a.page;
+    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); }, asha);
+    await p.evaluate(x => { document.addEventListener("click", function swap(e) { if (!e.target.closest(".opt")) return; document.removeEventListener("click", swap, true); localStorage.setItem("gk_cert_access", JSON.stringify(x)); }, true); }, neha);
+    await C.showCert(p, "rcm"); await C.takeTest(p, "Asha Rao", "all"); await p.waitForTimeout(800);
+    const logs = a.calls.filter(c => c.action === "cert-log"), mails = a.calls.filter(c => c.action === "cert-mail");
+    t.check(logs.length === 1 && logs[0].name === "Asha Rao" && logs[0].token === asha.token && JSON.parse(a.g.props.get("CERTS_rcm") || "{}").n === 1, "another approval during the quiz: the certificate is logged with the approval that started it", logs.map(l => [l.name, l.token === asha.token]));
+    t.check(mails.length === 1 && mails[0].token === asha.token, "another approval during the quiz: the automatic email uses that approval too, not the other person's", mails.map(m => m.token === asha.token));
+    t.check(!a.errors.length, "another approval during the quiz: no page errors", a.errors);
+    await a.browser.close();
+  }
   /* ── the process assessment uses the approval, then the QA certificate is still counted with it ── */
   {
     const a = await C.openCert({ signedIn: false });
