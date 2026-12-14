@@ -638,6 +638,11 @@ details.day.spec>summary{background:linear-gradient(110deg,#0f5e57,#0b8f84)}
 .dlock{background:#fff;border:1.5px solid var(--line-2);border-radius:var(--r);padding:18px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;color:var(--ink-2)}
 .dlock p{margin:0;flex:1;min-width:240px;font-size:14.5px;line-height:1.55}
 .dlock[hidden]{display:none}
+.dsign{flex:1 1 100%;display:grid;gap:8px;max-width:520px}
+.dsign[hidden],.dsign .dsstep[hidden],#dsErr[hidden],#dashSignOut[hidden]{display:none}
+.dsign .clrow .btn:disabled{opacity:.6;cursor:progress}
+#dsCode{letter-spacing:.3em;font-variant-numeric:tabular-nums;font-size:17px}
+#dsCode::placeholder{letter-spacing:normal;font-size:14.5px}
 #dashBody.loading{opacity:.6;pointer-events:none}
 @media(max-width:860px){.dov,.dtwo{grid-template-columns:1fr}.drow{grid-template-columns:120px minmax(0,1fr) 34px 60px}}
 @media(max-width:700px){.dstats{grid-template-columns:1fr 1fr}.dgrid{grid-template-columns:1fr}.dedit{grid-template-columns:1fr}.dseg{grid-template-columns:1fr}.dov-b{grid-template-columns:repeat(3,minmax(0,1fr))}.drecent li{grid-template-columns:auto minmax(0,1fr) auto}.drecent li>.dmeta:last-child{grid-column:2}}
@@ -1184,10 +1189,24 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
 </div>
 
 <div id="dashPanel" class="panel dash">
-  <div class="band"><h2>Dashboard</h2><p>One view for managers and team leads: is each project’s training material up to date, who owns it, what it covers, and how many certificates Gurukul has issued. Same approved email IDs as Certification; the data lives in the Gurukul email script, not in this public page.</p></div>
-  <div class="dlock" id="dashLock" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p id="dashLockMsg"></p><button class="btn" id="dashGoCert">Open Certification</button><button class="btn ghost" id="dashRetry" hidden>Refresh</button></div>
+  <div class="band"><h2>Dashboard</h2><p>One view for managers and team leads: is each project’s training material up to date, who owns it, what it covers, and how many certificates Gurukul has issued. Approved supervisors sign in here with their own email ID and an OTP; the data lives in the Gurukul email script, not in this public page.</p></div>
+  <div class="dlock" id="dashLock" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p id="dashLockMsg"></p><button class="btn ghost" id="dashRetry" hidden>Refresh</button>
+    <div class="dsign" id="dashSign" hidden>
+      <div class="dsstep" id="dsStep1">
+        <label class="fbl" for="dsEmail">Your email ID</label>
+        <div class="clrow"><input type="email" id="dsEmail" class="fbin" autocomplete="email" placeholder="Your work email ID"><button class="btn" id="dsSend">Send OTP</button></div>
+      </div>
+      <div class="dsstep" id="dsStep2" hidden>
+        <p class="clsent" id="dsSent"></p>
+        <label class="fbl" for="dsCode">Enter OTP</label>
+        <div class="clrow"><input type="text" id="dsCode" class="fbin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit OTP"><button class="btn" id="dsVerify">Verify</button></div>
+        <p class="cllinks"><button class="linkbtn" id="dsChange">Change email ID or send again</button></p>
+      </div>
+      <div class="fberr" id="dsErr" role="alert" hidden></div>
+    </div>
+  </div>
   <div id="dashBody" hidden>
-    <div class="bhead"><h3>Overview</h3><span id="dashWho"></span></div>
+    <div class="bhead"><h3>Overview</h3><span id="dashWho"></span><button class="btn ghost" id="dashSignOut">Sign out</button></div>
     <div class="dov" id="dashOverview"></div>
     <div class="dstats" id="dashStats"></div>
     <div class="bhead"><h3>Projects and specialty tracks</h3><span class="dacts"><span class="dmeta" id="dashStamp"></span><button class="btn ghost" id="dashCopy">Copy summary</button><button class="btn ghost" id="dashPrint">Print</button><button class="btn ghost" id="dashReload">Refresh</button></span></div>
@@ -2891,7 +2910,73 @@ function dashItems(){
   specTracks().forEach(t=>out.push({id:"spec-"+t.id,name:t.name,short:t.short,type:"Specialty",scope:t.scope||["Specialty training"],keys:[["spec:"+t.id,"Specialty"]]}));
   return out;
 }
-function dashToken(){ const a=certAccess(); return a&&a.token?a.token:""; }
+/* the Dashboard's own sign-in: a supervisor's email ID and an OTP sent to that email ID (purpose "self").
+   It is kept apart from Certification: a team member's one-assessment approval never opens the Dashboard. */
+const DASH_ACCESS_KEY="gk_dash_access";
+let DASH_ACCESS_MEM=null;   // used only when storage cannot keep the sign-in (blocked or full): it lasts for this visit
+function dashAccess(){
+  let a=null; try{ a=JSON.parse(localStorage.getItem(DASH_ACCESS_KEY)||"null"); }catch(e){ a=null; }
+  if(!(isObj(a)&&typeof a.email==="string"&&a.email&&typeof a.token==="string"&&a.token&&a.until>Date.now())){
+    if(a!==null){ try{ localStorage.removeItem(DASH_ACCESS_KEY); }catch(e){} }
+    a=DASH_ACCESS_MEM&&DASH_ACCESS_MEM.until>Date.now()?DASH_ACCESS_MEM:null;
+  }
+  return a;
+}
+function dashToken(){ const a=dashAccess(); return a&&a.token?a.token:""; }
+/* forget the Dashboard sign-in on this device and everything it showed */
+function dashSignOut(quiet){
+  try{ localStorage.removeItem(DASH_ACCESS_KEY); }catch(e){} DASH_ACCESS_MEM=null;
+  Object.assign(DASH,{projects:{},counts:{},recent:[],holders:null,loaded:false,error:"locked"}); DASH_STAMP=0;
+  $("#dashEdit").innerHTML=""; dsReset(); dashRender();
+  if(quiet!==true) toast("Signed out of the Dashboard on this device");
+}
+let DS_EMAIL="", DS_RID="", DS_BUSY=false;
+const DS_MSG={
+  "not-set":CL_MSG["not-set"],
+  "no-list":CL_MSG["no-list"],
+  "not-allowed":"This email ID is not on the approved list for the Dashboard. Check the spelling, or ask the Gurukul admin.",
+  "bad-email":"Enter your full work email ID.",
+  "no-name":"The Gurukul email script needs its new version for the Dashboard sign-in. Please tell the Gurukul admin.",
+  "quota":CL_MSG.quota,
+  "wait":"An OTP was sent to this email ID less than a minute ago. Wait a minute, then send again.",
+  "limit":"Too many OTPs went to this email ID in the last hour. Try again later.",
+  "busy":CL_MSG.busy,
+  "expired":"That OTP has expired or was already used. Send a new OTP.",
+  "too-many":"Too many wrong tries. Send a new OTP.",
+  "network":CL_MSG.network,
+  "http":CL_MSG.http
+};
+function dsErr(msg){ const e=$("#dsErr"); e.textContent=msg||""; e.hidden=!msg; }
+function dsStep(n){ $("#dsStep1").hidden=n!==1; $("#dsStep2").hidden=n!==2; dsErr(""); }
+function dsReset(){ DS_EMAIL=""; DS_RID=""; $("#dsCode").value=""; dsStep(1); }
+async function dsSendOtp(){
+  if(DS_BUSY) return;
+  const email=$("#dsEmail").value.trim().toLowerCase();
+  if(!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(email)){ dsErr(DS_MSG["bad-email"]); $("#dsEmail").focus(); return; }
+  if(!SCRIPT_URL){ dsErr(DS_MSG["not-set"]); return; }
+  const b=$("#dsSend"); b.disabled=true; b.textContent="Sending…"; dsErr("");
+  DS_BUSY=true; const j=await callScript({action:"otp-send",email:email,purpose:"self"},20000); DS_BUSY=false;
+  b.disabled=false; b.textContent="Send OTP";
+  if(!j.ok){ dsErr(DS_MSG[j.error]||DS_MSG.http); return; }
+  DS_EMAIL=email; DS_RID=typeof j.rid==="string"?j.rid:"";
+  $("#dsSent").innerHTML="An OTP has been sent to <b>"+esc(email)+"</b>. It works for "+(j.minutes||10)+" minutes.";
+  $("#dsCode").value=""; dsStep(2); setTimeout(()=>$("#dsCode").focus(),40);
+}
+async function dsVerifyOtp(){
+  if(DS_BUSY) return;
+  const code=$("#dsCode").value.replace(/\D/g,"");
+  if(code.length!==6){ dsErr("Enter the 6-digit OTP from the email."); $("#dsCode").focus(); return; }
+  const b=$("#dsVerify"); b.disabled=true; b.textContent="Checking…"; dsErr("");
+  DS_BUSY=true; const j=await callScript({action:"otp-verify",email:DS_EMAIL,code:code,rid:DS_RID},20000); DS_BUSY=false;
+  b.disabled=false; b.textContent="Verify";
+  if(!j.ok){ dsErr(j.error==="wrong"?"That OTP is not right. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(DS_MSG[j.error]||DS_MSG.http)); if(j.error==="expired"||j.error==="too-many") $("#dsCode").value=""; return; }
+  /* an older script answers with a one-assessment approval: it cannot open the Dashboard */
+  if(j.kind!=="sup"){ dsErr(DS_MSG["no-name"]); return; }
+  const acc={email:j.email||DS_EMAIL,name:typeof j.name==="string"?j.name:"",token:j.token||"",until:Date.now()+(j.hours||12)*3600000};
+  DASH_ACCESS_MEM=null; try{ localStorage.setItem(DASH_ACCESS_KEY,JSON.stringify(acc)); if(localStorage.getItem(DASH_ACCESS_KEY)!==JSON.stringify(acc)) DASH_ACCESS_MEM=acc; }catch(e){ DASH_ACCESS_MEM=acc; }
+  dsReset(); $("#dsEmail").value=""; DASH.loaded=false; DASH.error="";
+  toast("Signed in to the Dashboard"); dashLoad(true);
+}
 function dashKeyLabel(k){
   k=String(k==null?"":k);
   const s=DASH_STEPS.find(x=>x[0]===k); if(s) return s[1];
@@ -2924,26 +3009,28 @@ function dashClean(j){
 }
 function dashWhen(iso){ const d=new Date(iso); if(!iso||isNaN(d.getTime())) return ""; try{ return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); }catch(e){ return ""; } }
 async function dashLoad(force){
-  const a=certAccess(), tok=dashToken();
-  if(!a){ DASH.error="locked"; dashRender(); return; }
-  if(!tok){ DASH.error="token"; dashRender(); return; }
+  const tok=dashToken();
+  if(!tok){ DASH.error="locked"; dashRender(); return; }
   if(!SCRIPT_URL){ DASH.error="not-set"; dashRender(); return; }
   if(DASH.loaded&&!force){ dashRender(); return; }
   $("#dashBody").classList.add("loading");
   const j=await callScript({action:"dash-get",token:tok},20000);
   $("#dashBody").classList.remove("loading");
+  if(tok!==dashToken()) return;   // signed out (or in again) while this was loading: the reply is for a sign-in that has gone
   if(j.ok){ Object.assign(DASH,dashClean(j)); DASH.loaded=true; DASH.error=""; DASH_STAMP=Date.now(); }
+  /* the script refused the sign-in (ended, or the email ID was taken off the list): it is forgotten here too */
+  else if(j.error==="no-access"){ dashSignOut(true); DASH.error="token"; }
   // the script's own passing failures get a try-again message; "empty" (an old script hands dash-get to feedback) or a code this page does not know means an old script
   else DASH.error=j.error==="no-access"?"token":(j.error==="network"||j.error==="http"||j.error==="timeout")?"network":j.error==="not-set"?"not-set":(j.error==="send failed"||j.error==="busy"||j.error==="bad request")?"retry":"old-script";
   dashRender();
 }
 const DASH_MSG={
-  locked:"The Dashboard opens for the same approved email IDs as Certification. Open Certification, verify your email ID with the OTP, and come back here.",
-  token:"Your Certification access is from before the Dashboard existed, or it has expired. In Certification, click “Lock now”, verify your email ID again, and come back here.",
+  locked:"The Dashboard is for approved supervisors. Type your email ID and click Send OTP. Then type the OTP from the email and click Verify.",
+  token:"Your Dashboard sign-in has ended. Sign in again: type your email ID and click Send OTP.",
   "not-set":"The Gurukul email script is not set up on this site, so the Dashboard has nowhere to read from. Please contact the Gurukul admin.",
   network:"Could not reach the Gurukul email script. Check your connection and click Refresh.",
   retry:"The Gurukul email script had a problem just now. Try again in a minute: click Refresh.",
-  "old-script":"The Gurukul email script needs its new version for the Dashboard: in Apps Script, paste the latest tools/gurukul-email.gs and deploy it as a new version. Then lock and unlock Certification once."
+  "old-script":"The Gurukul email script needs its new version for the Dashboard: in Apps Script, paste the latest tools/gurukul-email.gs and deploy it as a new version. Then sign in to the Dashboard again."
 };
 const DI={cert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5 7 21l5-2.5L17 21l-1.5-7.5"/></svg>',book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/></svg>',shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>',flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg>',star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.9 9.5l6.1-.9z"/></svg>',eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>',edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/></svg>',user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'};
 const ST_LABEL={yes:"Up to date",no:"Not updated",other:"Other"};
@@ -2975,9 +3062,10 @@ function dashPrint(){
 function dashInitials(n){ return String(n||"").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase()||"?"; }
 function dashRender(){
   const lock=$("#dashLock"), body=$("#dashBody");
-  if(DASH.error){ lock.hidden=false; body.hidden=true; $("#dashLockMsg").textContent=DASH_MSG[DASH.error]||DASH_MSG.network; $("#dashGoCert").hidden=DASH.error!=="locked"&&DASH.error!=="token"; $("#dashRetry").hidden=DASH.error==="locked"||DASH.error==="token"; return; }
+  if(DASH.error){ const signIn=DASH.error==="locked"||DASH.error==="token";
+    lock.hidden=false; body.hidden=true; $("#dashLockMsg").textContent=DASH_MSG[DASH.error]||DASH_MSG.network; $("#dashSign").hidden=!signIn; $("#dashRetry").hidden=signIn; return; }
   lock.hidden=true; body.hidden=false;
-  const a=certAccess(); $("#dashWho").textContent=a?a.email:"";
+  const a=dashAccess(); $("#dashWho").textContent=a?a.email:"";
   const items=dashItems(), names=new Set();
   // overview: material status across projects and tracks
   const sc={yes:0,no:0,other:0,none:0}; let due=0; items.forEach(it=>{ const r=DASH.projects[it.id]||{}; sc[r.status||"none"]++; if(dashDue(r)) due++; });
@@ -3061,12 +3149,14 @@ async function dashSave(f){
   if(!status){ err.textContent="Choose Yes, No or Other."; return; }
   if(status!=="yes"&&!reason){ err.textContent=status==="no"?"Say what is pending and by when.":"Say why there is no material to update."; f.dreason.focus(); return; }
   err.textContent=""; const b=f.querySelector("button[type=submit]"); b.disabled=true; b.textContent="Saving…";
-  const j=await callScript({action:"dash-save",token:dashToken(),id:id,status:status,reason:status==="yes"?"":reason,manager:manager,tl:tl,scope:scope},20000);
+  const tok=dashToken();
+  const j=await callScript({action:"dash-save",token:tok,id:id,status:status,reason:status==="yes"?"":reason,manager:manager,tl:tl,scope:scope},20000);
   b.disabled=false; b.textContent="Save";
+  if(tok!==dashToken()) return;   // signed out while it was saving: nothing more is shown
   if(!j.ok){ err.textContent=j.error==="no-access"?DASH_MSG.token:j.error==="reason-needed"?"A reason is needed for No and Other.":j.error==="too-large"?"Too much text to save; shorten the reason or scope.":(j.error==="network"||j.error==="http"||j.error==="timeout")?"Could not save. Check your connection and try again.":j.error==="not-set"?DASH_MSG["not-set"]:(j.error==="send failed"||j.error==="busy"||j.error==="bad request")?"Could not save just now: the script is busy. Try again in a minute.":"Could not save: the script refused this change. The email script may need its new version; tell the Gurukul admin.";
     if(!f.isConnected) toast(err.textContent);   // the form was closed meanwhile, so its message would never be seen
     return; }
-  DASH.projects[id]=dashRow(j.row||{status:status,reason:reason,manager:manager,tl:tl,scope:scope,by:(certAccess()||{}).email,at:new Date().toISOString()});
+  DASH.projects[id]=dashRow(j.row||{status:status,reason:reason,manager:manager,tl:tl,scope:scope,by:(dashAccess()||{}).email,at:new Date().toISOString()});
   if(f.isConnected) $("#dashEdit").innerHTML="";   // a form closed meanwhile (and maybe another one opened) is left alone
   dashRender(); toast("Saved");
 }
@@ -3091,7 +3181,13 @@ function certKeepSigns(k,id,tsign,msign){
   if(tsign) t.tsign=tsign; if(msign) t.msign=msign;
   if(!certSave(c)) toast("The signatures could not be saved with the certificate: storage is full or blocked");
 }
-$("#dashGoCert").addEventListener("click",()=>{ showPanel("certPanel"); scrollTo({top:0,behavior:"smooth"}); });
+$("#dsSend").addEventListener("click",dsSendOtp);
+$("#dsEmail").addEventListener("keydown",e=>{ if(e.key==="Enter") dsSendOtp(); });
+$("#dsVerify").addEventListener("click",dsVerifyOtp);
+$("#dsCode").addEventListener("keydown",e=>{ if(e.key==="Enter") dsVerifyOtp(); });
+$("#dsCode").addEventListener("input",()=>{ const v=$("#dsCode").value.replace(/\D/g,"").slice(0,6); if(v!==$("#dsCode").value) $("#dsCode").value=v; });
+$("#dsChange").addEventListener("click",()=>{ $("#dsEmail").value=DS_EMAIL||$("#dsEmail").value; dsReset(); setTimeout(()=>$("#dsEmail").focus(),40); });
+$("#dashSignOut").addEventListener("click",()=>dashSignOut());
 $("#dashRetry").addEventListener("click",()=>dashLoad(true));
 $("#dashReload").addEventListener("click",()=>dashLoad(true));
 $("#dashCopy").addEventListener("click",()=>{ copy(dashSummaryText()); });
