@@ -1712,7 +1712,7 @@ function fbText(){
 function fbMailto(){ return "mailto:"+FEEDBACK_TO.join(",")+"?subject="+encodeURIComponent(fbSubject())+"&body="+encodeURIComponent(fbText()); }
 /* screenshots: picked, pasted (a Snipping Tool snip is on the clipboard) or dropped; each is
    redrawn on a canvas, at most 2000 px on its longer side, as PNG, or as JPG when the PNG is large */
-let FB_FILES=[], FB_PENDING=0, FB_N=0;
+let FB_FILES=[], FB_PENDING=0, FB_N=0, FB_EPOCH=0;   // FB_EPOCH: goes up when a lock clears the form, so a screenshot still being read is dropped
 const FB_MAX_FILES=3, FB_MAX_SIDE=2000, FB_MAX_CHARS=2200000;
 function fbShrink(file,n){
   return new Promise((resolve,reject)=>{
@@ -1736,11 +1736,13 @@ function fbShrink(file,n){
 async function fbAddFiles(list){
   const all=Array.from(list||[]), imgs=all.filter(f=>/^image\//.test(f.type||""));
   if(all.length&&!imgs.length){ toast("Only images can be attached: PNG or JPG"); return; }
+  const ep=FB_EPOCH;
   for(const f of imgs){
+    if(ep!==FB_EPOCH) return;
     if(FB_FILES.length+FB_PENDING>=FB_MAX_FILES){ toast("Up to "+FB_MAX_FILES+" screenshots per message"); break; }
     // the slot and the number are taken before the wait, so a second drop or paste meanwhile cannot pass the limit or reuse the name
     FB_PENDING++; FB_N=Math.max(FB_PENDING>1?FB_N:0,...FB_FILES.map(x=>+(/^screenshot-(\d+)\./.exec(x.name)||[0,0])[1]))+1;
-    try{ const x=await fbShrink(f,FB_N), b=x.name.replace(/\.(png|jpg)$/,""), ext=x.name.slice(b.length);   // the same file name twice gets "-2", "-3"
+    try{ const x=await fbShrink(f,FB_N); if(ep!==FB_EPOCH){ FB_PENDING--; return; } const b=x.name.replace(/\.(png|jpg)$/,""), ext=x.name.slice(b.length);   // the same file name twice gets "-2", "-3"
       for(let i=2;FB_FILES.some(y=>y.name.toLowerCase()===x.name.toLowerCase());i++) x.name=b+"-"+i+ext;
       FB_FILES.push(x); }catch(e){ toast("That image could not be read. Use PNG or JPG"); }
     FB_PENDING--;
@@ -1776,6 +1778,13 @@ function fbOpen(){
   setTimeout(()=>$("#fbMsg").focus(),50);
 }
 function fbClose(){ if($("#fbWrap").hidden) return; $("#fbWrap").hidden=true; $("#fbPhi").checked=false; const o=FB_OPENER; FB_OPENER=null; if(o&&o.isConnected&&o.focus) o.focus(); }
+/* a lock or a sign-out leaves nothing of the person on screen for the next person: the feedback draft, its
+   screenshots, name and email, and the name boxes under quiz results */
+function lockClearScreen(){
+  fbClose(); FB_EPOCH++; FB_FILES=[]; FB_N=0; fbDrawThumbs();
+  $("#fbMsg").value=""; $("#fbName").value=""; $("#fbEmail").value=""; $("#fbCtx").value=""; $("#fbPhi").checked=false; $("#fbErr").hidden=true; $("#fbForm").hidden=false; $("#fbDone").hidden=true;
+  $$(".pname").forEach(x=>{ x.value=""; });
+}
 async function fbSendDirect(){
   if(!fbReady(true)) return;
   const b=$("#fbSend"); b.disabled=true; b.textContent="Sending…"; $("#fbErr").hidden=true;
@@ -2569,6 +2578,7 @@ function certSheet(kind,area,name,body,idline,signs,foot){
 const CERT_PAGE="size:A4 landscape;margin:12mm";   // certificates print landscape, one per page
 /* what a certificate says. The same parts go to the printout, the PDF download and the email. */
 function certSpec(d,p){
+  if(!certAccess()) return null;   // locked: the certificates stay on this device, but only the person signed in can print, download or email them
   const c=certLoad(), st=certStatus(c,d); if(!st.ok) return null;
   if(d.kind!=="qa"){ const t=st.t, fin=d.k==="final", by=certPrintBy(t);   // no trainer saved: the supervisor signed in now
     return {kind:fin?"Certificate of Readiness":"Certificate of Training",area:d.client?d.client.name+" process":d.track?d.track.name+" specialty":d.title,name:t.name,
@@ -2704,6 +2714,7 @@ async function certMail(d,p,auto){
       if(p.certMailAgain){ p.certMailAgain=false; certMail(d,p,true); } } }
 }
 function qaPrintLog(d,p){
+  if(!certAccess()) return;
   const c=certLoad(), s=qaStats(c,d.client.id), name=$("#certName").value.trim()||(c.train["proc:"+d.client.id]||{}).name||"", reviewer=p.querySelector(".qarev").value.trim()||s.q.reviewer||"";
   printHTML('<div class="qasheet"><div class="phead"><span><b>Purview Gurukul</b> · QA record for quality certification</span><span>'+esc(certDate())+'</span></div><h1>QA record'+(name?': '+esc(name):'')+'</h1><p class="pmeta">'+esc(d.client.name)+' process · '+s.n+' claims audited · overall '+(s.n?qaPct(s.avg):'–')+' · standard: at least '+QA_MIN_CLAIMS+' claims at '+QA_MIN_SCORE+'% or more'+(reviewer?' · QA reviewer: '+esc(reviewer):'')+'</p>'+
     '<table><thead><tr><th>#</th><th>Claim reference</th><th>Date audited</th><th>QA score</th></tr></thead><tbody>'+s.rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.ref)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.score)+'%</td></tr>').join("")+'</tbody></table>'+
@@ -2892,7 +2903,7 @@ async function clVerifyOtp(){
   clErr(j.error==="wrong"?"That OTP is not right. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(CL_MSG[j.error]||CL_MSG.http));
   if(j.error==="expired"||j.error==="too-many") $("#clCode").value="";
 }
-function certLockNow(quiet){ try{ localStorage.removeItem(CERT_ACCESS_KEY); localStorage.removeItem("gk_name"); }catch(e){} clPendingSet(null); CERT_ACCESS_MEM=null; CL_EMAIL=""; CL_NAME=""; CL_RID=""; $("#clEmail").value=""; $("#clName").value=""; $("#clCode").value=""; $("#certName").value=""; $("#certName").readOnly=false; clearInterval(CL_TIMER);
+function certLockNow(quiet){ try{ localStorage.removeItem(CERT_ACCESS_KEY); localStorage.removeItem("gk_name"); }catch(e){} clPendingSet(null); CERT_ACCESS_MEM=null; CL_EMAIL=""; CL_NAME=""; CL_RID=""; $("#clEmail").value=""; $("#clName").value=""; $("#clCode").value=""; $("#clSent").innerHTML=""; $("#certName").value=""; $("#certName").readOnly=false; clearInterval(CL_TIMER);
   $$("#certPanes .carea").forEach(a=>{ a.innerHTML=""; }); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; }); $$("#certPanes .cstart").forEach(b=>{ b.hidden=false; });
   $$("#certPanes .certpane").forEach(p=>{ p.certMailBusy=""; p.certMailAgain=false; p.querySelector(".cmail").disabled=false; });
   $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clStep(1); certLockRefresh(); if(quiet!==true) toast("Certification is locked on this device"); }
@@ -2927,7 +2938,7 @@ function dashToken(){ const a=dashAccess(); return a&&a.token?a.token:""; }
 function dashSignOut(quiet){
   try{ localStorage.removeItem(DASH_ACCESS_KEY); }catch(e){} DASH_ACCESS_MEM=null;
   Object.assign(DASH,{projects:{},counts:{},recent:[],holders:null,loaded:false,error:"locked"}); DASH_STAMP=0;
-  $("#dashEdit").innerHTML=""; dsReset(); dashRender();
+  $("#dashEdit").innerHTML=""; dsReset(); $("#dsEmail").value=""; $("#dsSent").innerHTML=""; $("#dashWho").textContent=""; dashRender();
   if(quiet!==true) toast("Signed out of the Dashboard on this device");
 }
 let DS_EMAIL="", DS_RID="", DS_BUSY=false;
@@ -3187,7 +3198,7 @@ $("#dsVerify").addEventListener("click",dsVerifyOtp);
 $("#dsCode").addEventListener("keydown",e=>{ if(e.key==="Enter") dsVerifyOtp(); });
 $("#dsCode").addEventListener("input",()=>{ const v=$("#dsCode").value.replace(/\D/g,"").slice(0,6); if(v!==$("#dsCode").value) $("#dsCode").value=v; });
 $("#dsChange").addEventListener("click",()=>{ $("#dsEmail").value=DS_EMAIL||$("#dsEmail").value; dsReset(); setTimeout(()=>$("#dsEmail").focus(),40); });
-$("#dashSignOut").addEventListener("click",()=>dashSignOut());
+$("#dashSignOut").addEventListener("click",()=>{ dashSignOut(); lockClearScreen(); });
 $("#dashRetry").addEventListener("click",()=>dashLoad(true));
 $("#dashReload").addEventListener("click",()=>dashLoad(true));
 $("#dashCopy").addEventListener("click",()=>{ copy(dashSummaryText()); });
@@ -3197,7 +3208,7 @@ $("#clCode").addEventListener("keydown",e=>{ if(e.key==="Enter") clVerifyOtp(); 
 $("#clCode").addEventListener("input",()=>{ const v=$("#clCode").value.replace(/\D/g,"").slice(0,6); if(v!==$("#clCode").value) $("#clCode").value=v; });
 $("#clResend").addEventListener("click",()=>clSendOtp(true));
 $("#clChange").addEventListener("click",()=>{ clearInterval(CL_TIMER); clStep(1); });
-$("#certLockNow").addEventListener("click",()=>certLockNow());
+$("#certLockNow").addEventListener("click",()=>{ certLockNow(); lockClearScreen(); });
 $("#certNewOtp").addEventListener("click",certNewOtp);
 $("#clName").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#clEmail").focus(); });
 certLockRefresh();
