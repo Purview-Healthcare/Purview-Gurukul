@@ -59,11 +59,10 @@ const b64 = b => b.toString("base64");
     await p.evaluate(() => fbClearFiles()); await p.setInputFiles("#fbFile", [f(n, "image/png")]); await p.waitForTimeout(250);
     nm[n] = (await names())[0];
   }
-  t.check(Object.values(nm).every(x => /^[\w .-]+\.png$/.test(x)), "names: HTML, quotes, path parts and odd names all become clean file names", nm);
-  t.check(nm["image.png"] === "screenshot-1.png" && nm[".png"] === "screenshot-1.png", "names: the plain default names are replaced by screenshot-N", nm);
+  t.check(Object.values(nm).every(x => x === "screenshot-1.png"), "names: HTML, quotes, path parts and odd names are all replaced by screenshot-N", nm);
   await p.evaluate(() => fbClearFiles());
-  await p.setInputFiles("#fbFile", [f("résumé 画面.png", "image/png")]); await p.waitForTimeout(250);
-  t.check((await names())[0] === "rsum.png" || (await names())[0] === "r sum.png", "names: non-ASCII letters are dropped from the name (accents are lost, but the name stays safe)", await names());
+  await p.setInputFiles("#fbFile", [f("résumé 画面.png", "image/png"), f("Jordan Example DOB 03-14-1962.png", "image/png")]); await p.waitForTimeout(400);
+  t.check((await names()).join() === "screenshot-1.png,screenshot-2.png", "names: the original file name (which can hold a patient name) is never kept", await names());
   await p.evaluate(() => fbClearFiles());
 
   /* ---- counts, same file twice, remove then add ---- */

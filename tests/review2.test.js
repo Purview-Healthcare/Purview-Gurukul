@@ -169,7 +169,7 @@ const A = "asha@example.com", B = "bala@example.com";
       FB_FILES = []; await fbAddFiles([f, f]); await fbAddFiles([g]); return FB_FILES.map(x => x.name);
     });
     t.check(names.length === 3 && new Set(names.map(n => n.toLowerCase())).size === 3, "two or more screenshots with the same file name get distinct attachment names", names);
-    t.check(names[0] === "Screenshot.png", "the first one keeps its own name", names);
+    t.check(names.join() === "screenshot-1.png,screenshot-2.png,screenshot-3.png", "the original file names are dropped: screenshots are numbered screenshot-1, -2, -3", names);
     t.check(!a.errors.length, "no page errors adding screenshots", a.errors);
     await a.browser.close();
   }

@@ -1727,8 +1727,8 @@ function fbShrink(file,n){
       if(data.length>FB_MAX_CHARS) data=c.toDataURL(type,0.65);
       while(data.length>FB_MAX_CHARS&&Math.max(w,h)>400){ w=Math.round(w*0.8); h=Math.round(h*0.8); c=draw(w,h); data=c.toDataURL(type,0.65); }   // a photo, not a screenshot: smaller until it fits
       URL.revokeObjectURL(url);
-      const given=(file.name&&!/^image\.(png|jpe?g)$/i.test(file.name))?file.name.replace(/\.[^.]+$/,"").replace(/[^\w .-]+/g,"").trim().slice(0,40):"";
-      resolve({name:(given||"screenshot-"+n)+(type==="image/png"?".png":".jpg"),type:type,data:data,w:w,h:h,bytes:Math.round((data.length-data.indexOf(",")-1)*3/4)});
+      // the original file name never leaves the device: it can hold a patient name or a claim number
+      resolve({name:"screenshot-"+n+(type==="image/png"?".png":".jpg"),type:type,data:data,w:w,h:h,bytes:Math.round((data.length-data.indexOf(",")-1)*3/4)});
     };
     img.onerror=()=>{ URL.revokeObjectURL(url); reject(new Error("unreadable")); };
     img.src=url;
@@ -1804,7 +1804,7 @@ function lockClearScreen(){
 async function fbSendDirect(){
   if(!fbReady(true)) return;
   const b=$("#fbSend"); b.disabled=true; b.textContent="Sending…"; $("#fbErr").hidden=true;
-  const sent=FB_FILES.slice(0,FB_MAX_FILES), payload=Object.assign(fbData(),{attachments:sent.map(f=>({name:f.name,type:f.type,data:f.data.slice(f.data.indexOf(",")+1)}))});
+  const sent=FB_FILES.slice(0,FB_MAX_FILES), payload=Object.assign(fbData(),{attachments:sent.map((f,i)=>({name:"screenshot-"+(i+1)+(f.type==="image/png"?".png":".jpg"),type:f.type,data:f.data.slice(f.data.indexOf(",")+1)}))});
   const j=await callScript(payload,sent.length?90000:20000), ok=j.ok===true, why=j.error||"";
   b.disabled=false; b.textContent="Send feedback";
   if(ok){

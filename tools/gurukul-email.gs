@@ -192,7 +192,7 @@ function screenshots_(list) {
   if (!Array.isArray(list)) return [];
   const out = [];
   let total = 0;
-  list.slice(0, MAX_FILES).forEach(function (f, i) {
+  list.slice(0, MAX_FILES).forEach(function (f) {
     if (!f || typeof f.data !== "string") return;
     let bytes;
     try { bytes = Utilities.base64Decode(f.data.replace(/^data:[^,]*,/, "")); } catch (err) { return; }
@@ -202,8 +202,8 @@ function screenshots_(list) {
     const jpg = bytes.length > 3 && u(0) === 0xff && u(1) === 0xd8 && u(2) === 0xff;
     if (!png && !jpg) return;
     total += bytes.length;
-    const base = line_(f.name, 60).replace(/\.[a-z0-9]+$/i, "").replace(/[^\w .-]+/g, "").trim() || ("screenshot-" + (i + 1));
-    out.push(Utilities.newBlob(bytes, png ? "image/png" : "image/jpeg", base + (png ? ".png" : ".jpg")));
+    // numbered by position, never the name the page sent: an original file name can hold patient details
+    out.push(Utilities.newBlob(bytes, png ? "image/png" : "image/jpeg", "screenshot-" + (out.length + 1) + (png ? ".png" : ".jpg")));
   });
   return out;
 }

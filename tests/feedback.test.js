@@ -50,7 +50,7 @@ const shot = (name, w, h) => ({ name, mimeType: "image/png", buffer: makePng(w |
   t.check(/could not be read/.test(await toast()) && await p.$$eval("#fbThumbs .fbthumb", e => e.length) === 1, "screenshots: a text file renamed .png is refused as unreadable");
   await p.setInputFiles("#fbFile", [{ name: "pic.svg", mimeType: "image/svg+xml", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>1</script></svg>') }]); await p.waitForTimeout(300);
   t.check(await p.evaluate(() => FB_FILES.every(f => /^image\/(png|jpeg)$/.test(f.type) && f.data.indexOf("<svg") < 0)), "screenshots: an SVG is refused or redrawn as a plain PNG/JPG, never sent as SVG");
-  await p.evaluate(() => { FB_FILES = FB_FILES.filter(f => f.type === "image/png" && /one/.test(f.name)); fbDrawThumbs(); });
+  await p.evaluate(() => { FB_FILES = FB_FILES.slice(0, 1); fbDrawThumbs(); });   // keep only the first, one.png
   await p.setInputFiles("#fbFile", [shot("two.png"), shot("three.png", 3000, 1500), shot("four.png")]); await p.waitForTimeout(900);
   t.check(await p.$$eval("#fbThumbs .fbthumb", e => e.length) === 3 && /Up to 3/.test(await toast()), "screenshots: the 4th is refused with a message (3 kept)", await toast());
   const sizes = await p.$$eval("#fbThumbs .fbthumb span", e => e.map(x => x.textContent));
@@ -76,6 +76,7 @@ const shot = (name, w, h) => ({ name, mimeType: "image/png", buffer: makePng(w |
   const last = calls()[calls().length - 1];
   t.check(last.message === "A real message" && last.website === "" && last.name === "Asha <i>Rao</i>" && last.email === "asha@example.com" && last.type === "Content correction", "send: the payload has message, name, email, type, and an empty trap field");
   t.check(last.attachments.length === 3 && last.attachments.every(f => Buffer.from(f.data, "base64").slice(0, 4).toString("hex") === "89504e47" && f.data.indexOf("data:") < 0), "send: three attachments, each a real PNG, with no data: prefix");
+  t.check(last.attachments.map(f => f.name).join() === "screenshot-1.png,screenshot-2.png,screenshot-3.png", "send: screenshots go as screenshot-1.png, screenshot-2.png and so on, never under their own file names", last.attachments.map(f => f.name));
   const mail = a.g.sent[a.g.sent.length - 1];
   t.check(a.g.sent.length === 1 && mail.to === a.g.exp.FEEDBACK_TO.join(",") && mail.replyTo === "asha@example.com" && mail.attachments.length === 3, "send: one mail to the two maintainers only, reply-to the sender, 3 screenshots", mail && { to: mail.to, r: mail.replyTo });
   t.check(mail.attachments.every(x => /^[\w .-]+\.png$/.test(x.name)), "send: attachment names are clean", mail.attachments.map(x => x.name));

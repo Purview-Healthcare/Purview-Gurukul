@@ -88,11 +88,12 @@ const sec = n => n * 1000;
   t.check(g2.sent[5].attachments.length === 2, "attachments: three files of 3.5 MB: the total cap of 8 MB drops the third", g2.sent[5].attachments && g2.sent[5].attachments.length);
   fb(g2, { attachments: [{ name: "../../etc/passwd.png", data: png() }, { name: "<b>x</b>.jpg", data: jpg() }, { name: "स्क्रीन.png", data: png() }] });
   const nm = g2.sent[6].attachments.map(x => x.name);
-  t.check(nm.every(n => !/[\/\\<>]/.test(n) && /\.(png|jpg)$/.test(n)), "attachments: file names lose slashes and tags and end in .png or .jpg", nm);
-  t.check(nm[2] === "screenshot-3.png", "attachments: a name with no usable letters becomes screenshot-N", nm[2]);
-  fb(g2, { attachments: [{ name: "report.exe", data: png() }, { name: "a".repeat(200) + ".png", data: png() }] });
+  t.check(nm.join() === "screenshot-1.png,screenshot-2.jpg,screenshot-3.png", "attachments: every file is renamed screenshot-N by its place, ending in .png or .jpg from its bytes", nm);
+  fb(g2, { attachments: [{ name: "report.exe", data: png() }, { name: "Jordan Example 03-14-1962 claim 123456789.png", data: png() }] });
   const n2 = g2.sent[7].attachments.map(x => x.name);
-  t.check(n2[0] === "report.png" && n2[1].length <= 64, "attachments: a wrong extension is replaced by the real type and long names are cut", n2);
+  t.check(n2.join() === "screenshot-1.png,screenshot-2.png", "attachments: the name the page sent never reaches the mail (a wrong extension or a name with patient details is replaced)", n2);
+  fb(g2, { attachments: [{ name: "bad.png", data: Buffer.from("not a picture").toString("base64") }, { name: "good.png", data: png() }] });
+  t.check(g2.sent[8].attachments.map(x => x.name).join() === "screenshot-1.png", "attachments: numbering counts only the files that are kept", g2.sent[8].attachments.map(x => x.name));
   t.check(fb(fresh(), { attachments: [{ name: "tiny.png", data: Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString("base64") }] }).ok === true, "attachments: a 4 byte file starting like a PNG does not crash the script");
 }
 /* ── feedback: patient details are refused (no BAA for the mail service) ── */
