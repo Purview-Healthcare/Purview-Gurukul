@@ -280,6 +280,8 @@ const sec = n => n * 1000;
   const again = log(one.token);
   t.check(again.ok === false && again.error === "used" && JSON.parse(g.props.get("CERTS_rcm")).n === 1 && !/data:image/.test(JSON.stringify(again)), "one: the same approval cannot record a second certificate (used), and gives no signatures again", again);
   t.check(log(one.token, { k: "denials" }).error === "used", "one: not even for another step");
+  const qa1 = log(one.token, { k: "qa:abw", pct: 98 }), qa2 = log(one.token, { k: "qa:abw", pct: 98 });
+  t.check(qa1.ok === true && qa1.sign === "" && qa1.managerSign === "" && qa2.error === "used" && JSON.parse(g.props.get("CERTS_qa:abw")).n === 1, "one: the same approval still records one QA certificate (its own allowance, no signature pictures), and only one", [qa1, qa2]);
   const two = ask("Ravi Kumar");
   t.check(log(two.token).ok === true && JSON.parse(g.props.get("CERTS_rcm")).n === 2, "one: a new OTP for the same trainee records one more certificate");
   g.clock.now += 4 * 3600 * 1000;

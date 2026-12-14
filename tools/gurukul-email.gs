@@ -19,8 +19,8 @@
         cache. The OTP gives the team member's browser a token for that one
         assessment only (kind "one", 4 hours): it can record one certificate at or
         above the pass mark (which is when the Trainer and Manager signature pictures
-        are handed out, for that certificate only) and email it a few times. It never
-        opens the Dashboard.
+        are handed out, for that certificate only), plus one Quality (QA) certificate,
+        and email it a few times. It never opens the Dashboard.
 
      3. Dashboard. The Dashboard page (same approved email IDs, with their own
         sign-in: the supervisor asks for an OTP for themselves and types it in) shows,
@@ -444,8 +444,10 @@ function dashSave_(d) {
   return { ok: true, id: id, row: row };
 }
 /* one certificate issued: count it under its key, remember who (a fingerprint, not the ID), and list it as recent.
-   A one-assessment token records one certificate at or above the pass mark, for the person it names. The
-   reply carries the Trainer and Manager signature pictures, so they go out only for a certificate that is issued. */
+   A one-assessment token records one certificate at or above the pass mark, for the person it names, and
+   also one Quality (QA) certificate, which has its own allowance so it does not use up the assessment's.
+   The reply carries the Trainer and Manager signature pictures, so they go out only for a certificate that
+   is issued; a QA certificate is signed by hand and gets none. */
 function certLog_(d) {
   const info = tokenInfo_(d);
   if (!info) return { ok: false, error: "no-access" };
@@ -456,7 +458,7 @@ function certLog_(d) {
   if (info.kind === "one" && !sameName_(name, info.trainee)) return { ok: false, error: "no-access" };
   const qa = k.indexOf("qa:") === 0;
   if (info.kind === "one" && pct < (qa ? QA_PASS : CERT_PASS)) return { ok: false, error: "low" };
-  const cache = CacheService.getScriptCache(), usedKey = "certlogrid:" + info.rid;
+  const cache = CacheService.getScriptCache(), usedKey = (qa ? "certlogqa:" : "certlogrid:") + info.rid;
   const lock = LockService.getScriptLock(); lock.waitLock(5000);
   try {
     /* checked and marked under the lock, so two calls side by side cannot both pass */
@@ -476,6 +478,7 @@ function certLog_(d) {
     catch (err) { if (old === null) props.deleteProperty("CERTS_" + k); else props.setProperty("CERTS_" + k, old); return { ok: false, error: "too-large" }; }
     if (info.kind === "one") cache.put(usedKey, "1", tokenLeft_(info));
   } finally { lock.releaseLock(); }
+  if (qa) return { ok: true, sign: "", managerSign: "" };
   const who = roster_(email);
   return { ok: true, sign: signature_(who.name), managerSign: signature_(who.manager) };
 }

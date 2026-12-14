@@ -263,7 +263,7 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     t.check(!a.errors.length, "QA: no page errors", a.errors);
     await a.browser.close();
   }
-  /* ── QA certificate under a one-assessment approval not used yet: it does not use up the approval ── */
+  /* ── QA certificate under a one-assessment approval not used yet: it is counted, and does not use up the approval ── */
   {
     const a = await C.openCert({ signedIn: false });
     const acc = Object.assign(C.accessFor(a.g), { trainee: "Asha Rao", once: true, used: false });
@@ -271,11 +271,28 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); }, acc);
     await p.evaluate(() => { const c = certLoad(); c.name = "Asha Rao"; c.train["proc:abw"] = { name: "Asha Rao", date: certDate(), score: 20, n: 20, pct: 100, id: "GK-P-ABW-TEST02" }; c.qa.abw = { rows: [96, 97, 98, 99, 100].map((s, i) => ({ ref: "R" + i, date: "2026-11-01", score: s })) }; certSave(c); showPanel("certPanel"); CERT_PROC = "abw"; certShow("qa"); });
     await p.click(".certpane:not([hidden]) .cprint"); await p.waitForTimeout(300);
-    t.check(/Certificate of Quality/.test(await C.sheetText(p)) && !a.calls.some(c => c.action === "cert-log"), "QA certificate with an unused one-assessment approval: it prints, and is not recorded (the approval stays for the assessment)", a.calls.map(c => c.action));
+    t.check(/Certificate of Quality/.test(await C.sheetText(p)) && JSON.parse(a.g.props.get("CERTS_qa:abw") || "{}").n === 1, "QA certificate with an unused one-assessment approval: it prints and is counted on the Dashboard", a.calls.map(c => c.action));
+    t.check(!(await p.evaluate(() => certAccess().used)), "QA certificate: the one-assessment approval is not used up by it");
     await C.showCert(p, "rcm"); await C.takeTest(p, "Asha Rao", "all"); await p.waitForTimeout(500);
     const logs = a.calls.filter(c => c.action === "cert-log");
-    t.check(logs.length === 1 && logs[0].k === "rcm" && JSON.parse(a.g.props.get("CERTS_rcm")).n === 1, "the assessment afterwards is recorded with that approval", logs.map(l => l.k));
+    t.check(logs.length === 2 && logs[1].k === "rcm" && JSON.parse(a.g.props.get("CERTS_rcm")).n === 1, "the assessment afterwards is recorded with that approval", logs.map(l => l.k));
     t.check(!a.errors.length, "QA with an approval: no page errors", a.errors);
+    await a.browser.close();
+  }
+  /* ── the process assessment uses the approval, then the QA certificate is still counted with it ── */
+  {
+    const a = await C.openCert({ signedIn: false });
+    const acc = Object.assign(C.accessFor(a.g), { trainee: "Asha Rao", once: true, used: false });
+    const p = a.page;
+    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); }, acc);
+    await p.evaluate(() => { const c = certLoad(); c.name = "Asha Rao"; c.qa.abw = { rows: [96, 97, 98, 99, 100].map((s, i) => ({ ref: "R" + i, date: "2026-11-01", score: s })) }; certSave(c); showPanel("certPanel"); CERT_PROC = "abw"; });
+    await C.showCert(p, "proc", "abw"); await C.takeTest(p, "Asha Rao", "all"); await p.waitForTimeout(500);
+    t.check(JSON.parse(a.g.props.get("CERTS_proc:abw") || "{}").n === 1 && await p.evaluate(() => certAccess().used), "QA after the assessment: the process assessment is recorded and uses the approval");
+    await p.evaluate(() => { certShow("qa"); });
+    await p.click(".certpane:not([hidden]) .cprint"); await p.waitForTimeout(300);
+    const q = a.calls.filter(c => c.action === "cert-log" && c.k === "qa:abw");
+    t.check(/Certificate of Quality/.test(await C.sheetText(p)) && q.length === 1 && JSON.parse(a.g.props.get("CERTS_qa:abw") || "{}").n === 1 && JSON.parse(a.g.props.get("CERT_RECENT")).some(r => r.k === "qa:abw"), "QA after the assessment: the QA certificate is counted on the Dashboard with the same approval", a.calls.filter(c => c.action === "cert-log").map(c => c.k));
+    t.check(!a.errors.length, "QA after the assessment: no page errors", a.errors);
     await a.browser.close();
   }
   /* ── QA default audit date vs certificate date: same device, same instant ── */

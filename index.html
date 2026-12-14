@@ -2606,8 +2606,8 @@ function certSpec(d,p){
   const pid=d.client.id, t=c.train["proc:"+pid], q=c.qa[pid], s=st.s, reviewer=p.querySelector(".qarev").value.trim()||q.reviewer||"";
   if(!q.id){ q.id=certId(d.idp); q.reviewer=reviewer; q.issued=certDate();
     if(!certSave(c)) toast("The certificate could not be saved on this device: storage is full or blocked");
-    /* an approval for one assessment records one certificate: the QA certificate does not use it up before the assessment */
-    else if(typeof certLog==="function"){ const a=certAccess(); if(!(a&&a.once&&!a.used)) certLog(d.k,t.name,Math.round(s.avg)); } }
+    /* counted on the Dashboard: the script gives a QA certificate its own allowance, so it does not use up the assessment's */
+    else if(typeof certLog==="function") certLog(d.k,t.name,Math.round(s.avg)); }
   return {kind:"Certificate of Quality",area:d.client.name+" process",name:t.name,
     body:'<p>has completed <b>'+esc(s.n)+' audited production claims</b> for the <b>'+esc(d.client.name)+'</b> process with an overall QA score of <b>'+qaPct(s.avg)+'</b>, meeting the standard of at least '+QA_MIN_CLAIMS+' claims at '+QA_MIN_SCORE+'% or more, after clearing the '+esc(d.client.name)+' process training on '+esc(t.date)+'.</p>'+(reviewer?'<p>QA reviewer: <b>'+esc(reviewer)+'</b></p>':''),
     idline:'Certificate no. '+esc(q.id)+' · issued '+esc(q.issued),signs:["QA reviewer signature","Team lead signature",{l:"Date",v:certDate()}],foot:"Issued from Purview Gurukul. Valid with the signatures above.",id:q.id};
