@@ -149,7 +149,7 @@ async function playIn(page, root, right) {
     t.check(Object.keys(want).every(k => next[k] === want[k]) && !next.bad, "review reminder: the next due date after each last-checked date skips a check done in the six weeks before a due date, across quarter starts and year end", next);
     await browser.close();
 
-    for (const [iso, badges, pills, label] of [["2026-11-29T09:00:00", 4, 2, "today, both VEC updates within 30 days"], ["2026-12-07T12:00:00", 4, 1, "29 days after the VEC update"], ["2026-12-08T11:00:00", 4, 1, "just under 30 days after it"], ["2026-12-08T12:00:00", 0, 0, "30 days after it"], ["2026-12-05T12:00:00", 4, 1, "31 days after the first VEC update and 27 after the second"]]) {
+    for (const [iso, badges, pills, label] of [["2026-11-29T09:00:00", 5, 3, "all three VEC updates within 30 days"], ["2026-12-07T12:00:00", 5, 2, "29 days after the 8 November update"], ["2026-12-08T11:00:00", 5, 2, "just under 30 days after it"], ["2026-12-08T12:00:00", 4, 1, "30 days after it: only the 10 November update is left"], ["2026-12-05T12:00:00", 5, 2, "31 days after the 4 November update, 27 after the 8 November one"], ["2026-12-10T11:00:00", 4, 1, "just under 30 days after the 10 November update"], ["2026-12-10T12:00:00", 0, 0, "30 days after the 10 November update"]]) {
       const a = await openApp({ init: fake(iso) });
       const r = await a.page.evaluate(() => ({ badges: document.querySelectorAll("#sopTree .ltitle .updnew").length, pills: document.querySelectorAll("#sopTree .upd .updnew").length }));
       t.check(r.badges === badges && r.pills === pills, "Updated badge (" + label + "): " + badges + " topic badges and " + pills + " New tag(s)", r);
