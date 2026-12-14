@@ -109,7 +109,7 @@ async function playIn(page, root, right) {
       t.check(r.s0.prog === "0 of " + r.total + " topics read ·" && r.s1.prog === "1 of " + r.total + " topics read ·" && /^1\//.test(r.s1.mod) && /^1\//.test(r.s1.day) && r.s1.done, name + ": ticking a topic updates the progress line, the module count and the day count", [r.s0, r.s1]);
       t.check(r.l1 === "Read ✓ — tap to unmark" && r.l2 === "Mark as read" && r.s2.prog.startsWith("0 of") && r.s2.mod.startsWith("0/") && !r.s2.done && r.s3.prog.startsWith("1 of"), name + ": the Mark as read button inside a topic flips the label and every counter both ways", [r.l1, r.l2, r.s2, r.s3]);
       const kb = await page.evaluate(() => { localStorage.clear(); return 0; });
-      await page.evaluate(([tree, reset]) => { document.querySelector(reset).click(); }, [tree, reset]);
+      page.once("dialog", d => d.accept()); await page.evaluate(([tree, reset]) => { document.querySelector(reset).click(); }, [tree, reset]);
       const cleared = await page.evaluate(([prog, tree]) => [document.querySelector(prog).textContent, document.querySelectorAll(tree + " details.les.done").length, document.getElementById("toast").textContent], [prog, tree]);
       t.check(cleared[0].startsWith("0 of") && cleared[1] === 0, name + ": Reset progress returns every counter to zero", cleared);
     }
@@ -290,9 +290,12 @@ async function playIn(page, root, right) {
     });
     t.check(/2 of 7 up to date/.test(edit.ov) && edit.due === "0" && edit.st === "yes" && edit.toast === "Saved" && edit.modal === 0, "Dashboard: saving a row updates the overview, the card, the review-due flag and closes the form at once", edit);
     t.check(edit.chip.some(c => /^Review due0$/.test(c)) && edit.chip.some(c => /^Up to date2$/.test(c)), "Dashboard: the filter chip counts update after a save", edit.chip);
+    /* Certification's Lock now does not touch the Dashboard's own sign-in; the Dashboard's Sign out does */
     await page.evaluate(() => { showPanel("certPanel"); certLockNow(); showPanel("dashPanel"); }); await page.waitForTimeout(300);
+    const still = await page.evaluate(() => !document.getElementById("dashBody").hidden);
+    await page.evaluate(() => { document.getElementById("dashSignOut").click(); }); await page.waitForTimeout(300);
     const lock = await page.evaluate(() => ({ body: !document.getElementById("dashBody").hidden, lock: !document.getElementById("dashLock").hidden, vis: document.getElementById("dashBody").offsetHeight > 0 }));
-    t.check(!lock.body && lock.lock && !lock.vis, "Dashboard: after Lock now the Dashboard shows the lock message and no data", lock);
+    t.check(still && !lock.body && lock.lock && !lock.vis, "Dashboard: Lock now in Certification leaves the Dashboard sign-in alone; the Dashboard's Sign out shows the lock message and no data", Object.assign({ still }, lock));
     t.check(!errors.length, "Dashboard printout and lock: no page errors", errors);
     await a.browser.close();
   }

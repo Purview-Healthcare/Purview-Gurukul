@@ -16,9 +16,14 @@
         take one assessment. An OTP works once, for 10 minutes, with 5 tries. Many
         team members can ask the same supervisor at the same time: each request has
         its own OTP. Only a fingerprint of each OTP is kept, in Google's short-term
-        cache.
+        cache. The OTP gives the team member's browser a token for that one
+        assessment only (kind "one", 4 hours): it can record one certificate at or
+        above the pass mark (which is when the Trainer and Manager signature pictures
+        are handed out, for that certificate only), plus one Quality (QA) certificate,
+        and email it a few times. It never opens the Dashboard.
 
-     3. Dashboard. The Dashboard page (same approved email IDs, same OTP) shows,
+     3. Dashboard. The Dashboard page (same approved email IDs, with their own
+        sign-in: the supervisor asks for an OTP for themselves and types it in) shows,
         for every project and specialty track, whether its training material is
         up to date, with the reason when it is not, who manages it and leads it,
         and its scope of work; and how many certificates have been issued, by
@@ -27,7 +32,7 @@
         certificate counts under CERTS_<key> (a count and a fingerprint of each
         certified email ID, never the name), and the last 60 certificates under
         CERT_RECENT (name, step, score, date). A signed access token issued at
-        OTP time is required for every dashboard call.
+        that sign-in (kind "sup", 12 hours) is required for every dashboard call.
 
      4. Certificates by email. When a certificate is issued, the page sends it as
         a PDF and this script emails it to the person who is signed in (the
@@ -64,14 +69,18 @@
    A free Google account can send to about 100 recipients a day; a feedback message
    goes to two people and an OTP to one.
    If you edit this file later, use Deploy > Manage deployments > Edit > New version,
-   so the URL stays the same. The Dashboard needs this version or later: after
-   updating, people open Certification and verify their email ID once more, so
-   that they receive the access token the Dashboard calls carry. */
+   so the URL stays the same.
+   Update notes for this version: access tokens now carry a version ("v2") and a
+   kind ("one" for one assessment, "sup" for a supervisor's own Dashboard sign-in).
+   Tokens from older versions are refused, so after updating everyone signs in
+   once more: team members ask their supervisor for a new OTP, and supervisors
+   sign in to the Dashboard again. */
 
 const FEEDBACK_TO = ["shreya.k@purview-healthcare.com", "sweety.t@purviewservices.com"];
 const MAX_MESSAGE = 4000;      // characters
 const BURST_LIMIT = 20;        // feedback messages from everyone together...
 const BURST_WINDOW = 600;      // ...in any 10 minutes (seconds)
+const FEEDBACK_RESERVE = 30;   // of the day's mail allowance, this much is kept back for OTPs: feedback stops first
 const MAX_FILES = 3;           // screenshots per message
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
@@ -81,7 +90,11 @@ const OTP_TRIES = 5;           // wrong guesses before it is cancelled
 const OTP_GAP = 60;            // seconds before the same person can ask the same supervisor again
 const OTP_PER_HOUR = 40;       // OTPs to one supervisor's email ID per hour
 const OTP_BURST = 30;          // OTPs for everyone together in any 10 minutes
-const ACCESS_HOURS = 12;       // how long the Certification page stays open on that device
+const ACCESS_HOURS = 12;       // how long a supervisor's own Dashboard sign-in lasts
+const ASSESS_HOURS = 4;        // how long a team member's one-assessment approval lasts
+const ONE_MAILS = 3;           // certificate emails for one approval (the automatic one and two resends)
+const CERT_PASS = 80;          // percent: the pass mark of an assessment (the page uses the same)
+const QA_PASS = 95;            // percent: the QA score a Quality certificate needs (the page uses the same)
 
 const SIGN_RE = /^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/;   // a signature picture: PNG only
 const SIGN_MAX = 9000;         // characters
@@ -111,6 +124,7 @@ function doPost(e) {
     if (d.action === "dash-save") return json_(dashSave_(d));
     if (d.action === "cert-log") return json_(certLog_(d));
     if (d.action === "cert-mail") return json_(certMail_(d));
+    if (d.action !== undefined && d.action !== "" && d.action !== "feedback") return json_({ ok: false, error: "bad-action" });   // a misspelled action is refused, never mailed as feedback
     return json_(feedback_(d));
   } catch (err) {
     return json_({ ok: false, error: "send failed" });
@@ -122,10 +136,14 @@ function feedback_(d) {
   if (d.website) return { ok: true };                      // hidden trap field: only bots fill it
   const message = text_(d.message, MAX_MESSAGE);
   if (message.length < 3) return { ok: false, error: "empty" };
+  if (looksLikePhi_(message) || looksLikePhi_(d.name)) return { ok: false, error: "phi" };   // patient details never go to the mail
 
   const cache = CacheService.getScriptCache();
   const burst = window_(cache, "burst", BURST_WINDOW);
   if (burst.n >= BURST_LIMIT) return { ok: false, error: "busy" };
+  let left = 100;
+  try { left = MailApp.getRemainingDailyQuota(); } catch (err) {}
+  if (left < FEEDBACK_RESERVE + FEEDBACK_TO.length) return { ok: false, error: "busy" };   // never spend the OTPs' share
 
   const type = line_(d.type, 60) || "Feedback";
   const where = line_(d.where, 200);
@@ -157,12 +175,27 @@ function feedback_(d) {
   return { ok: true };
 }
 
+/* patient details: a numeric date with a 4 digit year, a DOB, MRN, SSN, member ID or subscriber ID label
+   followed by a value (4 or more characters with a digit in it), an SSN pattern, or a run of 9 or more digits. A CPT code (92015), a denial code (CO-16),
+   a written-out date (10 November 2026) or a ZIP code still go. The page runs the same test (fbLooksLikePhi) */
+const PHI_RE = [
+  /\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}\b/,
+  /\b\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}\b/,
+  /\b(?:dob|d\.o\.b\.?|date of birth|birth ?date|mrn|medical record (?:number|no\.?|#)|ssn|social security (?:number|no\.?|#)|member ?id|subscriber ?id)(?:\s*(?:is|was|of|number|no\.?|ending(?: in| with)?|ends (?:in|with)|starting(?: with)?|starts with|#|:|=|-))*\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*\d|(?=[a-z\/.-]*\d)[a-z0-9][a-z0-9\/.-]{3,})/i,
+  /\b\d{3}-\d{2}-\d{4}\b/,
+  /\d{9,}/
+];
+function looksLikePhi_(s) {
+  const t = String(s == null ? "" : s);
+  return PHI_RE.some(function (r) { return r.test(t); });
+}
+
 /* up to MAX_FILES real PNG or JPG images, each checked by its first bytes, within the size limits */
 function screenshots_(list) {
   if (!Array.isArray(list)) return [];
   const out = [];
   let total = 0;
-  list.slice(0, MAX_FILES).forEach(function (f, i) {
+  list.slice(0, MAX_FILES).forEach(function (f) {
     if (!f || typeof f.data !== "string") return;
     let bytes;
     try { bytes = Utilities.base64Decode(f.data.replace(/^data:[^,]*,/, "")); } catch (err) { return; }
@@ -172,8 +205,8 @@ function screenshots_(list) {
     const jpg = bytes.length > 3 && u(0) === 0xff && u(1) === 0xd8 && u(2) === 0xff;
     if (!png && !jpg) return;
     total += bytes.length;
-    const base = line_(f.name, 60).replace(/\.[a-z0-9]+$/i, "").replace(/[^\w .-]+/g, "").trim() || ("screenshot-" + (i + 1));
-    out.push(Utilities.newBlob(bytes, png ? "image/png" : "image/jpeg", base + (png ? ".png" : ".jpg")));
+    // numbered by position, never the name the page sent: an original file name can hold patient details
+    out.push(Utilities.newBlob(bytes, png ? "image/png" : "image/jpeg", "screenshot-" + (out.length + 1) + (png ? ".png" : ".jpg")));
   });
   return out;
 }
@@ -191,11 +224,14 @@ function otpSend_(d) {
   if (!list.length) return { ok: false, error: "no-list" };
   if (list.indexOf(email) < 0) return { ok: false, error: "not-allowed" };
 
-  /* every request names the team member it is for: the supervisor sees who asks, and the approval is for that person */
-  const name = cleanName_(d.name);
-  if (!name) return { ok: false, error: "no-name" };
-  /* the wait between two requests is per person asking, so team members can ask the same supervisor side by side */
-  const gapKey = "otpgap:" + email + "|" + name.toLowerCase();
+  /* "assess" (the default): a team member asks for one assessment. "self": the supervisor signs in to the Dashboard */
+  const self = d.purpose === "self";
+  /* every assessment request names the team member it is for: the supervisor sees who asks, and the approval is for that person */
+  const name = self ? "" : cleanName_(d.name);
+  if (!self && !name) return { ok: false, error: "no-name" };
+  /* the wait between two requests is per person asking, so team members can ask the same supervisor side by side
+     ("#" never appears in a cleaned name, so a sign-in for oneself has a wait of its own) */
+  const gapKey = "otpgap:" + email + "|" + (self ? "#self" : name.toLowerCase());
   const cache = CacheService.getScriptCache();
   if (cache.get(gapKey)) return { ok: false, error: "wait", seconds: OTP_GAP };
   const count = window_(cache, "otpcount:" + email, 3600);
@@ -209,7 +245,19 @@ function otpSend_(d) {
 
   const code = otpCode_(), salt = Utilities.getUuid(), until = Date.now() + OTP_MINUTES * 60000;
   const rid = Utilities.getUuid().replace(/-/g, "").slice(0, 16);   // this request's own OTP
-  MailApp.sendEmail({
+  if (self) MailApp.sendEmail({
+    to: email,
+    subject: "Purview Gurukul Dashboard OTP: " + code,
+    body: "Someone asked to sign in to the Purview Gurukul Dashboard with this email ID.\n\n" +
+      "If it was you, enter this one-time password (OTP):\n\n" + code +
+      "\n\nIt works once, for " + OTP_MINUTES + " minutes. If it was not you, do not enter it and do not give it to anyone.\n",
+    htmlBody: '<p>Someone asked to sign in to the Purview Gurukul Dashboard with this email ID.</p>' +
+      '<p>If it was you, enter this one-time password (OTP):</p>' +
+      '<p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:12px 0">' + code + '</p>' +
+      '<p>It works once, for ' + OTP_MINUTES + ' minutes. If it was not you, do not enter it and do not give it to anyone.</p>',
+    name: "Purview Gurukul"
+  });
+  else MailApp.sendEmail({
     to: email,
     subject: "Purview Gurukul OTP for " + name + ": " + code,
     body: name + " asks to take one assessment on the Purview Gurukul Certification page.\n\n" +
@@ -221,7 +269,7 @@ function otpSend_(d) {
       '<p>It works once, for ' + OTP_MINUTES + ' minutes, for one assessment. If you do not approve, do not share it.</p>',
     name: "Purview Gurukul"
   });
-  cache.put("otp:" + email + ":" + rid, JSON.stringify({ s: salt, h: digest_(salt + code), t: 0, x: until, n: name }), OTP_MINUTES * 60);
+  cache.put("otp:" + email + ":" + rid, JSON.stringify({ s: salt, h: digest_(salt + code), t: 0, x: until, n: name, p: self ? "self" : "assess" }), OTP_MINUTES * 60);
   cache.put(gapKey, "1", OTP_GAP);
   windowAdd_(cache, "otpcount:" + email, 3600, count);
   windowAdd_(cache, "otpburst", 600, burst);
@@ -239,14 +287,20 @@ function otpVerify_(d) {
   const done = function () { cache.remove(key); };
   let rec = null;
   try { rec = JSON.parse(raw); } catch (err) { rec = null; }
-  if (!rec || typeof rec !== "object" || !rec.n) { done(); return { ok: false, error: "expired" }; }
+  const self = !!rec && rec.p === "self";
+  if (!rec || typeof rec !== "object" || (!self && !rec.n)) { done(); return { ok: false, error: "expired" }; }
   const left = Math.floor((rec.x - Date.now()) / 1000);
   if (left <= 0) { done(); return { ok: false, error: "expired" }; }
   if (code.length === 6 && digest_(rec.s + code) === rec.h) {
     done();                                                  // an OTP works once
-    const until = Date.now() + ACCESS_HOURS * 3600000;
     const who = roster_(email);
-    return { ok: true, email: email, hours: ACCESS_HOURS, token: token_(email, until), name: who.name, manager: who.manager, sign: signature_(who.name), managerSign: signature_(who.manager), trainee: String(rec.n || "") };
+    /* no signature pictures here: they are handed out by cert-log, only for a certificate that is issued */
+    if (self) {
+      const until = Date.now() + ACCESS_HOURS * 3600000;
+      return { ok: true, kind: "sup", email: email, hours: ACCESS_HOURS, token: token_(email, until, "sup", "", ""), name: who.name };
+    }
+    const trainee = cleanName_(rec.n), until = Date.now() + ASSESS_HOURS * 3600000;
+    return { ok: true, kind: "one", email: email, hours: ASSESS_HOURS, token: token_(email, until, "one", rid, trainee), name: who.name, manager: who.manager, trainee: trainee };
   }
   rec.t = (rec.t || 0) + 1;
   if (rec.t >= OTP_TRIES) { done(); return { ok: false, error: "too-many" }; }
@@ -289,7 +343,10 @@ function signature_(name) {
   return v.length <= SIGN_MAX && SIGN_RE.test(v) ? v : "";
 }
 
-/* ── access tokens: email|until signed with a secret that lives only in Script Properties ── */
+/* ── access tokens: v2|email|until|kind|rid|trainee, signed with a secret that lives only in Script Properties.
+   kind "one": one assessment for the team member named in it (from that request's OTP, whose id is rid).
+   kind "sup": the supervisor signed in for themselves (Dashboard). Tokens without "v2" are from an older
+   version and are refused. ── */
 function secret_() {
   const props = PropertiesService.getScriptProperties();
   let s = props.getProperty("GK_SECRET");
@@ -299,22 +356,36 @@ function secret_() {
 function sign_(body) {
   return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(body, secret_(), Utilities.Charset.UTF_8));
 }
-function token_(email, until) {
-  const body = Utilities.base64EncodeWebSafe(email + "|" + until, Utilities.Charset.UTF_8);
+function token_(email, until, kind, rid, trainee) {
+  const body = Utilities.base64EncodeWebSafe(["v2", email, until, kind, rid || "", trainee || ""].join("|"), Utilities.Charset.UTF_8);
   return body + "." + sign_(body);
 }
-/* the email ID behind a valid token, or "" */
-function tokenEmail_(d) {
+/* what a valid token holds: {email, kind, rid, trainee, until}, or null (a bad signature, an older version,
+   an expired token, or an email ID no longer on the approved list) */
+function tokenInfo_(d) {
   const t = String(d && d.token || ""), i = t.indexOf(".");
-  if (i < 1) return "";
+  if (i < 1) return null;
   const body = t.slice(0, i), sig = t.slice(i + 1);
-  if (sign_(body) !== sig) return "";
+  if (sign_(body) !== sig) return null;
   let dec;
-  try { dec = Utilities.newBlob(Utilities.base64DecodeWebSafe(body)).getDataAsString(); } catch (err) { return ""; }
-  const j = dec.lastIndexOf("|"), email = dec.slice(0, j).toLowerCase(), until = Number(dec.slice(j + 1));
-  if (!EMAIL_RE.test(email) || !(until > Date.now())) return "";
-  if (approved_().indexOf(email) < 0) return "";
-  return email;
+  try { dec = Utilities.newBlob(Utilities.base64DecodeWebSafe(body)).getDataAsString(); } catch (err) { return null; }
+  const f = dec.split("|");
+  if (f.length !== 6 || f[0] !== "v2") return null;
+  const email = f[1].toLowerCase(), until = Number(f[2]), kind = f[3], rid = f[4], trainee = f[5];
+  if (!EMAIL_RE.test(email) || !(until > Date.now())) return null;
+  if (kind !== "one" && kind !== "sup") return null;
+  if (kind === "one" && (!/^[a-f0-9]{16}$/.test(rid) || !trainee)) return null;
+  if (approved_().indexOf(email) < 0) return null;
+  return { email: email, kind: kind, rid: kind === "one" ? rid : "", trainee: kind === "one" ? trainee : "", until: until };
+}
+/* a name compared as the same person whatever the capitals or spacing */
+function sameName_(a, b) {
+  const f = function (s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); };
+  return !!f(a) && f(a) === f(b);
+}
+/* seconds a cache entry should last to cover the rest of a token's life (the cache keeps at most 6 hours) */
+function tokenLeft_(info) {
+  return Math.max(1, Math.min(21600, Math.ceil((info.until - Date.now()) / 1000)));
 }
 
 /* ── dashboard ─────────────────────────────────────────────────────────────── */
@@ -328,8 +399,9 @@ function recent_() {
   try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("CERT_RECENT") || "[]") || []; } catch (err) { return []; }
 }
 function dashGet_(d) {
-  const email = tokenEmail_(d);
-  if (!email) return { ok: false, error: "no-access" };
+  const info = tokenInfo_(d);
+  if (!info || info.kind !== "sup") return { ok: false, error: "no-access" };   // a one-assessment approval never opens the Dashboard
+  const email = info.email;
   const props = PropertiesService.getScriptProperties(), all = props.getProperties(), counts = {};
   /* distinct people: the union of fingerprints over all keys, and over each step's keys, so a person
      holding several certificates counts once */
@@ -348,8 +420,9 @@ function dashGet_(d) {
   return { ok: true, email: email, projects: projects_(), counts: counts, holders: holders, recent: recent_() };
 }
 function dashSave_(d) {
-  const email = tokenEmail_(d);
-  if (!email) return { ok: false, error: "no-access" };
+  const info = tokenInfo_(d);
+  if (!info || info.kind !== "sup") return { ok: false, error: "no-access" };
+  const email = info.email;
   const id = line_(d.id, 40).toLowerCase();
   if (!DASH_IDS.test(id)) return { ok: false, error: "bad-id" };
   if (["yes", "no", "other"].indexOf(d.status) < 0) return { ok: false, error: "bad-status" };
@@ -370,15 +443,26 @@ function dashSave_(d) {
   } finally { lock.releaseLock(); }
   return { ok: true, id: id, row: row };
 }
-/* one certificate issued: count it under its key, remember who (a fingerprint, not the ID), and list it as recent */
+/* one certificate issued: count it under its key, remember who (a fingerprint, not the ID), and list it as recent.
+   A one-assessment token records one certificate at or above the pass mark, for the person it names, and
+   also one Quality (QA) certificate, which has its own allowance so it does not use up the assessment's.
+   The reply carries the Trainer and Manager signature pictures, so they go out only for a certificate that
+   is issued; a QA certificate is signed by hand and gets none. */
 function certLog_(d) {
-  const email = tokenEmail_(d);
-  if (!email) return { ok: false, error: "no-access" };
+  const info = tokenInfo_(d);
+  if (!info) return { ok: false, error: "no-access" };
+  const email = info.email;
   const k = line_(d.k, 60);
   if (!CERT_KEY_RE.test(k)) return { ok: false, error: "bad-key" };
   const name = line_(d.name, 80), pct = Math.max(0, Math.min(100, Math.round(Number(d.pct) || 0)));
+  if (info.kind === "one" && !sameName_(name, info.trainee)) return { ok: false, error: "no-access" };
+  const qa = k.indexOf("qa:") === 0;
+  if (info.kind === "one" && pct < (qa ? QA_PASS : CERT_PASS)) return { ok: false, error: "low" };
+  const cache = CacheService.getScriptCache(), usedKey = (qa ? "certlogqa:" : "certlogrid:") + info.rid;
   const lock = LockService.getScriptLock(); lock.waitLock(5000);
   try {
+    /* checked and marked under the lock, so two calls side by side cannot both pass */
+    if (info.kind === "one" && cache.get(usedKey)) return { ok: false, error: "used" };
     const props = PropertiesService.getScriptProperties();
     const c = certsFor_(k); c.n = (Number(c.n) || 0) + 1; c.people = c.people || {}; c.people[digest_(name ? email + "|" + name.toLowerCase().replace(/\s+/g, " ").trim() : email).slice(0, 16)] = new Date().toISOString().slice(0, 10);
     // past about 250 holders of one key the fingerprints no longer fit: the oldest are dropped, the count is kept
@@ -392,15 +476,19 @@ function certLog_(d) {
     catch (err) { return { ok: false, error: "too-large" }; }
     try { props.setProperty("CERT_RECENT", JSON.stringify(r)); }
     catch (err) { if (old === null) props.deleteProperty("CERTS_" + k); else props.setProperty("CERTS_" + k, old); return { ok: false, error: "too-large" }; }
+    if (info.kind === "one") cache.put(usedKey, "1", tokenLeft_(info));
   } finally { lock.releaseLock(); }
-  return { ok: true };
+  if (qa) return { ok: true, sign: "", managerSign: "" };
+  const who = roster_(email);
+  return { ok: true, sign: signature_(who.name), managerSign: signature_(who.manager) };
 }
 
 /* a certificate as a PDF, emailed to the person who is signed in and to nobody else: the address comes from
    the access token, never from the request. Nothing is stored. */
 function certMail_(d) {
-  const email = tokenEmail_(d);
-  if (!email) return { ok: false, error: "no-access" };
+  const info = tokenInfo_(d);
+  if (!info) return { ok: false, error: "no-access" };
+  const email = info.email, ridKey = info.kind === "one" ? "certmailrid:" + info.rid : "";
   if (!CERT_KEY_RE.test(line_(d.k, 60))) return { ok: false, error: "bad-key" };
   if (typeof d.pdf !== "string" || !d.pdf || d.pdf.length > CERT_PDF_MAX * 1.4) return { ok: false, error: "bad-file" };
   let bytes;
@@ -416,12 +504,15 @@ function certMail_(d) {
   const cache = CacheService.getScriptCache();
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
+    /* one approval sends its certificate a few times at most: the automatic email and two resends */
+    if (ridKey && (Number(cache.get(ridKey)) || 0) >= ONE_MAILS) return { ok: false, error: "used" };
     const per = window_(cache, "certmail:" + email, 3600);
     if (per.n >= CERT_MAIL_PER_HOUR) return { ok: false, error: "limit" };
     const burst = window_(cache, "certmailburst", 600);
     if (burst.n >= CERT_MAIL_BURST) return { ok: false, error: "busy" };
     windowAdd_(cache, "certmail:" + email, 3600, per);
     windowAdd_(cache, "certmailburst", 600, burst);
+    if (ridKey) cache.put(ridKey, String((Number(cache.get(ridKey)) || 0) + 1), tokenLeft_(info));
   } finally { lock.releaseLock(); }
 
   const name = line_(d.name, 80), title = line_(d.title, 120);
@@ -440,7 +531,10 @@ function certMail_(d) {
   } catch (err) {
     /* the mail did not go: give the two counts back */
     lock.waitLock(10000);
-    try { windowSub_(cache, "certmail:" + email, 3600); windowSub_(cache, "certmailburst", 600); } finally { lock.releaseLock(); }
+    try {
+      windowSub_(cache, "certmail:" + email, 3600); windowSub_(cache, "certmailburst", 600);
+      if (ridKey) { const n = (Number(cache.get(ridKey)) || 0) - 1; if (n > 0) cache.put(ridKey, String(n), tokenLeft_(info)); else cache.remove(ridKey); }
+    } finally { lock.releaseLock(); }
     return { ok: false, error: "send failed" };
   }
   return { ok: true, to: email };

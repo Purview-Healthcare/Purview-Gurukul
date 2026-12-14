@@ -45,7 +45,7 @@ const CLICK_ALL = async ([panel, cap]) => {
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(reply) });
     });
     await context.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort("failed"));
-    await context.addInitScript(a => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; try { localStorage.setItem("gk_cert_access", JSON.stringify(a)); } catch (e) {} }, ACCESS);
+    await context.addInitScript(a => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; try { localStorage.setItem("gk_cert_access", JSON.stringify(a)); localStorage.setItem("gk_dash_access", JSON.stringify(Object.assign({ name: "" }, a, { token: "t.2" }))); } catch (e) {} }, ACCESS);
     const page = await context.newPage(); const errors = [];
     page.on("pageerror", e => errors.push(e.message));
     page.on("console", m => { if (m.type() === "error" && !/net::ERR|Failed to load resource/.test(m.text())) errors.push("console: " + m.text()); });
@@ -96,7 +96,7 @@ const CLICK_ALL = async ([panel, cap]) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
   await context.route(/^https:\/\/script\.google/, r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(DASH) }));
   await context.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort("failed"));
-  await context.addInitScript(a => { window.print = () => {}; try { localStorage.setItem("gk_cert_access", JSON.stringify(a)); } catch (e) {} }, ACCESS);
+  await context.addInitScript(a => { window.print = () => {}; try { localStorage.setItem("gk_cert_access", JSON.stringify(a)); localStorage.setItem("gk_dash_access", JSON.stringify(Object.assign({ name: "" }, a, { token: "t.2" }))); } catch (e) {} }, ACCESS);
   const page = await context.newPage(); const errs = []; page.on("pageerror", e => errs.push(e.message)); page.on("dialog", d => d.accept());
   await page.goto(PAGE, { waitUntil: "load" }); await page.waitForTimeout(300);
   const struct = await page.evaluate(() => ({ lang: document.documentElement.lang, title: document.title, vp: !!document.querySelector('meta[name="viewport"]'), h1: document.querySelectorAll("h1").length, main: !!document.querySelector("main, [role=main]"), nav: !!document.querySelector("nav, [role=navigation]"), theme: !!document.querySelector('meta[name="theme-color"]'), manifest: !!document.querySelector('link[rel="manifest"]') }));

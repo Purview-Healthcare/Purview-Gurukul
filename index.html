@@ -638,6 +638,11 @@ details.day.spec>summary{background:linear-gradient(110deg,#0f5e57,#0b8f84)}
 .dlock{background:#fff;border:1.5px solid var(--line-2);border-radius:var(--r);padding:18px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;color:var(--ink-2)}
 .dlock p{margin:0;flex:1;min-width:240px;font-size:14.5px;line-height:1.55}
 .dlock[hidden]{display:none}
+.dsign{flex:1 1 100%;display:grid;gap:8px;max-width:520px}
+.dsign[hidden],.dsign .dsstep[hidden],#dsErr[hidden],#dashSignOut[hidden]{display:none}
+.dsign .clrow .btn:disabled{opacity:.6;cursor:progress}
+#dsCode{letter-spacing:.3em;font-variant-numeric:tabular-nums;font-size:17px}
+#dsCode::placeholder{letter-spacing:normal;font-size:14.5px}
 #dashBody.loading{opacity:.6;pointer-events:none}
 @media(max-width:860px){.dov,.dtwo{grid-template-columns:1fr}.drow{grid-template-columns:120px minmax(0,1fr) 34px 60px}}
 @media(max-width:700px){.dstats{grid-template-columns:1fr 1fr}.dgrid{grid-template-columns:1fr}.dedit{grid-template-columns:1fr}.dseg{grid-template-columns:1fr}.dov-b{grid-template-columns:repeat(3,minmax(0,1fr))}.drecent li{grid-template-columns:auto minmax(0,1fr) auto}.drecent li>.dmeta:last-child{grid-column:2}}
@@ -712,6 +717,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
 .fbpair{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 @media(max-width:520px){.fbpair{grid-template-columns:1fr}}
 .fbnote{margin:10px 0 0;font-size:12.5px;color:var(--ink-3)}
+.fbwarn{margin:0 0 8px;padding:8px 11px;border-radius:8px;background:var(--amber-soft);border:1px solid var(--amber-line);font-size:13px;color:var(--amber);line-height:1.45}
 .fberr{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fdeceb;border-left:4px solid #c23934;color:#8f2823;font-size:13.5px;line-height:1.5}
 .fberr[hidden],.fbdone[hidden],#fbForm[hidden]{display:none}
 .fbdone{text-align:center;padding:18px 6px 6px}
@@ -1184,10 +1190,24 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
 </div>
 
 <div id="dashPanel" class="panel dash">
-  <div class="band"><h2>Dashboard</h2><p>One view for managers and team leads: is each project’s training material up to date, who owns it, what it covers, and how many certificates Gurukul has issued. Same approved email IDs as Certification; the data lives in the Gurukul email script, not in this public page.</p></div>
-  <div class="dlock" id="dashLock" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p id="dashLockMsg"></p><button class="btn" id="dashGoCert">Open Certification</button><button class="btn ghost" id="dashRetry" hidden>Refresh</button></div>
+  <div class="band"><h2>Dashboard</h2><p>One view for managers and team leads: is each project’s training material up to date, who owns it, what it covers, and how many certificates Gurukul has issued. Approved supervisors sign in here with their own email ID and an OTP; the data lives in the Gurukul email script, not in this public page.</p></div>
+  <div class="dlock" id="dashLock" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p id="dashLockMsg"></p><button class="btn ghost" id="dashRetry" hidden>Refresh</button>
+    <div class="dsign" id="dashSign" hidden>
+      <div class="dsstep" id="dsStep1">
+        <label class="fbl" for="dsEmail">Your email ID</label>
+        <div class="clrow"><input type="email" id="dsEmail" class="fbin" autocomplete="email" placeholder="Your work email ID"><button class="btn" id="dsSend">Send OTP</button></div>
+      </div>
+      <div class="dsstep" id="dsStep2" hidden>
+        <p class="clsent" id="dsSent"></p>
+        <label class="fbl" for="dsCode">Enter OTP</label>
+        <div class="clrow"><input type="text" id="dsCode" class="fbin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit OTP"><button class="btn" id="dsVerify">Verify</button></div>
+        <p class="cllinks"><button class="linkbtn" id="dsChange">Change email ID or send again</button></p>
+      </div>
+      <div class="fberr" id="dsErr" role="alert" hidden></div>
+    </div>
+  </div>
   <div id="dashBody" hidden>
-    <div class="bhead"><h3>Overview</h3><span id="dashWho"></span></div>
+    <div class="bhead"><h3>Overview</h3><span id="dashWho"></span><button class="btn ghost" id="dashSignOut">Sign out</button></div>
     <div class="dov" id="dashOverview"></div>
     <div class="dstats" id="dashStats"></div>
     <div class="bhead"><h3>Projects and specialty tracks</h3><span class="dacts"><span class="dmeta" id="dashStamp"></span><button class="btn ghost" id="dashCopy">Copy summary</button><button class="btn ghost" id="dashPrint">Print</button><button class="btn ghost" id="dashReload">Refresh</button></span></div>
@@ -1220,7 +1240,8 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
     <label class="fbl" for="fbCtx">Where you were</label>
     <input type="text" id="fbCtx" class="fbin" readonly>
     <label class="fbl" for="fbMsg">Your feedback</label>
-    <textarea id="fbMsg" class="fbin" rows="5" maxlength="4000" placeholder="What did you expect, and what did you see? Quote the exact line if it is a content error."></textarea>
+    <p class="fbwarn" id="fbWarn"><b>No patient details.</b> Never type or paste patient names, dates of birth, member IDs, claim numbers or screenshots with patient details.</p>
+    <textarea id="fbMsg" class="fbin" rows="5" maxlength="4000" aria-describedby="fbWarn" placeholder="What did you expect, and what did you see? Quote the exact line if it is a content error, with any dates written in words."></textarea>
     <label class="fbl">Screenshots (optional)</label>
     <div class="fbshots" id="fbShots" hidden>
       <div class="fbdrop" id="fbDrop">
@@ -1236,7 +1257,6 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
       <div><label class="fbl" for="fbName">Your name (optional)</label><input type="text" id="fbName" class="fbin" autocomplete="name"></div>
       <div><label class="fbl" for="fbEmail">Your email (optional)</label><input type="email" id="fbEmail" class="fbin" maxlength="120" autocomplete="email" placeholder="So the team can reply"></div>
     </div>
-    <p class="fbnote">Never include patient names, member IDs or claim numbers.</p>
     <div class="fberr" id="fbErr" role="alert" hidden></div>
     <div class="fbrow">
       <button class="btn" id="fbSend" hidden>Send feedback</button>
@@ -1693,7 +1713,7 @@ function fbText(){
 function fbMailto(){ return "mailto:"+FEEDBACK_TO.join(",")+"?subject="+encodeURIComponent(fbSubject())+"&body="+encodeURIComponent(fbText()); }
 /* screenshots: picked, pasted (a Snipping Tool snip is on the clipboard) or dropped; each is
    redrawn on a canvas, at most 2000 px on its longer side, as PNG, or as JPG when the PNG is large */
-let FB_FILES=[], FB_PENDING=0, FB_N=0;
+let FB_FILES=[], FB_PENDING=0, FB_N=0, FB_EPOCH=0;   // FB_EPOCH: goes up when a lock clears the form, so a screenshot still being read is dropped
 const FB_MAX_FILES=3, FB_MAX_SIDE=2000, FB_MAX_CHARS=2200000;
 function fbShrink(file,n){
   return new Promise((resolve,reject)=>{
@@ -1707,8 +1727,8 @@ function fbShrink(file,n){
       if(data.length>FB_MAX_CHARS) data=c.toDataURL(type,0.65);
       while(data.length>FB_MAX_CHARS&&Math.max(w,h)>400){ w=Math.round(w*0.8); h=Math.round(h*0.8); c=draw(w,h); data=c.toDataURL(type,0.65); }   // a photo, not a screenshot: smaller until it fits
       URL.revokeObjectURL(url);
-      const given=(file.name&&!/^image\.(png|jpe?g)$/i.test(file.name))?file.name.replace(/\.[^.]+$/,"").replace(/[^\w .-]+/g,"").trim().slice(0,40):"";
-      resolve({name:(given||"screenshot-"+n)+(type==="image/png"?".png":".jpg"),type:type,data:data,w:w,h:h,bytes:Math.round((data.length-data.indexOf(",")-1)*3/4)});
+      // the original file name never leaves the device: it can hold a patient name or a claim number
+      resolve({name:"screenshot-"+n+(type==="image/png"?".png":".jpg"),type:type,data:data,w:w,h:h,bytes:Math.round((data.length-data.indexOf(",")-1)*3/4)});
     };
     img.onerror=()=>{ URL.revokeObjectURL(url); reject(new Error("unreadable")); };
     img.src=url;
@@ -1717,11 +1737,13 @@ function fbShrink(file,n){
 async function fbAddFiles(list){
   const all=Array.from(list||[]), imgs=all.filter(f=>/^image\//.test(f.type||""));
   if(all.length&&!imgs.length){ toast("Only images can be attached: PNG or JPG"); return; }
+  const ep=FB_EPOCH;
   for(const f of imgs){
+    if(ep!==FB_EPOCH) return;
     if(FB_FILES.length+FB_PENDING>=FB_MAX_FILES){ toast("Up to "+FB_MAX_FILES+" screenshots per message"); break; }
     // the slot and the number are taken before the wait, so a second drop or paste meanwhile cannot pass the limit or reuse the name
     FB_PENDING++; FB_N=Math.max(FB_PENDING>1?FB_N:0,...FB_FILES.map(x=>+(/^screenshot-(\d+)\./.exec(x.name)||[0,0])[1]))+1;
-    try{ const x=await fbShrink(f,FB_N), b=x.name.replace(/\.(png|jpg)$/,""), ext=x.name.slice(b.length);   // the same file name twice gets "-2", "-3"
+    try{ const x=await fbShrink(f,FB_N); if(ep!==FB_EPOCH){ FB_PENDING--; return; } const b=x.name.replace(/\.(png|jpg)$/,""), ext=x.name.slice(b.length);   // the same file name twice gets "-2", "-3"
       for(let i=2;FB_FILES.some(y=>y.name.toLowerCase()===x.name.toLowerCase());i++) x.name=b+"-"+i+ext;
       FB_FILES.push(x); }catch(e){ toast("That image could not be read. Use PNG or JPG"); }
     FB_PENDING--;
@@ -1734,8 +1756,23 @@ function fbDrawThumbs(){
   $("#fbPhiRow").hidden=!FB_FILES.length; if(!FB_FILES.length) $("#fbPhi").checked=false;
 }
 function fbClearFiles(){ FB_FILES=[]; fbDrawThumbs(); }
+/* patient details must not go to the feedback mail: a numeric date with a 4 digit year, a DOB, MRN, SSN,
+   member ID or subscriber ID label followed by a value (4 or more characters with a digit in it), an SSN pattern, or a run of 9 or more digits.
+   A CPT code (92015), a denial code (CO-16), a written-out date (10 November 2026) or a ZIP code still go.
+   The same test runs in the Apps Script (looksLikePhi_) */
+const FB_PHI_RE=[
+  /\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}\b/,
+  /\b\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}\b/,
+  /\b(?:dob|d\.o\.b\.?|date of birth|birth ?date|mrn|medical record (?:number|no\.?|#)|ssn|social security (?:number|no\.?|#)|member ?id|subscriber ?id)(?:\s*(?:is|was|of|number|no\.?|ending(?: in| with)?|ends (?:in|with)|starting(?: with)?|starts with|#|:|=|-))*\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*\d|(?=[a-z\/.-]*\d)[a-z0-9][a-z0-9\/.-]{3,})/i,
+  /\b\d{3}-\d{2}-\d{4}\b/,
+  /\d{9,}/
+];
+function fbLooksLikePhi(s){ s=String(s||""); return FB_PHI_RE.some(r=>r.test(s)); }
 function fbReady(withShots){
+  $("#fbErr").hidden=true;
   if($("#fbMsg").value.trim().length<3){ $("#fbMsg").focus(); toast("Write a line of feedback first"); return false; }
+  if(fbLooksLikePhi($("#fbMsg").value)||fbLooksLikePhi($("#fbName").value)){ const bad=fbLooksLikePhi($("#fbMsg").value)?"#fbMsg":"#fbName";
+    $("#fbErr").textContent="This looks like it may hold patient details (a date of birth, an ID or a record number). Remove them and send again."; $("#fbErr").hidden=false; $(bad).focus(); return false; }
   if(withShots&&FB_FILES.length&&!$("#fbPhi").checked){ $("#fbPhi").focus(); toast("Tick the box to confirm the screenshots show no patient details"); return false; }
   const em=$("#fbEmail").value.trim();
   if(em&&!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(em)){ $("#fbEmail").focus(); toast("Check the email address, or leave it empty"); return false; }
@@ -1756,11 +1793,18 @@ function fbOpen(){
   try{ if(!$("#fbName").value) $("#fbName").value=localStorage.getItem("gk_name")||""; }catch(e){}
   setTimeout(()=>$("#fbMsg").focus(),50);
 }
-function fbClose(){ if($("#fbWrap").hidden) return; $("#fbWrap").hidden=true; const o=FB_OPENER; FB_OPENER=null; if(o&&o.isConnected&&o.focus) o.focus(); }
+function fbClose(){ if($("#fbWrap").hidden) return; $("#fbWrap").hidden=true; $("#fbPhi").checked=false; const o=FB_OPENER; FB_OPENER=null; if(o&&o.isConnected&&o.focus) o.focus(); }
+/* a lock or a sign-out leaves nothing of the person on screen for the next person: the feedback draft, its
+   screenshots, name and email, and the name boxes under quiz results */
+function lockClearScreen(){
+  fbClose(); FB_EPOCH++; FB_FILES=[]; FB_N=0; fbDrawThumbs();
+  $("#fbMsg").value=""; $("#fbName").value=""; $("#fbEmail").value=""; $("#fbCtx").value=""; $("#fbPhi").checked=false; $("#fbErr").hidden=true; $("#fbForm").hidden=false; $("#fbDone").hidden=true;
+  $$(".pname").forEach(x=>{ x.value=""; });
+}
 async function fbSendDirect(){
   if(!fbReady(true)) return;
   const b=$("#fbSend"); b.disabled=true; b.textContent="Sending…"; $("#fbErr").hidden=true;
-  const sent=FB_FILES.slice(0,FB_MAX_FILES), payload=Object.assign(fbData(),{attachments:sent.map(f=>({name:f.name,type:f.type,data:f.data.slice(f.data.indexOf(",")+1)}))});
+  const sent=FB_FILES.slice(0,FB_MAX_FILES), payload=Object.assign(fbData(),{attachments:sent.map((f,i)=>({name:"screenshot-"+(i+1)+(f.type==="image/png"?".png":".jpg"),type:f.type,data:f.data.slice(f.data.indexOf(",")+1)}))});
   const j=await callScript(payload,sent.length?90000:20000), ok=j.ok===true, why=j.error||"";
   b.disabled=false; b.textContent="Send feedback";
   if(ok){
@@ -1772,6 +1816,7 @@ async function fbSendDirect(){
     $("#fbDoneTo").textContent="It went by email to "+listJoin(FEEDBACK_TO)+(shots?", with "+shots+" screenshot"+(shots>1?"s":""):"")+".";
     return;
   }
+  if(why==="phi"){ $("#fbErr").textContent="This looks like it may hold patient details (a date of birth, an ID or a record number). Remove them and send again."; $("#fbErr").hidden=false; $("#fbMsg").focus(); return; }
   $("#fbErr").innerHTML="<b>Not sent.</b> "+(why==="busy"?"Too many messages in the last few minutes. Try again shortly, or":why==="network"||why==="http"?"The feedback service could not be reached. Nothing is lost:":"The feedback service answered with a problem and could not send it. Nothing is lost:")+" use <b>Open in email</b> or <b>Copy instead</b> below.";
   $("#fbErr").hidden=false; $("#fbMail").hidden=false;
 }
@@ -1855,7 +1900,7 @@ function bToggleRead(id,on){ try{ const s=bRead(); if(on==null) on=!s.has(id); i
    cannot undo a tick; it must not open or close the dropdown */
 function tickWire(sel,fn){ $$(sel).forEach(t=>{ const go=e=>{ e.preventDefault(); e.stopPropagation(); const d=t.closest("details"); fn(d.dataset.id,!d.classList.contains("done")); };
   t.addEventListener("click",go); t.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" ") go(e); }); t.addEventListener("keyup",e=>{ if(e.key===" ") e.preventDefault(); }); }); }
-function bResetRead(){ try{ localStorage.removeItem(B_KEY); }catch(e){} refreshCounts(); toast("Progress cleared"); }
+function bResetRead(){ if(!confirm("Clear all your read ticks in RCM Basics? This cannot be undone.")) return; try{ localStorage.removeItem(B_KEY); }catch(e){} refreshCounts(); toast("Progress cleared"); }
 
 function cmpTables(l){ return Array.isArray(l.compare)?l.compare:(l.compare?[l.compare]:[]); }
 function bScore(l,q){
@@ -2164,7 +2209,7 @@ function openAny(id){ if(S_BY_ID[id]) openSop(id); else if(X_BY_ID[id]) openSpec
 let S_CUR=null; const S_KEY="gk_sop_read";
 function sRead(){ try{ return new Set(JSON.parse(localStorage.getItem(S_KEY)||"[]")); }catch(e){ return new Set(); } }
 function sToggleRead(id,on){ try{ const s=sRead(); if(on==null) on=!s.has(id); if(on) s.add(id); else s.delete(id); localStorage.setItem(S_KEY,JSON.stringify(Array.from(s))); }catch(e){ saveWarn(); } refreshSopCounts(); }
-function sResetRead(){ try{ localStorage.removeItem(S_KEY); }catch(e){} refreshSopCounts(); toast("Progress cleared"); }
+function sResetRead(){ if(!confirm("Clear all your read ticks in the client playbooks? This cannot be undone.")) return; try{ localStorage.removeItem(S_KEY); }catch(e){} refreshSopCounts(); toast("Progress cleared"); }
 function refreshSopCounts(){
   const read=sRead();
   $$("#sopTree details.les").forEach(d=>{ const on=read.has(d.dataset.id); d.classList.toggle("done",on);
@@ -2227,7 +2272,7 @@ buildSopTree();
 let X_CUR=null; const X_KEY="gk_spec_read";
 function xRead(){ try{ return new Set(JSON.parse(localStorage.getItem(X_KEY)||"[]")); }catch(e){ return new Set(); } }
 function xToggleRead(id,on){ try{ const s=xRead(); if(on==null) on=!s.has(id); if(on) s.add(id); else s.delete(id); localStorage.setItem(X_KEY,JSON.stringify(Array.from(s))); }catch(e){ saveWarn(); } refreshSpecCounts(); }
-function xResetRead(){ try{ localStorage.removeItem(X_KEY); }catch(e){} refreshSpecCounts(); toast("Progress cleared"); }
+function xResetRead(){ if(!confirm("Clear all your read ticks in the specialty tracks? This cannot be undone.")) return; try{ localStorage.removeItem(X_KEY); }catch(e){} refreshSpecCounts(); toast("Progress cleared"); }
 function refreshSpecCounts(){
   const read=xRead();
   $$("#specTree details.les").forEach(d=>{ const on=read.has(d.dataset.id); d.classList.toggle("done",on);
@@ -2310,17 +2355,14 @@ function localDay(){ const d=new Date(); return d.getFullYear()+"-"+String(d.get
 function qaPct(avg){ return (Math.floor(avg*10+1e-9)/10).toFixed(1)+"%"; }
 /* the 95% line, with the same float tolerance as qaPct, so an average shown as 95.0% always meets it */
 function qaMet(avg){ return avg*10+1e-9>=QA_MIN_SCORE*10; }
-/* the trainer (the signed-in supervisor) and that person's manager, as the email script gave them at sign-in */
-function certBy(){ const a=(typeof certAccess==="function"&&certAccess())||{}; return {trainer:typeof a.name==="string"?a.name:"",manager:typeof a.manager==="string"?a.manager:"",tsign:certSign(a.sign),msign:certSign(a.managerSign)}; }
+/* the trainer (the supervisor who approved) and that person's manager, as the email script gave them at sign-in */
+function certBy(){ const a=(typeof certAccess==="function"&&certAccess())||{}; return {trainer:typeof a.name==="string"?a.name:"",manager:typeof a.manager==="string"?a.manager:"",tsign:"",msign:""}; }
 /* the Trainer and Manager lines of a printout. Names: the ones saved with the certificate, else the supervisor
-   signed in now. Signature pictures are never saved with a certificate: one is printed only while a supervisor
-   is signed in, and only for a saved name that is that supervisor or that supervisor's manager. */
+   signed in now. Signature pictures come only from the certificate's own record: the email script hands them
+   out once, when the certificate is issued (cert-log), and they are kept with that certificate only. */
 function certPrintBy(t){
-  const a=certBy();
-  if(!(typeof t.trainer==="string"&&t.trainer)) return {trainer:a.trainer,manager:a.manager,tsign:"",msign:""};
-  /* the same person whatever the capitals or spacing, as the script finds the picture */
-  const m=typeof t.manager==="string"?t.manager:"", fold=x=>String(x||"").trim().replace(/\s+/g," ").toLowerCase(), pic=n=>!fold(n)?"":fold(n)===fold(a.trainer)?a.tsign:fold(n)===fold(a.manager)?a.msign:"";
-  return {trainer:t.trainer,manager:m,tsign:pic(t.trainer),msign:pic(m)};
+  if(!(typeof t.trainer==="string"&&t.trainer)){ const a=certBy(); return {trainer:a.trainer,manager:a.manager,tsign:"",msign:""}; }
+  return {trainer:t.trainer,manager:typeof t.manager==="string"?t.manager:"",tsign:certSign(t.tsign),msign:certSign(t.msign)};
 }
 /* a signature picture as the email script sends it (a small PNG kept in the script's private settings), or "" */
 function certSign(v){ return typeof v==="string"&&v.length<=9000&&/^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/.test(v)?v:""; }
@@ -2443,7 +2485,7 @@ function certPaneHTML(d){
     '<p>Work at least <b>'+QA_MIN_CLAIMS+' claims</b> in production on '+esc(d.client.name)+'. The QA reviewer audits them and records each score here. The certificate is issued when at least '+QA_MIN_CLAIMS+' claims are audited, the overall QA score is <b>'+QA_MIN_SCORE+'% or more</b>, and the '+esc(d.client.name)+' process training is cleared.</p>'+
     '<ul class="certreq"></ul><div class="qalog"><div class="qahead"><b>QA record</b><span class="qasum"></span></div>'+
     '<table class="qatable"><thead><tr><th>Claim reference</th><th>Date audited</th><th>QA score</th><th></th></tr></thead><tbody></tbody></table>'+
-    '<div class="certrow"><input class="fbin qaref" placeholder="Claim reference (no patient details)" aria-label="Claim reference"><input class="fbin qadate" type="date" aria-label="Date audited"><input class="fbin qascore" type="number" min="0" max="100" step="0.5" placeholder="Score %" aria-label="QA score"><button class="btn ghost qaadd">Add claim</button></div>'+
+    '<div class="certrow"><input class="fbin qaref" placeholder="Claim reference (no patient details)" aria-label="Claim reference"><input class="fbin qadate" type="date" aria-label="Date audited" max="'+localDay()+'"><input class="fbin qascore" type="number" min="0" max="100" step="0.5" placeholder="Score %" aria-label="QA score"><button class="btn ghost qaadd">Add claim</button></div>'+
     '<div class="certrow"><input class="fbin qarev" placeholder="QA reviewer name" aria-label="QA reviewer name"><button class="btn ghost qalogprint">'+IC.print+'Print QA record</button><button class="btn ghost cprint" hidden>'+IC.print+'Print certificate</button><button class="btn ghost cdown" hidden>Download certificate</button><button class="btn ghost cmail" hidden>Email certificate</button></div><p class="cnote" role="status" hidden></p></div></div>';
   const has=d.client?procQCount(d.client)>0:d.track?specQCount(d.track)>0:true;
   const fin="";
@@ -2510,8 +2552,12 @@ function certStart(d,p){
     const issue=pct>=CERT_PASS&&(!prev||pct>prev.pct);
     if(issue) r.train[d.k]=Object.assign({name:nm,date:certDate(),started:started,score:score,n:n,pct:pct,id:certId(d.idp)},by.trainer?{trainer:by.trainer,manager:by.manager}:{},d.k==="final"?{covers:finalCovers(),areas:areas}:{});
     const saved=certSave(c), nosave=saved?"":". This attempt could not be saved on this device: storage is full or blocked";
-    if(issue&&saved&&typeof certLog==="function") certLog(d.k,nm,pct);
-    if(issue&&saved&&here) setTimeout(()=>certMail(d,p,true),0);   // a copy goes to the supervisor who is signed in
+    /* the certificate is recorded with the email script, which answers with the signature pictures for it;
+       then a copy is emailed to the supervisor who approved (with or without the pictures) */
+    /* with the token of the approval that started this quiz (another person may have been approved meanwhile),
+       and only while a sign-in is still open on this device */
+    if(issue&&saved){ const logged=typeof certLog==="function"?certLog(d.k,nm,pct,r.train[d.k].id,certAccess()?acc.token||"":""):null;
+      if(here) Promise.resolve(logged).then(()=>certMail(d,p,true,acc)); }
     if(!here){ toast((issue?"Cleared: the certificate is kept with "+nm+"’s records":"Saved with "+nm+"’s records")+nosave+". "+nm+" sees it when approved again."); certRefresh(); return; }
     if(issue&&!saved) toast("Cleared, but the certificate could not be saved on this device: storage is full or blocked");
     else if(pct>=CERT_PASS) toast((!prev?capFirst(d.label)+" cleared: certificate issued":pct>prev.pct?"Cleared again with a higher score; the certificate now shows "+pct+"%":"Cleared again; the certificate keeps your best score")+nosave);
@@ -2551,6 +2597,7 @@ function certSheet(kind,area,name,body,idline,signs,foot){
 const CERT_PAGE="size:A4 landscape;margin:12mm";   // certificates print landscape, one per page
 /* what a certificate says. The same parts go to the printout, the PDF download and the email. */
 function certSpec(d,p){
+  if(!certAccess()) return null;   // locked: the certificates stay on this device, but only the person signed in can print, download or email them
   const c=certLoad(), st=certStatus(c,d); if(!st.ok) return null;
   if(d.kind!=="qa"){ const t=st.t, fin=d.k==="final", by=certPrintBy(t);   // no trainer saved: the supervisor signed in now
     return {kind:fin?"Certificate of Readiness":"Certificate of Training",area:d.client?d.client.name+" process":d.track?d.track.name+" specialty":d.title,name:t.name,
@@ -2560,6 +2607,7 @@ function certSpec(d,p){
   const pid=d.client.id, t=c.train["proc:"+pid], q=c.qa[pid], s=st.s, reviewer=p.querySelector(".qarev").value.trim()||q.reviewer||"";
   if(!q.id){ q.id=certId(d.idp); q.reviewer=reviewer; q.issued=certDate();
     if(!certSave(c)) toast("The certificate could not be saved on this device: storage is full or blocked");
+    /* counted on the Dashboard: the script gives a QA certificate its own allowance, so it does not use up the assessment's */
     else if(typeof certLog==="function") certLog(d.k,t.name,Math.round(s.avg)); }
   return {kind:"Certificate of Quality",area:d.client.name+" process",name:t.name,
     body:'<p>has completed <b>'+esc(s.n)+' audited production claims</b> for the <b>'+esc(d.client.name)+'</b> process with an overall QA score of <b>'+qaPct(s.avg)+'</b>, meeting the standard of at least '+QA_MIN_CLAIMS+' claims at '+QA_MIN_SCORE+'% or more, after clearing the '+esc(d.client.name)+' process training on '+esc(t.date)+'.</p>'+(reviewer?'<p>QA reviewer: <b>'+esc(reviewer)+'</b></p>':''),
@@ -2659,14 +2707,16 @@ const CERT_MAIL_MSG={
   "no-access":"The sign-in has ended, so the certificate was not emailed. Verify your email ID again, then use Email certificate.",
   "limit":"Too many certificates were emailed to this email ID in the last hour. Try again later, or use Download certificate.",
   "busy":"Too many certificates are being emailed just now. Try again in a few minutes, or use Download certificate.",
+  "used":"This approval has already emailed its certificate 3 times, so it was not emailed again. Use Download certificate instead.",
   "quota":"Today’s email limit is nearly used up, so the certificate was not emailed. Use Download certificate, or Email certificate tomorrow.",
   "network":"Could not reach the email service, so the certificate was not emailed. Check your connection, then use Email certificate.",
   "other":"The certificate could not be emailed. Use Email certificate to try again, or Download certificate."
 };
 /* email the certificate to the supervisor whose sign-in opened Certification (the script sends only to that email ID).
-   `auto`: sent by itself when a certificate is issued; with no sign-in or no script it then stays quiet. */
-async function certMail(d,p,auto){
-  const a=certAccess(), tok=a&&a.token?a.token:"", b=p.querySelector(".cmail");
+   `auto`: sent by itself when a certificate is issued; with no sign-in or no script it then stays quiet.
+   `from`: the approval that started the assessment; its token is used while someone is still signed in. */
+async function certMail(d,p,auto,from){
+  const now=certAccess(), a=now&&from&&from.token?from:now, tok=a&&a.token?a.token:"", b=p.querySelector(".cmail");
   if(!SCRIPT_URL){ if(!auto) certNote(p,CERT_MAIL_MSG["no-access"]); return; }
   if(!tok){ certNote(p,CERT_MAIL_MSG["no-access"]); return; }
   /* a send under way belongs to the sign-in that began it (p.certMailBusy holds its token): for that sign-in a
@@ -2684,6 +2734,7 @@ async function certMail(d,p,auto){
       if(p.certMailAgain){ p.certMailAgain=false; certMail(d,p,true); } } }
 }
 function qaPrintLog(d,p){
+  if(!certAccess()) return;
   const c=certLoad(), s=qaStats(c,d.client.id), name=$("#certName").value.trim()||(c.train["proc:"+d.client.id]||{}).name||"", reviewer=p.querySelector(".qarev").value.trim()||s.q.reviewer||"";
   printHTML('<div class="qasheet"><div class="phead"><span><b>Purview Gurukul</b> · QA record for quality certification</span><span>'+esc(certDate())+'</span></div><h1>QA record'+(name?': '+esc(name):'')+'</h1><p class="pmeta">'+esc(d.client.name)+' process · '+s.n+' claims audited · overall '+(s.n?qaPct(s.avg):'–')+' · standard: at least '+QA_MIN_CLAIMS+' claims at '+QA_MIN_SCORE+'% or more'+(reviewer?' · QA reviewer: '+esc(reviewer):'')+'</p>'+
     '<table><thead><tr><th>#</th><th>Claim reference</th><th>Date audited</th><th>QA score</th></tr></thead><tbody>'+s.rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.ref)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.score)+'%</td></tr>').join("")+'</tbody></table>'+
@@ -2692,6 +2743,7 @@ function qaPrintLog(d,p){
 function qaAdd(d,p){
   const ref=p.querySelector(".qaref").value.trim(), date=p.querySelector(".qadate").value, score=parseFloat(p.querySelector(".qascore").value);
   if(!ref){ p.querySelector(".qaref").focus(); toast("Enter the claim reference"); return; }
+  if(date&&date>localDay()){ p.querySelector(".qadate").focus(); toast("The date audited cannot be in the future"); return; }
   if(!(score>=0&&score<=100)){ p.querySelector(".qascore").focus(); toast("Enter a QA score between 0 and 100"); return; }
   const c=certLoad(), pid=d.client.id; c.qa[pid]=c.qa[pid]||{}; c.qa[pid].rows=c.qa[pid].rows||[];
   if(c.qa[pid].rows.some(r=>String(r.ref).trim().toLowerCase()===ref.toLowerCase())){ p.querySelector(".qaref").focus(); toast("This claim reference is already in the QA record"); return; }
@@ -2734,13 +2786,16 @@ certBuild();
    The page asks for an email ID. The email script sends a 6-digit OTP if that ID
    is on its approved list (kept only in the script's settings, not in this public
    code) and checks it when it is typed in. Then Certification stays open on this
-   device for the hours the script allows (12), or until "Lock now". */
+   device for the hours the script allows (4), or until "Lock now". The access record
+   never holds signature pictures. */
 const CERT_ACCESS_KEY="gk_cert_access";
+let IDLE_MEM=0, IDLE_WAS=false, IDLE_UNTIL=0;   // IDLE_MEM: this tab's own last activity (for when storage is blocked); IDLE_WAS: someone was signed in at the last check, until IDLE_UNTIL
 let CERT_ACCESS_MEM=null;   // used only when storage cannot keep or give back the access record (blocked or full): it lasts for this visit
 function certAccess(){
   let a=null; try{ a=JSON.parse(localStorage.getItem(CERT_ACCESS_KEY)||"null"); }catch(e){ a=null; }
-  if(!(a&&a.email&&a.until>Date.now())){
-    if(a){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} }   // an ended sign-in leaves nothing behind (it may hold signature pictures)
+  /* a record saved by the older version holds signature pictures and a token the script no longer takes: it is removed */
+  if(!(a&&a.email&&a.until>Date.now()&&!("sign" in a)&&!("managerSign" in a))){
+    if(a){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} }   // an ended sign-in leaves nothing behind
     a=CERT_ACCESS_MEM&&CERT_ACCESS_MEM.until>Date.now()?CERT_ACCESS_MEM:null;
   }
   return a;
@@ -2856,9 +2911,9 @@ async function clVerifyOtp(){
   CL_BUSY=true; const j=await callScript({action:"otp-verify",email:CL_EMAIL,code:code,rid:CL_RID},20000); CL_BUSY=false;
   b.disabled=false; b.textContent="Verify and open";
   if(j.ok){
-    const acc={email:j.email||CL_EMAIL,name:typeof j.name==="string"?j.name:"",manager:typeof j.manager==="string"?j.manager:"",sign:certSign(j.sign),managerSign:certSign(j.managerSign),trainee:certCleanName(typeof j.trainee==="string"&&j.trainee?j.trainee:CL_NAME),once:true,used:false,until:Date.now()+(j.hours||12)*3600000,token:j.token||""};
+    const acc={email:j.email||CL_EMAIL,name:typeof j.name==="string"?j.name:"",manager:typeof j.manager==="string"?j.manager:"",trainee:certCleanName(typeof j.trainee==="string"&&j.trainee?j.trainee:CL_NAME),once:true,used:false,until:Date.now()+(j.hours||4)*3600000,token:j.token||""};
     CERT_ACCESS_MEM=null; try{ localStorage.setItem(CERT_ACCESS_KEY,JSON.stringify(acc)); if(localStorage.getItem(CERT_ACCESS_KEY)!==JSON.stringify(acc)) CERT_ACCESS_MEM=acc; }catch(e){ CERT_ACCESS_MEM=acc; }
-    if(typeof DASH!=="undefined"){ DASH.loaded=false; DASH.error=""; }
+    idleMark(); IDLE_WAS=true; IDLE_UNTIL=acc.until;   // the 10 minutes start from the sign-in
     clearInterval(CL_TIMER); $("#clCode").value=""; $("#clName").value=""; CL_RID=""; clStep(1); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; });
     $$("#certPanes .carea").forEach(x=>{ x.innerHTML=""; }); $$("#certPanes .cstart").forEach(x=>{ x.hidden=false; });
     $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clPendingSet(null);
@@ -2871,7 +2926,7 @@ async function clVerifyOtp(){
   clErr(j.error==="wrong"?"That OTP is not right. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(CL_MSG[j.error]||CL_MSG.http));
   if(j.error==="expired"||j.error==="too-many") $("#clCode").value="";
 }
-function certLockNow(quiet){ try{ localStorage.removeItem(CERT_ACCESS_KEY); }catch(e){} clPendingSet(null); CERT_ACCESS_MEM=null; CL_EMAIL=""; CL_NAME=""; CL_RID=""; $("#clEmail").value=""; $("#clName").value=""; $("#clCode").value=""; $("#certName").value=""; $("#certName").readOnly=false; clearInterval(CL_TIMER);
+function certLockNow(quiet){ IDLE_WAS=false; try{ localStorage.removeItem(CERT_ACCESS_KEY); localStorage.removeItem("gk_name"); }catch(e){} clPendingSet(null); CERT_ACCESS_MEM=null; CL_EMAIL=""; CL_NAME=""; CL_RID=""; $("#clEmail").value=""; $("#clName").value=""; $("#clCode").value=""; $("#clSent").innerHTML=""; $("#certName").value=""; $("#certName").readOnly=false; clearInterval(CL_TIMER);
   $$("#certPanes .carea").forEach(a=>{ a.innerHTML=""; }); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; }); $$("#certPanes .cstart").forEach(b=>{ b.hidden=false; });
   $$("#certPanes .certpane").forEach(p=>{ p.certMailBusy=""; p.certMailAgain=false; p.querySelector(".cmail").disabled=false; });
   $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clStep(1); certLockRefresh(); if(quiet!==true) toast("Certification is locked on this device"); }
@@ -2889,7 +2944,75 @@ function dashItems(){
   specTracks().forEach(t=>out.push({id:"spec-"+t.id,name:t.name,short:t.short,type:"Specialty",scope:t.scope||["Specialty training"],keys:[["spec:"+t.id,"Specialty"]]}));
   return out;
 }
-function dashToken(){ const a=certAccess(); return a&&a.token?a.token:""; }
+/* the Dashboard's own sign-in: a supervisor's email ID and an OTP sent to that email ID (purpose "self").
+   It is kept apart from Certification: a team member's one-assessment approval never opens the Dashboard. */
+const DASH_ACCESS_KEY="gk_dash_access";
+let DASH_ACCESS_MEM=null;   // used only when storage cannot keep the sign-in (blocked or full): it lasts for this visit
+function dashAccess(){
+  let a=null; try{ a=JSON.parse(localStorage.getItem(DASH_ACCESS_KEY)||"null"); }catch(e){ a=null; }
+  if(!(isObj(a)&&typeof a.email==="string"&&a.email&&typeof a.token==="string"&&a.token&&a.until>Date.now())){
+    if(a!==null){ try{ localStorage.removeItem(DASH_ACCESS_KEY); }catch(e){} }
+    a=DASH_ACCESS_MEM&&DASH_ACCESS_MEM.until>Date.now()?DASH_ACCESS_MEM:null;
+  }
+  return a;
+}
+function dashToken(){ const a=dashAccess(); return a&&a.token?a.token:""; }
+/* forget the Dashboard sign-in on this device and everything it showed */
+function dashSignOut(quiet){
+  IDLE_WAS=false;   // signed out here on purpose: the idle check does not clear this screen again
+  try{ localStorage.removeItem(DASH_ACCESS_KEY); }catch(e){} DASH_ACCESS_MEM=null;
+  Object.assign(DASH,{projects:{},counts:{},recent:[],holders:null,loaded:false,error:"locked"}); DASH_STAMP=0;
+  $("#dashEdit").innerHTML=""; dsReset(); $("#dsEmail").value=""; $("#dsSent").innerHTML=""; $("#dashWho").textContent=""; dashRender();
+  if(quiet!==true) toast("Signed out of the Dashboard on this device");
+}
+let DS_EMAIL="", DS_RID="", DS_BUSY=false;
+const DS_MSG={
+  "not-set":CL_MSG["not-set"],
+  "no-list":CL_MSG["no-list"],
+  "not-allowed":"This email ID is not on the approved list for the Dashboard. Check the spelling, or ask the Gurukul admin.",
+  "bad-email":"Enter your full work email ID.",
+  "no-name":"The Gurukul email script needs its new version for the Dashboard sign-in. Please tell the Gurukul admin.",
+  "quota":CL_MSG.quota,
+  "wait":"An OTP was sent to this email ID less than a minute ago. Wait a minute, then send again.",
+  "limit":"Too many OTPs went to this email ID in the last hour. Try again later.",
+  "busy":CL_MSG.busy,
+  "expired":"That OTP has expired or was already used. Send a new OTP.",
+  "too-many":"Too many wrong tries. Send a new OTP.",
+  "network":CL_MSG.network,
+  "http":CL_MSG.http
+};
+function dsErr(msg){ const e=$("#dsErr"); e.textContent=msg||""; e.hidden=!msg; }
+function dsStep(n){ $("#dsStep1").hidden=n!==1; $("#dsStep2").hidden=n!==2; dsErr(""); }
+function dsReset(){ DS_EMAIL=""; DS_RID=""; $("#dsCode").value=""; dsStep(1); }
+async function dsSendOtp(){
+  if(DS_BUSY) return;
+  const email=$("#dsEmail").value.trim().toLowerCase();
+  if(!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(email)){ dsErr(DS_MSG["bad-email"]); $("#dsEmail").focus(); return; }
+  if(!SCRIPT_URL){ dsErr(DS_MSG["not-set"]); return; }
+  const b=$("#dsSend"); b.disabled=true; b.textContent="Sending…"; dsErr("");
+  DS_BUSY=true; const j=await callScript({action:"otp-send",email:email,purpose:"self"},20000); DS_BUSY=false;
+  b.disabled=false; b.textContent="Send OTP";
+  if(!j.ok){ dsErr(DS_MSG[j.error]||DS_MSG.http); return; }
+  DS_EMAIL=email; DS_RID=typeof j.rid==="string"?j.rid:"";
+  $("#dsSent").innerHTML="An OTP has been sent to <b>"+esc(email)+"</b>. It works for "+(j.minutes||10)+" minutes.";
+  $("#dsCode").value=""; dsStep(2); setTimeout(()=>$("#dsCode").focus(),40);
+}
+async function dsVerifyOtp(){
+  if(DS_BUSY) return;
+  const code=$("#dsCode").value.replace(/\D/g,"");
+  if(code.length!==6){ dsErr("Enter the 6-digit OTP from the email."); $("#dsCode").focus(); return; }
+  const b=$("#dsVerify"); b.disabled=true; b.textContent="Checking…"; dsErr("");
+  DS_BUSY=true; const j=await callScript({action:"otp-verify",email:DS_EMAIL,code:code,rid:DS_RID},20000); DS_BUSY=false;
+  b.disabled=false; b.textContent="Verify";
+  if(!j.ok){ dsErr(j.error==="wrong"?"That OTP is not right. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(DS_MSG[j.error]||DS_MSG.http)); if(j.error==="expired"||j.error==="too-many") $("#dsCode").value=""; return; }
+  /* an older script answers with a one-assessment approval: it cannot open the Dashboard */
+  if(j.kind!=="sup"){ dsErr(DS_MSG["no-name"]); return; }
+  const acc={email:j.email||DS_EMAIL,name:typeof j.name==="string"?j.name:"",token:j.token||"",until:Date.now()+(j.hours||12)*3600000};
+  DASH_ACCESS_MEM=null; try{ localStorage.setItem(DASH_ACCESS_KEY,JSON.stringify(acc)); if(localStorage.getItem(DASH_ACCESS_KEY)!==JSON.stringify(acc)) DASH_ACCESS_MEM=acc; }catch(e){ DASH_ACCESS_MEM=acc; }
+  idleMark(); IDLE_WAS=true; IDLE_UNTIL=Math.max(IDLE_UNTIL,acc.until);   // the 10 minutes start from the sign-in
+  dsReset(); $("#dsEmail").value=""; DASH.loaded=false; DASH.error="";
+  toast("Signed in to the Dashboard"); dashLoad(true);
+}
 function dashKeyLabel(k){
   k=String(k==null?"":k);
   const s=DASH_STEPS.find(x=>x[0]===k); if(s) return s[1];
@@ -2922,26 +3045,28 @@ function dashClean(j){
 }
 function dashWhen(iso){ const d=new Date(iso); if(!iso||isNaN(d.getTime())) return ""; try{ return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); }catch(e){ return ""; } }
 async function dashLoad(force){
-  const a=certAccess(), tok=dashToken();
-  if(!a){ DASH.error="locked"; dashRender(); return; }
-  if(!tok){ DASH.error="token"; dashRender(); return; }
+  const tok=dashToken();
+  if(!tok){ DASH.error="locked"; dashRender(); return; }
   if(!SCRIPT_URL){ DASH.error="not-set"; dashRender(); return; }
   if(DASH.loaded&&!force){ dashRender(); return; }
   $("#dashBody").classList.add("loading");
   const j=await callScript({action:"dash-get",token:tok},20000);
   $("#dashBody").classList.remove("loading");
+  if(tok!==dashToken()) return;   // signed out (or in again) while this was loading: the reply is for a sign-in that has gone
   if(j.ok){ Object.assign(DASH,dashClean(j)); DASH.loaded=true; DASH.error=""; DASH_STAMP=Date.now(); }
+  /* the script refused the sign-in (ended, or the email ID was taken off the list): it is forgotten here too */
+  else if(j.error==="no-access"){ dashSignOut(true); DASH.error="token"; }
   // the script's own passing failures get a try-again message; "empty" (an old script hands dash-get to feedback) or a code this page does not know means an old script
   else DASH.error=j.error==="no-access"?"token":(j.error==="network"||j.error==="http"||j.error==="timeout")?"network":j.error==="not-set"?"not-set":(j.error==="send failed"||j.error==="busy"||j.error==="bad request")?"retry":"old-script";
   dashRender();
 }
 const DASH_MSG={
-  locked:"The Dashboard opens for the same approved email IDs as Certification. Open Certification, verify your email ID with the OTP, and come back here.",
-  token:"Your Certification access is from before the Dashboard existed, or it has expired. In Certification, click “Lock now”, verify your email ID again, and come back here.",
+  locked:"The Dashboard is for approved supervisors. Type your email ID and click Send OTP. Then type the OTP from the email and click Verify.",
+  token:"Your Dashboard sign-in has ended. Sign in again: type your email ID and click Send OTP.",
   "not-set":"The Gurukul email script is not set up on this site, so the Dashboard has nowhere to read from. Please contact the Gurukul admin.",
   network:"Could not reach the Gurukul email script. Check your connection and click Refresh.",
   retry:"The Gurukul email script had a problem just now. Try again in a minute: click Refresh.",
-  "old-script":"The Gurukul email script needs its new version for the Dashboard: in Apps Script, paste the latest tools/gurukul-email.gs and deploy it as a new version. Then lock and unlock Certification once."
+  "old-script":"The Gurukul email script needs its new version for the Dashboard: in Apps Script, paste the latest tools/gurukul-email.gs and deploy it as a new version. Then sign in to the Dashboard again."
 };
 const DI={cert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5 7 21l5-2.5L17 21l-1.5-7.5"/></svg>',book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/></svg>',shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>',flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg>',star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.9 9.5l6.1-.9z"/></svg>',eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>',edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/></svg>',user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'};
 const ST_LABEL={yes:"Up to date",no:"Not updated",other:"Other"};
@@ -2973,9 +3098,10 @@ function dashPrint(){
 function dashInitials(n){ return String(n||"").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase()||"?"; }
 function dashRender(){
   const lock=$("#dashLock"), body=$("#dashBody");
-  if(DASH.error){ lock.hidden=false; body.hidden=true; $("#dashLockMsg").textContent=DASH_MSG[DASH.error]||DASH_MSG.network; $("#dashGoCert").hidden=DASH.error!=="locked"&&DASH.error!=="token"; $("#dashRetry").hidden=DASH.error==="locked"||DASH.error==="token"; return; }
+  if(DASH.error){ const signIn=DASH.error==="locked"||DASH.error==="token";
+    lock.hidden=false; body.hidden=true; $("#dashLockMsg").textContent=DASH_MSG[DASH.error]||DASH_MSG.network; $("#dashSign").hidden=!signIn; $("#dashRetry").hidden=signIn; return; }
   lock.hidden=true; body.hidden=false;
-  const a=certAccess(); $("#dashWho").textContent=a?a.email:"";
+  const a=dashAccess(); $("#dashWho").textContent=a?a.email:"";
   const items=dashItems(), names=new Set();
   // overview: material status across projects and tracks
   const sc={yes:0,no:0,other:0,none:0}; let due=0; items.forEach(it=>{ const r=DASH.projects[it.id]||{}; sc[r.status||"none"]++; if(dashDue(r)) due++; });
@@ -3059,21 +3185,46 @@ async function dashSave(f){
   if(!status){ err.textContent="Choose Yes, No or Other."; return; }
   if(status!=="yes"&&!reason){ err.textContent=status==="no"?"Say what is pending and by when.":"Say why there is no material to update."; f.dreason.focus(); return; }
   err.textContent=""; const b=f.querySelector("button[type=submit]"); b.disabled=true; b.textContent="Saving…";
-  const j=await callScript({action:"dash-save",token:dashToken(),id:id,status:status,reason:status==="yes"?"":reason,manager:manager,tl:tl,scope:scope},20000);
+  const tok=dashToken();
+  const j=await callScript({action:"dash-save",token:tok,id:id,status:status,reason:status==="yes"?"":reason,manager:manager,tl:tl,scope:scope},20000);
   b.disabled=false; b.textContent="Save";
+  if(tok!==dashToken()) return;   // signed out while it was saving: nothing more is shown
   if(!j.ok){ err.textContent=j.error==="no-access"?DASH_MSG.token:j.error==="reason-needed"?"A reason is needed for No and Other.":j.error==="too-large"?"Too much text to save; shorten the reason or scope.":(j.error==="network"||j.error==="http"||j.error==="timeout")?"Could not save. Check your connection and try again.":j.error==="not-set"?DASH_MSG["not-set"]:(j.error==="send failed"||j.error==="busy"||j.error==="bad request")?"Could not save just now: the script is busy. Try again in a minute.":"Could not save: the script refused this change. The email script may need its new version; tell the Gurukul admin.";
     if(!f.isConnected) toast(err.textContent);   // the form was closed meanwhile, so its message would never be seen
     return; }
-  DASH.projects[id]=dashRow(j.row||{status:status,reason:reason,manager:manager,tl:tl,scope:scope,by:(certAccess()||{}).email,at:new Date().toISOString()});
+  DASH.projects[id]=dashRow(j.row||{status:status,reason:reason,manager:manager,tl:tl,scope:scope,by:(dashAccess()||{}).email,at:new Date().toISOString()});
   if(f.isConnected) $("#dashEdit").innerHTML="";   // a form closed meanwhile (and maybe another one opened) is left alone
   dashRender(); toast("Saved");
 }
-/* a certificate was issued on this device: count it on the dashboard (best effort, never blocks) */
-function certLog(k,name,pct){
-  const tok=dashToken(); if(!tok||!SCRIPT_URL) return;
-  callScript({action:"cert-log",token:tok,k:k,name:name,pct:pct},15000).then(()=>{ DASH.loaded=false; }).catch(()=>{});
+/* a certificate was issued on this device: record it with the email script, using the Certification
+   approval's token (never the Dashboard's). The script answers with the Trainer and Manager signature
+   pictures for this certificate; they are kept with this certificate's own record (`id`), so printing,
+   the PDF and the email show them later. Best effort: it never blocks, and the returned promise always
+   resolves (a failure leaves the certificate without signature pictures). */
+function certLog(k,name,pct,id,tok){
+  if(tok===undefined){ const a=certAccess(); tok=a&&a.token?a.token:""; }   // `tok`: the approval that started the assessment
+  if(!tok||!SCRIPT_URL) return Promise.resolve(false);
+  return callScript({action:"cert-log",token:tok,k:k,name:name,pct:pct},15000).then(j=>{
+    if(typeof DASH!=="undefined") DASH.loaded=false;
+    if(j&&j.ok&&id) certKeepSigns(k,id,certSign(j.sign),certSign(j.managerSign));
+    return !!(j&&j.ok);
+  }).catch(()=>false);
 }
-$("#dashGoCert").addEventListener("click",()=>{ showPanel("certPanel"); scrollTo({top:0,behavior:"smooth"}); });
+/* save the signature pictures with the certificate whose number is `id` (this person's or a person put aside) */
+function certKeepSigns(k,id,tsign,msign){
+  if(!tsign&&!msign) return;
+  const c=certLoad(), books=[c.train].concat(isObj(c.others)?Object.values(c.others).filter(isObj).map(o=>o.train).filter(isObj):[]);
+  const t=books.map(b=>b[k]).find(x=>isObj(x)&&x.id===id); if(!t) return;
+  if(tsign) t.tsign=tsign; if(msign) t.msign=msign;
+  if(!certSave(c)) toast("The signatures could not be saved with the certificate: storage is full or blocked");
+}
+$("#dsSend").addEventListener("click",dsSendOtp);
+$("#dsEmail").addEventListener("keydown",e=>{ if(e.key==="Enter") dsSendOtp(); });
+$("#dsVerify").addEventListener("click",dsVerifyOtp);
+$("#dsCode").addEventListener("keydown",e=>{ if(e.key==="Enter") dsVerifyOtp(); });
+$("#dsCode").addEventListener("input",()=>{ const v=$("#dsCode").value.replace(/\D/g,"").slice(0,6); if(v!==$("#dsCode").value) $("#dsCode").value=v; });
+$("#dsChange").addEventListener("click",()=>{ $("#dsEmail").value=DS_EMAIL||$("#dsEmail").value; dsReset(); setTimeout(()=>$("#dsEmail").focus(),40); });
+$("#dashSignOut").addEventListener("click",()=>{ dashSignOut(); lockClearScreen(); });
 $("#dashRetry").addEventListener("click",()=>dashLoad(true));
 $("#dashReload").addEventListener("click",()=>dashLoad(true));
 $("#dashCopy").addEventListener("click",()=>{ copy(dashSummaryText()); });
@@ -3083,9 +3234,46 @@ $("#clCode").addEventListener("keydown",e=>{ if(e.key==="Enter") clVerifyOtp(); 
 $("#clCode").addEventListener("input",()=>{ const v=$("#clCode").value.replace(/\D/g,"").slice(0,6); if(v!==$("#clCode").value) $("#clCode").value=v; });
 $("#clResend").addEventListener("click",()=>clSendOtp(true));
 $("#clChange").addEventListener("click",()=>{ clearInterval(CL_TIMER); clStep(1); });
-$("#certLockNow").addEventListener("click",()=>certLockNow());
+$("#certLockNow").addEventListener("click",()=>{ certLockNow(); lockClearScreen(); });
 $("#certNewOtp").addEventListener("click",certNewOtp);
 $("#clName").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#clEmail").focus(); });
+/* ── shared computers: after IDLE_LOCK_MS with no activity, Certification locks and the Dashboard signs out.
+   The last-active time is kept in localStorage, so activity in any tab counts, and a reload after a long
+   break locks before anything is shown. Nothing happens while nobody is signed in. ── */
+const IDLE_LOCK_MS=10*60*1000, IDLE_CHECK_MS=30000, IDLE_KEY="gk_last_active";
+function idleSignedIn(){ return !!certAccess()||!!dashAccess(); }
+function idleLast(){ let v=0; try{ v=Number(localStorage.getItem(IDLE_KEY))||0; }catch(e){} return Math.max(v,IDLE_MEM); }
+function idleMark(){ const now=Date.now(); IDLE_MEM=now; try{ localStorage.setItem(IDLE_KEY,String(now)); }catch(e){} }
+/* lock if someone is (or was, in another tab) signed in and the last activity is too old; true when it locked.
+   When nobody is signed in any more but someone was at the last check, before their sign-in would have ended
+   (Lock now or Sign out in another tab), this tab is cleared too, without a message, so nothing of that person
+   stays on screen. A sign-in that simply ended leaves an assessment on screen to be finished. */
+function idleCheck(){
+  let kept=false; try{ kept=!!(localStorage.getItem(CERT_ACCESS_KEY)||localStorage.getItem(DASH_ACCESS_KEY)); }catch(e){}   // a record still there has ended; a removed one was locked
+  const a=certAccess(), d=dashAccess(), signed=!!a||!!d;
+  if(signed) IDLE_UNTIL=Math.max(a?a.until:0,d?d.until:0);
+  if(!signed&&!IDLE_WAS) return false;
+  const last=idleLast();
+  if(!signed&&last&&Date.now()-last<=IDLE_LOCK_MS){ const gone=!kept&&Date.now()<IDLE_UNTIL; IDLE_WAS=false; IDLE_UNTIL=0;
+    if(gone){ certLockNow(true); dashSignOut(true); lockClearScreen(); } return gone; }
+  if(!last){ idleMark(); IDLE_WAS=signed; return false; }   // signed in before this page kept a time: count from now
+  if(Date.now()-last<=IDLE_LOCK_MS){ IDLE_WAS=signed; return false; }
+  IDLE_WAS=false;
+  certLockNow(true); dashSignOut(true); lockClearScreen();
+  toast("Locked after 10 minutes with no activity");
+  return true;
+}
+let IDLE_WROTE=0;
+function idleActivity(){
+  if(idleCheck()||!idleSignedIn()) return;
+  if(Date.now()-IDLE_WROTE<5000&&Date.now()>=IDLE_WROTE) return;   // at most one write every 5 seconds
+  IDLE_WROTE=Date.now(); idleMark(); IDLE_WAS=true;
+}
+["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,idleActivity,{capture:true,passive:true}));
+addEventListener("scroll",idleActivity,{capture:true,passive:true});
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") idleActivity(); });
+setInterval(idleCheck,IDLE_CHECK_MS);
+idleCheck();   // a reload after a long break locks before anything is shown
 certLockRefresh();
 { const v=clPendingGet(); if(v&&!certAccess()) clResume(v); }   // a reload keeps the OTP box for a request already sent
 

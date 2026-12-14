@@ -9,7 +9,8 @@ const { ROOT, PAGE, suite, openApp, tab } = require("./helpers");
 
 const info = s => console.log("  info  " + s);
 const ACCESS = { email: "tester@example.com", until: Date.now() + 6 * 3600000, token: "t.1" };
-const initAccess = "localStorage.setItem('gk_cert_access'," + JSON.stringify(JSON.stringify(ACCESS)) + ");";
+const DASH_ACCESS = { email: ACCESS.email, name: "", until: ACCESS.until, token: "t.2" };   // the Dashboard's own sign-in
+const initAccess = "localStorage.setItem('gk_cert_access'," + JSON.stringify(JSON.stringify(ACCESS)) + ");localStorage.setItem('gk_dash_access'," + JSON.stringify(JSON.stringify(DASH_ACCESS)) + ");";
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 
 function serve() {

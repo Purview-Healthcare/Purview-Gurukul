@@ -138,7 +138,11 @@ const { suite, openApp } = require("./helpers");
   /* does the certificate printout agree with the tile */
   const printed = await page.evaluate(() => {
     const c = { v: 2, name: "Test Person", train: { rcm: { name: "Test Person", date: "1 December 2026", score: 17, n: 20, pct: 85, id: "GK-R-AAA111" } }, last: { rcm: { pct: 50 } }, qa: {} };
-    localStorage.setItem("gk_cert", JSON.stringify(c)); certPrint(CERT_BY.rcm, document.querySelector('.certpane[data-k="rcm"]'));
+    localStorage.setItem("gk_cert", JSON.stringify(c));
+    /* certificates print only while Certification is open (signed in): a made-up sign-in for this check */
+    localStorage.setItem("gk_cert_access", JSON.stringify({ email: "sup@example.com", name: "", until: Date.now() + 3600000, token: "" }));
+    certPrint(CERT_BY.rcm, document.querySelector('.certpane[data-k="rcm"]'));
+    localStorage.removeItem("gk_cert_access");
     return document.querySelector("#printSheet").textContent;
   });
   t.check(/85%/.test(printed) && /17 of 20/.test(printed) && !/50%/.test(printed), "the printed certificate shows the best score (85%), not the later lower attempt", printed.slice(0, 300));

@@ -8,7 +8,8 @@ const { ROOT, suite, openApp, tab } = require("./helpers");
 
 const PAY = "<img src=x onerror=window.__x=1>";
 const ACCESS = { email: "tester@example.com", until: Date.now() + 6 * 3600000, token: "t.1" };
-const initAccess = "localStorage.setItem('gk_cert_access'," + JSON.stringify(JSON.stringify(ACCESS)) + ");";
+const DASH_ACCESS = { email: ACCESS.email, name: "", until: ACCESS.until, token: "t.2" };   // the Dashboard's own sign-in
+const initAccess = "localStorage.setItem('gk_cert_access'," + JSON.stringify(JSON.stringify(ACCESS)) + ");localStorage.setItem('gk_dash_access'," + JSON.stringify(JSON.stringify(DASH_ACCESS)) + ");";
 
 function committed() {
   return execSync("git ls-files", { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean)
@@ -111,12 +112,13 @@ const clean = r => !r.ran && r.imgs === 0;
     script: () => ({ ok: false, error: "x" }),
     init: "localStorage.setItem('gk_name'," + JSON.stringify(PAY) + ");" +
       "localStorage.setItem('gk_cert_access',JSON.stringify({email:" + JSON.stringify(PAY) + ",until:Date.now()+3e6,token:'t'}));" +
+      "localStorage.setItem('gk_dash_access',JSON.stringify({email:" + JSON.stringify(PAY) + ",name:" + JSON.stringify(PAY) + ",until:Date.now()+3e6,token:'t'}));" +
       "localStorage.setItem('gk_cert',JSON.stringify({v:2,name:" + JSON.stringify(PAY) + ",train:{rcm:{name:" + JSON.stringify(PAY) + ",date:" + JSON.stringify(PAY) + ",score:" + JSON.stringify(PAY) + ",n:20,pct:90,id:" + JSON.stringify(PAY) + "}},last:{},qa:{abw:{reviewer:" + JSON.stringify(PAY) + ",rows:[{ref:" + JSON.stringify(PAY) + ",date:" + JSON.stringify(PAY) + ",score:99}]}}}));" +
       "localStorage.setItem('gk_basics_read',JSON.stringify([" + JSON.stringify(PAY) + "]));localStorage.setItem('gk_sop_read',JSON.stringify([" + JSON.stringify(PAY) + "]));localStorage.setItem('gk_spec_read',JSON.stringify([" + JSON.stringify(PAY) + "]));"
   });
   for (const p of ["askPanel", "basicsPanel", "browsePanel", "sopPanel", "specPanel", "quizPanel", "certPanel", "dashPanel"]) await tab(L.page, p);
   r = await injected(L.page);
-  t.check(clean(r), "payloads stored in the saved name, access, certificate and progress keys are not run on any tab", r);
+  t.check(clean(r), "payloads stored in the saved name, access (Certification and Dashboard), certificate and progress keys are not run on any tab", r);
   await tab(L.page, "certPanel");
   for (const k of ["rcm", "qa"]) { await L.page.click('#certTiles .certtile[data-t="' + k + '"]'); await L.page.waitForTimeout(100); }
   r = await injected(L.page);

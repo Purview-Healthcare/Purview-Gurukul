@@ -18,7 +18,8 @@ const sec = n => n * 1000;
   t.check(g.post("null").ok === false, "a body of null is refused");
   t.check(g.post("[]").ok === false, "an empty list body gives no email and no crash");
   t.check(g.sent.length === 0, "none of those bad calls sent mail");
-  t.check(g.post({ action: "nothing-like-this", message: "hello there" }).ok === true, "an unknown action is treated as feedback (documented fall-through)");
+  { const n = g.sent.length; const r = g.post({ action: "nothing-like-this", message: "hello there" }); t.check(r.ok === false && r.error === "bad-action" && g.sent.length === n, "an unknown action is refused and sends no email", r); }
+  t.check(g.post({ action: "feedback", message: "hello there" }).ok === true && g.post({ message: "hello there again" }).ok === true, "feedback with action 'feedback' or with no action is still sent");
 }
 
 /* ── feedback ── */
@@ -52,6 +53,8 @@ const sec = n => n * 1000;
   t.check(busy === 20 && g.sent.length === 20, "feedback: burst limit stops the 21st message in 10 minutes", { busy, sent: g.sent.length });
   g.clock.now += sec(601);
   t.check(fb(g).ok === true, "feedback: sending works again after the 10 minute window");
+  { const q = fresh(); q.quota.left = 31; const n = q.sent.length; const r = fb(q); t.check(r.ok === false && r.error === "busy" && q.sent.length === n, "feedback: stops while the day's mail allowance is down to the share kept for OTPs", r);
+    q.quota.left = 32; t.check(fb(q).ok === true, "feedback: sends while more than the OTPs' share is left"); }
   const h = fresh();
   for (let i = 0; i < 20; i++) { fb(h); h.clock.now += sec(60); }
   t.check(fb(h).ok === true, "feedback: 20 messages spread over 20 minutes are not blocked (each stays within the limit per 10 minutes)", "blocked although only ~10 in any 10 minutes");
@@ -85,12 +88,35 @@ const sec = n => n * 1000;
   t.check(g2.sent[5].attachments.length === 2, "attachments: three files of 3.5 MB: the total cap of 8 MB drops the third", g2.sent[5].attachments && g2.sent[5].attachments.length);
   fb(g2, { attachments: [{ name: "../../etc/passwd.png", data: png() }, { name: "<b>x</b>.jpg", data: jpg() }, { name: "स्क्रीन.png", data: png() }] });
   const nm = g2.sent[6].attachments.map(x => x.name);
-  t.check(nm.every(n => !/[\/\\<>]/.test(n) && /\.(png|jpg)$/.test(n)), "attachments: file names lose slashes and tags and end in .png or .jpg", nm);
-  t.check(nm[2] === "screenshot-3.png", "attachments: a name with no usable letters becomes screenshot-N", nm[2]);
-  fb(g2, { attachments: [{ name: "report.exe", data: png() }, { name: "a".repeat(200) + ".png", data: png() }] });
+  t.check(nm.join() === "screenshot-1.png,screenshot-2.jpg,screenshot-3.png", "attachments: every file is renamed screenshot-N by its place, ending in .png or .jpg from its bytes", nm);
+  fb(g2, { attachments: [{ name: "report.exe", data: png() }, { name: "Jordan Example 03-14-1962 claim 123456789.png", data: png() }] });
   const n2 = g2.sent[7].attachments.map(x => x.name);
-  t.check(n2[0] === "report.png" && n2[1].length <= 64, "attachments: a wrong extension is replaced by the real type and long names are cut", n2);
+  t.check(n2.join() === "screenshot-1.png,screenshot-2.png", "attachments: the name the page sent never reaches the mail (a wrong extension or a name with patient details is replaced)", n2);
+  fb(g2, { attachments: [{ name: "bad.png", data: Buffer.from("not a picture").toString("base64") }, { name: "good.png", data: png() }] });
+  t.check(g2.sent[8].attachments.map(x => x.name).join() === "screenshot-1.png", "attachments: numbering counts only the files that are kept", g2.sent[8].attachments.map(x => x.name));
   t.check(fb(fresh(), { attachments: [{ name: "tiny.png", data: Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString("base64") }] }).ok === true, "attachments: a 4 byte file starting like a PNG does not crash the script");
+}
+/* ── feedback: patient details are refused (no BAA for the mail service) ── */
+{
+  const g = fresh();
+  const src = (f, start) => { const x = require("fs").readFileSync(require("path").join(__dirname, "..", f), "utf8"), i = x.indexOf(start); return x.slice(x.indexOf("[", i), x.indexOf("];", i)).replace(/\s+/g, ""); };
+  t.check(src("index.html", "const FB_PHI_RE=") === src("tools/gurukul-email.gs", "const PHI_RE =") && src("index.html", "const FB_PHI_RE=").length > 50, "phi: the page and the script use the same patterns");
+  const bad = [
+    "Patient born 03/14/1962 got a denial", "DOB 3-14-1962", "the date 1962-03-14 is wrong", "Date of birth: 3/14/62",
+    "DOB: March 14, 1962", "dob is 3/14/62", "MRN 445566", "MRN: A12345", "medical record number 7788",
+    "SSN 123-45-6789", "id 123-45-6789 on the claim", "member ID: W123456", "Member ID XYZ98765", "subscriber id 55512",
+    "claim 123456789 denied", "call back at 5551234567",
+    "Subscriber ID: ABCDE12345 is wrong", "member ID ending 4521", "member ID ends in 4521", "MRN #445566"
+  ];
+  bad.forEach(m => { const n = g.sent.length, r = fb(g, { message: m }); t.check(r.ok === false && r.error === "phi" && g.sent.length === n, "phi: refused and not mailed: " + m, r); });
+  { const n = g.sent.length, r = fb(g, { message: "A plain message", name: "Asha DOB 03/14/1962" }); t.check(r.error === "phi" && g.sent.length === n, "phi: patient details hidden in the name box are refused too", r); }
+  const good = [
+    "CPT 92015 was denied as not covered", "Denial code CO-16 needs a better example", "The SOP says to follow up by 10 November 2026",
+    "ZIP 90210 is in the address example", "The member ID field should be checked first", "Ask the payer for the DOB on file",
+    "Add CO-45, PR-1 and N130 to the list", "Version 2.3.1 has a typo", "Call 555-123-4567 is the payer line", "Use modifier 25 with 99213",
+    "The DOB is 2 days off in question 4", "Check member ID 3 ways", "The member ID is wrong in Q4", "ZIP 94105-1234 is in the example"
+  ];
+  good.forEach(m => { const n = g.sent.length, r = fb(g, { message: m }); t.check(r.ok === true && g.sent.length === n + 1, "phi: normal feedback still goes: " + m, r); });
 }
 {
   const g = load({ mailFails: true }); g.setList(A);
@@ -163,7 +189,9 @@ const sec = n => n * 1000;
   t.check(g.post({ action: "otp-verify", email: B, code }).error === "expired" || g.post({ action: "otp-verify", email: B, code }).ok === false, "otp-verify: another person's email ID cannot use this code");
   const spaced = code.slice(0, 3) + " " + code.slice(3);
   const ok = g.post({ action: "otp-verify", email: A.toUpperCase(), code: spaced });
-  t.check(ok.ok === true && ok.email === A && ok.hours === 12 && ok.token, "otp-verify: the right code (typed with a space, email in capitals) opens access for 12 hours", Object.assign({}, ok, { token: "..." }));
+  t.check(ok.ok === true && ok.email === A && ok.hours === 4 && ok.kind === "one" && ok.token, "otp-verify: the right code (typed with a space, email in capitals) opens one assessment for 4 hours", Object.assign({}, ok, { token: "..." }));
+  t.check(!("sign" in ok) && !("managerSign" in ok) && !/data:image/.test(JSON.stringify(ok)), "otp-verify: an assessment approval returns no signature pictures", Object.keys(ok));
+  t.check(g.exp.tokenInfo_({ token: ok.token }).kind === "one" && g.exp.tokenInfo_({ token: ok.token }).trainee === "Test Person", "otp-verify: the token is for one assessment, for the person the request named");
   t.check(g.post({ action: "otp-verify", email: A, code }).error === "expired", "otp-verify: the same code cannot be used twice");
 }
 {
@@ -200,11 +228,12 @@ const sec = n => n * 1000;
 /* ── tokens ── */
 {
   const g = fresh();
-  const v = g.login(A), tok = v.token;
-  t.check(g.exp.tokenEmail_({ token: tok }) === A, "token: a fresh token names its owner");
+  const v = g.loginSelf(A), tok = v.token;
+  t.check(v.ok && v.kind === "sup" && v.hours === 12 && !("trainee" in v) && !("sign" in v) && !("managerSign" in v), "token: a sign-in for oneself (purpose self) gives a 12 hour supervisor token and no signature pictures", Object.assign({}, v, { token: "..." }));
+  t.check(g.exp.tokenInfo_({ token: tok }).email === A && g.exp.tokenInfo_({ token: tok }).kind === "sup", "token: a fresh token names its owner and its kind");
   t.check(g.post({ action: "dash-get", token: tok }).ok === true, "token: a valid token opens dash-get");
   const [body, sig] = tok.split(".");
-  const forged = Buffer.from(B + "|" + (g.clock.now + 1e9)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_") + "." + sig;
+  const forged = Buffer.from("v2|" + B + "|" + (g.clock.now + 1e9) + "|sup||").toString("base64").replace(/\+/g, "-").replace(/\//g, "_") + "." + sig;
   t.check(g.post({ action: "dash-get", token: forged }).error === "no-access", "token: a changed body (another email and a longer time) with the old signature is refused");
   const sigBad = body + "." + sig.slice(0, -2) + (sig.slice(-2) === "AA" ? "BB" : "AA");
   t.check(g.post({ action: "dash-get", token: sigBad }).error === "no-access", "token: a changed signature is refused");
@@ -212,22 +241,79 @@ const sec = n => n * 1000;
   t.check(true, "token: empty, missing, short and wrongly typed tokens are all refused");
   g.clock.now += 12 * 3600 * 1000 + 1000;
   t.check(g.post({ action: "dash-get", token: tok }).error === "no-access", "token: after 12 hours the token is expired");
-  const h = fresh(); const tk = h.login(B).token;
+  const h = fresh(); const tk = h.loginSelf(B).token;
   h.setList(A);
   t.check(h.post({ action: "dash-get", token: tk }).error === "no-access", "token: when the email ID is removed from the list the token stops working at once");
   h.setList(A + "," + B);
   t.check(h.post({ action: "dash-get", token: tk }).ok === true, "token: and works again if the email ID is added back");
   const other = load(); other.setList(A);
   t.check(other.post({ action: "dash-get", token: tok }).error === "no-access", "token: a token from a script with another secret is refused");
-  t.check(g.exp.tokenEmail_({ token: g.exp.token_("nobody@example.com", g.clock.now + 5e6) }) === "", "token: a correctly signed token for an email ID not on the list is refused");
-  t.check(g.exp.tokenEmail_({ token: g.exp.token_(A, g.clock.now - 5) }) === "", "token: a correctly signed token already past its time is refused");
+  t.check(g.exp.tokenInfo_({ token: g.exp.token_("nobody@example.com", g.clock.now + 5e6, "sup") }) === null, "token: a correctly signed token for an email ID not on the list is refused");
+  t.check(g.exp.tokenInfo_({ token: g.exp.token_(A, g.clock.now - 5, "sup") }) === null, "token: a correctly signed token already past its time is refused");
+  /* a token from before this version (email|until, no "v2" and no kind) is refused, even correctly signed */
+  const oldBody = Buffer.from(A + "|" + (g.clock.now + 5e6)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_");
+  const oldTok = oldBody + "." + g.exp.sign_(oldBody);
+  t.check(g.exp.tokenInfo_({ token: oldTok }) === null && ["dash-get", "dash-save", "cert-log"].every(a => g.post({ action: a, token: oldTok, id: "abw", status: "yes", k: "rcm", name: "P", pct: 90 }).error === "no-access"), "token: an old token (no version, no kind) is refused on every action");
+  t.check(g.exp.tokenInfo_({ token: g.exp.token_(A, g.clock.now + 5e6, "boss") }) === null && g.exp.tokenInfo_({ token: g.exp.token_(A, g.clock.now + 5e6, "one", "", "Asha Rao") }) === null, "token: an unknown kind, or a one-assessment token without its request id, is refused");
   const secret1 = g.props.get("GK_SECRET");
   t.check(!!secret1 && secret1.length >= 64, "token: the secret is made on first use and kept only in Script Properties");
 }
 
+/* ── a team member's one-assessment approval (token kind "one") ── */
+{
+  const g = fresh();
+  const PNG = "data:image/png;base64," + Buffer.from("made-up signature picture").toString("base64");
+  const PNG2 = "data:image/png;base64," + Buffer.from("made-up manager picture").toString("base64");
+  g.props.set("STAFF_ROSTER", JSON.stringify({ [A]: { name: "Dev Kapoor", manager: "Meera Nair" } }));
+  g.props.set("SIGN_dev_kapoor", PNG); g.props.set("SIGN_meera_nair", PNG2);
+  const ask = name => { const r = g.post({ action: "otp-send", email: A, name }); const v = g.post({ action: "otp-verify", email: A, code: g.codeOf(), rid: r.rid }); g.clock.now += sec(61); return v; };
+  const one = ask("Ravi Kumar");
+  t.check(one.ok && one.kind === "one" && one.hours === 4 && one.trainee === "Ravi Kumar" && one.name === "Dev Kapoor" && one.manager === "Meera Nair", "one: an assessment OTP gives a 4 hour token for that trainee, with the trainer and manager names", Object.assign({}, one, { token: "..." }));
+  t.check(!/data:image/.test(JSON.stringify(one)), "one: otp-verify for an assessment hands out no signature pictures");
+  t.check(g.post({ action: "dash-get", token: one.token }).error === "no-access", "one: a one-assessment token cannot open the Dashboard (dash-get)");
+  t.check(g.post({ action: "dash-save", token: one.token, id: "abw", status: "yes" }).error === "no-access" && !g.props.has("DASH_PROJECTS"), "one: a one-assessment token cannot change the Dashboard (dash-save)");
+  const log = (tk, o) => g.post(Object.assign({ action: "cert-log", token: tk, k: "rcm", name: "Ravi Kumar", pct: 90 }, o));
+  const wrong = log(one.token, { name: "Someone Else" });
+  t.check(wrong.ok === false && wrong.error === "no-access" && !g.props.has("CERTS_rcm") && !/data:image/.test(JSON.stringify(wrong)), "one: cert-log for a name other than the approved trainee is refused and gives no signatures", wrong);
+  const low = [log(one.token, { pct: 0 }), log(one.token, { pct: 79 }), log(one.token, { k: "final", pct: 79.4 }), log(one.token, { k: "qa:abw", pct: 94 })];
+  t.check(low.every(r => r.ok === false && r.error === "low" && !/data:image/.test(JSON.stringify(r))) && !g.props.has("CERTS_rcm") && !g.props.has("CERTS_final") && !g.props.has("CERTS_qa:abw") && !g.props.has("CERT_RECENT"), "one: cert-log below the pass mark (80%, or 95% for QA) is refused, counts nothing and gives no signatures", low);
+  const first = log(one.token, { name: "  RAVI   kumar " });
+  t.check(first.ok === true && first.sign === PNG && first.managerSign === PNG2, "one: cert-log for the approved trainee (any capitals or spacing) works and returns both signature pictures", Object.keys(first));
+  const again = log(one.token);
+  t.check(again.ok === false && again.error === "used" && JSON.parse(g.props.get("CERTS_rcm")).n === 1 && !/data:image/.test(JSON.stringify(again)), "one: the same approval cannot record a second certificate (used), and gives no signatures again", again);
+  t.check(log(one.token, { k: "denials" }).error === "used", "one: not even for another step");
+  const qa1 = log(one.token, { k: "qa:abw", pct: 98 }), qa2 = log(one.token, { k: "qa:abw", pct: 98 });
+  t.check(qa1.ok === true && qa1.sign === "" && qa1.managerSign === "" && qa2.error === "used" && JSON.parse(g.props.get("CERTS_qa:abw")).n === 1, "one: the same approval still records one QA certificate (its own allowance, no signature pictures), and only one", [qa1, qa2]);
+  const two = ask("Ravi Kumar");
+  t.check(log(two.token).ok === true && JSON.parse(g.props.get("CERTS_rcm")).n === 2, "one: a new OTP for the same trainee records one more certificate");
+  g.clock.now += 4 * 3600 * 1000;
+  const three = ask("Ravi Kumar");
+  g.clock.now += 4 * 3600 * 1000 + 1000;
+  t.check(log(three.token).error === "no-access", "one: after 4 hours the approval's token has ended");
+  /* cert-mail: the automatic email and two resends, always to the supervisor */
+  const pdf = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(400, 32)]).toString("base64");
+  const four = ask("Ravi Kumar"), before = g.sent.length;
+  const mails = [1, 2, 3, 4].map(() => g.post({ action: "cert-mail", token: four.token, k: "rcm", name: "Ravi Kumar", pdf, email: OUT }));
+  t.check(mails.slice(0, 3).every(r => r.ok && r.to === A) && mails[3].error === "used" && g.sent.length === before + 3 && g.sent.slice(before).every(m => m.to === A), "one: cert-mail works 3 times for one approval, always to the supervisor; the 4th is refused (used)", mails);
+  /* a supervisor's own sign-in: cert-log works as before and also returns the signatures */
+  const sup = g.loginSelf(A);
+  const s1 = log(sup.token, { name: "Anyone" }), s2 = log(sup.token, { name: "Anyone" });
+  t.check(s1.ok && s2.ok && s1.sign === PNG, "sup: cert-log with a supervisor token works as before (any name, more than once)", [s1.ok, s2.ok]);
+}
+{
+  /* two cert-log calls for one approval at the same moment cannot both pass: the check and the mark are made under the lock */
+  const g = fresh();
+  const r = g.post({ action: "otp-send", email: A, name: "Ravi Kumar" }); const one = g.post({ action: "otp-verify", email: A, code: g.codeOf(), rid: r.rid });
+  const src = require("fs").readFileSync(require("path").join(__dirname, "..", "tools", "gurukul-email.gs"), "utf8");
+  const body = src.slice(src.indexOf("function certLog_("), src.indexOf("function certMail_("));
+  const lockAt = body.indexOf("waitLock"), checkAt = body.indexOf('error: "used"'), markAt = body.indexOf("cache.put(usedKey"), freeAt = body.indexOf("releaseLock");
+  t.check(lockAt > 0 && lockAt < checkAt && checkAt < markAt && markAt < freeAt, "one: cert-log checks and marks the approval as used while it holds the script lock", [lockAt, checkAt, markAt, freeAt]);
+  t.check([1, 2].map(() => g.post({ action: "cert-log", token: one.token, k: "rcm", name: "Ravi Kumar", pct: 90 }).ok).join() === "true,false", "one: of two calls in a row only the first records the certificate");
+}
+
 /* ── dashboard actions without access ── */
 {
-  const g = fresh(); const tok = g.login(A).token;
+  const g = fresh(); const tok = g.loginSelf(A).token;
   for (const act of ["dash-get", "dash-save", "cert-log"]) {
     const base = { action: act, id: "abw", status: "yes", k: "rcm", name: "Asha", pct: 90 };
     t.check(g.post(base).error === "no-access", act + ": refused without a token");
@@ -239,7 +325,7 @@ const sec = n => n * 1000;
 
 /* ── dash-save ── */
 {
-  const g = fresh(); const tok = g.login(A).token;
+  const g = fresh(); const tok = g.loginSelf(A).token;
   const save = o => g.post(Object.assign({ action: "dash-save", token: tok, id: "abw", status: "yes" }, o));
   let r = save({ manager: "M".repeat(200), tl: "T".repeat(200), scope: ["a", "b", "c"] });
   t.check(r.ok && r.row.manager.length === 80 && r.row.tl.length === 80, "dash-save: manager and team lead are cut to 80 characters");
@@ -276,7 +362,7 @@ const sec = n => n * 1000;
   console.log("  info  dash-save: an id that is not a real project or track is " + (save({ id: "totally-unknown-project" }).ok ? "saved (any well-formed id is accepted; owner decision)" : "refused"));
 }
 {
-  const g = fresh(); const tok = g.login(A).token;
+  const g = fresh(); const tok = g.loginSelf(A).token;
   let failed = null;
   for (let i = 0; i < 30 && !failed; i++) { const r = g.post({ action: "dash-save", token: tok, id: "p" + i, status: "no", reason: "r".repeat(600), manager: "M".repeat(80), tl: "T".repeat(80), scope: Array.from({ length: 12 }, () => "s".repeat(60)) }); if (!r.ok) failed = i; }
   // all rows share one Script Property (about 9 KB); when it is full the page must hear "too-large", not "send failed"
@@ -286,7 +372,7 @@ const sec = n => n * 1000;
 
 /* ── dash-get: distinct certificate holders ── */
 {
-  const g = fresh(); const ta = g.login(A).token, tb = g.login(B).token;
+  const g = fresh(); const ta = g.loginSelf(A).token, tb = g.loginSelf(B).token;
   const log = (k, tk) => g.post({ action: "cert-log", token: tk, k, name: "P", pct: 90 });
   log("rcm", ta); log("proc:abw", ta); log("proc:vec", ta); log("proc:abw", tb); log("qa:abw", tb); log("rcm", ta);
   const h = g.post({ action: "dash-get", token: ta }).holders || {};
@@ -295,7 +381,7 @@ const sec = n => n * 1000;
 
 /* ── cert-log ── */
 {
-  const g = fresh(); const tok = g.login(A).token, tokB = g.login(B).token;
+  const g = fresh(); const tok = g.loginSelf(A).token, tokB = g.loginSelf(B).token;
   const log = (o, tk) => g.post(Object.assign({ action: "cert-log", token: tk || tok, k: "rcm", name: "Asha Rao", pct: 90 }, o));
   t.check(log({}).ok && JSON.parse(g.props.get("CERTS_rcm")).n === 1, "cert-log: counts a certificate under its key");
   log({}); log({}, tokB);
@@ -317,14 +403,14 @@ const sec = n => n * 1000;
   t.check(JSON.parse(g.props.get("CERTS_rcm")).n >= 80, "cert-log: counts keep growing beyond the 60 shown");
 }
 {
-  const g = fresh(); const tok = g.login(A).token;
+  const g = fresh(); const tok = g.loginSelf(A).token;
   let firstFail = null;
   for (let i = 0; i < 80 && !firstFail; i++) { const r = g.post({ action: "cert-log", token: tok, k: "rcm", name: "Long Name ".repeat(8).slice(0, 80), pct: 100 }); if (!r.ok) firstFail = i; }
   t.check(firstFail === null, "cert-log: 60 certificates with 80 character names still fit in the recent list property", "fails at certificate " + firstFail + " (property too large)");
   if (firstFail) t.check(JSON.parse(g.props.get("CERTS_rcm")).n === firstFail, "cert-log: when the recent list cannot be saved, the count is not left one too high", "count " + JSON.parse(g.props.get("CERTS_rcm")).n + " but " + firstFail + " logged");
 }
 {
-  const g = fresh(); const tok = g.login(A).token;
+  const g = fresh(); const tok = g.loginSelf(A).token;
   g.post({ action: "dash-save", token: tok, id: "abw", status: "yes" });
   g.post({ action: "cert-log", token: tok, k: "rcm", name: "X", pct: 80 });
   const everything = JSON.stringify([...g.props.entries()]) + JSON.stringify(g.sent.map(m => m.to));

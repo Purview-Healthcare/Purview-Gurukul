@@ -5,7 +5,7 @@ const { suite, openApp } = require("./helpers");
 
 (async () => {
   const t = suite("Review: storage fixes (certLoad, OTP memory access, certSave, print escaping)");
-  const { browser, page, errors, calls } = await openApp({ script: async b => b.action === "otp-verify" ? { ok: true, email: "new@example.com", hours: 12, token: "NEWTOK" } : { ok: true } });
+  const { browser, page, errors, calls } = await openApp({ script: async b => b.action === "otp-verify" ? (b.code === "654321" ? { ok: true, kind: "sup", email: "boss@example.com", name: "", hours: 12, token: "SUPTOK" } : { ok: true, kind: "one", email: "new@example.com", hours: 4, token: "NEWTOK", trainee: "Asha Rao" }) : { ok: true } });
 
   const load = (raw) => page.evaluate(r => { localStorage.setItem("gk_cert", typeof r === "string" ? r : JSON.stringify(r)); try { return { ok: true, c: JSON.parse(JSON.stringify(certLoad(), (k, v) => v === Infinity ? "INF" : v !== v ? "NAN" : v)) }; } catch (e) { return { ok: false, err: e.message }; } }, raw);
   const pid = await page.evaluate(() => sopClients()[0].id);
@@ -118,11 +118,22 @@ const { suite, openApp } = require("./helpers");
     localStorage.removeItem("gk_cert_access"); const o = Storage.prototype.setItem; const out = {};
     Storage.prototype.setItem = function (k, v) { if (k === "gk_cert_access") throw new Error("blocked"); return o.call(this, k, v); };
     CL_EMAIL = "mem@example.com"; $("#clCode").value = "123456"; await clVerifyOtp(); Storage.prototype.setItem = o;
-    out.afterVerify = certAccess() && certAccess().email; out.unlocked = !$("#certBody").hidden; out.tok = dashToken();
+    out.afterVerify = certAccess() && certAccess().email; out.unlocked = !$("#certBody").hidden; out.tok = certAccess() && certAccess().token; out.dashTok = dashToken();
     certLockNow(); out.afterLock = certAccess(); out.lockedUi = !$("#certLock").hidden;
     return out;
   });
-  t.check(mem.afterVerify === "new@example.com" && mem.unlocked && mem.tok === "NEWTOK", "when storage blocks the access record, Certification still opens for this visit and the Dashboard token is available", mem);
+  t.check(mem.afterVerify === "new@example.com" && mem.unlocked && mem.tok === "NEWTOK", "when storage blocks the access record, Certification still opens for this visit with its token", mem);
+  t.check(mem.dashTok === "", "the Certification approval's token is never the Dashboard's token", mem);
+  /* the Dashboard's own sign-in, with storage blocking its record: it still works for this visit, and Sign out forgets it */
+  const dmem = await page.evaluate(async () => {
+    const o = Storage.prototype.setItem; const out = {};
+    Storage.prototype.setItem = function (k, v) { if (k === "gk_dash_access") throw new Error("blocked"); return o.call(this, k, v); };
+    DS_EMAIL = "boss@example.com"; $("#dsCode").value = "654321"; await dsVerifyOtp(); Storage.prototype.setItem = o;
+    out.tok = dashToken(); out.stored = localStorage.getItem("gk_dash_access");
+    dashSignOut(true); out.afterOut = dashToken();
+    return out;
+  });
+  t.check(dmem.tok === "SUPTOK" && dmem.stored === null && dmem.afterOut === "", "when storage blocks the Dashboard sign-in it still works for this visit, and Sign out forgets it", dmem);
   t.check(mem.afterLock === null && mem.lockedUi, "Lock now clears the in-memory access and shows the lock again", mem);
   const exp = await page.evaluate(async () => {
     const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === "gk_cert_access") throw new Error("x"); return o.call(this, k, v); };

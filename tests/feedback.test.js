@@ -50,7 +50,7 @@ const shot = (name, w, h) => ({ name, mimeType: "image/png", buffer: makePng(w |
   t.check(/could not be read/.test(await toast()) && await p.$$eval("#fbThumbs .fbthumb", e => e.length) === 1, "screenshots: a text file renamed .png is refused as unreadable");
   await p.setInputFiles("#fbFile", [{ name: "pic.svg", mimeType: "image/svg+xml", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>1</script></svg>') }]); await p.waitForTimeout(300);
   t.check(await p.evaluate(() => FB_FILES.every(f => /^image\/(png|jpeg)$/.test(f.type) && f.data.indexOf("<svg") < 0)), "screenshots: an SVG is refused or redrawn as a plain PNG/JPG, never sent as SVG");
-  await p.evaluate(() => { FB_FILES = FB_FILES.filter(f => f.type === "image/png" && /one/.test(f.name)); fbDrawThumbs(); });
+  await p.evaluate(() => { FB_FILES = FB_FILES.slice(0, 1); fbDrawThumbs(); });   // keep only the first, one.png
   await p.setInputFiles("#fbFile", [shot("two.png"), shot("three.png", 3000, 1500), shot("four.png")]); await p.waitForTimeout(900);
   t.check(await p.$$eval("#fbThumbs .fbthumb", e => e.length) === 3 && /Up to 3/.test(await toast()), "screenshots: the 4th is refused with a message (3 kept)", await toast());
   const sizes = await p.$$eval("#fbThumbs .fbthumb span", e => e.map(x => x.textContent));
@@ -76,6 +76,7 @@ const shot = (name, w, h) => ({ name, mimeType: "image/png", buffer: makePng(w |
   const last = calls()[calls().length - 1];
   t.check(last.message === "A real message" && last.website === "" && last.name === "Asha <i>Rao</i>" && last.email === "asha@example.com" && last.type === "Content correction", "send: the payload has message, name, email, type, and an empty trap field");
   t.check(last.attachments.length === 3 && last.attachments.every(f => Buffer.from(f.data, "base64").slice(0, 4).toString("hex") === "89504e47" && f.data.indexOf("data:") < 0), "send: three attachments, each a real PNG, with no data: prefix");
+  t.check(last.attachments.map(f => f.name).join() === "screenshot-1.png,screenshot-2.png,screenshot-3.png", "send: screenshots go as screenshot-1.png, screenshot-2.png and so on, never under their own file names", last.attachments.map(f => f.name));
   const mail = a.g.sent[a.g.sent.length - 1];
   t.check(a.g.sent.length === 1 && mail.to === a.g.exp.FEEDBACK_TO.join(",") && mail.replyTo === "asha@example.com" && mail.attachments.length === 3, "send: one mail to the two maintainers only, reply-to the sender, 3 screenshots", mail && { to: mail.to, r: mail.replyTo });
   t.check(mail.attachments.every(x => /^[\w .-]+\.png$/.test(x.name)), "send: attachment names are clean", mail.attachments.map(x => x.name));
@@ -112,5 +113,38 @@ const shot = (name, w, h) => ({ name, mimeType: "image/png", buffer: makePng(w |
   await b.page.click("#fbOpen"); await b.page.fill("#fbMsg", "one more please"); await b.page.click("#fbSend"); await b.page.waitForTimeout(400);
   t.check(/Too many messages/.test(await b.page.textContent("#fbErr")), "flood: after 20 messages in 10 minutes the page says too many messages, and offers the mail app");
   await b.browser.close();
+
+  /* patient details: the page refuses them before anything leaves, and says so inside the dialog */
+  let phiAnswer = false;
+  const c = await C.openCert({ signedIn: false, over: async x => (phiAnswer && !x.action && x.message ? { ok: false, error: "phi" } : undefined) });
+  const q = c.page, qcalls = () => c.calls.filter(x => !x.action);
+  await q.click("#fbOpen");
+  const warn = await q.evaluate(() => { const w = document.getElementById("fbWarn"), m = document.getElementById("fbMsg"); return { text: w.textContent, before: !!(w.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING), shown: !!w.offsetParent }; });
+  t.check(warn.shown && warn.before && /Never type or paste patient names, dates of birth, member IDs, claim numbers or screenshots with patient details/.test(warn.text), "phi: a plain warning above the message box says never to type or paste patient details", warn);
+  const PHI_MSG = "This looks like it may hold patient details (a date of birth, an ID or a record number). Remove them and send again.";
+  const errShownInDialog = () => q.evaluate(() => { const e = document.getElementById("fbErr"); if (e.hidden || !e.offsetParent || !document.querySelector("#fbWrap .fbcard").contains(e)) return ""; const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e.contains(top) ? e.textContent : "covered"; });
+  for (const m of ["Patient DOB 03/14/1962 shows wrong", "Member ID: W123456789 was denied", "SSN 123-45-6789", "MRN 445566 needs a fix", "the date 1962-03-14 on the claim", "claim 123456789"]) {
+    await q.fill("#fbMsg", m); await q.click("#fbSend"); await q.waitForTimeout(150);
+    const shown = await errShownInDialog();
+    t.check(shown === PHI_MSG && qcalls().length === 0, "phi: refused on the page with the message shown inside the dialog: " + m, shown);
+  }
+  t.check(await q.evaluate(() => document.activeElement && document.activeElement.id) === "fbMsg", "phi: focus goes back to the message box");
+  const pr = await q.evaluate(() => ({ bad: ["Subscriber ID: ABCDE12345 is wrong", "member ID ending 4521"].filter(m => !fbLooksLikePhi(m)), good: ["The DOB is 2 days off in question 4", "Check member ID 3 ways"].filter(fbLooksLikePhi) }));
+  t.check(!pr.bad.length && !pr.good.length, "phi: a labelled ID with letters, or after 'ending', is refused; a small number after a label is not", pr);
+  t.check(/dates written in words/.test(await q.getAttribute("#fbMsg", "placeholder")), "phi: the message box asks for dates in words when quoting a content line");
+  await q.evaluate(() => { location.hash = ""; }); const href0 = await q.evaluate(() => location.href);
+  await q.click("#fbCopy"); await q.waitForTimeout(150);
+  t.check(await errShownInDialog() === PHI_MSG && await q.evaluate(() => location.href) === href0, "phi: Copy instead is refused too");
+  await q.fill("#fbMsg", "A plain message"); await q.fill("#fbName", "Asha 123456789"); await q.click("#fbSend"); await q.waitForTimeout(150);
+  t.check(await errShownInDialog() === PHI_MSG && qcalls().length === 0, "phi: an ID typed into the name box is refused too");
+  await q.fill("#fbName", "Asha Example");
+  await q.fill("#fbMsg", "CPT 92015 and denial CO-16 from 10 November 2026, ZIP 90210"); await q.click("#fbSend"); await q.waitForTimeout(500);
+  t.check(qcalls().length === 1 && await q.isVisible("#fbDone") && c.g.sent.length === 1, "phi: normal feedback with a CPT code, a denial code, a written date and a ZIP code still sends", qcalls().length);
+  await q.click("#fbAgain");
+  t.check(await q.isHidden("#fbErr"), "phi: the warning clears for the next message");
+  phiAnswer = true; await q.fill("#fbMsg", "The script found something the page missed"); await q.click("#fbSend"); await q.waitForTimeout(400);
+  t.check(await errShownInDialog() === PHI_MSG && await q.inputValue("#fbMsg") !== "", "phi: if the script answers phi, the page shows the same message and keeps the text", await errShownInDialog());
+  t.check(!c.errors.length, "phi: no page errors", c.errors);
+  await c.browser.close();
   t.done();
 })().catch(e => { console.log("  FAIL  feedback test crashed  ->  " + e.stack); process.exitCode = 1; });

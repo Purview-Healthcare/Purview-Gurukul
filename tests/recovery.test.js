@@ -4,8 +4,9 @@
 "use strict";
 const { suite, PAGE } = require("./helpers");
 
-const ACCESS = { email: "tester@example.com", until: Date.now() + 6 * 3600000, token: "t.1" };
-const KEYS = ["gk_basics_read", "gk_sop_read", "gk_spec_read", "gk_cert", "gk_cert_access", "gk_name"];
+const ACCESS = { email: "tester@example.com", until: Date.now() + 3 * 3600000, token: "t.1" };
+const DASH_ACCESS = { email: "tester@example.com", name: "", until: Date.now() + 6 * 3600000, token: "t.2" };   // the Dashboard's own sign-in
+const KEYS = ["gk_basics_read", "gk_sop_read", "gk_spec_read", "gk_cert", "gk_cert_access", "gk_dash_access", "gk_name"];
 const GOOD_CERT = { v: 2, name: "Test Person", train: { rcm: { name: "Test Person", date: "1 June 2026", score: 18, n: 20, pct: 90, id: "GK-R-ABC123" } }, last: {}, qa: { abw: { rows: [{ ref: "C1", date: "2026-06-01", score: 98 }] } } };
 const seed = (o) => Object.entries(o).map(([k, v]) => "try{localStorage.setItem(" + JSON.stringify(k) + "," + JSON.stringify(typeof v === "string" ? v : JSON.stringify(v)) + ")}catch(e){}").join(";");
 
@@ -162,7 +163,7 @@ async function passRcm(page) {
 
   /* ---------- 4. the script: every kind of bad answer, on every call ---------- */
   const BAD = [["500", "a 500 answer with JSON"], ["500html", "a 500 answer with an error page"], ["html", "a Google sign-in HTML page instead of JSON"], ["empty", "an empty answer"], ["null", "the JSON word null"], ["array", "a JSON list instead of an object"], ["truncated", "a cut-off JSON answer"], ["abort", "no network"]];
-  const seedAll = seed({ gk_cert_access: ACCESS, gk_cert: GOOD_CERT, gk_basics_read: ["x"], gk_name: "Kept Name" });
+  const seedAll = seed({ gk_cert_access: ACCESS, gk_dash_access: DASH_ACCESS, gk_cert: GOOD_CERT, gk_basics_read: ["x"], gk_name: "Kept Name" });
   for (const [mode, label] of BAD) {
     const B = await launch({ init: "if(!sessionStorage.__s){sessionStorage.__s=1;" + seedAll + "}", mode });
     const r = {};
@@ -188,7 +189,7 @@ async function passRcm(page) {
   }
 
   /* ---------- 5. a script that never answers ---------- */
-  const H = await launch({ mode: "hang", clock: true, init: seed({ gk_cert_access: ACCESS, gk_cert: GOOD_CERT }) });
+  const H = await launch({ mode: "hang", clock: true, init: seed({ gk_cert_access: ACCESS, gk_dash_access: DASH_ACCESS, gk_cert: GOOD_CERT }) });
   await tab(H.page, "dashPanel"); await H.page.waitForTimeout(150);
   const loadingFirst = await H.page.evaluate(() => $("#dashBody").classList.contains("loading") || !$("#dashLock").hidden);
   t.check(loadingFirst, "script hangs: the Dashboard shows a loading state while it waits");
@@ -226,7 +227,7 @@ async function passRcm(page) {
     ["a recent row whose key is not text", { ok: true, projects: {}, counts: {}, recent: [{ name: "A B", k: 5, pct: 90, t: "2026-01-01" }] }]
   ];
   for (const [label, reply] of shapes) {
-    const B = await launch({ json: reply, init: seed({ gk_cert_access: ACCESS }) });
+    const B = await launch({ json: reply, init: seed({ gk_dash_access: DASH_ACCESS }) });
     await tab(B.page, "dashPanel"); await B.page.waitForTimeout(350);
     const st = await B.page.evaluate(() => ({ cards: document.querySelectorAll("#dashProjects .dcard").length, lock: !$("#dashLock").hidden }));
     t.check(!B.errors.length && (st.cards > 0 || st.lock), "Dashboard reply with " + label + ": renders or shows a message, no page errors", { errors: B.errors.slice(0, 2), st });
@@ -234,7 +235,7 @@ async function passRcm(page) {
   }
 
   /* ---------- 7. saving a Dashboard row when the script fails ---------- */
-  const E = await launch({ mode: b => (b.action === "dash-get" ? "json" : "500"), json: { ok: true, projects: {}, counts: {}, recent: [] }, init: seed({ gk_cert_access: ACCESS }) });
+  const E = await launch({ mode: b => (b.action === "dash-get" ? "json" : "500"), json: { ok: true, projects: {}, counts: {}, recent: [] }, init: seed({ gk_dash_access: DASH_ACCESS }) });
   await tab(E.page, "dashPanel"); await E.page.waitForTimeout(300);
   await E.page.click(".dedit-btn >> nth=0"); await E.page.click('#dashEdit .dseg label.no');
   await E.page.fill('textarea[name="dreason"]', "Pending the March update"); await E.page.fill('input[name="dmanager"]', "Made Up Manager");
@@ -245,10 +246,10 @@ async function passRcm(page) {
   await E.browser.close();
 
   /* ---------- 8. other recovery paths ---------- */
-  const T = await launch({ json: { ok: false, error: "no-access" }, init: seed({ gk_cert_access: ACCESS }) });
+  const T = await launch({ json: { ok: false, error: "no-access" }, init: seed({ gk_dash_access: DASH_ACCESS }) });
   await tab(T.page, "dashPanel"); await T.page.waitForTimeout(300);
   const tk = await T.page.evaluate(() => $("#dashLockMsg").textContent);
-  t.check(/expired|Lock now/.test(tk), "a rejected or expired access token tells the person to lock and verify again", tk);
+  t.check(/has ended/.test(tk) && /Sign in again/.test(tk) && await T.page.evaluate(() => !$("#dashSign").hidden), "a rejected or expired Dashboard token tells the person to sign in again and shows the sign-in", tk);
   await T.browser.close();
 
   const X = await launch({ init: seed({ gk_cert_access: { email: "tester@example.com", until: Date.now() - 1000, token: "t" } }) });

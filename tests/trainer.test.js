@@ -1,5 +1,6 @@
 /* The Trainer, Manager and Date lines of a training certificate: the names come from the email script
-   (Script Property STAFF_ROSTER) when the supervisor signs in, and are kept with the certificate.
+   (Script Property STAFF_ROSTER) when the supervisor approves, and are kept with the certificate. The signature
+   pictures come from cert-log when a certificate is issued, and are kept with that certificate only.
    Real script code with mocked Google services; made-up names only. */
 "use strict";
 const { suite } = require("./helpers");
@@ -121,7 +122,7 @@ const print = async p => { await p.click(".certpane:not([hidden]) .cprint"); awa
     await C.showCert(p, "rcm"); await C.takeTest(p, "Asha Rao", 0);
     t.check(!(await p.evaluate(() => certLoad().train.rcm)), "a failed attempt issues no certificate");
     /* the result screen stays open; a day passes and another supervisor signs in */
-    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); const R = Date; class D extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + 86400000); } static now() { return R.now() + 86400000; } } window.Date = D; certLockRefresh(); },
+    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); const R = Date; class D extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + 86400000); } static now() { return R.now() + 86400000; } } window.Date = D; idleMark(); certLockRefresh(); },   // a new sign-in starts its own 10 idle minutes
       { email: B, name: "Bala Iyer", manager: "Meera Nair", until, token: "" });
     await p.click(".certpane:not([hidden]) .dqagain");
     await p.evaluate(() => { const area = document.querySelector(".certpane:not([hidden]) .carea"), qs = window.__qs; for (let i = 0; i < qs.length; i++) { area.querySelectorAll(".opt")[qs[i].correct].click(); area.querySelector(".dqnext").click(); } });
@@ -135,21 +136,25 @@ const print = async p => { await p.click(".certpane:not([hidden]) .cprint"); awa
   {
     const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
     const g = load(); g.setList(A + "," + B); g.props.set("STAFF_ROSTER", JSON.stringify(ROSTER)); g.props.set("SIGN_dev_kapoor", "  " + PNG + "\n");
+    /* the pictures are handed out only by cert-log, for a certificate that is issued; never at sign-in */
+    const logOf = (h, email, trainee) => { const r = h.post({ action: "otp-send", email, name: trainee || "Asha Rao" }); const v = h.post({ action: "otp-verify", email, code: h.codeOf(), rid: r.rid }); h.clock.now += 61000; return { v, log: h.post({ action: "cert-log", token: v.token, k: "rcm", name: trainee || "Asha Rao", pct: 90 }) }; };
     g.post({ action: "otp-send", email: A }); const code = g.codeOf();
     const wrong = g.post({ action: "otp-verify", email: A, code: code === "000000" ? "000001" : "000000" });
-    t.check(!("sign" in wrong) && !("managerSign" in wrong) && !JSON.stringify(g.get()).includes("iVBOR"), "the script gives no signature before the right OTP, and none on its status page", wrong);
     const ok = g.post({ action: "otp-verify", email: A, code });
-    t.check(ok.ok === true && ok.managerSign === PNG && ok.sign === "", "the right OTP returns the manager's signature picture; a person with no picture gets none", { sign: ok.sign, m: (ok.managerSign || "").slice(0, 30) });
-    const rb = g.login(B);
-    t.check(rb.sign === "" && rb.managerSign === "", "a supervisor whose manager has no picture gets none", { s: rb.sign, m: rb.managerSign });
+    t.check(!("sign" in wrong) && !("managerSign" in wrong) && !("sign" in ok) && !("managerSign" in ok) && !JSON.stringify(ok).includes("iVBOR") && !JSON.stringify(g.get()).includes("iVBOR"), "the script gives no signature at sign-in (wrong or right OTP), and none on its status page", Object.keys(ok));
+    g.clock.now += 61000;
+    const la = logOf(g, A).log;
+    t.check(la.ok === true && la.managerSign === PNG && la.sign === "", "cert-log for an issued certificate returns the manager's signature picture; a person with no picture gets none", { sign: la.sign, m: (la.managerSign || "").slice(0, 30) });
+    const rb = logOf(g, B).log;
+    t.check(rb.ok && rb.sign === "" && rb.managerSign === "", "a supervisor whose manager has no picture gets none", { s: rb.sign, m: rb.managerSign });
     for (const [label, v] of [["a JPG", "data:image/jpeg;base64,/9j/4AAQ"], ["an SVG", "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="], ["a link", "https://example.com/s.png"], ["a script link", "javascript:alert(1)"],
       ["a PNG with a quote in it", PNG + "\" onerror=\"x"], ["a PNG that is too large", "data:image/png;base64," + "A".repeat(9000)], ["an empty value", ""]]) {
       const h = load(); h.setList(A); h.props.set("STAFF_ROSTER", JSON.stringify(ROSTER)); h.props.set("SIGN_dev_kapoor", v); h.props.set("SIGN_meera_nair", v);
-      const r = h.login(A);
-      t.check(r.ok === true && r.sign === "" && r.managerSign === "", "a signature setting that is " + label + " is not sent, and the sign-in still works", { s: String(r.sign).slice(0, 40), m: String(r.managerSign).slice(0, 40) });
+      const r = logOf(h, A).log;
+      t.check(r.ok === true && r.sign === "" && r.managerSign === "", "a signature setting that is " + label + " is not sent, and the certificate is still recorded", { s: String(r.sign).slice(0, 40), m: String(r.managerSign).slice(0, 40) });
     }
     const h = load(); h.setList(A); h.props.set("STAFF_ROSTER", JSON.stringify({ [A]: { name: " Meera  Nair-Rao Jr. ", manager: "" } })); h.props.set("SIGN_meera_nair_rao_jr", PNG); h.props.set("SIGN_", PNG);
-    const r = h.login(A);
+    const r = logOf(h, A).log;
     t.check(r.sign === PNG && r.managerSign === "", "the setting name is the person's name in small letters with _ between the words; an empty manager name finds no picture", { s: r.sign.slice(0, 30), m: r.managerSign });
 
     /* the page */
@@ -157,8 +162,13 @@ const print = async p => { await p.click(".certpane:not([hidden]) .cprint"); awa
     a.g.props.set("STAFF_ROSTER", JSON.stringify(ROSTER)); a.g.props.set("SIGN_dev_kapoor", PNG);
     await signIn(a, A);
     await C.showCert(p, "rcm"); await C.takeTest(p, "Asha Rao", "all");
+    await p.waitForTimeout(400);
     const rec = await p.evaluate(() => certLoad().train.rcm);
-    t.check(rec.manager === "Dev Kapoor" && !JSON.stringify(await p.evaluate(() => localStorage.getItem("gk_cert"))).includes("iVBOR"), "the saved certificates hold the names but never a signature picture", rec);
+    t.check(rec.manager === "Dev Kapoor" && rec.msign === PNG && !rec.tsign, "the issued certificate's own record keeps the names and the manager's signature picture from cert-log", Object.assign({}, rec, { msign: (rec.msign || "").slice(0, 30) }));
+    const where = await p.evaluate(() => Object.keys(localStorage).filter(k => /iVBOR/.test(localStorage.getItem(k))));
+    t.check(where.join() === "gk_cert" && !(await p.evaluate(() => /iVBOR/.test(localStorage.getItem("gk_cert_access") || ""))), "nothing in the browser's storage holds a signature picture except the issued certificate's record", where);
+    const mail = a.calls.filter(c => c.action === "cert-mail"), logIdx = a.calls.findIndex(c => c.action === "cert-log"), mailIdx = a.calls.findIndex(c => c.action === "cert-mail");
+    t.check(mail.length === 1 && logIdx >= 0 && logIdx < mailIdx, "the automatic certificate email goes after cert-log has answered, so it can carry the signature picture", a.calls.map(c => c.action));
     await print(p);
     const cols = () => p.evaluate(() => ({ cols: [...document.querySelectorAll("#printSheet .certsign > div")].map(d => { const i = d.querySelector("img"); return { text: d.textContent, img: i ? i.getAttribute("src") : "", cls: i ? i.className : "", w: i ? i.naturalWidth : 0 }; }) }));
     let v = await cols();
@@ -168,30 +178,33 @@ const print = async p => { await p.click(".certpane:not([hidden]) .cprint"); awa
     await p.emulateMedia({ media: "screen" });
     t.check(hh.shown > 30 && hh.withImg === hh.without, "the signature picture adds no height to the certificate (it must stay on one page)", hh);
     t.check(hh.nameOnTop, "where the picture and the name meet, the name is drawn on top", hh);
-    /* an older certificate with the same manager: the picture is printed while this supervisor is signed in */
+    /* a certificate issued before this change (no picture kept with it) prints without a picture */
     await p.evaluate(() => { const c = certLoad(); c.train.denials = { name: "Asha Rao", date: "20 November 2026", score: 18, n: 20, pct: 90, id: "GK-D-OLD001", trainer: "Someone Else", manager: "Dev Kapoor" }; c.train["proc:" + sopClients()[0].id] = { name: "Asha Rao", date: "20 November 2026", score: 18, n: 20, pct: 90, id: "GK-P-OLD001" }; certSave(c); certRefresh(); });
     await C.showCert(p, "denials"); await print(p); v = await cols();
-    t.check(v.cols[1].img === PNG && !v.cols[0].img && v.cols[0].text === "Someone ElseTrainer", "a certificate saved earlier under the same manager gets the manager's picture; a trainer who is not signed in gets none", v.cols.map(c => c.text));
+    t.check(v.cols.every(c => !c.img) && v.cols[0].text === "Someone ElseTrainer" && v.cols[1].text === "Dev KapoorManager", "a certificate without its own signature pictures prints the names with no picture", v.cols.map(c => c.text));
     await C.showCert(p, "proc", await p.evaluate(() => sopClients()[0].id)); await print(p); v = await cols();
     t.check(v.cols.every(c => !c.img) && v.cols[0].text === "Meera NairTrainer", "a certificate saved with no trainer shows the signed-in names but no signature picture", v.cols.map(c => c.text));
-    /* the same manager written with other capitals or spacing still gets the picture */
-    await p.evaluate(() => { const c = certLoad(); c.train.denials.manager = "dev  KAPOOR"; certSave(c); });
-    await C.showCert(p, "denials"); await print(p); v = await cols();
-    t.check(v.cols[1].img === PNG && v.cols[1].text === "dev  KAPOORManager", "a saved manager name that differs only in capitals or spacing still gets that manager's picture (the name prints as saved)", v.cols.map(c => c.text));
-    /* a picture that is not a small PNG in the access record is never printed */
+    /* a picture in a certificate record that is not a small PNG is never printed */
     for (const bad of ["javascript:alert(1)", "https://example.com/x.png", PNG + "\" onerror=\"window.__x=1", "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=", 7]) {
-      await p.evaluate(b => { const x = JSON.parse(localStorage.getItem("gk_cert_access")); x.managerSign = b; x.sign = b; localStorage.setItem("gk_cert_access", JSON.stringify(x)); }, bad);
+      await p.evaluate(b => { const c = certLoad(); c.train.rcm.msign = b; c.train.rcm.tsign = b; certSave(c); }, bad);
       await C.showCert(p, "rcm"); await print(p); v = await cols();
-      t.check(v.cols.every(c => !c.img) && !(await p.evaluate(() => window.__x)), "a signature in the access record that is not a small PNG (" + String(bad).slice(0, 24) + ") is never put on the printout", v.cols.map(c => c.img.slice(0, 30)));
+      t.check(v.cols.every(c => !c.img) && !(await p.evaluate(() => window.__x)), "a signature in a certificate record that is not a small PNG (" + String(bad).slice(0, 24) + ") is never put on the printout", v.cols.map(c => c.img.slice(0, 30)));
     }
-    /* another supervisor (another manager), Lock now, and an ended sign-in: no picture, and none left on the device */
+    await p.evaluate(png => { const c = certLoad(); c.train.rcm.msign = png; delete c.train.rcm.tsign; certSave(c); }, PNG);
+    /* another supervisor, Lock now: the certificate keeps its own picture; the access record never had one */
     await p.evaluate(() => certLockNow());
-    t.check(!(await p.evaluate(() => JSON.stringify(Object.assign({}, localStorage)))).includes("iVBOR"), "after Lock now no signature picture is left in the browser's storage");
+    t.check(await p.evaluate(() => Object.keys(localStorage).filter(k => /iVBOR/.test(localStorage.getItem(k))).join()) === "gk_cert", "after Lock now the only signature picture left is in the issued certificate's record");
     await signIn(a, B); await C.showCert(p, "rcm"); await print(p); v = await cols();
-    t.check(v.cols.every(c => !c.img) && v.cols[1].text === "Dev KapoorManager" && v.cols[0].text === "Meera NairTrainer", "reprinted under a supervisor with another manager, the certificate keeps its names and has no signature picture", v.cols.map(c => c.text));
-    await p.evaluate(([x, png]) => { localStorage.setItem("gk_cert_access", JSON.stringify({ email: x, name: "Meera Nair", manager: "Dev Kapoor", sign: png, managerSign: png, until: Date.now() - 1000, token: "" })); CERT_ACCESS_MEM = null; certLockRefresh(); }, [A, PNG]);
-    const left = await p.evaluate(() => ({ raw: localStorage.getItem("gk_cert_access"), locked: !document.getElementById("certLock").hidden }));
-    t.check(left.raw === null && left.locked, "a sign-in that has ended is removed from the browser's storage, with its signature pictures", { raw: left.raw && left.raw.slice(0, 40), locked: left.locked });
+    t.check(v.cols[1].img === PNG && v.cols[1].text === "Dev KapoorManager" && v.cols[0].text === "Meera NairTrainer" && !v.cols[0].img, "reprinted under another supervisor, the certificate keeps its own names and its own signature picture", v.cols.map(c => c.text));
+    /* cert-log fails: the certificate is still issued, with no picture and no crash */
+    await p.evaluate(() => certLockNow());
+    const b2 = await C.openCert({ signedIn: false, over: async x => x.action === "cert-log" ? "abort" : undefined }); const q = b2.page;
+    b2.g.props.set("STAFF_ROSTER", JSON.stringify(ROSTER)); b2.g.props.set("SIGN_dev_kapoor", PNG);
+    await signIn(b2, A); await C.showCert(q, "rcm"); await C.takeTest(q, "Asha Rao", "all"); await q.waitForTimeout(500);
+    const rq = await q.evaluate(() => certLoad().train.rcm);
+    await print(q); const vq = await q.evaluate(() => [...document.querySelectorAll("#printSheet .certsign img")].length);
+    t.check(rq && rq.pct === 100 && !rq.msign && !rq.tsign && vq === 0 && b2.calls.some(c => c.action === "cert-mail") && !b2.errors.length, "when cert-log fails the certificate is still issued, printed and emailed, with no signature picture and no page error", { rq, imgs: vq, errors: b2.errors });
+    await b2.browser.close();
     t.check(!a.errors.length, "no page errors", a.errors);
     await a.browser.close();
   }

@@ -52,7 +52,7 @@ function load(opts) {
   const ctx = vm.createContext(sandbox);
   vm.runInContext(SRC, ctx, { filename: "gurukul-email.gs" });
   const run = code => vm.runInContext(code, ctx);
-  const exp = run("({doGet,doPost,FEEDBACK_TO,approved_,tokenEmail_,token_,sign_,digest_,otpCode_,line_,text_,EMAIL_RE,RECENT_MAX,OTP_MINUTES,ACCESS_HOURS,BURST_LIMIT,MAX_FILE_BYTES})");
+  const exp = run("({doGet,doPost,FEEDBACK_TO,approved_,tokenInfo_,token_,sign_,digest_,otpCode_,line_,text_,EMAIL_RE,RECENT_MAX,OTP_MINUTES,ACCESS_HOURS,ASSESS_HOURS,BURST_LIMIT,MAX_FILE_BYTES})");
   const otpMails = () => sent.filter(m => /OTP/.test(m.subject));   // certificate emails may arrive in between
   const lastRid = {}, key = e => String(e == null ? "" : e).trim().toLowerCase();
   const post = body => {
@@ -69,6 +69,8 @@ function load(opts) {
     setList(list) { props.set("CERT_EMAILS", list); },
     /* full sign-in: send the OTP, read it from the recorded mail, verify; returns the verify reply */
     login(email) { const r = post({ action: "otp-send", email }); if (!r.ok) return r; const m = otpMails()[otpMails().length - 1]; const code = /\n\n(\d{6})\n/.exec(m.body)[1]; return post({ action: "otp-verify", email, code }); },
+    /* a supervisor's own sign-in (purpose "self"): the token opens the Dashboard */
+    loginSelf(email) { const r = post({ action: "otp-send", email, purpose: "self" }); if (!r.ok) return r; const m = otpMails()[otpMails().length - 1]; const code = /\n\n(\d{6})\n/.exec(m.body)[1]; return post({ action: "otp-verify", email, code }); },
     codeOf(i) { const m = i === undefined ? otpMails()[otpMails().length - 1] : sent[i]; return /\n\n(\d{6})\n/.exec(m.body)[1]; }
   };
 }

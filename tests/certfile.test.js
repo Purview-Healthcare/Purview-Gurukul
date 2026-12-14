@@ -23,7 +23,7 @@ const waitNote = async (p, re) => { for (let i = 0; i < 60; i++) { if (re.test(a
 (async () => {
   /* ── the script ── */
   {
-    const g = load(); g.setList(A + "," + B); const tok = g.login(A).token;
+    const g = load(); g.setList(A + "," + B); const tok = g.loginSelf(A).token;
     const ok = g.post({ action: "cert-mail", token: tok, k: "rcm", name: "Asha Rao", title: "Certificate of Training, RCM Basics", file: "Gurukul certificate - Asha Rao - GK-R-AB12CD.pdf", pdf: pdfOf(), email: OUT, to: OUT, cc: OUT });
     const m = certMails(g);
     t.check(ok.ok === true && ok.to === A && m.length === 1 && m[0].to === A && !m[0].cc && !m[0].bcc, "cert-mail sends one email, to the signed-in email ID only, whatever other address the request names", { ok, to: m[0] && m[0].to });
@@ -42,25 +42,25 @@ const waitNote = async (p, re) => { for (let i = 0; i < 60; i++) { if (re.test(a
     const inj = g.post({ action: "cert-mail", token: tok, k: "proc:abw", name: "Asha\r\nBcc: x@example.com", title: "T\nCc: y@example.com", file: "../../a<b>\r\n.exe.pdf", pdf: pdfOf() }), mi = certMails(g).pop();
     t.check(inj.ok && !/[\r\n]/.test(mi.subject) && mi.to === A && !/[\\/<>\r\n]/.test(mi.attachments[0].name) && /\.pdf$/.test(mi.attachments[0].name), "line breaks and path characters in the name, title or file name never reach the subject, the recipients or the attachment name", { subject: mi.subject, file: mi.attachments[0].name });
     /* limits */
-    const h = load(); h.setList(A + "," + B); const ta = h.login(A).token, tb = h.login(B).token; let last;
+    const h = load(); h.setList(A + "," + B); const ta = h.loginSelf(A).token, tb = h.loginSelf(B).token; let last;
     for (let i = 0; i < 30; i++) last = h.post({ action: "cert-mail", token: ta, k: "rcm", name: "N" + i, pdf: pdfOf() });
     const over = h.post({ action: "cert-mail", token: ta, k: "rcm", name: "N", pdf: pdfOf() }), other = h.post({ action: "cert-mail", token: tb, k: "rcm", name: "N", pdf: pdfOf() });
     t.check(last.ok === true && over.error === "limit" && other.ok === true && certMails(h).length === 31, "30 certificate emails an hour go to one email ID; the 31st is refused, and another person is not held back", { over, other, sent: certMails(h).length });
     h.clock.now += 3601 * 1000;
     t.check(h.post({ action: "cert-mail", token: ta, k: "rcm", name: "N", pdf: pdfOf() }).ok === true, "an hour later the same person can be sent certificates again");
     const f = load({ mailFails: true }); f.setList(A); const g2 = load(); g2.setList(A);
-    const tf = f.run("token_")(A, f.clock.now + 3600000), bad = f.post({ action: "cert-mail", token: tf, k: "rcm", name: "N", pdf: pdfOf() });
+    const tf = f.run("token_")(A, f.clock.now + 3600000, "sup"), bad = f.post({ action: "cert-mail", token: tf, k: "rcm", name: "N", pdf: pdfOf() });
     t.check(bad.ok === false && ![...f.cacheMap.keys()].some(k => /^certmail/.test(k)), "if the mail cannot be sent the reply says so and the attempt is not counted", { bad, keys: [...f.cacheMap.keys()] });
     t.check(f.sent.length === 0, "and nothing was sent");
     /* the day's mail allowance: certificates stop while 30 or fewer emails are left, OTP mail does not */
-    const q = load(); q.setList(A + "," + B); const tq = q.login(A).token; q.quota.left = 30;
+    const q = load(); q.setList(A + "," + B); const tq = q.loginSelf(A).token; q.quota.left = 30;
     const low = q.post({ action: "cert-mail", token: tq, k: "rcm", name: "N", pdf: pdfOf() }), n1 = q.sent.length, otp = q.post({ action: "otp-send", email: B });
     q.quota.left = 31; const fine = q.post({ action: "cert-mail", token: tq, k: "rcm", name: "N", pdf: pdfOf() });
     t.check(low.ok === false && low.error === "quota" && n1 === 1 && otp.ok === true && fine.ok === true, "with 30 or fewer of the day's emails left a certificate is not emailed (quota), an OTP still is; with 31 left the certificate goes", { low, otp, fine });
-    const uni = load(); uni.setList(A); const tu = uni.login(A).token;
+    const uni = load(); uni.setList(A); const tu = uni.loginSelf(A).token;
     uni.post({ action: "cert-mail", token: tu, k: "rcm", name: "José", file: "Gurukul certificate - José Álvarez आशा राव - GK-R-AB12CD.pdf", pdf: pdfOf() });
     t.check(certMails(uni)[0].attachments[0].name === "Gurukul certificate - José Álvarez आशा राव - GK-R-AB12CD.pdf", "a file name with accented or non-Latin letters keeps them", certMails(uni)[0].attachments[0].name);
-    const gone = load(); gone.setList(A); const tg = gone.login(A).token; gone.setList(B);
+    const gone = load(); gone.setList(A); const tg = gone.loginSelf(A).token; gone.setList(B);
     t.check(gone.post({ action: "cert-mail", token: tg, k: "rcm", name: "N", pdf: pdfOf() }).error === "no-access", "a person removed from the approved list is no longer sent certificates");
   }
 

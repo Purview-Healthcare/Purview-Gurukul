@@ -137,7 +137,7 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     const kept = await p.evaluate(() => ({ quiz: !!document.querySelector(".certpane:not([hidden]) .carea .dq .opt"), locked: !$("#certLock").hidden, toast: $("#toast").textContent }));
     t.check(kept.quiz && !kept.locked && /Finish or close the assessment in progress first/.test(kept.toast), "Start on another assessment does not wipe the one in progress; it says to finish it first", kept);
     /* another approval arrives in a second tab while this quiz runs: the quiz still finishes in Ravi's name */
-    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); }, Object.assign(C.accessFor(a.g, SUP), { trainee: "Neha Shah", once: true, used: false }));
+    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); }, Object.assign(C.accessFor(a.g, SUP, 0, "Neha Shah"), { trainee: "Neha Shah", once: true, used: false }));
     await p.evaluate(() => { const area = document.querySelector(".certpane:not([hidden]) .carea"), qs = window.__qs; for (let i = 5; i < qs.length; i++) { area.querySelectorAll(".opt")[qs[i].correct].click(); area.querySelector(".dqnext").click(); } });
     await p.waitForTimeout(400);
     const r1 = await p.evaluate(() => ({ rec: certLoad().train.rcm, used: certAccess().used }));
@@ -161,7 +161,7 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
   /* ── fixes from the bug hunt ── */
   {
     /* the script: holders are the people certified; names are cut by whole characters and keep joiners */
-    const g = load(); g.setList(SUP); const tok = g.login(SUP).token;
+    const g = load(); g.setList(SUP); const tok = g.loginSelf(SUP).token;   // a supervisor's own sign-in: records any number of certificates
     g.post({ action: "cert-log", token: tok, k: "rcm", name: "Ravi Kumar", pct: 90 }); g.post({ action: "cert-log", token: tok, k: "rcm", name: "Neha Shah", pct: 95 }); g.post({ action: "cert-log", token: tok, k: "rcm", name: "ravi  kumar", pct: 100 });
     const dg = g.post({ action: "dash-get", token: tok });
     t.check(dg.counts.rcm.n === 3 && dg.counts.rcm.people === 2 && dg.holders.rcm === 2, "the Dashboard counts the people certified (2), not the supervisor who signed in (1)", { counts: dg.counts.rcm, holders: dg.holders.rcm });
@@ -188,7 +188,7 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     /* a quiz finished after another person was approved in a second tab stays with the person who took it */
     await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cstart");
     const mails0 = a.calls.filter(c => c.action === "cert-mail").length;
-    await p.evaluate(x => { certSwitchPerson("Neha Shah"); localStorage.setItem("gk_cert_access", JSON.stringify(x)); }, Object.assign(C.accessFor(a.g, SUP), { trainee: "Neha Shah", once: true, used: false }));
+    await p.evaluate(x => { certSwitchPerson("Neha Shah"); localStorage.setItem("gk_cert_access", JSON.stringify(x)); }, Object.assign(C.accessFor(a.g, SUP, 0, "Neha Shah"), { trainee: "Neha Shah", once: true, used: false }));
     await answerAll(); await p.waitForTimeout(800);
     const tab = await p.evaluate(() => { const c = certLoad(); return { name: c.name, rcm: c.train.rcm || null, ravi: ((c.others || {})["ravi kumar"] || {}).train }; });
     t.check(tab.name === "Neha Shah" && !tab.rcm && tab.ravi && tab.ravi.rcm && tab.ravi.rcm.name === "Ravi Kumar" && a.calls.filter(c => c.action === "cert-mail").length === mails0, "a quiz finished after another person was approved in another tab is kept with the records of the person who took it; the other person does not get it", tab);

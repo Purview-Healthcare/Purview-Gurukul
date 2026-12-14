@@ -35,26 +35,71 @@ const go = async a => { await a.page.evaluate(() => { DASH.loaded = false; showP
 const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.trim()));
 
 (async () => {
-  /* ── locked ── */
+  /* ── locked: the Dashboard has its own sign-in ── */
   {
     const a = await C.openCert({ signedIn: false });
     await a.page.evaluate(() => showPanel("dashPanel")); await a.page.waitForTimeout(150);
-    t.check(await a.page.isVisible("#dashLock") && /verify your email ID with the OTP/.test(await a.page.textContent("#dashLockMsg")), "locked: without Certification access the Dashboard asks for the OTP");
+    t.check(await a.page.isVisible("#dashLock") && /Send OTP/.test(await a.page.textContent("#dashLockMsg")) && await a.page.isVisible("#dsEmail") && await a.page.isVisible("#dsSend"), "locked: without a Dashboard sign-in the page shows its own sign-in (email ID and Send OTP)");
     t.check(a.calls.length === 0, "locked: no call to the script is made while locked");
-    t.check(await a.page.isVisible("#dashGoCert") && !(await a.page.isVisible("#dashRetry")), "locked: the button leads to Certification, not Refresh");
+    t.check(!(await a.page.isVisible("#dashRetry")) && !(await a.page.$("#dashGoCert")), "locked: no Refresh button, and no button that sends the person to Certification");
     await a.browser.close();
-    const b = await C.openCert({ access: { email: C.EMAIL, until: Date.now() + 3600000, token: "" } });
+    const b = await C.openCert({ dashAccess: { email: C.EMAIL, until: Date.now() + 3600000, token: "" } });
     await b.page.evaluate(() => showPanel("dashPanel")); await b.page.waitForTimeout(150);
-    t.check(/Lock now/.test(await b.page.textContent("#dashLockMsg")) && b.calls.length === 0, "locked: access from before the Dashboard existed (no token) asks to lock and verify again");
+    t.check(await b.page.isVisible("#dashSign") && b.calls.length === 0, "locked: a Dashboard record with no token counts as signed out");
     await b.browser.close();
-    const c = await C.openCert({ access: { email: C.EMAIL, until: Date.now() + 3600000, token: "forged.token" } });
+    const c = await C.openCert({ dashAccess: { email: C.EMAIL, until: Date.now() + 3600000, token: "forged.token" } });
     await c.page.evaluate(() => showPanel("dashPanel")); await c.page.waitForTimeout(400);
-    t.check(await c.page.isVisible("#dashLock") && /Lock now/.test(await c.page.textContent("#dashLockMsg")) && !(await c.page.isVisible("#dashBody")), "locked: a forged token is refused by the script and the page shows the lock");
+    t.check(await c.page.isVisible("#dashLock") && /sign-in has ended/.test(await c.page.textContent("#dashLockMsg")) && !(await c.page.isVisible("#dashBody")) && await c.page.isVisible("#dashSign"), "locked: a forged token is refused by the script and the page shows the sign-in again");
+    t.check(await c.page.evaluate(() => localStorage.getItem("gk_dash_access")) === null, "locked: a refused Dashboard sign-in is forgotten on this device");
     await c.browser.close();
-    const d = await C.openCert({ access: { email: "mallory@example.com", until: Date.now() + 3600000, token: "forged" } });
+    const d = await C.openCert({ dash: false, dashAccess: { email: "mallory@example.com", until: Date.now() + 3600000, token: "forged" } });
+    const mails = d.g.sent.length;   // the Certification sign-in made while opening sent one OTP mail
     await d.page.evaluate(() => showPanel("dashPanel")); await d.page.waitForTimeout(300);
-    t.check(!(await d.page.isVisible("#dashBody")) && d.g.sent.length === 0, "locked: another person's made-up access shows no data and sends no mail");
+    t.check(!(await d.page.isVisible("#dashBody")) && d.g.sent.length === mails, "locked: another person's made-up access shows no data and sends no mail");
     await d.browser.close();
+  }
+  /* ── a team member's one-assessment approval never opens the Dashboard ── */
+  {
+    const a = await C.openCert({ dash: false });
+    seed(a.g);
+    await a.page.evaluate(() => { DASH.loaded = false; showPanel("dashPanel"); }); await a.page.waitForTimeout(300);
+    t.check(await a.page.evaluate(() => !!certAccess()) && await a.page.isVisible("#dashSign") && !(await a.page.isVisible("#dashBody")), "one token: with only Certification open, the Dashboard still asks for its own sign-in");
+    t.check(!a.calls.some(c => c.action === "dash-get"), "one token: the Certification token is never sent to dash-get");
+    await a.browser.close();
+    /* even if the one-assessment token is put where the Dashboard keeps its sign-in, the script refuses it */
+    const s0 = C.server(); const one = C.accessFor(s0.g);
+    const b = await C.openCert({ dash: false, dashAccess: { email: C.EMAIL, name: "", token: one.token, until: Date.now() + 3600000 } });
+    seed(b.g);
+    await b.page.evaluate(() => { DASH.loaded = false; showPanel("dashPanel"); }); await b.page.waitForTimeout(300);
+    t.check(!(await b.page.isVisible("#dashBody")) && !/Meera Nair/.test(await b.page.innerText("body")), "one token: a one-assessment token used as a Dashboard sign-in shows no data");
+    await b.browser.close();
+  }
+  /* ── a supervisor signs in for themselves ── */
+  {
+    const a = await C.openCert({ signedIn: false });
+    seed(a.g);
+    const p = a.page;
+    await p.evaluate(() => showPanel("dashPanel")); await p.waitForTimeout(150);
+    await p.fill("#dsEmail", "Bala@Example.com"); await p.click("#dsSend"); await p.waitForTimeout(300);
+    const send = a.calls.find(c => c.action === "otp-send");
+    t.check(send && send.purpose === "self" && send.email === C.OTHER && !("name" in send), "self sign-in: Send OTP asks the script for a sign-in OTP (purpose self) to the typed email ID, with no trainee name", send);
+    const mail = a.g.sent[a.g.sent.length - 1];
+    t.check(mail.to === C.OTHER && /sign in to the Purview Gurukul Dashboard with this email ID/.test(mail.body) && /If it was not you/.test(mail.body), "self sign-in: the email says someone asked to sign in to the Dashboard with this email ID", mail.body);
+    t.check(await p.isVisible("#dsCode") && /bala@example\.com/.test(await p.textContent("#dsSent")), "self sign-in: the OTP box opens and says where the OTP went");
+    await p.fill("#dsCode", "000000"); await p.click("#dsVerify"); await p.waitForTimeout(300);
+    t.check(/not right/.test(await p.textContent("#dsErr")) && !(await p.isVisible("#dashBody")), "self sign-in: a wrong OTP is refused with tries left");
+    await p.fill("#dsCode", a.g.codeOf()); await p.click("#dsVerify"); await p.waitForTimeout(600);
+    t.check(await p.isVisible("#dashBody") && /3 of 7 up to date/.test(await p.textContent("#dashOverview")), "self sign-in: the right OTP opens the Dashboard with the data");
+    t.check((await p.textContent("#dashWho")) === C.OTHER, "self sign-in: the Dashboard shows whose sign-in it is");
+    const rec = await p.evaluate(() => JSON.parse(localStorage.getItem("gk_dash_access")));
+    t.check(rec && rec.email === C.OTHER && rec.token && Math.abs(rec.until - Date.now() - 12 * 3600000) < 60000 && Object.keys(rec).sort().join() === "email,name,token,until", "self sign-in: kept under gk_dash_access as {email, name, token, until}, for 12 hours", rec);
+    t.check(await p.evaluate(() => localStorage.getItem("gk_cert_access")) === null && await p.isVisible("#certLock") === false, "self sign-in: it does not open Certification");
+    t.check(!(await p.evaluate(() => Object.keys(localStorage).some(k => /data:image/.test(localStorage.getItem(k))))), "self sign-in: nothing in storage holds a signature picture");
+    await p.click("#dashSignOut"); await p.waitForTimeout(150);
+    t.check(!(await p.isVisible("#dashBody")) && await p.isVisible("#dashSign") && await p.evaluate(() => localStorage.getItem("gk_dash_access")) === null, "sign out: the Dashboard locks and its sign-in is forgotten on this device");
+    t.check(!(await p.$$eval("#dashProjects .dcard", e => e.length)) || !(await p.isVisible("#dashProjects")), "sign out: the data is no longer shown");
+    t.check(!a.errors.length, "self sign-in: no page errors", a.errors);
+    await a.browser.close();
   }
 
   /* ── data agrees everywhere ── */
@@ -174,7 +219,7 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
     t.check(/Could not save/.test(await p.textContent(".derr")) && await p.getAttribute(card, "data-st") === "yes", "script returns ok:false: it says could not save and the card is unchanged");
     await p.click("#dashEdit .dcancel >> nth=1");
     mode = "noaccess"; await trySave();
-    t.check(/Lock now/.test(await p.textContent(".derr")), "script says no access: the person is told to lock and verify again");
+    t.check(/Sign in again/.test(await p.textContent(".derr")), "script says no access: the person is told to sign in to the Dashboard again");
     await p.click("#dashEdit .dcancel >> nth=1");
     mode = "html"; await trySave();
     t.check(/Could not save/.test(await p.textContent(".derr")) && !a.errors.length, "script returns a page that is not JSON: handled, no page error", a.errors);
@@ -213,7 +258,7 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
   }
   /* ── a certificate taken in the app shows up on the dashboard ── */
   {
-    const a = await C.openCert();
+    const a = await C.openCert({ trainee: "Isha Rao" });
     await C.showCert(a.page, "denials");
     await C.takeTest(a.page, "Isha Rao", "all"); await a.page.waitForTimeout(300);
     await go(a);
