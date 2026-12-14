@@ -2554,8 +2554,9 @@ function certStart(d,p){
     const saved=certSave(c), nosave=saved?"":". This attempt could not be saved on this device: storage is full or blocked";
     /* the certificate is recorded with the email script, which answers with the signature pictures for it;
        then a copy is emailed to the supervisor who approved (with or without the pictures) */
-    /* with the token of the approval that started this quiz: another person may have been approved meanwhile */
-    if(issue&&saved){ const logged=typeof certLog==="function"?certLog(d.k,nm,pct,r.train[d.k].id,acc.token||""):null;
+    /* with the token of the approval that started this quiz (another person may have been approved meanwhile),
+       and only while a sign-in is still open on this device */
+    if(issue&&saved){ const logged=typeof certLog==="function"?certLog(d.k,nm,pct,r.train[d.k].id,certAccess()?acc.token||"":""):null;
       if(here) Promise.resolve(logged).then(()=>certMail(d,p,true,acc)); }
     if(!here){ toast((issue?"Cleared: the certificate is kept with "+nm+"’s records":"Saved with "+nm+"’s records")+nosave+". "+nm+" sees it when approved again."); certRefresh(); return; }
     if(issue&&!saved) toast("Cleared, but the certificate could not be saved on this device: storage is full or blocked");
