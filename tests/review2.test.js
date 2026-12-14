@@ -48,7 +48,7 @@ const A = "asha@example.com", B = "bala@example.com";
 
   /* ── cert-log: one key with many holders ── */
   {
-    const g = load(); g.setList(A + ", " + B); const tok = g.login(A).token;
+    const g = load(); g.setList(A + ", " + B); const tok = g.loginSelf(A).token;
     const people = {}; for (let i = 0; i < 300; i++) people["f" + String(i).padStart(15, "0")] = "2026-0" + (1 + i % 9) + "-1" + (i % 10);
     g.props.set("CERTS_rcm", JSON.stringify({ n: 300, people }));
     const rs = []; for (let i = 0; i < 3; i++) rs.push(g.post({ action: "cert-log", token: tok, k: "rcm", name: "Asha " + i, pct: 90 }));
@@ -59,7 +59,7 @@ const A = "asha@example.com", B = "bala@example.com";
     const gone = Object.keys(people).filter(f => !(f in c.people)), kept = Object.keys(people).filter(f => f in c.people);
     t.check(gone.length > 0 && gone.every(f => kept.every(k => people[f] <= people[k])), "the holders dropped are the ones with the oldest dates", { dropped: gone.length, kept: kept.length });
     /* a refused write changes nothing */
-    const g2 = load(); g2.setList(A); const tok2 = g2.login(A).token;
+    const g2 = load(); g2.setList(A); const tok2 = g2.loginSelf(A).token;
     g2.post({ action: "cert-log", token: tok2, k: "denials", name: "Asha", pct: 80 });
     const before = [g2.props.get("CERTS_denials"), g2.props.get("CERT_RECENT")];
     const orig = g2.run("PropertiesService").getScriptProperties;

@@ -127,7 +127,8 @@ for (const [name, v] of [["text", "garbage"], ["old plain number", "7"], ["null"
 
 /* ── dashboard save ── */
 const login = g => { g.login(A); return g.post({ action: "otp-send", email: "bala@example.com" }) && null; };
-function token(g) { g.post({ action: "otp-send", email: A }); const v = g.post({ action: "otp-verify", email: A, code: g.codeOf() }); return v.token; }
+/* a supervisor's own sign-in (purpose self): the token the Dashboard calls carry */
+function token(g) { g.post({ action: "otp-send", email: A, purpose: "self" }); const v = g.post({ action: "otp-verify", email: A, code: g.codeOf() }); return v.token; }
 {
   const g = fresh(); const tok = token(g);
   const save = o => g.post(Object.assign({ action: "dash-save", token: tok, id: "loula", status: "yes" }, o));

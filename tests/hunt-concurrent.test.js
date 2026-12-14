@@ -167,7 +167,9 @@ async function addClaim(p, ref, score) {
     const c1 = await gk(A, c => c.train && c.train.denials);
     t.check(c1.train.rcm && c1.train.rcm.pct === 100 && c1.train.denials && c1.train.denials.pct === 85, "passes from two open tabs both survive in storage (RCM Basics 100, Denials 85)", { train: Object.keys(c1.train), last: Object.keys(c1.last) });
     t.check(c1.last.rcm && c1.last.denials, "the last attempts from both tabs are kept");
-    t.check(JSON.parse(a.g.props.get("CERTS_rcm") || "{}").n === 1 && JSON.parse(a.g.props.get("CERTS_denials") || "{}").n === 1, "the Dashboard counts one pass for each assessment");
+    /* both tabs carry the same one-assessment approval, and one approval records one certificate */
+    const logs = a.calls.filter(c => c.action === "cert-log").length, counted = ["rcm", "denials"].reduce((n, k) => n + (JSON.parse(a.g.props.get("CERTS_" + k) || "{}").n || 0), 0);
+    t.check(logs === 2 && counted === 1, "one approval used in two tabs: both passes are sent, the Dashboard counts only one certificate", { logs, counted });
     // QA in both tabs on the same process, plus process training in tab A
     await A.evaluate(pid => { const c = certLoad(); c.train["proc:" + pid] = { name: "Asha Rao", date: "1 November 2026", score: 18, n: 20, pct: 90, id: "GK-T-2" }; certSave(c); }, pid);
     await C.showCert(A, "qa", pid); await C.showCert(B, "qa", pid);
@@ -285,20 +287,20 @@ async function addClaim(p, ref, score) {
     await a.browser.close();
   }
   {
-    // Lock now while a save is pending
+    // Dashboard Sign out while a save is pending
     let n = 0;
     const a = await C.openCert({ over: async (body, g) => { if (body.action === "dash-save") { const r = g.post(body); await sleep(700); return r; } } });
     const p = a.page; await p.evaluate(() => showPanel("dashPanel")); await p.waitForTimeout(400);
     const id = await p.evaluate(() => dashItems()[0].id);
     await p.evaluate(id => dashEdit(id), id); await p.waitForTimeout(80);
     await p.click("#dashEdit .dseg label.other"); await p.fill("#dashEdit textarea[name=dreason]", "tracked live"); await p.click("#dashEdit button[type=submit]");
-    await p.evaluate(() => { showPanel("certPanel"); document.querySelector("#certLockNow").click(); });
+    await p.evaluate(() => { document.querySelector("#dashSignOut").click(); });
     await p.waitForTimeout(1000);
-    t.check(JSON.parse(a.g.props.get("DASH_PROJECTS"))[id].status === "other", "a save sent just before Lock now still reaches the script");
+    t.check(JSON.parse(a.g.props.get("DASH_PROJECTS"))[id].status === "other", "a save sent just before Sign out still reaches the script");
     await p.evaluate(() => showPanel("dashPanel")); await p.waitForTimeout(200);
-    t.check(await p.isVisible("#dashLock") && !(await p.isVisible("#dashBody")), "after Lock now the Dashboard stays locked even though a save answered later");
-    t.check(await p.evaluate(() => !certAccess()), "after Lock now there is still no access record when the pending save answers");
-    t.check(!a.errors.length, "no page errors from Lock now during a pending save", a.errors);
+    t.check(await p.isVisible("#dashLock") && !(await p.isVisible("#dashBody")), "after Sign out the Dashboard stays locked even though a save answered later");
+    t.check(await p.evaluate(() => !dashAccess() && localStorage.getItem("gk_dash_access") === null), "after Sign out there is still no Dashboard sign-in when the pending save answers");
+    t.check(!a.errors.length, "no page errors from Sign out during a pending save", a.errors);
     await a.browser.close();
   }
   {
@@ -323,7 +325,7 @@ async function addClaim(p, ref, score) {
   {
     // two quick saves on different rows both stay (script side, no page)
     const g = load({ start: Date.now() }); g.setList(C.EMAIL);
-    const v = g.login(C.EMAIL);
+    const v = g.loginSelf(C.EMAIL);
     const s1 = g.post({ action: "dash-save", token: v.token, id: "abw", status: "no", reason: "one" });
     const s2 = g.post({ action: "dash-save", token: v.token, id: "hagion", status: "yes" });
     const s3 = g.post({ action: "dash-save", token: v.token, id: "abw", status: "other", reason: "three" });

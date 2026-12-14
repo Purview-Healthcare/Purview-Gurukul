@@ -1,4 +1,4 @@
-/* Certification flows in Chromium: the OTP lock, the 12 hour access, the name rule, every kind of
+/* Certification flows in Chromium: the OTP lock, the 4 hour approval, the name rule, every kind of
    assessment (all right, all wrong, the 80% line), the certificate printout, the final test by area,
    and the Quality (QA claims) certificate. The Apps Script is the real script code behind a mock. */
 "use strict";
@@ -15,7 +15,7 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     await p.evaluate(() => showPanel("certPanel"));
     t.check(await p.isVisible("#certLock") && !(await p.isVisible("#certBody")), "locked: without access Certification shows the email box and hides the assessments");
     await p.evaluate(() => showPanel("dashPanel")); await p.waitForTimeout(100);
-    t.check(await p.isVisible("#dashLock") && !(await p.isVisible("#dashBody")), "locked: the Dashboard is locked too without access");
+    t.check(await p.isVisible("#dashLock") && !(await p.isVisible("#dashBody")) && await p.isVisible("#dashSign"), "locked: the Dashboard is locked too, with its own sign-in");
     await p.evaluate(() => showPanel("certPanel"));
     await C.sendOtp(p, "not-an-email");
     t.check(/full email ID/.test(await p.textContent("#clErr")) && a.calls.length === 0, "lock: a bad email ID is refused on the page, no call is made");
@@ -38,7 +38,8 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     t.check(await p.isVisible("#certBody") && !(await p.isVisible("#certLock")), "lock: the right OTP opens Certification");
     const rec = await p.evaluate(() => JSON.parse(localStorage.getItem("gk_cert_access")));
     const hrs = (rec.until - Date.now()) / 3600000;
-    t.check(rec.email === C.EMAIL && hrs > 11.9 && hrs <= 12.01 && rec.token.indexOf(".") > 0, "access: saved on this device for 12 hours with the token", { email: rec.email, hrs });
+    t.check(rec.email === C.EMAIL && hrs > 3.9 && hrs <= 4.01 && rec.token.indexOf(".") > 0, "access: saved on this device for 4 hours (one assessment) with the token", { email: rec.email, hrs });
+    t.check(!("sign" in rec) && !("managerSign" in rec) && !/data:image/.test(JSON.stringify(rec)), "access: the access record holds no signature pictures", Object.keys(rec));
     t.check(!(await p.evaluate(() => JSON.stringify(localStorage)).then(s => /\b\d{6}\b/.test(s.replace(/\d{13}/g, "")))) , "access: the OTP itself is not kept in the browser");
     await p.reload(); await p.waitForTimeout(300); await p.evaluate(() => showPanel("certPanel"));
     t.check(await p.isVisible("#certBody"), "access: still open after the page is reloaded");
@@ -46,7 +47,7 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     await p.click("#certLockNow");
     t.check(await p.isVisible("#certLock") && !(await p.evaluate(() => localStorage.getItem("gk_cert_access"))) && await p.inputValue("#certName") === "", "lock now: closes Certification, removes the access record and clears the name box");
     await p.evaluate(() => showPanel("dashPanel")); await p.waitForTimeout(100);
-    t.check(await p.isVisible("#dashLock"), "lock now: the Dashboard is locked as well");
+    t.check(await p.isVisible("#dashLock") && !a.calls.some(c => c.action === "dash-get"), "lock now: the Dashboard stays locked (a team member's approval never opened it)");
     t.check(!a.errors.length, "lock: no page errors", a.errors);
     await a.browser.close();
   }
@@ -65,12 +66,12 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     await b.page.evaluate(() => { showPanel("askPanel"); showPanel("certPanel"); });
     t.check(await b.page.isVisible("#certLock"), "expiry: opening the tab again after the time has passed locks it");
     await b.browser.close();
-    const c = await C.openCert({ access: { email: "mallory@example.com", until: Date.now() + 3600000, token: "" } });
+    const c = await C.openCert({ dash: false, access: { email: "mallory@example.com", until: Date.now() + 3600000, token: "" } });
     await c.page.evaluate(() => showPanel("certPanel"));
     // owner decision (O3): the Certification lock is on the page only, so this is reported, not checked
     console.log("  info  lock: a hand-written access record " + ((await c.page.isVisible("#certBody")) ? "opens" : "does not open") + " Certification without an OTP (the lock is only on the page; questions are public in the code)");
     await c.page.evaluate(() => showPanel("dashPanel")); await c.page.waitForTimeout(150);
-    t.check(await c.page.isVisible("#dashLock") && /Lock now/.test(await c.page.textContent("#dashLockMsg")), "lock: the same fake record cannot open the Dashboard (the server checks the token)");
+    t.check(await c.page.isVisible("#dashLock") && await c.page.isVisible("#dashSign") && !c.calls.some(x => x.action === "dash-get"), "lock: the same fake record cannot open the Dashboard (it has its own sign-in)");
     await c.browser.close();
   }
 
@@ -189,8 +190,8 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     const rec = await p.evaluate(() => document.querySelector("#dashRecent").innerHTML);
     t.check(rec.indexOf("<img src=x") < 0, "name: the Dashboard shows the HTML name as text", rec.slice(0, 200));
     await a.browser.close();
-    const b = await C.openCert(); await C.showCert(b.page, "rcm");
     const long = "N".repeat(300);
+    const b = await C.openCert({ trainee: long }); await C.showCert(b.page, "rcm");
     await C.takeTest(b.page, long, "all");
     await b.page.click(".certpane:not([hidden]) .cprint"); await b.page.waitForTimeout(200);
     t.check((await C.sheetText(b.page)).indexOf(long) >= 0, "name: a 300 letter name is printed in full (no limit on the page; the Dashboard keeps 80)");
@@ -260,6 +261,21 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     await p.click(pane + " .cprint"); await p.waitForTimeout(150);
     t.check(a.calls.filter(c => c.k === "qa:abw").length === 1, "QA certificate: printing again does not count it twice");
     t.check(!a.errors.length, "QA: no page errors", a.errors);
+    await a.browser.close();
+  }
+  /* ── QA certificate under a one-assessment approval not used yet: it does not use up the approval ── */
+  {
+    const a = await C.openCert({ signedIn: false });
+    const acc = Object.assign(C.accessFor(a.g), { trainee: "Asha Rao", once: true, used: false });
+    const p = a.page;
+    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); }, acc);
+    await p.evaluate(() => { const c = certLoad(); c.name = "Asha Rao"; c.train["proc:abw"] = { name: "Asha Rao", date: certDate(), score: 20, n: 20, pct: 100, id: "GK-P-ABW-TEST02" }; c.qa.abw = { rows: [96, 97, 98, 99, 100].map((s, i) => ({ ref: "R" + i, date: "2026-11-01", score: s })) }; certSave(c); showPanel("certPanel"); CERT_PROC = "abw"; certShow("qa"); });
+    await p.click(".certpane:not([hidden]) .cprint"); await p.waitForTimeout(300);
+    t.check(/Certificate of Quality/.test(await C.sheetText(p)) && !a.calls.some(c => c.action === "cert-log"), "QA certificate with an unused one-assessment approval: it prints, and is not recorded (the approval stays for the assessment)", a.calls.map(c => c.action));
+    await C.showCert(p, "rcm"); await C.takeTest(p, "Asha Rao", "all"); await p.waitForTimeout(500);
+    const logs = a.calls.filter(c => c.action === "cert-log");
+    t.check(logs.length === 1 && logs[0].k === "rcm" && JSON.parse(a.g.props.get("CERTS_rcm")).n === 1, "the assessment afterwards is recorded with that approval", logs.map(l => l.k));
+    t.check(!a.errors.length, "QA with an approval: no page errors", a.errors);
     await a.browser.close();
   }
   /* ── QA default audit date vs certificate date: same device, same instant ── */

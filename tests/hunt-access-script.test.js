@@ -1,6 +1,6 @@
 /* Bug hunt: access control and time rules in tools/gurukul-email.gs (through tests/gas-harness.js, mail and
-   Google services mocked) and the page side of the 12 hour access (index.html, in Chromium with the script
-   mocked). A: tokens on every action. B: email normalizing and the approved list. C: OTP and access times,
+   Google services mocked) and the page side of the access times (index.html, in Chromium with the script
+   mocked): a supervisor's own Dashboard sign-in lasts 12 hours, a team member's one-assessment approval 4. A: tokens on every action. B: email normalizing and the approved list. C: OTP and access times,
    code reuse. D: HTML, line breaks and header-like text in mails, and what error replies reveal.
    Made-up addresses on example.com only. */
 "use strict";
@@ -24,9 +24,9 @@ const body = (g, action, tok) => {
 /* ── A. every access-checked action refuses a bad token and changes nothing ── */
 {
   const g = fresh();
-  const tokA = g.login(A).token;
+  const tokA = g.loginSelf(A).token;
   g.clock.now += 2 * MIN;
-  const tokB = g.login(B).token;
+  const tokB = g.loginSelf(B).token;
   const [bodyA, sigA] = tokA.split("."), [bodyB, sigB] = tokB.split(".");
   const hmacOther = b => crypto.createHmac("sha256", "some other secret").update(b).digest("base64").replace(/\+/g, "-").replace(/\//g, "_");
   const odd = Buffer.from("justtext").toString("base64").replace(/=+$/, "");
@@ -73,14 +73,14 @@ const body = (g, action, tok) => {
 /* token expiry and shape, built with the script's own signer */
 {
   const g = fresh(), now = g.clock.now;
-  const mk = (email, until) => g.exp.token_(email, until);
+  const mk = (email, until) => g.exp.token_(email, until, "sup");
   t.check(g.post(body(g, "dash-get", mk(A, now + 1))).ok === true, "A: a token that ends one millisecond from now still works");
   t.check(g.post(body(g, "dash-get", mk(A, now))).error === "no-access", "A: a token whose end time is exactly now is refused");
   t.check(g.post(body(g, "dash-get", mk(A, now - 1))).error === "no-access", "A: a token that ended a millisecond ago is refused");
   t.check(g.post(body(g, "dash-get", mk(OUT, now + HOUR))).error === "no-access", "A: a correctly signed token for an email that is not on the list is refused");
   t.check(g.post(body(g, "dash-get", mk(A.toUpperCase(), now + HOUR))).email === A, "A: a token holding the email in capitals is read as the lower case address");
   t.check(g.post(body(g, "dash-get", mk("not an email", now + HOUR))).error === "no-access", "A: a signed token holding something that is not an email is refused");
-  const nb = Buffer.from(A + "|abc").toString("base64").replace(/=+$/, "");
+  const nb = Buffer.from("v2|" + A + "|abc|sup||").toString("base64").replace(/=+$/, "");
   t.check(g.post(body(g, "dash-get", nb + "." + g.exp.sign_(nb))).error === "no-access", "A: a signed token with a non-numeric end time is refused");
 }
 
@@ -161,8 +161,8 @@ const body = (g, action, tok) => {
   g6.post({ action: "otp-send", email: A }); const c6 = g6.codeOf();
   t.check(g6.post({ action: "otp-verify", email: B, code: c6 }).error === "expired", "C: person A's code does not work for person B");
   /* token: exactly 12 hours */
-  const g7 = fresh(); const v7 = g7.login(A);
-  t.check(v7.ok && v7.hours === 12, "C: the sign-in reply says 12 hours");
+  const g7 = fresh(); const v7 = g7.loginSelf(A);
+  t.check(v7.ok && v7.hours === 12, "C: the Dashboard sign-in reply says 12 hours");
   const issued = g7.clock.now;
   g7.clock.now = issued + 12 * HOUR - 1;
   t.check(g7.post(body(g7, "dash-get", v7.token)).ok === true, "C: the token works one millisecond before 12 hours");
@@ -171,13 +171,25 @@ const body = (g, action, tok) => {
   g7.clock.now = issued + 30 * 24 * HOUR;
   t.check(g7.post(body(g7, "dash-save", v7.token)).error === "no-access" && g7.post(body(g7, "cert-log", v7.token)).error === "no-access", "C: far in the future (30 days) every action refuses the old token");
   /* clock moved back: a token is not valid before it was made, and it does not live longer than 12 hours from issue in server time */
-  const g8 = fresh(); const v8 = g8.login(A); const t0 = g8.clock.now;
+  const g8 = fresh(); const v8 = g8.loginSelf(A); const t0 = g8.clock.now;
   g8.clock.now = t0 - 5 * 24 * HOUR;
   const back = g8.post(body(g8, "dash-get", v8.token));
   t.check(back.ok === true, "C: if the server clock steps back, the token keeps its original end time (it cannot be shortened or lengthened)", back);
   /* a new sign-in does not cancel the older token (design: tokens are stateless) */
-  const g9 = fresh(); const a1 = g9.login(A); g9.clock.now += 2 * MIN; const a2 = g9.login(A);
+  const g9 = fresh(); const a1 = g9.loginSelf(A); g9.clock.now += 2 * MIN; const a2 = g9.loginSelf(A);
   t.check(g9.post(body(g9, "dash-get", a1.token)).ok === true && g9.post(body(g9, "dash-get", a2.token)).ok === true, "C: signing in again leaves the earlier token valid until its own end (tokens are not revocable)");
+  /* a team member's one-assessment approval: exactly 4 hours */
+  const ga = fresh(); const va = ga.login(A); const ia = ga.clock.now;
+  t.check(va.ok && va.hours === 4 && va.kind === "one", "C: the one-assessment approval says 4 hours", Object.assign({}, va, { token: "..." }));
+  const logA = () => ga.post({ action: "cert-log", token: va.token, k: "rcm", name: "Test Person", pct: 90 });
+  ga.clock.now = ia + 4 * HOUR;
+  t.check(logA().error === "no-access" && !ga.props.has("CERTS_rcm"), "C: the one-assessment token is refused at exactly 4 hours");
+  ga.clock.now = ia + 4 * HOUR - 1;
+  t.check(logA().ok === true, "C: the one-assessment token still works one millisecond before 4 hours");
+  /* a sign-in for oneself needs no trainee name, and its OTP mail says so */
+  const gs = fresh(); const ss = gs.post({ action: "otp-send", email: A, purpose: "self" });
+  t.check(ss.ok && /^Purview Gurukul Dashboard OTP: \d{6}$/.test(gs.sent[0].subject) && !/Test Person/.test(gs.sent[0].body), "C: a Dashboard sign-in OTP needs no trainee name, and its mail names no one", gs.sent[0] && gs.sent[0].subject);
+  t.check(gs.post({ action: "otp-send", email: A, purpose: "assess", name: "" }).error === "no-name", "C: an assessment OTP still needs the trainee's name");
   /* OTP limits do not block a sign-in after a failed mail */
   const gf = load({ mailFails: true }); gf.setList(A);
   const f1 = gf.post({ action: "otp-send", email: A });
@@ -210,7 +222,7 @@ const body = (g, action, tok) => {
   g5.post({ message: "Hello there.\r\nBcc: evil@example.com\r\nSubject: other", type: "x" });
   t.check(g5.sent[0].subject === "Gurukul feedback: x" && g5.sent[0].body.indexOf("\nBcc: evil@example.com\nSubject: other") > 0, "D: header-like text in the message stays in the body and the subject is unchanged");
   /* error replies reveal nothing */
-  const gl = fresh(); const tok = gl.login(A).token; const seen = [];
+  const gl = fresh(); const tok = gl.loginSelf(A).token; const seen = [];
   const calls = [ "x", "null", "[]", "{", { action: "otp-send" }, { action: "otp-send", email: OUT }, { action: "otp-send", email: A }, { action: "otp-verify", email: OUT, code: "123456" },
     { action: "otp-verify", email: A, code: "1" }, { action: "otp-verify", email: A, code: null }, { action: "dash-get" }, { action: "dash-get", token: "a.b" }, { action: "dash-save", token: tok, id: "A B", status: "yes" },
     { action: "dash-save", token: tok, id: "abw", status: "bad" }, { action: "dash-save", token: tok, id: "abw", status: "no" }, { action: "cert-log", token: tok, k: "evil" }, { message: "" }, { message: "ok message", attachments: "no" } ];
@@ -226,7 +238,7 @@ const body = (g, action, tok) => {
 
 /* ── E. the certificate log under load ── */
 {
-  const g = fresh(); const tok = g.login(A).token;
+  const g = fresh(); const tok = g.loginSelf(A).token;
   const oks = []; let lastFail = null;
   const TAMIL = "\u0b85".repeat(40);   /* a 40 letter name in Tamil script: 3 bytes a letter in storage */
   for (let i = 0; i < 70; i++) {
@@ -236,10 +248,10 @@ const body = (g, action, tok) => {
   const stored = JSON.parse(g.props.get("CERTS_proc:hagion")).n, good = oks.filter(Boolean).length;
   t.check(oks.every(Boolean), "E: 70 certificates with a 40 letter non-Latin name can all be logged (the recent list is capped at 60)", "first failure at call " + (oks.indexOf(false) + 1) + ": " + JSON.stringify(lastFail));
   t.check(stored === good, "E: a certificate whose log call failed is not counted anyway (count must equal the successful calls)", "count stored " + stored + ", successful calls " + good);
-  const gL = fresh(); const tokL = gL.login(A).token; let okL = 0;
+  const gL = fresh(); const tokL = gL.loginSelf(A).token; let okL = 0;
   for (let i = 0; i < 70; i++) if (gL.post({ action: "cert-log", token: tokL, k: "spec:vision", name: "N".repeat(80), pct: 100 }).ok) okL++;
   t.check(okL === 70, "E: 70 certificates with the longest Latin name (80 letters) are all logged, though the recent list is within 160 bytes of the limit", okL + " of 70, recent list " + Buffer.byteLength(gL.props.get("CERT_RECENT")) + " bytes");
-  const g2 = fresh(); const tok2 = g2.login(A).token;
+  const g2 = fresh(); const tok2 = g2.loginSelf(A).token;
   for (let i = 0; i < 70; i++) g2.post({ action: "cert-log", token: tok2, k: "rcm", name: "Ravi Kumar " + i, pct: 85 });
   t.check(JSON.parse(g2.props.get("CERT_RECENT")).length === 60 && JSON.parse(g2.props.get("CERTS_rcm")).n === 70, "E: with ordinary names, 70 certificates are all counted and the recent list keeps 60");
   const big = g2.post({ action: "dash-save", token: tok2, id: "abw", status: "no", reason: "r".repeat(600), scope: Array(12).fill("s".repeat(60)), manager: "m".repeat(80), tl: "t".repeat(80) });
@@ -260,7 +272,7 @@ const body = (g, action, tok) => {
     await a.page.click("#dashReload"); await a.page.waitForTimeout(400);
     const txt = await a.page.innerText("body");
     t.check(!(await a.page.isVisible("#dashBody")) && await a.page.isVisible("#dashLock") && !/SECRET-REASON-TEXT/.test(txt), "F: after the script refuses (person removed), the page shows the lock message and none of the earlier data", await a.page.textContent("#dashLockMsg"));
-    t.check(/Lock now/.test(await a.page.textContent("#dashLockMsg")) && await a.page.isVisible("#dashGoCert"), "F: the refusal message tells the person what to do (lock now and verify again)");
+    t.check(/Sign in again/.test(await a.page.textContent("#dashLockMsg")) && await a.page.isVisible("#dashSign") && await a.page.evaluate(() => localStorage.getItem("gk_dash_access")) === null, "F: the refusal message tells the person what to do (sign in again), shows the sign-in and forgets the refused one");
     t.check(!a.errors.length, "F: no page errors during the refusal", a.errors);
     await a.browser.close();
   }
@@ -273,12 +285,12 @@ const body = (g, action, tok) => {
     await a.page.click("#certPanel", { trial: false }).catch(() => {});
     await a.browser.close();
   }
-  /* page access boundary: exactly 12 hours, one millisecond before, and a device clock far ahead or behind */
+  /* page access boundary: exactly 4 hours for a one-assessment approval, one millisecond before, and a device clock far ahead or behind */
   {
     const a = await C.openCert({ initExtra: hide });
     const until = await a.page.evaluate(() => JSON.parse(localStorage.getItem("gk_cert_access")).until);
     const nowMs = await a.page.evaluate(() => Date.now());
-    t.check(until - nowMs > 12 * HOUR - 60000 && until - nowMs <= 12 * HOUR, "F: a fresh sign-in stored on the page ends 12 hours from now", until - nowMs);
+    t.check(until - nowMs > 4 * HOUR - 60000 && until - nowMs <= 4 * HOUR, "F: a fresh approval stored on the page ends 4 hours from now", until - nowMs);
     const probe = at => a.page.evaluate(([x, u]) => { window.__fz = x; return { open: !!certAccess(), left: u - Date.now(), stored: localStorage.getItem("gk_cert_access") !== null }; }, [at, until]);
     /* the clock-moved-back probe runs before the end time is reached: once access has ended, the record is removed */
     const r1 = await probe(until - 1), r5 = await probe(until - 5 * 24 * HOUR), r2 = await probe(until), r3 = await probe(until + 1), r4 = await probe(until + 365 * 24 * HOUR);
@@ -288,22 +300,22 @@ const body = (g, action, tok) => {
     t.check(r5.open, "F: a device clock moved back 5 days keeps access open (the script's token still ends on its own clock, so the Dashboard would refuse)");
     await a.browser.close();
   }
-  /* a page left open on Certification when the 12 hours end */
+  /* a page left open on Certification when the 4 hours end */
   {
     const a = await C.openCert({ initExtra: hide });
     await C.showCert(a.page, "rcm");
     t.check(await a.page.isVisible("#certBody"), "F: Certification is open right after sign-in");
-    await a.page.evaluate(() => { window.__off = 13 * 3600000; });
+    await a.page.evaluate(() => { window.__off = 5 * 3600000; });
     const r = await C.takeTest(a.page, "Asha Rao", "all");
     const stillOpen = await a.page.isVisible("#certBody");
-    // info only, R3-2 owner decision: whether an open page re-locks itself after 12 hours.
-    t.info(!stillOpen && !a.calls.some(c => c.action === "cert-log") && !(r.pct || "").includes("100"), "F: a page left open past 12 hours locks itself, so a test cannot be taken and a certificate issued after the access has ended", { bodyStillVisible: stillOpen, took: r.n, big: r.big, scriptCalls: a.calls.map(c => c.action) });
+    // info only, R3-2 owner decision: whether an open page re-locks itself after its access ends.
+    t.info(!stillOpen && !a.calls.some(c => c.action === "cert-log") && !(r.pct || "").includes("100"), "F: a page left open past 4 hours locks itself, so a test cannot be taken and a certificate issued after the access has ended", { bodyStillVisible: stillOpen, took: r.n, big: r.big, scriptCalls: a.calls.map(c => c.action) });
     await a.browser.close();
   }
   /* certificate issued while the token is refused: nothing is counted on the Dashboard */
   {
     const a = await C.openCert({});
-    a.g.clock.now += 13 * HOUR;
+    a.g.clock.now += 5 * HOUR;
     await C.showCert(a.page, "rcm");
     await C.takeTest(a.page, "Asha Rao", "all"); await a.page.waitForTimeout(400);
     const logs = a.calls.filter(c => c.action === "cert-log");

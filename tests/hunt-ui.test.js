@@ -290,9 +290,12 @@ async function playIn(page, root, right) {
     });
     t.check(/2 of 7 up to date/.test(edit.ov) && edit.due === "0" && edit.st === "yes" && edit.toast === "Saved" && edit.modal === 0, "Dashboard: saving a row updates the overview, the card, the review-due flag and closes the form at once", edit);
     t.check(edit.chip.some(c => /^Review due0$/.test(c)) && edit.chip.some(c => /^Up to date2$/.test(c)), "Dashboard: the filter chip counts update after a save", edit.chip);
+    /* Certification's Lock now does not touch the Dashboard's own sign-in; the Dashboard's Sign out does */
     await page.evaluate(() => { showPanel("certPanel"); certLockNow(); showPanel("dashPanel"); }); await page.waitForTimeout(300);
+    const still = await page.evaluate(() => !document.getElementById("dashBody").hidden);
+    await page.evaluate(() => { document.getElementById("dashSignOut").click(); }); await page.waitForTimeout(300);
     const lock = await page.evaluate(() => ({ body: !document.getElementById("dashBody").hidden, lock: !document.getElementById("dashLock").hidden, vis: document.getElementById("dashBody").offsetHeight > 0 }));
-    t.check(!lock.body && lock.lock && !lock.vis, "Dashboard: after Lock now the Dashboard shows the lock message and no data", lock);
+    t.check(still && !lock.body && lock.lock && !lock.vis, "Dashboard: Lock now in Certification leaves the Dashboard sign-in alone; the Dashboard's Sign out shows the lock message and no data", Object.assign({ still }, lock));
     t.check(!errors.length, "Dashboard printout and lock: no page errors", errors);
     await a.browser.close();
   }

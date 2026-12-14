@@ -177,7 +177,8 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
   {
     const a = await open(); const p = a.page; await go(a);
     const before = await p.textContent("#dashOverview");
-    await p.evaluate(() => { certLog("proc:abw", "Live Person", 91); certLog("qa:abw", "Live Person", 88); certLog("rcm", "Live Person", 95); });
+    /* three certificates recorded under a supervisor's own token (a one-assessment approval records only one) */
+    await p.evaluate(() => { const x = certAccess(); x.token = dashToken(); localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLog("proc:abw", "Live Person", 91); certLog("qa:abw", "Live Person", 88); certLog("rcm", "Live Person", 95); });
     await p.waitForTimeout(700);
     await go(a);
     const stats = await p.$$eval("#dashStats .dstat", els => els.map(e => [e.querySelector(".dl").textContent, +e.querySelector("b").textContent, e.querySelector("em").textContent]));
@@ -195,7 +196,7 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
   /* open the Dashboard before the cert-log reply has come back (Apps Script is slow) */
   {
     const a = await open({ over: async b => { if (b.action === "cert-log") await sleep(1200); return undefined; } }); const p = a.page; await go(a);
-    await p.evaluate(() => { certLog("rcm", "Quick Person", 90); });
+    await p.evaluate(() => { const x = certAccess(); x.token = dashToken(); localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLog("rcm", "Quick Person", 90); });
     await p.evaluate(() => { showPanel("certPanel"); }); await p.waitForTimeout(100);
     await p.evaluate(() => { showPanel("dashPanel"); }); await p.waitForTimeout(2000);
     const shown = +(await p.textContent("#dashOverview .dov-b b"));
@@ -209,12 +210,12 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
     const a = await open(); const p = a.page;
     a.g.props.set("DASH_PROJECTS", JSON.stringify({ abw: { status: "no", reason: "<i>pending</i>", manager: "M", tl: "T", scope: ["a"], by: "bala@example.com", at: iso(Date.now()) } }));
     await go(a);
-    const tok = await p.evaluate(() => (certAccess() || {}).token);
+    const tok = await p.evaluate(() => (dashAccess() || {}).token);
     await p.click("#dashPrint"); await p.waitForTimeout(200);
     const pt = await C.sheetText(p), ph = await C.sheet(p);
     t.check(tok && pt.indexOf(tok) < 0 && ph.indexOf(tok) < 0 && pt.indexOf(C.EMAIL) < 0, "print sheet: the signed-in person's email and the access token are not printed");
     t.check(/Updated|by bala@example\.com/.test(pt) && ph.indexOf("<i>pending") < 0, "print sheet: the last editor is named and the reason is printed as text");
-    t.check(!(await p.evaluate(() => localStorage.getItem("gk_cert_access") && document.getElementById("printSheet").textContent.indexOf(JSON.parse(localStorage.getItem("gk_cert_access")).token) >= 0)), "print sheet: nothing from the stored access record is in it");
+    t.check(!(await p.evaluate(() => ["gk_cert_access", "gk_dash_access"].some(k => localStorage.getItem(k) && document.getElementById("printSheet").textContent.indexOf(JSON.parse(localStorage.getItem(k)).token) >= 0))), "print sheet: nothing from the stored access records is in it");
     await a.browser.close();
   }
 
@@ -227,7 +228,7 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
     dead = true; await p.click(FORM + " button[type=submit]"); await p.waitForTimeout(400);
     const msg = await p.textContent(".derr");
     t.check(await p.isVisible(FORM) && (await p.inputValue("[name=dreason]")) === "A long reason typed before the token ran out" && (await p.inputValue("[name=dscope]")) === "one, two", "token expired mid edit: the form stays open with everything typed");
-    t.check(/verify your email ID again/.test(msg) && /Lock now/.test(msg), "token expired mid edit: the message says to lock and verify again", msg);
+    t.check(/sign-in has ended/.test(msg) && /Sign in again/.test(msg), "token expired mid edit: the message says the sign-in has ended and to sign in again", msg);
     t.check(!/not.*saved|lost/i.test(msg) , "token expired mid edit: the message tells the person the change was not saved", msg);
     t.check(!(await p.isDisabled(FORM + " button[type=submit]")), "token expired mid edit: Save is usable again");
     await a.browser.close();
@@ -236,10 +237,10 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
   {
     const a = await open(); const p = a.page; await go(a);
     await p.click('.dedit-btn[data-id="abw"]'); await p.click(".dseg label.no"); await p.fill("[name=dreason]", "typed text");
-    await p.evaluate(() => { const o = JSON.parse(localStorage.getItem("gk_cert_access")); o.until = Date.now() - 1000; localStorage.setItem("gk_cert_access", JSON.stringify(o)); try { CERT_ACCESS_MEM = null; } catch (e) {} });
+    await p.evaluate(() => { const o = JSON.parse(localStorage.getItem("gk_dash_access")); o.until = Date.now() - 1000; localStorage.setItem("gk_dash_access", JSON.stringify(o)); try { DASH_ACCESS_MEM = null; } catch (e) {} });
     await p.click(FORM + " button[type=submit]"); await p.waitForTimeout(500);
     const sent = saves(a);
-    t.check(await p.isVisible(FORM) && (await p.inputValue("[name=dreason]")) === "typed text" && /verify/i.test(await p.textContent(".derr")), "local access ended mid edit: the form keeps the text and the message says to verify again", { err: await p.textContent(".derr"), visible: await p.isVisible(FORM), sent: sent.length });
+    t.check(await p.isVisible(FORM) && (await p.inputValue("[name=dreason]")) === "typed text" && /sign in again/i.test(await p.textContent(".derr")), "local access ended mid edit: the form keeps the text and the message says to sign in again", { err: await p.textContent(".derr"), visible: await p.isVisible(FORM), sent: sent.length });
     await a.browser.close();
   }
 

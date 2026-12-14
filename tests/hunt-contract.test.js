@@ -26,14 +26,18 @@ const uniq = a => [...new Set(a)];
     "otp-send": ["email", "name"], "otp-verify": ["email", "code", "rid"], "dash-get": ["token"],
     "dash-save": ["token", "id", "status", "reason", "manager", "tl", "scope"], "cert-log": ["token", "k", "name", "pct"], "cert-mail": ["token", "k", "name", "title", "file", "pdf"]
   };
-  const fnOf = { "otp-send": "otpSend_", "otp-verify": "otpVerify_", "dash-get": "tokenEmail_", "dash-save": "dashSave_", "cert-log": "certLog_", "cert-mail": "certMail_" };
+  const fnOf = { "otp-send": "otpSend_", "otp-verify": "otpVerify_", "dash-get": "dashGet_", "dash-save": "dashSave_", "cert-log": "certLog_", "cert-mail": "certMail_" };
   Object.keys(sent).forEach(a => {
     const callLine = (HTML.match(new RegExp('callScript\\(\\{action:"' + a + '"[^\\n]*')) || [""])[0];
     const pageHas = sent[a].every(f => new RegExp("\\b" + f + "\\s*:").test(callLine));
     const body = fnBody(GS, fnOf[a]);
-    const read = sent[a].filter(f => f === "token" ? !/tokenEmail_\(d\)/.test(body + (a === "dash-get" ? "tokenEmail_(d)" : "")) : !new RegExp("d\\." + f + "\\b").test(body));
+    const read = sent[a].filter(f => f === "token" ? !/tokenInfo_\(d\)/.test(body) : !new RegExp("d\\." + f + "\\b").test(body));
     t.check(pageHas && !read.length, "the script reads every field the page sends for " + a, { notSentByPage: pageHas ? "" : callLine.slice(0, 120), notRead: read });
   });
+  /* the Dashboard's own sign-in asks for an OTP for oneself (purpose self); Certification keeps the default (assess) */
+  const selfLine = (HTML.match(/callScript\(\{action:"otp-send"[^\n]*purpose:"self"[^\n]*/) || [""])[0];
+  t.check(/\bemail\s*:/.test(selfLine) && !/\bname\s*:/.test(selfLine) && /d\.purpose === "self"/.test(fnBody(GS, "otpSend_")), "the Dashboard sign-in sends otp-send with purpose self and no name, and the script reads the purpose", selfLine.slice(0, 120));
+  t.check(/dashToken\(\)\{ const a=dashAccess\(\)/.test(HTML) && !/function dashToken\(\)\{[^}]*certAccess/.test(HTML), "the Dashboard token comes only from the Dashboard's own sign-in, never from Certification");
   const fbFields = (HTML.match(/function fbData\(\)\{ return \{([^}]*)\}/) || ["", ""])[1].split(",").map(x => x.split(":")[0].trim());
   const fbBody = fnBody(GS, "feedback_");
   t.check(fbFields.length === 7 && fbFields.every(f => new RegExp("d\\." + f + "\\b").test(fbBody)) && /d\.attachments/.test(fbBody), "the script reads every feedback field the page sends", fbFields);
@@ -45,7 +49,7 @@ const uniq = a => [...new Set(a)];
   t.check(codes.includes("wrong") && /j\.error==="wrong"/.test(HTML), "the wrong-OTP code is handled with a tries-left message");
   const dashCodes = ["no-access", "bad-id", "bad-status", "reason-needed", "too-large", "bad-key"];
   t.check(dashCodes.every(c => codes.includes(c)), "the Dashboard error codes exist in the script", dashCodes.filter(c => !codes.includes(c)));
-  t.check(/j\.error==="no-access"\?"token"/.test(HTML) && /j\.error==="no-access"\?DASH_MSG\.token/.test(HTML), "no-access on dash-get and dash-save both lead to the verify-again message");
+  t.check(/j\.error==="no-access"\)\{ dashSignOut\(true\); DASH\.error="token"; \}/.test(HTML) && /j\.error==="no-access"\?DASH_MSG\.token/.test(HTML), "no-access on dash-get and dash-save both lead to the sign-in-again message");
 
   /* ids and keys the page builds must pass the script's own patterns */
   const ids = await (async () => {
@@ -82,15 +86,19 @@ const uniq = a => [...new Set(a)];
   t.check(g2.get().approved === 1 && g2.post({ action: "nope" }).error === "bad-action", "an unknown action is refused (bad-action), never mailed as feedback");
   t.check(g.post("{not json").error === "bad request" && g.post("null").error === "bad request", "bad JSON bodies answer bad request");
 
-  const lg = g.login(EMAIL);
-  t.check(lg.ok && lg.hours === 12 && lg.token && lg.email === EMAIL, "a good OTP returns the email, 12 hours and a token", Object.keys(lg));
-  const ws = g.post({ action: "otp-send", email: EMAIL });
+  const lg = g.loginSelf(EMAIL);
+  t.check(lg.ok && lg.hours === 12 && lg.token && lg.email === EMAIL && lg.kind === "sup", "a good Dashboard sign-in OTP returns the email, 12 hours and a supervisor token", Object.keys(lg));
+  g.clock.now += 61000;
+  const la = g.login(EMAIL);
+  t.check(la.ok && la.hours === 4 && la.kind === "one" && la.trainee === "Test Person" && !("sign" in la) && !("managerSign" in la), "a good assessment OTP returns 4 hours, a one-assessment token and the trainee, with no signature pictures", Object.keys(la));
+  g.clock.now -= 61000;
+  const ws = g.post({ action: "otp-send", email: EMAIL, purpose: "self" });
   t.check(ws.error === "wait" && ws.seconds === 60, "asking again at once returns wait with 60 seconds");
   g.clock.now += 13 * 3600000;
   t.check(g.post({ action: "dash-get", token: lg.token }).error === "no-access" && g.post({ action: "dash-save", token: lg.token, id: "abw", status: "yes" }).error === "no-access" && g.post({ action: "cert-log", token: lg.token, k: "rcm", name: "A", pct: 90 }).error === "no-access", "a token older than 12 hours is refused by dash-get, dash-save and cert-log");
   g.clock.now -= 13 * 3600000;
   const g3 = load({ start: Date.now() }); g3.setList(EMAIL + "," + OTHER);
-  const a = g3.login(EMAIL), b = g3.login(OTHER);
+  const a = g3.loginSelf(EMAIL), b = g3.loginSelf(OTHER);
   g3.post({ action: "cert-log", token: a.token, k: "rcm", name: "Asha", pct: 100 });
   g3.post({ action: "cert-log", token: a.token, k: "denials", name: "Asha", pct: 90 });
   g3.post({ action: "cert-log", token: b.token, k: "rcm", name: "Bala", pct: 85 });
@@ -214,12 +222,12 @@ const uniq = a => [...new Set(a)];
   await Q.click('.dedit-btn[data-id="abw"]'); await Q.evaluate(() => { document.querySelector("input[name=dstatus][value=yes]").checked = true; }); g5.clock.now += 13 * 3600000;
   await Q.click("#dashEdit button[type=submit]"); await Q.waitForTimeout(400);
   const ex = await Q.evaluate(() => ({ e: document.querySelector("#dashEdit .derr").textContent, open: !!document.querySelector("#dashEdit form") }));
-  t.check(/verify your email ID again/.test(ex.e) && ex.open, "a Dashboard save with an expired token asks the person to verify again and keeps the form open", ex);
+  t.check(/Sign in again/.test(ex.e) && ex.open, "a Dashboard save with an expired token asks the person to sign in again and keeps the form open", ex);
   await Q.evaluate(() => document.querySelector("#dashEdit .dcancel").click());
   await Q.click("#dashReload"); await Q.waitForTimeout(400);
-  const ex2 = await Q.evaluate(() => ({ m: document.getElementById("dashLockMsg").textContent, go: !document.getElementById("dashGoCert").hidden, retryHidden: document.getElementById("dashRetry").hidden }));
-  t.check(/verify your email ID again/.test(ex2.m) && ex2.go && ex2.retryHidden, "a Dashboard reload with an expired token shows the verify-again message with a button to Certification", ex2);
-  t.check(/Lock now/.test(ex2.m), "the verify-again message tells the person to use Lock now first", ex2.m);
+  const ex2 = await Q.evaluate(() => ({ m: document.getElementById("dashLockMsg").textContent, sign: !document.getElementById("dashSign").hidden, retryHidden: document.getElementById("dashRetry").hidden }));
+  t.check(/Sign in again/.test(ex2.m) && ex2.sign && ex2.retryHidden, "a Dashboard reload with an expired token shows the sign-in-again message with the Dashboard's own sign-in", ex2);
+  t.check(/Send OTP/.test(ex2.m) && !/Lock now|Certification/.test(ex2.m), "the sign-in-again message says what to do, and does not send the person to Certification", ex2.m);
   await app.browser.close();
 
   /* a failed save that is not a network problem */
