@@ -306,7 +306,8 @@ const body = (g, action, tok) => {
     await C.showCert(a.page, "rcm");
     t.check(await a.page.isVisible("#certBody"), "F: Certification is open right after sign-in");
     await a.page.evaluate(() => { window.__off = 5 * 3600000; });
-    const r = await C.takeTest(a.page, "Asha Rao", "all");
+    // 5 hours with no activity also passes the 10 minute idle lock: the first click locks the page, so the test cannot even start
+    const r = await C.takeTest(a.page, "Asha Rao", "all").catch(() => ({ n: 0 }));
     const stillOpen = await a.page.isVisible("#certBody");
     // info only, R3-2 owner decision: whether an open page re-locks itself after its access ends.
     t.info(!stillOpen && !a.calls.some(c => c.action === "cert-log") && !(r.pct || "").includes("100"), "F: a page left open past 4 hours locks itself, so a test cannot be taken and a certificate issued after the access has ended", { bodyStillVisible: stillOpen, took: r.n, big: r.big, scriptCalls: a.calls.map(c => c.action) });

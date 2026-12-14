@@ -2891,6 +2891,7 @@ async function clVerifyOtp(){
   if(j.ok){
     const acc={email:j.email||CL_EMAIL,name:typeof j.name==="string"?j.name:"",manager:typeof j.manager==="string"?j.manager:"",trainee:certCleanName(typeof j.trainee==="string"&&j.trainee?j.trainee:CL_NAME),once:true,used:false,until:Date.now()+(j.hours||4)*3600000,token:j.token||""};
     CERT_ACCESS_MEM=null; try{ localStorage.setItem(CERT_ACCESS_KEY,JSON.stringify(acc)); if(localStorage.getItem(CERT_ACCESS_KEY)!==JSON.stringify(acc)) CERT_ACCESS_MEM=acc; }catch(e){ CERT_ACCESS_MEM=acc; }
+    idleMark(); IDLE_WAS=true;   // the 10 minutes start from the sign-in
     clearInterval(CL_TIMER); $("#clCode").value=""; $("#clName").value=""; CL_RID=""; clStep(1); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; });
     $$("#certPanes .carea").forEach(x=>{ x.innerHTML=""; }); $$("#certPanes .cstart").forEach(x=>{ x.hidden=false; });
     $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clPendingSet(null);
@@ -2985,6 +2986,7 @@ async function dsVerifyOtp(){
   if(j.kind!=="sup"){ dsErr(DS_MSG["no-name"]); return; }
   const acc={email:j.email||DS_EMAIL,name:typeof j.name==="string"?j.name:"",token:j.token||"",until:Date.now()+(j.hours||12)*3600000};
   DASH_ACCESS_MEM=null; try{ localStorage.setItem(DASH_ACCESS_KEY,JSON.stringify(acc)); if(localStorage.getItem(DASH_ACCESS_KEY)!==JSON.stringify(acc)) DASH_ACCESS_MEM=acc; }catch(e){ DASH_ACCESS_MEM=acc; }
+  idleMark(); IDLE_WAS=true;   // the 10 minutes start from the sign-in
   dsReset(); $("#dsEmail").value=""; DASH.loaded=false; DASH.error="";
   toast("Signed in to the Dashboard"); dashLoad(true);
 }
@@ -3211,6 +3213,37 @@ $("#clChange").addEventListener("click",()=>{ clearInterval(CL_TIMER); clStep(1)
 $("#certLockNow").addEventListener("click",()=>{ certLockNow(); lockClearScreen(); });
 $("#certNewOtp").addEventListener("click",certNewOtp);
 $("#clName").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#clEmail").focus(); });
+/* ── shared computers: after IDLE_LOCK_MS with no activity, Certification locks and the Dashboard signs out.
+   The last-active time is kept in localStorage, so activity in any tab counts, and a reload after a long
+   break locks before anything is shown. Nothing happens while nobody is signed in. ── */
+const IDLE_LOCK_MS=10*60*1000, IDLE_CHECK_MS=30000, IDLE_KEY="gk_last_active";
+let IDLE_MEM=0, IDLE_WAS=false;   // IDLE_MEM: this tab's own last activity (for when storage is blocked); IDLE_WAS: someone was signed in at the last check
+function idleSignedIn(){ return !!certAccess()||!!dashAccess(); }
+function idleLast(){ let v=0; try{ v=Number(localStorage.getItem(IDLE_KEY))||0; }catch(e){} return Math.max(v,IDLE_MEM); }
+function idleMark(){ const now=Date.now(); IDLE_MEM=now; try{ localStorage.setItem(IDLE_KEY,String(now)); }catch(e){} }
+/* lock if someone is (or was, in another tab) signed in and the last activity is too old; true when it locked */
+function idleCheck(){
+  const signed=idleSignedIn();
+  if(!signed&&!IDLE_WAS) return false;
+  const last=idleLast();
+  if(!last){ idleMark(); IDLE_WAS=signed; return false; }   // signed in before this page kept a time: count from now
+  if(Date.now()-last<=IDLE_LOCK_MS){ IDLE_WAS=signed; return false; }
+  IDLE_WAS=false;
+  certLockNow(true); dashSignOut(true); lockClearScreen();
+  toast("Locked after 10 minutes with no activity");
+  return true;
+}
+let IDLE_WROTE=0;
+function idleActivity(){
+  if(idleCheck()||!idleSignedIn()) return;
+  if(Date.now()-IDLE_WROTE<5000&&Date.now()>=IDLE_WROTE) return;   // at most one write every 5 seconds
+  IDLE_WROTE=Date.now(); idleMark(); IDLE_WAS=true;
+}
+["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,idleActivity,{capture:true,passive:true}));
+addEventListener("scroll",idleActivity,{capture:true,passive:true});
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") idleActivity(); });
+setInterval(idleCheck,IDLE_CHECK_MS);
+idleCheck();   // a reload after a long break locks before anything is shown
 certLockRefresh();
 { const v=clPendingGet(); if(v&&!certAccess()) clResume(v); }   // a reload keeps the OTP box for a request already sent
 

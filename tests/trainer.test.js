@@ -122,7 +122,7 @@ const print = async p => { await p.click(".certpane:not([hidden]) .cprint"); awa
     await C.showCert(p, "rcm"); await C.takeTest(p, "Asha Rao", 0);
     t.check(!(await p.evaluate(() => certLoad().train.rcm)), "a failed attempt issues no certificate");
     /* the result screen stays open; a day passes and another supervisor signs in */
-    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); const R = Date; class D extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + 86400000); } static now() { return R.now() + 86400000; } } window.Date = D; certLockRefresh(); },
+    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); const R = Date; class D extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + 86400000); } static now() { return R.now() + 86400000; } } window.Date = D; idleMark(); certLockRefresh(); },   // a new sign-in starts its own 10 idle minutes
       { email: B, name: "Bala Iyer", manager: "Meera Nair", until, token: "" });
     await p.click(".certpane:not([hidden]) .dqagain");
     await p.evaluate(() => { const area = document.querySelector(".certpane:not([hidden]) .carea"), qs = window.__qs; for (let i = 0; i < qs.length; i++) { area.querySelectorAll(".opt")[qs[i].correct].click(); area.querySelector(".dqnext").click(); } });
