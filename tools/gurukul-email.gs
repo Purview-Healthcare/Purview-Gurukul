@@ -133,6 +133,7 @@ function feedback_(d) {
   if (d.website) return { ok: true };                      // hidden trap field: only bots fill it
   const message = text_(d.message, MAX_MESSAGE);
   if (message.length < 3) return { ok: false, error: "empty" };
+  if (looksLikePhi_(message) || looksLikePhi_(d.name)) return { ok: false, error: "phi" };   // patient details never go to the mail
 
   const cache = CacheService.getScriptCache();
   const burst = window_(cache, "burst", BURST_WINDOW);
@@ -169,6 +170,21 @@ function feedback_(d) {
   MailApp.sendEmail(mail);
   windowAdd_(cache, "burst", BURST_WINDOW, burst);           // counted only once the mail has really gone
   return { ok: true };
+}
+
+/* patient details: a numeric date with a 4 digit year, a DOB, MRN, SSN, member ID or subscriber ID label
+   followed by a value, an SSN pattern, or a run of 9 or more digits. A CPT code (92015), a denial code (CO-16),
+   a written-out date (10 November 2026) or a ZIP code still go. The page runs the same test (fbLooksLikePhi) */
+const PHI_RE = [
+  /\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}\b/,
+  /\b\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}\b/,
+  /\b(?:dob|d\.o\.b\.?|date of birth|birth ?date|mrn|medical record (?:number|no\.?|#)|ssn|social security (?:number|no\.?|#)|member ?id|subscriber ?id)(?:\s*(?:is|was|of|number|no\.?|#|:|=|-))*\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*)?[a-z]{0,4}\d/i,
+  /\b\d{3}-\d{2}-\d{4}\b/,
+  /\d{9,}/
+];
+function looksLikePhi_(s) {
+  const t = String(s == null ? "" : s);
+  return PHI_RE.some(function (r) { return r.test(t); });
 }
 
 /* up to MAX_FILES real PNG or JPG images, each checked by its first bytes, within the size limits */

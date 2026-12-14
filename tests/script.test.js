@@ -95,6 +95,26 @@ const sec = n => n * 1000;
   t.check(n2[0] === "report.png" && n2[1].length <= 64, "attachments: a wrong extension is replaced by the real type and long names are cut", n2);
   t.check(fb(fresh(), { attachments: [{ name: "tiny.png", data: Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString("base64") }] }).ok === true, "attachments: a 4 byte file starting like a PNG does not crash the script");
 }
+/* ── feedback: patient details are refused (no BAA for the mail service) ── */
+{
+  const g = fresh();
+  const src = (f, start) => { const x = require("fs").readFileSync(require("path").join(__dirname, "..", f), "utf8"), i = x.indexOf(start); return x.slice(x.indexOf("[", i), x.indexOf("];", i)).replace(/\s+/g, ""); };
+  t.check(src("index.html", "const FB_PHI_RE=") === src("tools/gurukul-email.gs", "const PHI_RE =") && src("index.html", "const FB_PHI_RE=").length > 50, "phi: the page and the script use the same patterns");
+  const bad = [
+    "Patient born 03/14/1962 got a denial", "DOB 3-14-1962", "the date 1962-03-14 is wrong", "Date of birth: 3/14/62",
+    "DOB: March 14, 1962", "dob is 3/14/62", "MRN 445566", "MRN: A12345", "medical record number 7788",
+    "SSN 123-45-6789", "id 123-45-6789 on the claim", "member ID: W123456", "Member ID XYZ98765", "subscriber id 55512",
+    "claim 123456789 denied", "call back at 5551234567"
+  ];
+  bad.forEach(m => { const n = g.sent.length, r = fb(g, { message: m }); t.check(r.ok === false && r.error === "phi" && g.sent.length === n, "phi: refused and not mailed: " + m, r); });
+  { const n = g.sent.length, r = fb(g, { message: "A plain message", name: "Asha DOB 03/14/1962" }); t.check(r.error === "phi" && g.sent.length === n, "phi: patient details hidden in the name box are refused too", r); }
+  const good = [
+    "CPT 92015 was denied as not covered", "Denial code CO-16 needs a better example", "The SOP says to follow up by 10 November 2026",
+    "ZIP 90210 is in the address example", "The member ID field should be checked first", "Ask the payer for the DOB on file",
+    "Add CO-45, PR-1 and N130 to the list", "Version 2.3.1 has a typo", "Call 555-123-4567 is the payer line", "Use modifier 25 with 99213"
+  ];
+  good.forEach(m => { const n = g.sent.length, r = fb(g, { message: m }); t.check(r.ok === true && g.sent.length === n + 1, "phi: normal feedback still goes: " + m, r); });
+}
 {
   const g = load({ mailFails: true }); g.setList(A);
   t.check(fb(g).ok === false && fb(g).error === "send failed", "feedback: if the mail service fails the page gets a clean error, not a crash");

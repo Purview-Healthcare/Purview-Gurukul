@@ -112,5 +112,35 @@ const shot = (name, w, h) => ({ name, mimeType: "image/png", buffer: makePng(w |
   await b.page.click("#fbOpen"); await b.page.fill("#fbMsg", "one more please"); await b.page.click("#fbSend"); await b.page.waitForTimeout(400);
   t.check(/Too many messages/.test(await b.page.textContent("#fbErr")), "flood: after 20 messages in 10 minutes the page says too many messages, and offers the mail app");
   await b.browser.close();
+
+  /* patient details: the page refuses them before anything leaves, and says so inside the dialog */
+  let phiAnswer = false;
+  const c = await C.openCert({ signedIn: false, over: async x => (phiAnswer && !x.action && x.message ? { ok: false, error: "phi" } : undefined) });
+  const q = c.page, qcalls = () => c.calls.filter(x => !x.action);
+  await q.click("#fbOpen");
+  const warn = await q.evaluate(() => { const w = document.getElementById("fbWarn"), m = document.getElementById("fbMsg"); return { text: w.textContent, before: !!(w.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING), shown: !!w.offsetParent }; });
+  t.check(warn.shown && warn.before && /Never type or paste patient names, dates of birth, member IDs, claim numbers or screenshots with patient details/.test(warn.text), "phi: a plain warning above the message box says never to type or paste patient details", warn);
+  const PHI_MSG = "This looks like it may hold patient details (a date of birth, an ID or a record number). Remove them and send again.";
+  const errShownInDialog = () => q.evaluate(() => { const e = document.getElementById("fbErr"); if (e.hidden || !e.offsetParent || !document.querySelector("#fbWrap .fbcard").contains(e)) return ""; const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e.contains(top) ? e.textContent : "covered"; });
+  for (const m of ["Patient DOB 03/14/1962 shows wrong", "Member ID: W123456789 was denied", "SSN 123-45-6789", "MRN 445566 needs a fix", "the date 1962-03-14 on the claim", "claim 123456789"]) {
+    await q.fill("#fbMsg", m); await q.click("#fbSend"); await q.waitForTimeout(150);
+    const shown = await errShownInDialog();
+    t.check(shown === PHI_MSG && qcalls().length === 0, "phi: refused on the page with the message shown inside the dialog: " + m, shown);
+  }
+  t.check(await q.evaluate(() => document.activeElement && document.activeElement.id) === "fbMsg", "phi: focus goes back to the message box");
+  await q.evaluate(() => { location.hash = ""; }); const href0 = await q.evaluate(() => location.href);
+  await q.click("#fbCopy"); await q.waitForTimeout(150);
+  t.check(await errShownInDialog() === PHI_MSG && await q.evaluate(() => location.href) === href0, "phi: Copy instead is refused too");
+  await q.fill("#fbMsg", "A plain message"); await q.fill("#fbName", "Asha 123456789"); await q.click("#fbSend"); await q.waitForTimeout(150);
+  t.check(await errShownInDialog() === PHI_MSG && qcalls().length === 0, "phi: an ID typed into the name box is refused too");
+  await q.fill("#fbName", "Asha Example");
+  await q.fill("#fbMsg", "CPT 92015 and denial CO-16 from 10 November 2026, ZIP 90210"); await q.click("#fbSend"); await q.waitForTimeout(500);
+  t.check(qcalls().length === 1 && await q.isVisible("#fbDone") && c.g.sent.length === 1, "phi: normal feedback with a CPT code, a denial code, a written date and a ZIP code still sends", qcalls().length);
+  await q.click("#fbAgain");
+  t.check(await q.isHidden("#fbErr"), "phi: the warning clears for the next message");
+  phiAnswer = true; await q.fill("#fbMsg", "The script found something the page missed"); await q.click("#fbSend"); await q.waitForTimeout(400);
+  t.check(await errShownInDialog() === PHI_MSG && await q.inputValue("#fbMsg") !== "", "phi: if the script answers phi, the page shows the same message and keeps the text", await errShownInDialog());
+  t.check(!c.errors.length, "phi: no page errors", c.errors);
+  await c.browser.close();
   t.done();
 })().catch(e => { console.log("  FAIL  feedback test crashed  ->  " + e.stack); process.exitCode = 1; });

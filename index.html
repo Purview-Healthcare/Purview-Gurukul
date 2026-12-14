@@ -717,6 +717,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
 .fbpair{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 @media(max-width:520px){.fbpair{grid-template-columns:1fr}}
 .fbnote{margin:10px 0 0;font-size:12.5px;color:var(--ink-3)}
+.fbwarn{margin:0 0 8px;padding:8px 11px;border-radius:8px;background:var(--amber-soft);border:1px solid var(--amber-line);font-size:13px;color:var(--amber);line-height:1.45}
 .fberr{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fdeceb;border-left:4px solid #c23934;color:#8f2823;font-size:13.5px;line-height:1.5}
 .fberr[hidden],.fbdone[hidden],#fbForm[hidden]{display:none}
 .fbdone{text-align:center;padding:18px 6px 6px}
@@ -1239,7 +1240,8 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
     <label class="fbl" for="fbCtx">Where you were</label>
     <input type="text" id="fbCtx" class="fbin" readonly>
     <label class="fbl" for="fbMsg">Your feedback</label>
-    <textarea id="fbMsg" class="fbin" rows="5" maxlength="4000" placeholder="What did you expect, and what did you see? Quote the exact line if it is a content error."></textarea>
+    <p class="fbwarn" id="fbWarn"><b>No patient details.</b> Never type or paste patient names, dates of birth, member IDs, claim numbers or screenshots with patient details.</p>
+    <textarea id="fbMsg" class="fbin" rows="5" maxlength="4000" aria-describedby="fbWarn" placeholder="What did you expect, and what did you see? Quote the exact line if it is a content error."></textarea>
     <label class="fbl">Screenshots (optional)</label>
     <div class="fbshots" id="fbShots" hidden>
       <div class="fbdrop" id="fbDrop">
@@ -1255,7 +1257,6 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
       <div><label class="fbl" for="fbName">Your name (optional)</label><input type="text" id="fbName" class="fbin" autocomplete="name"></div>
       <div><label class="fbl" for="fbEmail">Your email (optional)</label><input type="email" id="fbEmail" class="fbin" maxlength="120" autocomplete="email" placeholder="So the team can reply"></div>
     </div>
-    <p class="fbnote">Never include patient names, member IDs or claim numbers.</p>
     <div class="fberr" id="fbErr" role="alert" hidden></div>
     <div class="fbrow">
       <button class="btn" id="fbSend" hidden>Send feedback</button>
@@ -1755,8 +1756,23 @@ function fbDrawThumbs(){
   $("#fbPhiRow").hidden=!FB_FILES.length; if(!FB_FILES.length) $("#fbPhi").checked=false;
 }
 function fbClearFiles(){ FB_FILES=[]; fbDrawThumbs(); }
+/* patient details must not go to the feedback mail: a numeric date with a 4 digit year, a DOB, MRN, SSN,
+   member ID or subscriber ID label followed by a value, an SSN pattern, or a run of 9 or more digits.
+   A CPT code (92015), a denial code (CO-16), a written-out date (10 November 2026) or a ZIP code still go.
+   The same test runs in the Apps Script (looksLikePhi_) */
+const FB_PHI_RE=[
+  /\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}\b/,
+  /\b\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}\b/,
+  /\b(?:dob|d\.o\.b\.?|date of birth|birth ?date|mrn|medical record (?:number|no\.?|#)|ssn|social security (?:number|no\.?|#)|member ?id|subscriber ?id)(?:\s*(?:is|was|of|number|no\.?|#|:|=|-))*\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*)?[a-z]{0,4}\d/i,
+  /\b\d{3}-\d{2}-\d{4}\b/,
+  /\d{9,}/
+];
+function fbLooksLikePhi(s){ s=String(s||""); return FB_PHI_RE.some(r=>r.test(s)); }
 function fbReady(withShots){
+  $("#fbErr").hidden=true;
   if($("#fbMsg").value.trim().length<3){ $("#fbMsg").focus(); toast("Write a line of feedback first"); return false; }
+  if(fbLooksLikePhi($("#fbMsg").value)||fbLooksLikePhi($("#fbName").value)){ const bad=fbLooksLikePhi($("#fbMsg").value)?"#fbMsg":"#fbName";
+    $("#fbErr").textContent="This looks like it may hold patient details (a date of birth, an ID or a record number). Remove them and send again."; $("#fbErr").hidden=false; $(bad).focus(); return false; }
   if(withShots&&FB_FILES.length&&!$("#fbPhi").checked){ $("#fbPhi").focus(); toast("Tick the box to confirm the screenshots show no patient details"); return false; }
   const em=$("#fbEmail").value.trim();
   if(em&&!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(em)){ $("#fbEmail").focus(); toast("Check the email address, or leave it empty"); return false; }
@@ -1800,6 +1816,7 @@ async function fbSendDirect(){
     $("#fbDoneTo").textContent="It went by email to "+listJoin(FEEDBACK_TO)+(shots?", with "+shots+" screenshot"+(shots>1?"s":""):"")+".";
     return;
   }
+  if(why==="phi"){ $("#fbErr").textContent="This looks like it may hold patient details (a date of birth, an ID or a record number). Remove them and send again."; $("#fbErr").hidden=false; $("#fbMsg").focus(); return; }
   $("#fbErr").innerHTML="<b>Not sent.</b> "+(why==="busy"?"Too many messages in the last few minutes. Try again shortly, or":why==="network"||why==="http"?"The feedback service could not be reached. Nothing is lost:":"The feedback service answered with a problem and could not send it. Nothing is lost:")+" use <b>Open in email</b> or <b>Copy instead</b> below.";
   $("#fbErr").hidden=false; $("#fbMail").hidden=false;
 }
