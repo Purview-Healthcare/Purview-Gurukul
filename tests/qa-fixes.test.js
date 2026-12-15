@@ -50,6 +50,21 @@ const t = suite("QA fixes: toasts, Ask chips, badges, Dashboard text, file names
   const cur = await page.evaluate(() => [...document.querySelectorAll(".navtab[aria-current=page]")].map(b => b.dataset.panel));
   t.check(cur.length === 1 && cur[0] === "basicsPanel", "exactly the open tab carries aria-current", cur);
 
+  /* every RCM Basics alias phrase opens its own topic first (a phrase listed under two topics may open either) */
+  const al = await page.evaluate(() => {
+    const owners = {}, bad = [];
+    Object.keys(BASICS_ALIASES).forEach(id => BASICS_ALIASES[id].forEach(p => { const k = nz(qNorm(p)); (owners[k] = owners[k] || { p, ids: [] }).ids.push(id); }));
+    Object.keys(owners).forEach(k => { const o = owners[k], r = bSearch(o.p, true); if (!r.length || o.ids.indexOf(r[0].l.id) < 0) bad.push(o.p + " -> " + (r[0] ? r[0].l.id : "none")); });
+    return { n: Object.keys(owners).length, bad };
+  });
+  t.check(al.n > 300 && al.bad.length === 0, "every RCM Basics alias phrase ranks its own topic first", al);
+  for (const [q, id] of [["dx code", "icd10"], ["charge ticket", "encounter"], ["protected health information", "phi"]]) {
+    await page.fill("#bq", q); await page.press("#bq", "Enter");
+    const open = await page.evaluate(id => { const d = lesEl(id); return !!d && d.open; }, id);
+    t.check(open, "pressing Enter on '" + q + "' in RCM Basics opens " + id);
+    await page.evaluate(() => { $("#bq").value = ""; applyFilter(""); $$("#basicsTree details").forEach(d => d.open = false); });
+  }
+
   /* plural in day headers */
   const plural = await page.evaluate(() => [...document.querySelectorAll("#basicsTree .dtitle small")].map(s => s.textContent).filter(x => /\b1 modules\b/.test(x)));
   t.check(plural.length === 0, "no header says '1 modules'", plural);

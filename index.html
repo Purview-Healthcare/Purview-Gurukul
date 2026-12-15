@@ -1936,7 +1936,12 @@ function bScore(l,q){
   sc*=(0.5+0.5*(matched/terms.length));
   return {s:sc,term:hitTerm};
 }
-function bSearch(q){ return B_LESSONS.map(l=>Object.assign({l:l},bScore(l,q))).filter(x=>x.s>2.5).sort((a,b)=>b.s-a.s); }
+/* on the RCM Basics tab (ownFirst), a plain-language phrase written for a topic (BASICS_ALIASES) asks for that topic:
+   it comes first, then the rest by score; the Ask tab keeps the plain score order */
+function bOwnAlias(l,q){ const A=typeof BASICS_ALIASES!=="undefined"&&BASICS_ALIASES[l.id]; if(!A) return false;
+  const ql=qNorm(q.trim().slice(0,500)).trim(), a=nz(ql), b=nz(coreOf(ql)); return !!a&&A.some(k=>{ const n=nz(qNorm(k)); return n===a||n===b; }); }
+function bSearch(q,ownFirst){ const r=B_LESSONS.map(l=>Object.assign({l:l},bScore(l,q))).filter(x=>x.s>2.5).sort((a,b)=>b.s-a.s);
+  const own=ownFirst?r.filter(x=>bOwnAlias(x.l,q)):[]; return own.length?own.concat(r.filter(x=>own.indexOf(x)<0)):r; }
 
 function lessonText(l){
   const strip=s=>String(s).replace(/\*\*/g,"");
@@ -2040,7 +2045,7 @@ function applyFilter(q){
 }
 function bQuery(openTop){
   const q=$("#bq").value.trim(); applyFilter(q);
-  if(openTop&&q){ const r=bSearch(q); if(r.length){ const id=r[0].l.id; $("#bq").value=q; const d=lesEl(id); let p=d.parentElement; while(p&&p.id!=="basicsTree"){ if(p.tagName==="DETAILS") p.open=true; p=p.parentElement; } ensureBody(d); d.open=true; d.querySelector("summary").scrollIntoView({behavior:"smooth",block:"start"}); } else toast("No topic matches that"); }
+  if(openTop&&q){ const r=bSearch(q,true); if(r.length){ const id=r[0].l.id; $("#bq").value=q; const d=lesEl(id); let p=d.parentElement; while(p&&p.id!=="basicsTree"){ if(p.tagName==="DETAILS") p.open=true; p=p.parentElement; } ensureBody(d); d.open=true; d.querySelector("summary").scrollIntoView({behavior:"smooth",block:"start"}); } else toast("No topic matches that"); }
 }
 const B_CHIPS=["what is a copay","what is a claim","who are the 3 Ps","what is Medicare","who pays first","what is a modifier","what is an EOB","what is HIPAA","how to spell on the phone"];
 $("#bchips").innerHTML=B_CHIPS.map(e=>'<button class="chip">'+esc(e)+'</button>').join("");
