@@ -7,6 +7,7 @@ const fs = require("fs"), path = require("path"), { execSync } = require("child_
 const { ROOT, suite, openApp, tab } = require("./helpers");
 
 const PAY = "<img src=x onerror=window.__x=1>";
+const PAY_SHORT = "<img src=x onerror=__x=1>";
 const ACCESS = { email: "tester@example.com", until: Date.now() + 6 * 3600000, token: "t.1" };
 const DASH_ACCESS = { email: ACCESS.email, name: "", until: ACCESS.until, token: "t.2" };   // the Dashboard's own sign-in
 const initAccess = "localStorage.setItem('gk_cert_access'," + JSON.stringify(JSON.stringify(ACCESS)) + ");localStorage.setItem('gk_dash_access'," + JSON.stringify(JSON.stringify(DASH_ACCESS)) + ");";
@@ -142,7 +143,7 @@ const clean = r => !r.ran && r.imgs === 0;
   const Q = await openApp({ script: () => ({ ok: false }), init: initAccess });
   await tab(Q.page, "certPanel");
   await Q.page.click('#certTiles .certtile[data-t="qa"]');
-  await Q.page.fill('.certpane:not([hidden]) .qaref', PAY); await Q.page.fill('.certpane:not([hidden]) .qascore', "97");
+  await Q.page.fill('.certpane:not([hidden]) .qaref', PAY_SHORT); await Q.page.fill('.certpane:not([hidden]) .qascore', "97");   // a claim reference is at most 30 characters
   await Q.page.fill('.certpane:not([hidden]) .qarev', PAY);
   await Q.page.click('.certpane:not([hidden]) .qaadd'); await Q.page.waitForTimeout(150);
   await Q.page.click('.certpane:not([hidden]) .qalogprint'); await Q.page.waitForTimeout(150);

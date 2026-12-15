@@ -264,23 +264,24 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     await p.waitForTimeout(250);
     t.check(a.calls.filter(c => c.action === "cert-log" && c.k === "qa:abw").length === 1 && a.calls.filter(c => c.k === "qa:abw")[0].pct === 98, "QA certificate: counted once on the Dashboard with the rounded average");
     await p.click(pane + " .cprint"); await p.waitForTimeout(150);
-    t.check(a.calls.filter(c => c.k === "qa:abw").length === 1, "QA certificate: printing again does not count it twice");
+    t.check(a.calls.filter(c => c.action === "cert-log" && c.k === "qa:abw").length === 1 && a.calls.filter(c => c.action === "cert-mail" && c.k === "qa:abw").length === 1, "QA certificate: printing again does not count or email it twice");
     t.check(!a.errors.length, "QA: no page errors", a.errors);
     await a.browser.close();
   }
-  /* ── QA certificate under a one-assessment approval not used yet: it is counted, and does not use up the approval ── */
+  /* ── QA certificate under a one-assessment approval not used yet, with the supervisor signed in to the Dashboard:
+     it is counted with the supervisor's token, and does not use up the approval ── */
   {
     const a = await C.openCert({ signedIn: false });
-    const acc = Object.assign(C.accessFor(a.g), { trainee: "Asha Rao", once: true, used: false });
+    const acc = Object.assign(C.accessFor(a.g), { trainee: "Asha Rao", once: true, used: false }), sup = C.dashAccessFor(a.g);
     const p = a.page;
-    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); }, acc);
+    await p.evaluate(([x, d]) => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); localStorage.setItem("gk_dash_access", JSON.stringify(d)); certLockRefresh(); }, [acc, sup]);
     await p.evaluate(() => { const c = certLoad(); c.name = "Asha Rao"; c.train["proc:abw"] = { name: "Asha Rao", date: certDate(), score: 20, n: 20, pct: 100, id: "GK-P-ABW-TEST02" }; c.qa.abw = { rows: [96, 97, 98, 99, 100].map((s, i) => ({ ref: "R" + i, date: "2026-11-01", score: s })) }; certSave(c); showPanel("certPanel"); CERT_PROC = "abw"; certShow("qa"); });
     await p.click(".certpane:not([hidden]) .cprint"); await p.waitForTimeout(300);
-    t.check(/Certificate of Quality/.test(await C.sheetText(p)) && JSON.parse(a.g.props.get("CERTS_qa:abw") || "{}").n === 1, "QA certificate with an unused one-assessment approval: it prints and is counted on the Dashboard", a.calls.map(c => c.action));
+    t.check(/Certificate of Quality/.test(await C.sheetText(p)) && JSON.parse(a.g.props.get("CERTS_qa:abw") || "{}").n === 1 && a.calls.find(c => c.action === "cert-log").token === sup.token, "QA certificate with an unused one-assessment approval and the supervisor signed in: it prints and is counted with the supervisor's token", a.calls.map(c => c.action));
     t.check(!(await p.evaluate(() => certAccess().used)), "QA certificate: the one-assessment approval is not used up by it");
     await C.showCert(p, "rcm"); await C.takeTest(p, "Asha Rao", "all"); await p.waitForTimeout(500);
     const logs = a.calls.filter(c => c.action === "cert-log");
-    t.check(logs.length === 2 && logs[1].k === "rcm" && JSON.parse(a.g.props.get("CERTS_rcm")).n === 1, "the assessment afterwards is recorded with that approval", logs.map(l => l.k));
+    t.check(logs.length === 2 && logs[1].k === "rcm" && logs[1].token === acc.token && JSON.parse(a.g.props.get("CERTS_rcm")).n === 1, "the assessment afterwards is recorded with that approval", logs.map(l => l.k));
     t.check(!a.errors.length, "QA with an approval: no page errors", a.errors);
     await a.browser.close();
   }
@@ -321,10 +322,11 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     await p.evaluate(() => { const c = certLoad(); c.name = "Asha Rao"; c.qa.abw = { rows: [96, 97, 98, 99, 100].map((s, i) => ({ ref: "R" + i, date: "2026-11-01", score: s })) }; certSave(c); showPanel("certPanel"); CERT_PROC = "abw"; });
     await C.showCert(p, "proc", "abw"); await C.takeTest(p, "Asha Rao", "all"); await p.waitForTimeout(500);
     t.check(JSON.parse(a.g.props.get("CERTS_proc:abw") || "{}").n === 1 && await p.evaluate(() => certAccess().used), "QA after the assessment: the process assessment is recorded and uses the approval");
-    await p.evaluate(() => { certShow("qa"); });
+    const sup = C.dashAccessFor(a.g);   // the supervisor signs in to the Dashboard on this computer to issue it
+    await p.evaluate(d => { localStorage.setItem("gk_dash_access", JSON.stringify(d)); certShow("qa"); }, sup);
     await p.click(".certpane:not([hidden]) .cprint"); await p.waitForTimeout(300);
-    const q = a.calls.filter(c => c.action === "cert-log" && c.k === "qa:abw");
-    t.check(/Certificate of Quality/.test(await C.sheetText(p)) && q.length === 1 && JSON.parse(a.g.props.get("CERTS_qa:abw") || "{}").n === 1 && JSON.parse(a.g.props.get("CERT_RECENT")).some(r => r.k === "qa:abw"), "QA after the assessment: the QA certificate is counted on the Dashboard with the same approval", a.calls.filter(c => c.action === "cert-log").map(c => c.k));
+    const q = a.calls.filter(c => c.action === "cert-log" && c.k === "qa:abw" && c.token === sup.token);
+    t.check(/Certificate of Quality/.test(await C.sheetText(p)) && q.length === 1 && JSON.parse(a.g.props.get("CERTS_qa:abw") || "{}").n === 1 && JSON.parse(a.g.props.get("CERT_RECENT")).some(r => r.k === "qa:abw"), "QA after the assessment: the QA certificate is counted on the Dashboard with the supervisor's sign-in", a.calls.filter(c => c.action === "cert-log").map(c => c.k));
     t.check(!a.errors.length, "QA after the assessment: no page errors", a.errors);
     await a.browser.close();
   }

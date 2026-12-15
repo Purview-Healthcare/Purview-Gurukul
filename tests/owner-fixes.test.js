@@ -3,7 +3,8 @@
    no outside service is called. */
 "use strict";
 const fs = require("fs"), path = require("path");
-const { ROOT, suite } = require("./helpers");
+const { ROOT, suite, serveApp } = require("./helpers");
+const C = require("./cert-common");
 const { load } = require("./gas-harness");
 const A = "asha@example.com", OUT = "zed@example.com";
 const t = suite("Owner fixes: privacy, OTP limits, QA supervisor, readiness, lock, page policy");
@@ -72,6 +73,108 @@ const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
     const l1 = g.post({ action: "cert-log", token: one.token, k: "qa:abw", name: "Test Person", pct: 98 }), m1 = g.post({ action: "cert-mail", token: one.token, k: "qa:abw", name: "Test Person", pdf });
     const l2 = g.post({ action: "cert-log", token: sup.token, k: "qa:abw", name: "Test Person", pct: 98 }), m2 = g.post({ action: "cert-mail", token: sup.token, k: "qa:abw", name: "Test Person", pdf });
     t.check(l1.error === "no-access" && m1.error === "no-access" && l2.ok && m2.ok, "N7: cert-log and cert-mail for a QA certificate need the supervisor's own sign-in (sup token)", { l1, m1, l2: l2.ok, m2: m2.ok });
+  }
+
+  /* N7, N8, N10 (page): QA rows and the Quality certificate need the supervisor's own sign-in */
+  {
+    const pane = ".certpane:not([hidden])";
+    const a = await C.openCert({ dash: false }), p = a.page;   // a trainee's one-assessment approval only
+    await p.evaluate(() => { const c = certLoad(); c.name = "Asha Rao"; c.train["proc:abw"] = { name: "Asha Rao", date: certDate(), score: 20, n: 20, pct: 100, id: "GK-P-ABW-T1" }; certSave(c); CERT_PROC = "abw"; showPanel("certPanel"); certShow("qa"); });
+    t.check(await p.isVisible(pane + " .qasup") && /Ask your supervisor to sign in to the Dashboard/.test(await p.textContent(pane + " .qasup")), "N7: with a trainee approval only, the QA pane says the supervisor must sign in", await p.textContent(pane + " .qasup"));
+    await p.fill(pane + " .qaref", "CLM-1001"); await p.fill(pane + " .qascore", "98"); await p.click(pane + " .qaadd"); await p.waitForTimeout(100);
+    const noAdd = await p.evaluate(() => ({ rows: (certLoad().qa.abw || { rows: [] }).rows.length, note: document.querySelector(".certpane:not([hidden]) .cnote").textContent }));
+    t.check(noAdd.rows === 0 && /Only your supervisor can add QA scores/.test(noAdd.note), "N7: a trainee approval alone cannot add a QA row, and a plain message asks for the supervisor", noAdd);
+    /* rows recorded earlier by a supervisor: still no Quality certificate without the supervisor */
+    await p.evaluate(() => { const c = certLoad(); c.qa.abw = { rows: [0, 1, 2, 3, 4].map(i => ({ ref: "CLM-20" + i, date: "2026-11-01", score: 98 })) }; certSave(c); certRefresh(); });
+    await p.click(pane + " .qatable .xrow"); await p.waitForTimeout(100);
+    t.check(await p.evaluate(() => certLoad().qa.abw.rows.length) === 5, "N7: a trainee approval alone cannot remove a QA row");
+    await p.click(pane + " .cprint"); await p.waitForTimeout(250);
+    const noIssue = await p.evaluate(() => ({ id: certLoad().qa.abw.id || "", printed: window.__printed || 0 }));
+    t.check(!noIssue.id && !noIssue.printed && !a.calls.some(c => c.action === "cert-log" || c.action === "cert-mail"), "N7: a trainee approval alone cannot issue the Quality certificate, and nothing is logged or mailed", noIssue);
+    /* the supervisor signs in to the Dashboard on this device */
+    const dacc = C.dashAccessFor(a.g);
+    await p.evaluate(x => { localStorage.setItem("gk_dash_access", JSON.stringify(x)); certRefresh(); }, dacc);
+    t.check(await p.isHidden(pane + " .qasup"), "N7: with the supervisor signed in, the message goes away");
+    /* N8: claim references */
+    const tryRef = async ref => { await p.fill(pane + " .qaref", ref); await p.fill(pane + " .qascore", "99"); await p.click(pane + " .qaadd"); await p.waitForTimeout(80);
+      return p.evaluate(r => ({ saved: certLoad().qa.abw.rows.some(x => x.ref === r), note: document.querySelector(".certpane:not([hidden]) .cnote").textContent }), ref); };
+    for (const bad of ["DOB 01/02/1980", "MRN 4455667", "123-45-6789", "Member ID XYZ123456789", "CLM 1234567890"]) {
+      const r = await tryRef(bad);
+      t.check(!r.saved && /patient details/.test(r.note), "N8: a claim reference that looks like patient details is refused: " + bad, r);
+    }
+    const long = await tryRef("CLM-" + "A".repeat(27));
+    t.check(!long.saved && /too long/.test(long.note) && /30 characters/.test(long.note), "N8: a claim reference longer than 30 characters is refused with a plain message", long);
+    const ok30 = await tryRef("CLM-" + "B".repeat(26));
+    t.check(ok30.saved, "N8: a plain claim reference of 30 characters is accepted", ok30);
+    await p.evaluate(() => { const c = certLoad(); c.qa.abw.rows = c.qa.abw.rows.filter(r => r.ref.indexOf("CLM-B") < 0); certSave(c); certRefresh(); });
+    /* N7 and N10: issue with the supervisor signed in: logged and emailed with the supervisor's token */
+    await p.click(pane + " .cprint"); await p.waitForTimeout(900);
+    const logs = a.calls.filter(c => c.action === "cert-log" && c.k === "qa:abw"), mails = a.calls.filter(c => c.action === "cert-mail" && c.k === "qa:abw");
+    t.check(await p.evaluate(() => !!certLoad().qa.abw.id) && logs.length === 1 && logs[0].token === dacc.token, "N7: with the supervisor signed in the Quality certificate is issued, and cert-log uses the supervisor's token", logs.map(l => l.token === dacc.token));
+    t.check(mails.length === 1 && mails[0].token === dacc.token && a.g.sent.some(m => /^Gurukul certificate: Asha Rao - Certificate of Quality/.test(m.subject) && m.to === C.EMAIL), "N10: the Quality certificate is emailed automatically when it is issued", mails.length);
+    t.check(/Certificate emailed to asha@example\.com/.test(await p.textContent(pane + " .cnote")), "N10: the page says the certificate was emailed", await p.textContent(pane + " .cnote"));
+    await p.click(pane + " .cprint"); await p.waitForTimeout(400);
+    t.check(a.calls.filter(c => c.action === "cert-mail" && c.k === "qa:abw").length === 1 && a.calls.filter(c => c.action === "cert-log" && c.k === "qa:abw").length === 1, "N10: printing again does not log or email it again");
+    t.check(!a.errors.length, "N7: no page errors", a.errors);
+    await a.browser.close();
+  }
+
+  /* N9: a total that passes with one area under 70% is Not ready, and names that area */
+  {
+    const a = await C.openCert(), p = a.page;
+    const v = await p.evaluate(() => { const mk = (area, n, ok) => Array.from({ length: n }, (_, i) => ({ q: { area, correct: 0 }, pick: i < ok ? 0 : 1 }));
+      const picks = mk("RCM Basics", 20, 20).concat(mk("AR and denial management", 20, 13));
+      const ready = mk("RCM Basics", 20, 18).concat(mk("AR and denial management", 20, 15));
+      return { weak: finalAreasHTML(picks, 33, 40), ok: finalAreasHTML(ready, 33, 40), list: finalWeakAreas(picks).map(x => x.area) }; });
+    t.check(/Not ready/.test(v.weak) && /AR and denial management \(65%\) is below 70%/.test(v.weak) && !/<b>Ready\./.test(v.weak), "N9: 83% overall with AR and denial management at 65% is Not ready, and says which area", v.weak.replace(/<[^>]+>/g, " ").slice(-200));
+    t.check(/<b>Ready\.<\/b>/.test(v.ok) && v.list.join() === "AR and denial management", "N9: 83% overall with every area at 70% or more is Ready");
+    await a.browser.close();
+  }
+
+  /* N11: Lock now and the idle lock delete other people's old certificate records, and keep the signed-in person's */
+  {
+    const a = await C.openCert(), p = a.page;
+    const seed = () => p.evaluate(() => { const c = certLoad(); c.name = "Asha Rao"; c.train.rcm = { name: "Asha Rao", date: certDate(), score: 20, n: 20, pct: 100, id: "GK-R-1" };
+      c.others = { "bo lee": { name: "Bo Lee", train: { rcm: { name: "Bo Lee", pct: 90, id: "GK-R-2" } }, last: {}, qa: {} } }; certSave(c); });
+    await seed();
+    await p.click("#certLockNow").catch(async () => { await p.evaluate(() => { showPanel("certPanel"); }); await p.click("#certLockNow"); });
+    const r1 = await p.evaluate(() => { const c = JSON.parse(localStorage.getItem("gk_cert")); return { others: "others" in c, mine: c.train.rcm && c.train.rcm.name }; });
+    t.check(!r1.others && r1.mine === "Asha Rao", "N11: Lock now deletes other people's old certificate records and keeps the signed-in person's", r1);
+    await a.browser.close();
+    const b = await C.openCert(), q = b.page;
+    await q.evaluate(() => { const c = certLoad(); c.name = "Asha Rao"; c.others = { "bo lee": { name: "Bo Lee", train: {}, last: {}, qa: {} } }; certSave(c); });
+    await q.evaluate(() => { localStorage.setItem("gk_last_active", String(Date.now() - 11 * 60000)); IDLE_MEM = 0; idleCheck(); });
+    const r2 = await q.evaluate(() => ({ others: "others" in JSON.parse(localStorage.getItem("gk_cert")), locked: !certAccess() }));
+    t.check(r2.locked && !r2.others, "N11: the 10 minute idle lock also deletes other people's old certificate records", r2);
+    await b.browser.close();
+  }
+
+  /* N12: a Content-Security-Policy and a frame guard */
+  {
+    const html = read("index.html");
+    const csp = (html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/) || ["", ""])[1];
+    const dir = n => (csp.split(";").map(x => x.trim()).find(x => x.split(" ")[0] === n) || "").split(" ").slice(1);
+    t.check(dir("default-src").join() === "'self'" && dir("object-src").join() === "'none'" && dir("base-uri").join() === "'self'", "N12: the policy starts from 'self', with no plugins and no other base URL", csp);
+    t.check(dir("connect-src").sort().join() === ["'self'", "https://script.google.com", "https://script.googleusercontent.com"].sort().join(), "N12: the page can only talk to itself and the Apps Script hosts", dir("connect-src"));
+    t.check(dir("font-src").join() === "'self' https://fonts.gstatic.com".replace(" ", ",") && dir("style-src").includes("https://fonts.googleapis.com"), "N12: Google Fonts are allowed for styles and fonts", { font: dir("font-src"), style: dir("style-src") });
+    t.check(!/\*/.test(csp) && !/unsafe-eval/.test(csp), "N12: no wildcard hosts and no eval", csp);
+    t.check(html.indexOf("Content-Security-Policy") < html.indexOf("<link") && html.indexOf('id="noFrame"') < html.indexOf("<link"), "N12: the policy and the frame guard come before anything is loaded");
+    /* the app shown inside another website's frame stays blank */
+    const srv = await serveApp();
+    const { chromium } = require("playwright"); const br = await chromium.launch(); const ctx = await br.newContext();
+    await ctx.route(/^https:\/\/evil\.example\//, r => r.fulfill({ status: 200, contentType: "text/html", body: '<!doctype html><title>x</title><iframe id="f" src="' + srv.url + '" width="800" height="600"></iframe>' }));
+    await ctx.route(/^https:\/\/(fonts\.|script\.google)/, r => r.abort("failed"));
+    const pg = await ctx.newPage();
+    await pg.goto("https://evil.example/").catch(() => {}); await pg.waitForTimeout(1500);
+    const out = await (async () => { if (pg.url().indexOf("127.0.0.1") >= 0) return { top: true };
+      const fr = pg.frames().find(f => f.url().indexOf("127.0.0.1") >= 0); if (!fr) return { none: true };
+      return fr.evaluate(() => ({ hidden: getComputedStyle(document.documentElement).display === "none" })).catch(() => ({ none: true })); })();
+    t.check(out.top || out.hidden || out.none, "N12: inside another site's frame the app shows nothing (or takes over the whole window)", out);
+    const own = await ctx.newPage(); const errs = []; own.on("console", m => { if (/Content Security Policy|Refused to/.test(m.text())) errs.push(m.text()); });
+    await own.goto(srv.url); await own.waitForTimeout(800);
+    const vis = await own.evaluate(() => ({ shown: getComputedStyle(document.documentElement).display !== "none", guard: !document.getElementById("noFrame"), app: typeof certLoad === "function" }));
+    t.check(vis.shown && vis.guard && vis.app && !errs.length, "N12: opened normally, the app shows and the policy blocks nothing it uses", { vis, errs });
+    await br.close(); await srv.close();
   }
 
   t.done();

@@ -538,6 +538,7 @@ details.day.spec>summary{background:linear-gradient(110deg,#0f5e57,#0b8f84)}
 .certcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px}
 .certpane[hidden]{display:none}
 .cnote{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--ink-3)}
+.qasup{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--amber);background:var(--amber-soft);border:1px solid var(--amber-line);border-radius:8px;padding:8px 10px}
 .certh{display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}
 .certh h3{margin:0;font-size:17px;flex:1}
 .certstat{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:#e8f2f1;color:var(--ink-3)}
@@ -1182,6 +1183,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
           <li>Type the OTP and click <b>Verify and open</b>. The OTP works for 10 minutes.</li>
           <li><b>One OTP = one assessment.</b> For a retake or the next assessment, ask for a new OTP.</li>
           <li>Pass mark is <b>80%</b>. When you pass, your certificate is emailed to your supervisor, and you can print or download it.</li>
+          <li><b>QA scores</b> and the <b>Quality certificate</b> need your supervisor to sign in to the Dashboard on this computer.</li>
           <li>Many team members can take assessments at the same time, each on their own computer.</li>
         </ol>
       </div>
@@ -2438,6 +2440,15 @@ function localDay(){ const d=new Date(); return d.getFullYear()+"-"+String(d.get
 function qaPct(avg){ return (Math.floor(avg*10+1e-9)/10).toFixed(1)+"%"; }
 /* the 95% line, with the same float tolerance as qaPct, so an average shown as 95.0% always meets it */
 function qaMet(avg){ return avg*10+1e-9>=QA_MIN_SCORE*10; }
+/* QA scores and the Quality certificate need the supervisor's own Dashboard sign-in on this device (its "sup"
+   token): a team member's one-assessment approval alone cannot add, change or remove QA rows or issue it */
+const QA_SUP_MSG="Only your supervisor can add QA scores or issue the Quality certificate. Ask your supervisor to sign in to the Dashboard on this device first.";
+function qaSup(){ try{ return dashAccess(); }catch(e){ return null; } }   // null also while the page is still loading
+function qaNeedSup(p){ if(qaSup()) return false; certNote(p,QA_SUP_MSG); toast(QA_SUP_MSG); return true; }
+/* a claim reference: the claim number only. Text that looks like patient details (the same test as Feedback)
+   or is longer than 30 characters is refused */
+const QA_REF_MAX=30;
+function qaRefBad(ref){ return ref.length>QA_REF_MAX||fbLooksLikePhi(ref); }
 /* the trainer (the supervisor who approved) and that person's manager, as the email script gave them at sign-in */
 function certBy(){ const a=(typeof certAccess==="function"&&certAccess())||{}; return {trainer:typeof a.name==="string"?a.name:"",manager:typeof a.manager==="string"?a.manager:"",tsign:"",msign:""}; }
 /* the Trainer and Manager lines of a printout. Names: the ones saved with the certificate, else the supervisor
@@ -2568,8 +2579,8 @@ function certReqHTML(reqs){ return reqs.map(r=>'<li class="'+(r[1]?"ok":"")+'">'
 function certPaneHTML(d){
   const head='<div class="certh"><h3>'+esc(d.title)+'</h3><span class="certstat"></span></div>';
   if(d.kind==="qa") return '<div class="certcard certpane" data-k="'+esc(d.k)+'" hidden>'+head+
-    '<p>Work at least <b>'+QA_MIN_CLAIMS+' claims</b> in production on '+esc(d.client.name)+'. The QA reviewer audits them and records each score here. The certificate is issued when at least '+QA_MIN_CLAIMS+' claims are audited, the overall QA score is <b>'+QA_MIN_SCORE+'% or more</b>, and the '+esc(d.client.name)+' process training is cleared.</p>'+
-    '<ul class="certreq"></ul><div class="qalog"><div class="qahead"><b>QA record</b><span class="qasum"></span></div>'+
+    '<p>Work at least <b>'+QA_MIN_CLAIMS+' claims</b> in production on '+esc(d.client.name)+'. The QA reviewer audits them, and your supervisor, signed in to the Dashboard on this computer, records each score here. The certificate is issued when at least '+QA_MIN_CLAIMS+' claims are audited, the overall QA score is <b>'+QA_MIN_SCORE+'% or more</b>, and the '+esc(d.client.name)+' process training is cleared.</p>'+
+    '<ul class="certreq"></ul><p class="qasup" hidden>'+esc(QA_SUP_MSG)+'</p><div class="qalog"><div class="qahead"><b>QA record</b><span class="qasum"></span></div>'+
     '<table class="qatable"><thead><tr><th>Claim reference</th><th>Date audited</th><th>QA score</th><th></th></tr></thead><tbody></tbody></table>'+
     '<div class="certrow"><input class="fbin qaref" placeholder="Claim reference (no patient details)" aria-label="Claim reference"><input class="fbin qadate" type="date" aria-label="Date audited" max="'+localDay()+'"><input class="fbin qascore" type="number" min="0" max="100" step="0.5" placeholder="Score %" aria-label="QA score"><button class="btn ghost qaadd">Add claim</button></div>'+
     '<div class="certrow"><input class="fbin qarev" placeholder="QA reviewer name" aria-label="QA reviewer name"><button class="btn ghost qalogprint">'+IC.print+'Print QA record</button><button class="btn ghost cprint" hidden>'+IC.print+'Print certificate</button><button class="btn ghost cdown" hidden>Download certificate</button><button class="btn ghost cmail" hidden>Email certificate</button></div><p class="cnote" role="status" hidden></p></div></div>';
@@ -2595,6 +2606,7 @@ function certRefresh(){
     p.querySelector(".qasum").textContent=s.n+" claim"+(s.n===1?"":"s")+" audited · overall "+(s.n?qaPct(s.avg):"–");
     p.qaRows=s.rows;   // the rows as drawn, so a remove click takes out that claim even if storage changed since
     p.querySelector(".qatable tbody").innerHTML=s.rows.length?s.rows.map((r,i)=>'<tr><td>'+esc(r.ref)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.score)+'%</td><td><button class="xrow" data-i="'+i+'" title="Remove this row" aria-label="Remove this row">×</button></td></tr>').join(""):'<tr><td colspan="4" class="muted">No claims recorded yet.</td></tr>';
+    p.querySelector(".qasup").hidden=!!qaSup();
     const rev=p.querySelector(".qarev"); if(s.q.reviewer&&!rev.value) rev.value=s.q.reviewer;
     const dt=p.querySelector(".qadate"); if(!dt.value) dt.value=localDay();
   });
@@ -2660,6 +2672,7 @@ function certStart(d,p){
       if(here) Promise.resolve(logged).then(()=>certMail(d,p,true,acc)); }
     if(!here){ toast((issue?"Cleared: the certificate is kept with "+nm+"’s records":"Saved with "+nm+"’s records")+nosave+". "+nm+" sees it when approved again."); certRefresh(); return; }
     if(issue&&!saved) toast("Cleared, but the certificate could not be saved on this device: storage is full or blocked");
+    else if(pct>=CERT_PASS&&weak.length) toast("Not ready: "+listJoin(weak.map(a=>a.area))+(weak.length===1?" is":" are")+" below 70%"+(prev?". Your certificate from "+prev.date+" stands":". Revise it and try again")+nosave);
     else if(pct>=CERT_PASS) toast((!prev?capFirst(d.label)+" cleared: certificate issued":pct>prev.pct?"Cleared again with a higher score; the certificate now shows "+pct+"%":"Cleared again; the certificate keeps your best score")+nosave);
     else toast((prev?"Below "+CERT_PASS+"% this time; your certificate from "+prev.date+" stands":"Not cleared this time. Review and try again")+nosave);
     certRefresh();
@@ -2672,7 +2685,6 @@ function printHTML(html,page){
   $("#printSheet").innerHTML=html; document.body.classList.add("printing");
   const pg=page?document.head.appendChild(Object.assign(document.createElement("style"),{textContent:"@page{"+page+"}"})):null;
   const done=()=>{ document.body.classList.remove("printing"); if(pg) pg.remove(); removeEventListener("afterprint",done); document.removeEventListener("click",done); };
-    else if(pct>=CERT_PASS&&weak.length) toast("Not ready: "+listJoin(weak.map(a=>a.area))+(weak.length===1?" is":" are")+" below 70%"+(prev?". Your certificate from "+prev.date+" stands":". Revise it and try again")+nosave);
   addEventListener("afterprint",done); setTimeout(()=>{ window.print(); setTimeout(()=>document.addEventListener("click",done),400); },30);
 }
 /* The Purview Healthcare logo for printouts, as one SVG: the top bar's mark, with its gradient
@@ -2697,7 +2709,7 @@ function certSheet(kind,area,name,body,idline,signs,foot){
 }
 const CERT_PAGE="size:A4 landscape;margin:12mm";   // certificates print landscape, one per page
 /* what a certificate says. The same parts go to the printout, the PDF download and the email. */
-function certSpec(d,p){
+function certSpec(d,p,mailing){
   if(!certAccess()) return null;   // locked: the certificates stay on this device, but only the person signed in can print, download or email them
   const c=certLoad(), st=certStatus(c,d); if(!st.ok) return null;
   if(d.kind!=="qa"){ const t=st.t, fin=d.k==="final", by=certPrintBy(t);   // no trainer saved: the supervisor signed in now
@@ -2706,10 +2718,12 @@ function certSpec(d,p){
       idline:'Certificate no. '+esc(t.id),signs:[{l:"Trainer",v:by.trainer,img:by.tsign},{l:"Manager",v:by.manager,img:by.msign},{l:"Date",v:t.started||t.date}],foot:"Issued from Purview Gurukul. Valid with the trainer’s signature.",id:t.id};
   }
   const pid=d.client.id, t=c.train["proc:"+pid], q=c.qa[pid], s=st.s, reviewer=p.querySelector(".qarev").value.trim()||q.reviewer||"";
-  if(!q.id){ q.id=certId(d.idp); q.reviewer=reviewer; q.issued=certDate();
+  if(!q.id){ if(qaNeedSup(p)) return null;   // issued only under the supervisor's own sign-in
+    q.id=certId(d.idp); q.reviewer=reviewer; q.issued=certDate();
     if(!certSave(c)) toast("The certificate could not be saved on this device: storage is full or blocked");
-    /* counted on the Dashboard: the script gives a QA certificate its own allowance, so it does not use up the assessment's */
-    else if(typeof certLog==="function") certLog(d.k,t.name,Math.round(s.avg)); }
+    else{ /* counted on the Dashboard with the supervisor's token, then emailed like the other certificates */
+      const logged=typeof certLog==="function"?certLog(d.k,t.name,Math.round(s.avg),"",dashToken()):null;
+      if(!mailing) Promise.resolve(logged).then(()=>certMail(d,p,true)); } }
   return {kind:"Certificate of Quality",area:d.client.name+" process",name:t.name,
     body:'<p>has completed <b>'+esc(s.n)+' audited production claims</b> for the <b>'+esc(d.client.name)+'</b> process with an overall QA score of <b>'+qaPct(s.avg)+'</b>, meeting the standard of at least '+QA_MIN_CLAIMS+' claims at '+QA_MIN_SCORE+'% or more, after clearing the '+esc(d.client.name)+' process training on '+esc(t.date)+'.</p>'+(reviewer?'<p>QA reviewer: <b>'+esc(reviewer)+'</b></p>':''),
     idline:'Certificate no. '+esc(q.id)+' · issued '+esc(q.issued),signs:["QA reviewer signature","Team lead signature",{l:"Date",v:certDate()}],foot:"Issued from Purview Gurukul. Valid with the signatures above.",id:q.id};
@@ -2792,7 +2806,7 @@ function certPdf(cv,title){
   return out+"trailer\n<< /Size "+(objs.length+1)+" /Root 1 0 R /Info "+objs.length+" 0 R >>\nstartxref\n"+xref+"\n%%EOF\n";
 }
 function certFileName(s){ const clean=t=>String(t||"").replace(/[^\p{L}\p{M}\p{N}_ .-]+/gu," ").replace(/\s+/g," ").trim(); return "Gurukul certificate - "+Array.from(clean(s.name)).slice(0,50).join("").trim()+" - "+clean(s.id)+".pdf"; }   // a long name is cut, never the certificate number
-async function certFile(d,p){ const s=certSpec(d,p); if(!s) return null; const cv=await certCanvas(s); return {s:s,name:certFileName(s),bin:certPdf(cv,certPlain(s.kind)+" - "+s.name)}; }
+async function certFile(d,p,mailing){ const s=certSpec(d,p,mailing); if(!s) return null; const cv=await certCanvas(s); return {s:s,name:certFileName(s),bin:certPdf(cv,certPlain(s.kind)+" - "+s.name)}; }
 function certNote(p,msg){ const n=p.querySelector(".cnote"); if(n){ n.textContent=msg||""; n.hidden=!msg; } }
 async function certDownload(d,p){
   const b=p.querySelector(".cdown"); if(b.disabled) return; b.disabled=true;
@@ -2817,16 +2831,17 @@ const CERT_MAIL_MSG={
    `auto`: sent by itself when a certificate is issued; with no sign-in or no script it then stays quiet.
    `from`: the approval that started the assessment; its token is used while someone is still signed in. */
 async function certMail(d,p,auto,from){
-  const now=certAccess(), a=now&&from&&from.token?from:now, tok=a&&a.token?a.token:"", b=p.querySelector(".cmail");
+  /* a Quality certificate goes out under the supervisor's own Dashboard sign-in, never a team member's approval */
+  const qa=d.kind==="qa", now=certAccess(), a=qa?(now?qaSup():null):now&&from&&from.token?from:now, tok=a&&a.token?a.token:"", b=p.querySelector(".cmail");
   if(!SCRIPT_URL){ if(!auto) certNote(p,CERT_MAIL_MSG["no-access"]); return; }
-  if(!tok){ certNote(p,CERT_MAIL_MSG["no-access"]); return; }
+  if(!tok){ if(qa&&now) qaNeedSup(p); else certNote(p,CERT_MAIL_MSG["no-access"]); return; }
   /* a send under way belongs to the sign-in that began it (p.certMailBusy holds its token): for that sign-in a
      newly issued certificate goes right after it; another sign-in is not held up by it */
   if(p.certMailBusy===tok){ if(auto) p.certMailAgain=true; return; }
   const focused=document.activeElement===b;
   p.certMailBusy=tok; p.certMailAgain=false; b.disabled=true; certNote(p,"Emailing the certificate to "+a.email+"…");
-  const same=()=>{ const c=certAccess(); return !!c&&c.token===tok; };   // notes are for the sign-in that asked
-  try{ const f=await certFile(d,p); if(!f){ if(same()) certNote(p,""); return; }
+  const same=()=>{ const c=qa?(certAccess()&&qaSup()):certAccess(); return !!c&&c.token===tok; };   // notes are for the sign-in that asked
+  try{ const f=await certFile(d,p,true); if(!f){ if(same()&&!qa) certNote(p,""); return; }
     const j=await callScript({action:"cert-mail",token:tok,k:d.k,name:f.s.name,title:certPlain(f.s.kind)+", "+f.s.area,file:f.name,pdf:btoa(f.bin)},45000);
     if(same()) certNote(p,j.ok?"Certificate emailed to "+(j.to||a.email)+" at "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+".":(CERT_MAIL_MSG[j.error]||CERT_MAIL_MSG.other));
   }catch(e){ if(same()) certNote(p,CERT_MAIL_MSG.other); }
@@ -2842,8 +2857,10 @@ function qaPrintLog(d,p){
     '<div class="certsign"><div><span class="sgv"></span>QA reviewer signature</div><div><span class="sgv"></span>Trainee signature</div><div><span class="sgv">'+esc(certDate())+'</span>Date</div></div></div>');
 }
 function qaAdd(d,p){
+  if(qaNeedSup(p)) return;
   const ref=p.querySelector(".qaref").value.trim(), date=p.querySelector(".qadate").value, score=parseFloat(p.querySelector(".qascore").value);
   if(!ref){ p.querySelector(".qaref").focus(); toast("Enter the claim reference"); return; }
+  if(qaRefBad(ref)){ p.querySelector(".qaref").focus(); const m=ref.length>QA_REF_MAX?"The claim reference is too long. Use only the claim number, "+QA_REF_MAX+" characters or fewer.":"This looks like patient details. Use only the claim number: no names, dates of birth or ID numbers."; certNote(p,m); toast(m); return; }
   if(date&&date>localDay()){ p.querySelector(".qadate").focus(); toast("The date audited cannot be in the future"); return; }
   if(!(score>=0&&score<=100)){ p.querySelector(".qascore").focus(); toast("Enter a QA score between 0 and 100"); return; }
   const c=certLoad(), pid=d.client.id; c.qa[pid]=c.qa[pid]||{}; c.qa[pid].rows=c.qa[pid].rows||[];
@@ -2851,7 +2868,7 @@ function qaAdd(d,p){
   c.qa[pid].rows.push({ref:ref,date:date||localDay(),score:score});
   c.qa[pid].reviewer=p.querySelector(".qarev").value.trim()||c.qa[pid].reviewer||"";
   if(!certSave(c)){ toast("This claim could not be saved on this device: storage is full or blocked"); return; }
-  p.querySelector(".qaref").value=""; p.querySelector(".qascore").value=""; certRefresh();
+  p.querySelector(".qaref").value=""; p.querySelector(".qascore").value=""; certNote(p,""); certRefresh();
 }
 function certBuild(){
   const tiles=CERT_TILES.filter(t=>t[0]==="spec"?specTracks().length:(t[0]!=="proc"&&t[0]!=="qa")||sopClients().length);
@@ -2871,8 +2888,8 @@ function certBuild(){
     if(d.kind!=="qa"){ p.querySelector(".cstart").addEventListener("click",()=>certStart(d,p)); return; }
     p.querySelector(".qaadd").addEventListener("click",()=>qaAdd(d,p));
     p.querySelector(".qalogprint").addEventListener("click",()=>qaPrintLog(d,p));
-    p.querySelector(".qarev").addEventListener("change",()=>{ const c=certLoad(), pid=d.client.id; c.qa[pid]=c.qa[pid]||{rows:[]}; c.qa[pid].reviewer=p.querySelector(".qarev").value.trim(); if(!certSave(c)) toast("The reviewer name could not be saved on this device: storage is full or blocked"); });
-    p.querySelector(".qatable").addEventListener("click",e=>{ const x=e.target.closest(".xrow"); if(!x) return;
+    p.querySelector(".qarev").addEventListener("change",()=>{ if(qaNeedSup(p)){ p.querySelector(".qarev").value=(certLoad().qa[d.client.id]||{}).reviewer||""; return; } const c=certLoad(), pid=d.client.id; c.qa[pid]=c.qa[pid]||{rows:[]}; c.qa[pid].reviewer=p.querySelector(".qarev").value.trim(); if(!certSave(c)) toast("The reviewer name could not be saved on this device: storage is full or blocked"); });
+    p.querySelector(".qatable").addEventListener("click",e=>{ const x=e.target.closest(".xrow"); if(!x||qaNeedSup(p)) return;
       const r=(p.qaRows||[])[+x.dataset.i], c=certLoad(), q=c.qa[d.client.id], k=r&&q&&q.rows?q.rows.findIndex(y=>y.ref===r.ref&&y.date===r.date&&y.score===r.score):-1;
       if(k>=0){ q.rows.splice(k,1); if(!certSave(c)) toast("The removal could not be saved on this device: storage is full or blocked"); } certRefresh(); });
   });
@@ -3146,7 +3163,7 @@ function dashSignOut(quiet){
   IDLE_WAS=false;   // signed out here on purpose: the idle check does not clear this screen again
   try{ localStorage.removeItem(DASH_ACCESS_KEY); }catch(e){} DASH_ACCESS_MEM=null;
   Object.assign(DASH,{projects:{},counts:{},recent:[],holders:null,loaded:false,error:"locked",warn:""}); DASH_STAMP=0;
-  $("#dashEdit").innerHTML=""; dsReset(); $("#dsEmail").value=""; $("#dsSent").innerHTML=""; $("#dashWho").textContent=""; dashRender();
+  $("#dashEdit").innerHTML=""; dsReset(); $("#dsEmail").value=""; $("#dsSent").innerHTML=""; $("#dashWho").textContent=""; dashRender(); certRefresh();
   if(quiet!==true) toast("Signed out of the Dashboard on this device");
 }
 let DS_EMAIL="", DS_RID="", DS_BUSY=false;
@@ -3195,7 +3212,7 @@ async function dsVerifyOtp(){
   DASH_ACCESS_MEM=null; try{ localStorage.setItem(DASH_ACCESS_KEY,JSON.stringify(acc)); if(localStorage.getItem(DASH_ACCESS_KEY)!==JSON.stringify(acc)) DASH_ACCESS_MEM=acc; }catch(e){ DASH_ACCESS_MEM=acc; }
   idleMark(); IDLE_WAS=true; IDLE_UNTIL=Math.max(IDLE_UNTIL,acc.until);   // the 10 minutes start from the sign-in
   dsReset(); $("#dsEmail").value=""; DASH.loaded=false; DASH.error="";
-  toast("Signed in to the Dashboard"); dashLoad(true);
+  toast("Signed in to the Dashboard"); dashLoad(true); certRefresh();
 }
 function dashKeyLabel(k){
   k=String(k==null?"":k);
