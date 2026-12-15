@@ -102,7 +102,7 @@ const CERT_PASS = 80;          // percent: the pass mark of an assessment (the p
 
 const SIGN_RE = /^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/;   // a signature picture: PNG only
 const SIGN_MAX = 9000;         // characters
-const CERT_KEY_RE = /^(rcm|denials|final|proc:[a-z0-9-]+|qa:[a-z0-9-]+|spec:[a-z0-9-]+)$/;
+const CERT_KEY_RE = /^(rcm|denials|final|proc:[a-z0-9-]+|qa:[a-z0-9-]+|spec:[a-z0-9-]+|bra:[a-z0-9-]+)$/;   // bra: a Brahmastra role track
 const CERT_PDF_MAX = 3 * 1024 * 1024;   // bytes: one certificate PDF
 const CERT_MAIL_PER_HOUR = 30; // certificate emails to one email ID per hour
 const CERT_MAIL_BURST = 40;    // ...and for everyone together in any 10 minutes
@@ -417,7 +417,7 @@ function dashGet_(d) {
   const props = PropertiesService.getScriptProperties(), all = props.getProperties(), counts = {};
   /* distinct people: the union of fingerprints over all keys, and over each step's keys, so a person
      holding several certificates counts once */
-  const groups = ["all", "rcm", "denials", "final", "proc", "qa", "spec"], seen = {};
+  const groups = ["all", "rcm", "denials", "final", "proc", "qa", "spec", "bra"], seen = {};
   groups.forEach(function (g) { seen[g] = {}; });
   Object.keys(all).forEach(function (k) {
     if (k.indexOf("CERTS_") !== 0) return;
