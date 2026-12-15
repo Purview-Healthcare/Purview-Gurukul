@@ -122,7 +122,7 @@ const { suite, openApp, tab } = require("./helpers");
   t.check(!rounds.bad.noex, "every question in every round has an explanation", rb("noex"));
   t.check(!rounds.bad.repeat, "a round never asks the same question twice", rb("repeat"));
   // info only: two different questions share one stem ('Original Medicare covers:' in dental and vision), so a mixed specialty round
-  // can show it twice with different answers (about 2 in 1000 rounds). Round 1 suggestion in findings-learner.md, not a round 2 finding.
+  // can show it twice with different answers (about 2 in 1000 rounds).
   t.info(!rounds.bad.samestem, "a round never shows two different questions with the same wording", rb("samestem"));
 
   /* ---------- 3. static banks and scripted calls ---------- */

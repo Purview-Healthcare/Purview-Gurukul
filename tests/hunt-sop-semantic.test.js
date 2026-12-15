@@ -88,7 +88,7 @@ const { suite, openApp } = require("./helpers");
   t.check(!/adjustable everywhere except One Oak/.test(D.lessons["abw-rules-matrix"]) || row("Adjust: TFL exceeded, appeal upheld")[6] === "Yes", "the ABW grid text does not say a timely-filing adjustment is allowed everywhere but One Oak and Space Coast while Upstate's cell is blank ('Ask')", row("Adjust: TFL exceeded, appeal upheld"));
   t.check(!/Everyone shares the questionnaire items/.test(D.lessons["abw-decide"]) || row("Adjust exact duplicates")[6] === "Yes", "the ABW decision steps do not say every client shares the questionnaire adjustments while Upstate has no Hold questionnaire (its cells are 'Ask')", row("Adjust exact duplicates"));
   const upQ = Q("abw", /\$18 and a balance of \$60/).correct, capQ = Q("abw", /How many documented call attempts/).ex;
-  // info only, Question 12 in findings-round2.md: the owner must say which Upstate rule governs.
+  // info only: the owner must say which Upstate rule governs.
   t.info(!(/up to three attempts/.test(upQ) && /then it may go to collections/.test(upQ) && /with the client through the CAR/.test(capQ)), "ABW: after three documented patient-call attempts the account goes to the client through the CAR (October 2026), so the Upstate question must not also say the $60 balance then goes to collections", upQ + " | " + capQ);
 
   /* ---------- Specialties ---------- */
@@ -104,7 +104,7 @@ const { suite, openApp } = require("./helpers");
   /* ---------- Sources ---------- */
   t.check(Object.keys(D.bs).filter(k => /^(vis|den|bh)-/.test(k)).every(k => D.bs[k].length >= 1), "every specialty topic that has a source entry lists at least one link");
   const unofficial = D.allS.filter(x => /wikipedia\.org|hcpcs\.codes|bcbsri\.com/.test(x[2])).map(x => x[0] + " -> " + x[2]);
-  // info only, Suggestion 26 in findings-round2.md: owner policy choice on non-official source links.
+  // info only: owner policy choice on non-official source links.
   t.info(!unofficial.length, "every source link is an official government or standards-body page, as the sources.js header says", unofficial);
 
   t.check(D.quiz.every(x => !x.wrongs.includes(x.correct)), "no question repeats its correct answer among the wrong options");

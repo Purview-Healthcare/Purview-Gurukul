@@ -226,7 +226,7 @@ function seed(g, map) { Object.keys(map).forEach(k => g.props.set("CERTS_" + k, 
     const r = g.post({ action: "cert-log", token: tok, k: "rcm", name: "N", pct: 80 });
     if (!r.ok) { fails++; if (firstFail < 0) firstFail = i; }
   }
-  // info only, Suggestion 5 in findings-round2.md: the CERTS_ property fills near 287 people under one key.
+  // info only: the CERTS_ property fills near 287 people under one key.
   t.info(fails === 0, "certificate logging keeps working with 400 distinct people under one key (the 9 KB property limit is not hit)", { firstFailAtPeople: firstFail });
 }
 t.done();

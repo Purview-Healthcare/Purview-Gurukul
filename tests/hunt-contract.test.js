@@ -69,7 +69,7 @@ const uniq = a => [...new Set(a)];
   const dform = (HTML.match(/name="dreason"[^>]*maxlength="(\d+)"/) || [])[1], dman = (HTML.match(/name="dmanager"[^>]*maxlength="(\d+)"/) || [])[1], dtl = (HTML.match(/name="dtl"[^>]*maxlength="(\d+)"/) || [])[1];
   t.check(dform === "600" && dman === "80" && dtl === "80" && /text_\(d\.reason, 600\)/.test(GS) && /line_\(d\.manager, 80\)/.test(GS) && /line_\(d\.tl, 80\)/.test(GS), "Dashboard reason (600), manager (80) and team lead (80) limits match on both sides", { dform, dman, dtl });
   t.check(lim("fbEmail") === "120", "the feedback email box has the 120 maxlength the script cuts to (R1-35)", "maxlength on page: email " + lim("fbEmail"));
-  // info only, Suggestion 14 in findings-round2.md: name boxes have no maxlength yet; the script still cuts them to 80.
+  // info only: name boxes have no maxlength yet; the script still cuts them to 80.
   t.info(!!lim("fbName") && !!lim("certName"), "the name boxes the script cuts (80, 80) have a matching maxlength on the page", "maxlength on page: name " + lim("fbName") + ", certificate name " + lim("certName"));
 
   /* ── B. the real script ── */

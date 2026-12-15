@@ -79,7 +79,7 @@ const { suite, openApp, tab } = require("./helpers");
     const h = first ? first.querySelector("h2").textContent : "";
     return { note, h, len: (filler + "what is a copay").length };
   });
-  // info only, Suggestion 1 in findings-round2.md: no note that text after 500 characters is ignored.
+  // info only: no note that text after 500 characters is ignored.
   t.info(tail.note, "when a question is longer than 500 characters the answer says only the start was used (the text after 500 characters is ignored silently)", tail);
 
   const lenSplit = await page.evaluate(() => {
@@ -206,10 +206,10 @@ const { suite, openApp, tab } = require("./helpers");
   const typed = await page.evaluate(() => ({ n: $("#fbMsg").value.length, sent: fbData().message.length }));
   t.check(typed.n === 4000 && typed.sent <= 4000, "text with line breaks and accents is cut to at most 4000, the most the script keeps", typed);
   const warn = await page.evaluate(() => { const f = document.querySelector("#fbForm"); return /4000|characters left|too long/i.test(f.textContent); });
-  // info only, Suggestion 2 in findings-round2.md: no counter for the 4000 character limit.
+  // info only: no counter for the 4000 character limit.
   t.info(warn, "the box tells the writer about the 4000 limit (a longer paste is cut with no message)", "no counter or note near the box");
   const mailto = await page.evaluate(() => { $("#fbMsg").value = "a".repeat(4000); return fbMailto().length; });
-  // info only, Suggestion 3 in findings-round2.md: the Open in email link is not trimmed.
+  // info only: the Open in email link is not trimmed.
   t.info(mailto < 2000, "Open in email builds a link short enough for common mail apps even with a 4000 character message", mailto + " characters long");
   await page.evaluate(() => fbClose());
 

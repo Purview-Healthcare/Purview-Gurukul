@@ -149,7 +149,7 @@ const tick = () => new Promise(r => setTimeout(r, 30));
     const again = await s3.fire("https://fonts.gstatic.com/s/inter/x.woff2");
     t.check(again.resp && again.resp.status !== 503 || again.err, "a cached bad font answer is not served again forever", again.resp && again.resp.status);
   }
-  // info only, Suggestion 6 in findings-round2.md: the fonts cache is renamed with each release.
+  // info only: the fonts cache is renamed with each release.
   t.info(!/const RT\s*=\s*VER \+ "-rt"/.test(swSrc), "the fonts cache keeps its name across releases, so fonts saved before an update still work offline after it");
 
   /* ---------- real browser ---------- */

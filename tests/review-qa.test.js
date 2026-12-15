@@ -125,7 +125,7 @@ const { suite } = require("./helpers");
     await p.evaluate(() => { const R = Date, off = R.now(); /* jump forward two hours: past midnight India time */ class D extends R { constructor(...x) { if (x.length) super(...x); else super(R.now() + 2 * 3600000); } static now() { return R.now() + 2 * 3600000; } } window.Date = D; idleMark(); });   // the person kept working: no idle lock
     await p.fill(pane + " .qaref", "LATE-1"); await p.evaluate(() => { document.querySelector(".certpane:not([hidden]) .qascore").value = "96"; }); await p.click(pane + " .qaadd"); await p.waitForTimeout(60);
     const d2 = await p.inputValue(pane + " .qadate");
-    // info only, Suggestion 4 in findings-round2.md: the date is only filled when empty, and the user can edit it.
+    // info only: the date is only filled when empty, and the user can edit it.
     t.info(d1 === "2026-11-30" && d2 === "2026-12-01", "date: after midnight passes while the page is open, the next default date is the new day", d1 + " then " + d2);
     await a.browser.close();
   }
