@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- other websites cannot show Gurukul inside a frame: the page stays blank there, and tries to open on its own -->
+<style id="noFrame">html{display:none!important}</style>
+<script>(function(){ var framed=true; try{ framed=window.self!==window.top; }catch(e){ framed=true; }
+  if(!framed){ var s=document.getElementById("noFrame"); if(s) s.parentNode.removeChild(s); }
+  else{ try{ window.top.location.href=window.self.location.href; }catch(e){} } })();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
