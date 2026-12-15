@@ -153,9 +153,15 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     const n2 = await p.evaluate(() => certLoad().train.rcm);
     t.check(n2 && n2.name === "Neha Shah", "Neha's pass issues her own certificate", n2);
     await p.evaluate(() => certLockNow());
+    const left = await p.evaluate(() => ({ rcm: (certLoad().train.rcm || {}).name, others: Object.keys(certLoad().others || {}) }));
+    t.check(left.rcm === "Neha Shah" && !left.others.length, "Lock now keeps only the records of the person who was signed in (Neha); Ravi's older records are deleted from this computer", left);
+    await approve("Neha Shah");
+    const nb = await p.evaluate(() => (certLoad().train.rcm || {}).name);
+    t.check(nb === "Neha Shah", "when Neha is approved again her own certificate comes back", nb);
+    await p.evaluate(() => certLockNow());
     await approve("ravi  kumar");
-    const back = await p.evaluate(() => ({ rcm: certLoad().train.rcm, others: Object.keys(certLoad().others || {}) }));
-    t.check(back.rcm && back.rcm.name === "Ravi Kumar" && back.others.includes("neha shah"), "when Ravi is approved again (any capitals), his own certificate comes back and Neha's is kept aside", back);
+    const back = await p.evaluate(() => ({ rcm: certLoad().train.rcm || null, others: Object.keys(certLoad().others || {}) }));
+    t.check(!back.rcm && back.others.includes("neha shah"), "when Ravi is approved again he starts fresh on this computer, and Neha's records are kept aside until Lock now", back);
     t.check(!a.errors.length, "no page errors", a.errors);
     await a.browser.close();
   }
@@ -201,10 +207,11 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     const neha = await p.evaluate(() => certLoad().train.rcm);
     t.check(neha && neha.name === "Neha Shah", "Neha can then earn her own certificate", neha);
     await p.evaluate(() => certLockNow());
+    t.check(await p.evaluate(() => !certLoad().others), "Lock now deleted Ravi's record kept aside on this computer; Neha's stays");
     /* the same person typed with other capitals keeps the spelling of their certificates */
-    await approve("RAVI   KUMAR");
+    await approve("NEHA   shah");
     const sp = await p.evaluate(() => ({ field: $("#certName").value, trainee: certAccess().trainee, rcm: (certLoad().train.rcm || {}).name }));
-    t.check(sp.field === "Ravi Kumar" && sp.trainee === "Ravi Kumar" && sp.rcm === "Ravi Kumar", "approved again as 'RAVI   KUMAR', the person keeps the spelling their certificates already carry, and gets their certificate back", sp);
+    t.check(sp.field === "Neha Shah" && sp.trainee === "Neha Shah" && sp.rcm === "Neha Shah", "approved again as 'NEHA   shah', the person keeps the spelling their certificates already carry, and gets their certificate back", sp);
     t.check(!a.errors.length, "no page errors", a.errors);
     await a.browser.close();
   }
