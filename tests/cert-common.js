@@ -47,7 +47,7 @@ async function openCert(o) {
   const app = await openApp({ script: s.handler, context: o.context, url: o.url, init: new Function(init.join("\n")) });
   app.s = s; app.g = s.g; app.page.setDefaultTimeout(6000);
   /* keep the questions of every quiz so tests know the right answers */
-  await app.page.evaluate(() => { const orig = mountQuiz; window.__qs = null; mountQuiz = function (area, makeQs, a, b, c, d) { return orig(area, () => { const qs = makeQs(); window.__qs = qs; return qs; }, a, b, c, d); }; });
+  await app.page.evaluate(() => { const orig = mountQuiz; window.__qs = null; mountQuiz = function (area, makeQs, ...rest) { return orig(area, () => { const qs = makeQs(); window.__qs = qs; return qs; }, ...rest); }; });
   return app;
 }
 async function showCert(page, tile, proc, spec) {

@@ -295,6 +295,9 @@ body.nohero .hero{display:none}
 .fb a{color:inherit;font-weight:700}
 .qnav{display:flex;align-items:center;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
 .score{margin-left:auto;font-size:13.5px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.qnav .dqstop{padding:8px 14px;font-size:13.5px}
+.dqconfirm{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;border:1px solid var(--line-2);border-radius:8px;font-size:14px;font-weight:600;color:var(--ink)}
+.dqconfirm span{flex:1 1 200px}
 .btn{background:var(--blue);color:#fff;border:0;border-radius:6px;font:inherit;font-size:14px;font-weight:700;
   padding:10px 20px;cursor:pointer;transition:.14s}
 .btn:hover{background:var(--blue-deep)}
@@ -2077,7 +2080,9 @@ $("#basicsSub").textContent=B_LESSONS.length+" topics in "+BASICS_MODULES.length
 /* ── day quizzes: random draw from that day's modules, new set every time ── */
 function dayPool(day){ const shorts=BASICS_MODULES.filter(m=>m.day===day).map(m=>m.short); return RCM_BANK.filter(x=>shorts.indexOf(x.t)>=0); }
 function dayQuizSize(day){ const n=BASICS_MODULES.filter(m=>m.day===day).reduce((a,m)=>a+m.lessons.length,0); return Math.min(20,Math.max(10,Math.round(n*1.1))); }
-function mountQuiz(area,makeQs,onClose,label,onDone,extra){
+/* opts.noStop: no Close quiz button while the quiz runs (a certification assessment: one approval is one assessment) */
+function mountQuiz(area,makeQs,onClose,label,onDone,extra,opts){
+  opts=opts||{};
   const qs=makeQs();
   if(!qs.length){ area.innerHTML='<div class="none">Not enough material here to build a quiz.</div>'; return; }
   let i=0, score=0, answered=false; const missed=[], picks=[];
@@ -2087,8 +2092,15 @@ function mountQuiz(area,makeQs,onClose,label,onDone,extra){
     area.innerHTML='<div class="dq"><div class="qmeta"><span>Question '+(i+1)+' of '+qs.length+'</span><span class="cat">'+esc(q.cat||label)+'</span></div>'+
       '<div class="qbar"><i style="width:'+pct+'%"></i></div>'+(q.pre?'<div class="qpre">'+q.pre+'</div>':'')+'<p class="qtext">'+q.q+'</p>'+
       '<div class="opts">'+q.options.map((o,k)=>'<button class="opt" data-i="'+k+'"><span class="ltr">'+"ABCD"[k]+'</span><span>'+esc(o)+'</span></button>').join("")+'</div>'+
-      '<div class="dqfb"></div><div class="qnav"><button class="btn dqnext" style="display:none">'+(i===qs.length-1?"See results":"Next question")+'</button><span class="score">Score: '+score+' / '+i+'</span></div></div>';
+      '<div class="dqfb"></div><div class="qnav"><button class="btn dqnext" style="display:none">'+(i===qs.length-1?"See results":"Next question")+'</button><span class="score">Score: '+score+' / '+i+'</span>'+
+      (opts.noStop?'':'<button class="btn ghost dqstop">Close quiz</button>')+'</div>'+(opts.noStop?'':'<div class="dqconfirm" role="alert" hidden><span>Close this quiz? Your answers are not saved and no score is kept.</span><button class="btn dqyes">Yes, close it</button><button class="btn ghost dqno">Keep going</button></div>')+'</div>';
     $$r(".opt",area).forEach(b=>b.addEventListener("click",()=>answer(+b.dataset.i)));
+    if(!opts.noStop){
+      const cf=area.querySelector(".dqconfirm");
+      area.querySelector(".dqstop").addEventListener("click",()=>{ cf.hidden=false; cf.querySelector(".dqno").focus(); });
+      cf.querySelector(".dqno").addEventListener("click",()=>{ cf.hidden=true; area.querySelector(".dqstop").focus(); });
+      cf.querySelector(".dqyes").addEventListener("click",()=>{ area.innerHTML=""; if(onClose) onClose(); });
+    }
   }
   function answer(k){
     if(answered) return; answered=true;
@@ -2107,7 +2119,7 @@ function mountQuiz(area,makeQs,onClose,label,onDone,extra){
       (missed.length?'<div class="misslist"><h4>Review these ('+missed.length+')</h4>'+missed.map(q=>'<div class="missrow">'+q.q+'<b class="ans">'+esc(q.options[q.correct])+'</b></div>').join("")+'</div>':'')+
       printRow()+'<div class="qnav"><button class="btn dqagain">New set of questions</button><button class="btn ghost dqclose">Close quiz</button></div></div>';
     wirePrintRow(area,"Quiz: "+label,picks,score);
-    area.querySelector(".dqagain").addEventListener("click",()=>mountQuiz(area,makeQs,onClose,label,onDone,extra));
+    area.querySelector(".dqagain").addEventListener("click",()=>mountQuiz(area,makeQs,onClose,label,onDone,extra,opts));
     area.querySelector(".dqclose").addEventListener("click",()=>{ area.innerHTML=""; if(onClose) onClose(); });
   }
   render(); area.scrollIntoView({behavior:"smooth",block:"start"});
@@ -2615,7 +2627,7 @@ function certStart(d,p){
     certRefresh();
     /* a new set of questions is a new attempt: with an approval by OTP it needs a new OTP */
     if(acc.once) setTimeout(()=>{ certLockRefresh(); const ag=p.querySelector(".carea .dqagain"); if(!ag) return; const nb=ag.cloneNode(false); nb.className="btn dqnewotp"; nb.textContent="Get a new OTP for another attempt"; nb.addEventListener("click",certNewOtp); ag.replaceWith(nb); },0);
-  },d.extra);
+  },d.extra,{noStop:true});
   if(acc.once) certLockRefresh();   // the bar now sees the assessment on screen
 }
 function printHTML(html,page){

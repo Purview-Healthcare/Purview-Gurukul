@@ -201,6 +201,30 @@ const t = suite("QA fixes: toasts, Ask chips, badges, Dashboard text, file names
   await page.click("#again");
   t.check(await page.evaluate(() => QZ.i === 0 && !document.querySelector("#quizArea .result") && document.querySelectorAll("#quizArea .opt").length >= 2), "New round then deals a fresh round");
 
+  /* A3-15: a started quiz can be closed before the last question, after a confirm, with no score kept */
+  await page.click('.qtype[data-type="scenario"]');
+  if (!(await page.$("#scenArea .dq"))) await page.click("#scenGo");
+  await page.click("#scenArea .opt"); await page.click("#scenArea .dqnext");
+  const st1 = await page.evaluate(() => { const b = document.querySelector("#scenArea .dqstop"), r = b && b.getBoundingClientRect(); return { btn: !!b, inView: !!r && r.right <= innerWidth && r.left >= 0, confirm: !document.querySelector("#scenArea .dqconfirm").hidden, q: /Question 2 of/.test(document.querySelector("#scenArea .qmeta").textContent), wide: document.documentElement.scrollWidth <= innerWidth }; });
+  t.check(st1.btn && st1.inView && st1.wide && !st1.confirm && st1.q, "a quiz in progress shows a Close quiz button that fits a phone screen", st1);
+  await page.click("#scenArea .dqstop");
+  const st2 = await page.evaluate(() => { const c = document.querySelector("#scenArea .dqconfirm"); return { shown: !c.hidden, text: c.textContent, still: !!document.querySelector("#scenArea .opt"), start: !$("#scenStart").hidden }; });
+  t.check(st2.shown && /Close this quiz\?/.test(st2.text) && st2.still && !st2.start && !/—/.test(st2.text), "Close quiz asks first and leaves the quiz on screen", st2);
+  await page.click("#scenArea .dqno");
+  t.check(await page.evaluate(() => document.querySelector("#scenArea .dqconfirm").hidden && /Question 2 of/.test(document.querySelector("#scenArea .qmeta").textContent)), "Keep going goes back to the same question");
+  await page.click("#scenArea .dqstop"); await page.click("#scenArea .dqyes");
+  const st3 = await page.evaluate(() => ({ empty: !$("#scenArea").children.length, start: !$("#scenStart").hidden, result: !!document.querySelector("#scenArea .result") }));
+  t.check(st3.empty && st3.start && !st3.result, "Yes, close it returns to the quiz chooser with no result shown", st3);
+  /* the same button on a denial card's quiz brings the start buttons back */
+  const dc = await page.evaluate(() => {
+    const area = document.createElement("div"); document.body.appendChild(area); let closed = 0, done = 0;
+    mountQuiz(area, () => buildDenialTheory(DATA[0]), () => { closed++; }, "this denial", () => { done++; });
+    area.querySelector(".opt").click(); area.querySelector(".dqstop").click(); area.querySelector(".dqyes").click();
+    const r = { closed, done, empty: !area.innerHTML }; area.remove(); return r;
+  });
+  t.check(dc.closed === 1 && dc.done === 0 && dc.empty, "closing a quiz part way runs the close step and records no score", dc);
+
+
   t.check(!errors.length, "no page errors", errors);
   await browser.close();
   t.done();
