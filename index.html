@@ -327,11 +327,11 @@ body:has(#updbar:not([hidden])) .toast:not(.show){transform:translateX(-50%) tra
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 
 /* ── RCM Basics course ───────────────────── */
-.bsearch #bq{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:15.5px;color:var(--ink);padding:15px 10px 15px 12px;outline:none}
-.bsearch #bq::placeholder{color:var(--ink-3)}
-#bclear{margin:5px 8px 5px 0;width:36px;height:36px;flex:0 0 auto;border:0;border-radius:999px;background:#e8f2f1;color:var(--ink-2);cursor:pointer;display:grid;place-items:center}
-#bclear:hover{background:var(--navy);color:#fff}
-#bclear[hidden]{display:none}
+.bsearch #bq,.bsearch .tq{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:15.5px;color:var(--ink);padding:15px 10px 15px 12px;outline:none}
+.bsearch #bq::placeholder,.bsearch .tq::placeholder{color:var(--ink-3)}
+#bclear,.tclear{margin:5px 8px 5px 0;width:36px;height:36px;flex:0 0 auto;border:0;border-radius:999px;background:#e8f2f1;color:var(--ink-2);cursor:pointer;display:grid;place-items:center}
+#bclear:hover,.tclear:hover{background:var(--navy);color:#fff}
+#bclear[hidden],.tclear[hidden]{display:none}
 .bhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:26px 0 12px}
 .bhead h3{font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);margin:0}
 .bhead span{font-size:12.5px;color:var(--ink-3);font-weight:600;font-variant-numeric:tabular-nums}
@@ -1132,7 +1132,13 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
 
   <div id="sopPanel" class="panel">
     <div class="band"><h2>Purview SOPs</h2><p id="sopSub"></p></div>
+    <div class="searchbar bsearch" role="search">
+      <svg class="mag" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="text" class="tq" id="sq" placeholder="Search the SOPs: client name, order status, write off…" autocomplete="off" aria-label="Search the Purview SOPs" aria-controls="sopTree">
+      <button class="tclear" id="sclear" title="Clear" aria-label="Clear search" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
     <div class="bhead"><h3 id="sopHead">Client playbooks</h3><span><span id="sprog"></span> <button class="btn ghost sm" id="sReset">Reset progress</button> <button class="btn ghost sm" id="sCollapse">Collapse all</button></span></div>
+    <div class="none" id="snone" hidden><b>No topic matches that.</b> Try a shorter word, or clear the search.</div>
     <div class="tree sop" id="sopTree"></div>
     <div class="bhead" style="margin-top:30px"><h3>General Purview procedures</h3><span>Placeholders until the team sends them</span></div>
     <div class="sopnote"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4.5M12 16h.01"/></svg><div><b>Work in progress.</b> These general sections are not written yet. If you own one of these procedures, send the current version through <b>Feedback</b> and it will be added under the right heading.</div></div>
@@ -1141,7 +1147,13 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
 
   <div id="specPanel" class="panel">
     <div class="band"><h2>Specialties</h2><p id="specSub"></p></div>
+    <div class="searchbar bsearch" role="search">
+      <svg class="mag" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="text" class="tq" id="xq" placeholder="Search the specialties: eye exam, crown, therapy…" autocomplete="off" aria-label="Search the Specialties" aria-controls="specTree">
+      <button class="tclear" id="xclear" title="Clear" aria-label="Clear search" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
     <div class="bhead"><h3 id="specHead">Specialty tracks</h3><span><span id="xprog"></span> <button class="btn ghost sm" id="xReset">Reset progress</button> <button class="btn ghost sm" id="xCollapse">Collapse all</button></span></div>
+    <div class="none" id="xnone" hidden><b>No topic matches that.</b> Try a shorter word, or clear the search.</div>
     <div class="tree sop spec" id="specTree"></div>
     <div class="sopnote" style="margin-top:22px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4.5M12 16h.01"/></svg><div><b>More specialties to come.</b> Vision care is the first track. When a guide for another specialty arrives (dental, DME, behavioral health, physical therapy…), it becomes a track here with its own modules, assessments and certificate. If you have one, send it through <b>Feedback</b>.</div></div>
   </div>
@@ -2234,6 +2246,7 @@ function refreshSopCounts(){
 function sopLesEl(id){ return document.querySelector('#sopTree details.les[data-id="'+id+'"]'); }
 function openSop(id){
   const d=sopLesEl(id); if(!d) return;
+  if(d.hidden&&typeof S_FIND!=="undefined") S_FIND.clear();
   showPanel("sopPanel");
   let p=d.parentElement; while(p&&p.id!=="sopTree"){ if(p.tagName==="DETAILS") p.open=true; p=p.parentElement; }
   ensureBody(d); d.open=true; S_CUR=id; refreshSopCounts();
@@ -2273,6 +2286,31 @@ function buildSopTree(){
   refreshSopCounts();
 }
 $("#sReset").addEventListener("click",sResetRead);
+/* search inside the Purview SOPs and Specialties tabs: a topic shows when every word of the search is in its title or text */
+function lessonFind(l){ return l._find||(l._find=" "+qNorm([l.title,l.line].concat(l.body||[],l.flow?l.flow.steps:[],(l.terms||[]).map(x=>x.join(" ")),l.tips||[],l.remember||"",
+  cmpTables(l).map(t=>(t.title||"")+" "+[t.head].concat(t.rows).map(r=>r.join(" ")).join(" "))).join(" ")).replace(/\*\*/g,"").replace(/[^a-z0-9]+/g," ")+" "); }
+function treeSearch(o){   // o: {pre, tree, byId, open}
+  const inp=$("#"+o.pre+"q"), clr=$("#"+o.pre+"clear"), none=$("#"+o.pre+"none"), tree=$(o.tree);
+  function hits(q){ const w=tokB(q); if(!w.length) return []; const ql=qNorm(q.trim().slice(0,500)).trim();
+    return $$r("details.les",tree).map(d=>o.byId[d.dataset.id]).filter(l=>l&&w.every(t=>lessonFind(l).includes(" "+t)))
+      .map(l=>Object.assign({l:l},bScore(l,q))).sort((a,b)=>b.s-a.s); }
+  function apply(q){
+    const res=q?hits(q):null, hit={}; if(res) res.forEach(x=>{ hit[x.l.id]=x; });
+    $$r("details.les",tree).forEach(d=>{ const h=res?hit[d.dataset.id]:null; d.hidden=!!(res&&!h); const e=d.querySelector(".hitterm"); if(e) e.textContent=(h&&h.term)?h.term:""; });
+    $$r("details.mod",tree).forEach(d=>{ const any=$$r("details.les",d).some(x=>!x.hidden); d.hidden=!!(res&&!any); if(res&&any) d.open=true; });
+    $$r("details.day",tree).forEach(d=>{ const any=$$r("details.mod",d).some(x=>!x.hidden); d.hidden=!!(res&&!any); if(res&&any) d.open=true; });
+    $$r(".dayquiz, .sopintro, .updpanel",tree).forEach(x=>{ x.hidden=!!res; });   // while searching, show topics only
+    none.hidden=!(res&&!res.length); clr.hidden=!q;
+    return res;
+  }
+  function run(openTop){ const q=inp.value.trim(), res=apply(q);
+    if(openTop&&q){ if(res&&res.length) o.open(res[0].l.id); else toast("No topic matches that"); } }
+  inp.addEventListener("input",()=>run(false));
+  inp.addEventListener("keydown",e=>{ if(e.key==="Enter") run(true); else if(e.key==="Escape"&&inp.value){ e.preventDefault(); inp.value=""; apply(""); } });
+  clr.addEventListener("click",()=>{ inp.value=""; apply(""); inp.focus(); });
+  return { clear(){ if(inp.value.trim()){ inp.value=""; apply(""); } } };
+}
+const S_FIND=treeSearch({pre:"s",tree:"#sopTree",byId:S_BY_ID,open:id=>openSop(id)});
 $("#sCollapse").addEventListener("click",()=>$$("#sopTree details").forEach(d=>d.open=false));
 $("#sopSub").textContent=S_LESSONS.length?S_LESSONS.length+" topics in "+sopClients().reduce((a,c)=>a+c.modules.length,0)+" modules for "+sopClients().map(c=>c.name).join(", ")+" — open a module, open a topic, tick it when read; a short assessment waits after each module and a practice round at the end. The certificate for each process is in the Certification tab. Names, contacts and account numbers stay in the client manuals, not on this page.":"Client playbooks and general Purview procedures.";
 buildSopTree();
@@ -2296,6 +2334,7 @@ function refreshSpecCounts(){
 }
 function openSpec(id){
   const d=document.querySelector('#specTree details.les[data-id="'+id+'"]'); if(!d) return;
+  if(d.hidden&&typeof X_FIND!=="undefined") X_FIND.clear();
   showPanel("specPanel");
   let p=d.parentElement; while(p&&p.id!=="specTree"){ if(p.tagName==="DETAILS") p.open=true; p=p.parentElement; }
   ensureBody(d); d.open=true; X_CUR=id; refreshSpecCounts();
@@ -2322,6 +2361,7 @@ function buildSpecTree(){
   refreshSpecCounts();
 }
 $("#xReset").addEventListener("click",xResetRead);
+const X_FIND=treeSearch({pre:"x",tree:"#specTree",byId:X_BY_ID,open:id=>openSpec(id)});
 $("#xCollapse").addEventListener("click",()=>$$("#specTree details").forEach(d=>d.open=false));
 $("#specSub").textContent=X_LESSONS.length?X_LESSONS.length+" topics in "+specTracks().reduce((a,c)=>a+c.modules.length,0)+" modules for "+specTracks().map(c=>c.name).join(", ")+" — the basics a biller needs to work claims in that specialty, not a clinical course. Open a module, open a topic, tick it when read; a short assessment waits after each module and a practice round at the end. The certificate for each specialty is in the Certification tab.":"No specialty tracks yet.";
 buildSpecTree();

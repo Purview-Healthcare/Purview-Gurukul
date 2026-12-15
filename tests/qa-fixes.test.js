@@ -110,6 +110,41 @@ const t = suite("QA fixes: toasts, Ask chips, badges, Dashboard text, file names
   }
   await tab(page, "basicsPanel");
 
+  /* the Purview SOPs and Specialties tabs each have a search box that filters their own topics */
+  for (const [panel, pre, tree, word, other] of [["sopPanel", "s", "#sopTree", "Ready to Fulfill", "refraction"], ["specPanel", "x", "#specTree", "refraction", "Ready to Fulfill"]]) {
+    await tab(page, panel);
+    const st = q => page.evaluate(([pre, tree]) => {
+      const vis = [...document.querySelectorAll(tree + " details.les")].filter(d => d.offsetParent), none = document.querySelector("#" + pre + "none");
+      return { n: vis.length, all: document.querySelectorAll(tree + " details.les").length, ids: vis.map(d => d.dataset.id), none: !none.hidden && !!none.offsetParent,
+        quiz: [...document.querySelectorAll(tree + " .dayquiz")].filter(d => d.offsetParent).length, clear: !document.querySelector("#" + pre + "clear").hidden };
+    }, [pre, tree]);
+    const lab = await page.evaluate(pre => { const i = document.querySelector("#" + pre + "q"); return { label: i.getAttribute("aria-label") || "", vis: !!i.offsetParent, clearLabel: document.querySelector("#" + pre + "clear").getAttribute("aria-label") }; }, pre);
+    t.check(lab.vis && lab.label.length > 5 && lab.clearLabel === "Clear search", tree + ": a labelled search box shows on the tab", lab);
+    await page.fill("#" + pre + "q", word);
+    const a = await st();
+    const ok = await page.evaluate(([ids, word, pre]) => ids.every(id => { const l = (pre === "s" ? S_BY_ID : X_BY_ID)[id]; return lessonText(l).toLowerCase().includes(word.toLowerCase()); }), [a.ids, word, pre]);
+    t.check(a.n > 0 && a.n < a.all && ok && !a.none && a.quiz === 0 && a.clear, tree + ": '" + word + "' shows only topics that contain it, and hides the assessments", a);
+    await page.evaluate(tree => document.querySelectorAll(tree + " details.les").forEach(d => d.open = false), tree);
+    await page.press("#" + pre + "q", "Enter");
+    const opened = await page.evaluate(tree => [...document.querySelectorAll(tree + " details.les[open]")].map(d => d.dataset.id), tree);
+    t.check(opened.length === 1 && a.ids.indexOf(opened[0]) >= 0, tree + ": Enter opens the top match", opened);
+    await page.fill("#" + pre + "q", other + " zzqx");
+    const b = await st();
+    t.check(b.n === 0 && b.none, tree + ": a search with no match shows 'No topic matches that'", b);
+    await page.click("#" + pre + "clear");
+    const c = await st(), f = await page.evaluate(() => document.activeElement.id);
+    t.check(c.n === c.all || c.n > a.n, tree + ": Clear brings every topic back", c);
+    t.check(!c.none && !c.clear && f === pre + "q" && c.quiz > 0, tree + ": after Clear the empty message and the Clear button hide, focus stays in the box", { c, f });
+    await page.fill("#" + pre + "q", "zzqx");
+    await page.press("#" + pre + "q", "Escape");
+    const e = await st();
+    t.check(!e.none && e.n === c.n, tree + ": Escape clears the search", e);
+  }
+  /* a topic opened from Ask or See also is shown even while the search hides it */
+  const shown = await page.evaluate(async () => { $("#sq").value = "zzqx"; $("#sq").dispatchEvent(new Event("input")); const id = S_LESSONS[3].id; openSop(id); const d = sopLesEl(id); return { hidden: d.hidden, open: d.open, q: $("#sq").value }; });
+  t.check(!shown.hidden && shown.open && shown.q === "", "openSop clears an old search that would hide the topic", shown);
+  await tab(page, "basicsPanel");
+
   /* plural in day headers */
   const plural = await page.evaluate(() => [...document.querySelectorAll("#basicsTree .dtitle small")].map(s => s.textContent).filter(x => /\b1 modules\b/.test(x)));
   t.check(plural.length === 0, "no header says '1 modules'", plural);
