@@ -17,9 +17,10 @@ const { suite, openApp } = require("./helpers");
     RCM_BANK.forEach(x => (qsrc[x.q] = qsrc[x.q] || []).push({ src: "rcm", x }));
     SOP_QUIZ.forEach(x => (qsrc[x.q] = qsrc[x.q] || []).push({ src: "sop", x }));
     SPEC_QUIZ.forEach(x => (qsrc[x.q] = qsrc[x.q] || []).push({ src: "spec", x }));
+    BRAHMASTRA_QUIZ.forEach(x => (qsrc[x.q] = qsrc[x.q] || []).push({ src: "bra", x }));
     CERT_DEFS.filter(d => d.build).forEach(d => {
       const sz = out.sizes[d.k] = {};
-      const mods = d.client ? d.client.modules.map(m => m.short) : d.track ? d.track.modules.map(m => m.short) : d.k === "rcm" ? BASICS_MODULES.map(m => m.short) : null;
+      const mods = d.client ? d.client.modules.map(m => m.short) : d.track ? d.track.modules.map(m => m.short) : d.bra ? d.bra.modules.map(m => m.short) : d.k === "rcm" ? BASICS_MODULES.map(m => m.short) : null;
       for (let i = 0; i < 200; i++) {
         let p; try { p = d.build(); } catch (e) { note(d.k, "throws", e.message); continue; }
         sz[p.length] = (sz[p.length] || 0) + 1;
@@ -49,6 +50,7 @@ const { suite, openApp } = require("./helpers");
         // client and track separation
         if (d.client) p.forEach(q => { const src = qsrc[q.q]; if (!src || !src.some(e => e.src === "sop" && procBank(d.client).includes(e.x))) note(d.k, "foreignQuestion", q.q.slice(0, 80)); });
         if (d.track) p.forEach(q => { const src = qsrc[q.q]; if (!src || !src.some(e => e.src === "spec" && specTrackBank(d.track).includes(e.x))) note(d.k, "foreignQuestion", q.q.slice(0, 80)); });
+        if (d.bra) p.forEach(q => { const src = qsrc[q.q]; if (!src || !src.some(e => e.src === "bra" && e.x.c === d.bra.id)) note(d.k, "foreignQuestion", q.q.slice(0, 80)); });
         if (d.k === "final") {
           const c = {}; p.forEach(q => { c[q.area] = (c[q.area] || 0) + 1; });
           if (c["RCM Basics"] !== 20 || c["AR and denial management"] !== 20 || Object.keys(c).length !== 2) note(d.k, "areaSplit", JSON.stringify(c));
@@ -69,7 +71,7 @@ const { suite, openApp } = require("./helpers");
   const P = (k, m) => (papers.p[k] || {})[m];
   const trainKeys = papers.keys.filter(k => !k.startsWith("qa:"));
   const wantSize = k => k === "final" ? 40 : 20;
-  t.check(trainKeys.length === 10 && papers.keys.length === 14, "there are 14 certificate keys: 10 with question papers and 4 QA", papers.keys);
+  t.check(trainKeys.length === 12 && papers.keys.length === 16, "there are 16 certificate keys: 12 with question papers (2 of them Brahmastra) and 4 QA", papers.keys);
 
   const badSize = trainKeys.filter(k => Object.keys(papers.sizes[k]).join() !== String(wantSize(k)));
   t.check(!badSize.length, "all 200 papers for every key have the stated size (20, and 40 for the final test)", badSize.map(k => [k, papers.sizes[k]]));
@@ -82,8 +84,8 @@ const { suite, openApp } = require("./helpers");
   t.check(!trainKeys.some(k => P(k, "noExplanation")), "every question has an explanation", trainKeys.filter(k => P(k, "noExplanation")));
   t.check(!trainKeys.some(k => P(k, "garbageText")), "no question, option or reason shows undefined, NaN or [object]", trainKeys.filter(k => P(k, "garbageText")));
   t.check(!trainKeys.some(k => Object.keys(papers.p[k] || {}).some(m => m.startsWith("moduleMissing"))), "every paper touches every module of its course, playbook or track", trainKeys.filter(k => Object.keys(papers.p[k] || {}).some(m => m.startsWith("moduleMissing"))));
-  const procs = trainKeys.filter(k => k.startsWith("proc:") || k.startsWith("spec:"));
-  t.check(!procs.some(k => P(k, "foreignQuestion")), "process and specialty papers draw only from their own client or track bank", procs.filter(k => P(k, "foreignQuestion")).map(k => [k, P(k, "foreignQuestion")]));
+  const procs = trainKeys.filter(k => k.startsWith("proc:") || k.startsWith("spec:") || k.startsWith("bra:"));
+  t.check(!procs.some(k => P(k, "foreignQuestion")), "process, specialty and Brahmastra papers draw only from their own client or track bank", procs.filter(k => P(k, "foreignQuestion")).map(k => [k, P(k, "foreignQuestion")]));
   t.check(!P("rcm", "scenarioCount"), "the RCM Basics paper always has exactly 4 payment scenarios", P("rcm", "scenarioCount"));
   t.check(!P("final", "areaSplit") && !P("final", "areaCatMismatch"), "the final test is 20 RCM Basics plus 20 AR and denial management, each tagged to the right area", P("final", "areaSplit"));
   t.check(!P("final", "processOrSpecialtyQuestionInFinal") && !P("final", "rcmAreaHasNonRcmQuestion"), "the final test holds no client process or specialty question", P("final", "processOrSpecialtyQuestionInFinal"));

@@ -182,13 +182,13 @@ function seed(g, map) { Object.keys(map).forEach(k => g.props.set("CERTS_" + k, 
   t.check(h.rcm === 2 && h.denials === 2 && h.final === 1, "holders for rcm, denials and final", h);
   t.check(h.proc === 3, "holders.proc is the union over proc keys: f1, f4, f5", h);
   t.check(h.qa === 1 && h.spec === 2, "holders for qa and spec (spec: f6, f2 is 2)", h);
-  t.check(Object.keys(h).sort().join() === "all,denials,final,proc,qa,rcm,spec", "holders has exactly the seven groups", Object.keys(h));
+  t.check(Object.keys(h).sort().join() === "all,bra,denials,final,proc,qa,rcm,spec", "holders has exactly the eight groups (bra: Brahmastra)", Object.keys(h));
   t.check(j.counts["proc:loula"] && j.counts["proc:loula"].people === 2, "per-key counts are still returned");
 }
 {
   const g = fresh(); const tok = token(g);
   const j = g.post({ action: "dash-get", token: tok });
-  t.check(JSON.stringify(j.holders) === JSON.stringify({ all: 0, rcm: 0, denials: 0, final: 0, proc: 0, qa: 0, spec: 0 }), "with no certificates every holder total is 0", j.holders);
+  t.check(JSON.stringify(j.holders) === JSON.stringify({ all: 0, rcm: 0, denials: 0, final: 0, proc: 0, qa: 0, spec: 0, bra: 0 }), "with no certificates every holder total is 0", j.holders);
 }
 {
   const g = fresh(); const tok = token(g);

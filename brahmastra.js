@@ -187,7 +187,7 @@ const TRACKS=[
    "**How often you are audited.** It depends on your stage, for example PIP 100%, Production experienced 5 to 10%. Outlier is set by itself after 2 weeks in a row under 95%."
   ],
   remember:"Fatal = 0%. Pass 98%. Rebut within 48 working hours. Rework = first on your list, done when you save an entry.",
-  source:S("docs/rules/07-settings-onedrive-qa-embeds.md")},
+  source:S("docs/rules/07 (settings, cloud folders and QA)")},
  {id:"bra-mystack",title:"My stack: your monthly score",upd:D,
   keywords:["my stack","stack","stack rank","productivity points","quality points","attendance points","time on system","locked month","stack bands","pkt","team player"],
   line:"My stack on My day shows your last locked month (Stack, total and %), a trend of earlier locked months, and how it was worked out. The associate Stack is out of 40.",
@@ -242,7 +242,7 @@ const TRACKS=[
   line:"Since 2.153.0 a new client needs only 4 things: the name, the scope of work, a target (or TAT) per scope, and RACI (who is responsible) per scope. Locations, EV folders and a second EV supervisor are optional.",
   body:[
    "**Who becomes accountable.** The team lead who adds a client becomes its AR accountable person by default.",
-   "**Edit profile, 12 steps.** Details, Scope, Locations, Target and TAT, OneDrive folders, Accountable team leads, Quality & Audit, Who works each desk & RACI, AR billers & sharing, Emails, EV folders, Ledgers & QA tracker.",
+   "**Edit profile, 12 steps.** Details, Scope, Locations, Target and TAT, cloud folders, Accountable team leads, Quality & Audit, Who works each desk & RACI, AR billers & sharing, Emails, EV folders, Ledgers & QA tracker.",
    "**Desk times.** Posting and Submission TAT are in working hours (24 to start). The Submission recheck time is 1 to 48 working hours; a number above 48 is saved as 48.",
    "**Responsible people.** Set them per scope (AR follow-up, Payment posting, Submission, Rejections, EV), each with up to 2 backups. Backup 2 needs backup 1. Being made responsible gives access at once, a bell line for two weeks and an email.",
    "**Admin only.** Start a client fresh (type the name to confirm; it cannot be undone)."
@@ -265,7 +265,7 @@ const TRACKS=[
 {id:"bra-sup-c",short:"Brahmastra allocation",title:"Inventory upload and allocation",blurb:"One smart upload, Assign To Emp ID, the daily limit, the 5 PM run, urgent claims and what you may close or reopen.",lessons:[
  {id:"bra-upload",title:"Uploading inventory: one smart upload",upd:D,
   keywords:["upload inventory","inventory upload","smart upload","fresh claim","worked claim","un touch","assign to emp id","undo upload","credit balance","zero balance","chunks of 250","inventory snapshot","from the file tl takes care"],
-  line:"Upload inventory from OneDrive or a computer file (.xlsx, .xls, .csv). One smart upload (2.151.0) sorts each claim as Fresh or Worked. Fresh claims go to the pool. Worked claims get a follow-up date.",
+  line:"Upload inventory from the pinned inventory folder in the cloud, or from a computer file (.xlsx, .xls, .csv). One smart upload (2.151.0) sorts each claim as Fresh or Worked. Fresh claims go to the pool. Worked claims get a follow-up date.",
   body:[
    "**Fresh.** No Date worked, no follow-up, an empty or '-' comment, or an 'Un touch' status. Every other claim is Worked.",
    "**Rows that close or are left out.** Status paid or closed, or zero balance, closes the claim. Credit balances and unbilled rows are excluded.",
@@ -387,7 +387,7 @@ const TRACKS=[
    "**Targets.** Client quality target 98% by default, settable 50 to 100%. Never audit your own work."
   ],
   remember:"PIP 100%, Production experienced 5 to 10%. Outlier after 2 weeks under 95%. Fatal = 0%. Never audit your own work.",
-  source:S("docs/rules/07-settings-onedrive-qa-embeds.md")}
+  source:S("docs/rules/07 (settings, cloud folders and QA)")}
 ]}
 ]},
 /* ══════════════════════════════ Coming soon ══════════════════════════════ */
