@@ -140,6 +140,16 @@ const t = suite("QA fixes: toasts, Ask chips, badges, Dashboard text, file names
     const e = await st();
     t.check(!e.none && e.n === c.n, tree + ": Escape clears the search", e);
   }
+  /* a search word matches as typed, not only by its stem ("denied" is not cut to "deny"), and "W-9" or "A/R" find their topics */
+  await tab(page, "sopPanel");
+  const sw = await page.evaluate(() => {
+    const vis = w => { $("#sq").value = w; $("#sq").dispatchEvent(new Event("input")); return new Set([...document.querySelectorAll("#sopTree details.les")].filter(d => !d.hidden).map(d => d.dataset.id)); };
+    const out = {};
+    for (const w of ["denied", "applied", "modified"]) { const v = vis(w), want = S_LESSONS.filter(l => lessonFind(l).includes(" " + w + " ")).map(l => l.id); out[w] = { want: want.length, missing: want.filter(i => !v.has(i)).length }; }
+    out.w9 = vis("W-9").size; out.ar = vis("A/R").size; out.none = !$("#snone").hidden;
+    $("#sq").value = ""; $("#sq").dispatchEvent(new Event("input")); return out;
+  });
+  t.check(["denied", "applied", "modified"].every(w => sw[w].want > 0 && sw[w].missing === 0) && sw.w9 > 0 && sw.ar > 0 && !sw.none, "SOP search shows every topic that has 'denied', 'applied' or 'modified', and finds 'W-9' and 'A/R'", sw);
   /* a topic opened from Ask or See also is shown even while the search hides it */
   const shown = await page.evaluate(async () => { $("#sq").value = "zzqx"; $("#sq").dispatchEvent(new Event("input")); const id = S_LESSONS[3].id; openSop(id); const d = sopLesEl(id); return { hidden: d.hidden, open: d.open, q: $("#sq").value }; });
   t.check(!shown.hidden && shown.open && shown.q === "", "openSop clears an old search that would hide the topic", shown);

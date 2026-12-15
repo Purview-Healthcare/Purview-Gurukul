@@ -1374,6 +1374,8 @@ const STOP_B=new Set(("a an the is are was were be been being do does did doing 
 "any no not only own same too very just now here there vs versus please help question questions mean means meaning explain tell me define").split(" "));
 function stem(w){ if(w.length<=4) return w; return w.replace(/ied$/,"y").replace(/ies$/,"y").replace(/(ing|ed|es|s)$/,""); }
 function tokB(s){ return qNorm(s).replace(/[^a-z0-9\s]/g," ").split(/\s+/).filter(w=>w&&w.length>1&&!STOP_B.has(w)).map(stem); }
+// single letters split by "/", "&", "-" or a space are one abbreviation: "A/R" is "AR", "E O B" is "EOB", "W-9" is "W9"
+const joinAbbr=s=>String(s||"").replace(/\b[a-z0-9](?:\s*[\/&\s-]\s*[a-z0-9]\b)+/gi,m=>m.replace(/[^a-z0-9]/gi,""));
 const nz=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
 function coreOf(ql){
   return ql.replace(/\?+$/,"").replace(/^(what|who|which|how|why|when|where)\s+(is|are|was|were|does|do|did|can|should|would)\s+(?:(?:a|an|the|my|our|this|i|we|you)\s+)?/,"")
@@ -1641,7 +1643,7 @@ function push(node){
 function ask(){
   const q=$("#q").value.trim(); if(!q) return;
   logQuestion(q);
-  if(!tokB(q.replace(/\./g,"").replace(/\b[a-z0-9](?:\s*[\/&\s-]\s*[a-z0-9]\b)+/gi,m=>m.replace(/[^a-z0-9]/gi,""))).length&&!queryCodes(q).size){ push(renderNone(q,[])); $("#q").value=""; $("#q").focus(); return; }   // only marks ("-", "/") or small words ("a", "in"): no word to look up
+  if(!tokB(joinAbbr(q.replace(/\./g,""))).length&&!queryCodes(q).size){ push(renderNone(q,[])); $("#q").value=""; $("#q").focus(); return; }   // only marks ("-", "/") or small words ("a", "in"): no word to look up
   const r=search(q), b=bSearch(q), ql=qNorm(q).trim(), core=coreOf(ql)||ql;
   let s=(typeof sSearch==="function")?sSearch(q):[];
   // a course lesson asked by its own title (or the part before its colon) answers with that lesson
@@ -2314,8 +2316,10 @@ function lessonFind(l){ return l._find||(l._find=" "+qNorm([l.title,l.line].conc
   cmpTables(l).map(t=>(t.title||"")+" "+[t.head].concat(t.rows).map(r=>r.join(" ")).join(" "))).join(" ")).replace(/\*\*/g,"").replace(/[^a-z0-9]+/g," ")+" "); }
 function treeSearch(o){   // o: {pre, tree, byId, open}
   const inp=$("#"+o.pre+"q"), clr=$("#"+o.pre+"clear"), none=$("#"+o.pre+"none"), tree=$(o.tree);
-  function hits(q){ const w=tokB(q); if(!w.length) return []; const ql=qNorm(q.trim().slice(0,500)).trim();
-    return $$r("details.les",tree).map(d=>o.byId[d.dataset.id]).filter(l=>l&&w.every(t=>lessonFind(l).includes(" "+t)))
+  // each word matches as typed or by its stem ("denied" or "deny"); "A/R" and "W-9" also match their joined form
+  function hits(q){ const w=qNorm(joinAbbr(q.replace(/\./g,""))).replace(/[^a-z0-9\s]/g," ").split(/\s+/).filter(x=>x&&x.length>1&&!STOP_B.has(x)); if(!w.length) return [];
+    const has=(l,t)=>{ const f=lessonFind(l), j=l._findJ||(l._findJ=joinAbbr(f)); return f.includes(" "+t)||f.includes(" "+stem(t))||j.includes(" "+t); };
+    return $$r("details.les",tree).map(d=>o.byId[d.dataset.id]).filter(l=>l&&w.every(t=>has(l,t)))
       .map(l=>Object.assign({l:l},bScore(l,q))).sort((a,b)=>b.s-a.s); }
   function apply(q){
     const res=q?hits(q):null, hit={}; if(res) res.forEach(x=>{ hit[x.l.id]=x; });
