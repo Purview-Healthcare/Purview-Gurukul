@@ -30,9 +30,10 @@ self.addEventListener("fetch", e => {
     e.respondWith(
       fetch(req).then(r => {
         // only a good answer is kept: a 404 or 500 page must never replace the cached app
-        if (r.ok) { const cp = r.clone(); caches.open(VER).then(c => c.put(req.mode === "navigate" ? "./index.html" : req, cp)); }
+        // kept under both page keys, so '/' (the home-screen start) and '/index.html' open the same latest page
+        if (r.ok) { const cp = r.clone(), cp2 = r.clone(); caches.open(VER).then(c => Promise.all([c.put("./index.html", cp), c.put("./", cp2)])); }
         return r;
-      }).catch(() => caches.match(req).then(hit => hit || caches.match("./index.html")))
+      }).catch(() => caches.match("./index.html").then(hit => hit || caches.match(req)))
     );
     return;
   }

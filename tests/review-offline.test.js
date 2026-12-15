@@ -105,6 +105,20 @@ const tick = () => new Promise(r => setTimeout(r, 30));
     t.info(js.resp && js.resp.status === 200, "when the server errors (500) on a script and a good copy is cached, the cached script is used", js.resp && js.resp.status);
   }
 
+  /* A6-41: the page saved by the last online load wins over the install-time copy for '/' too */
+  {
+    let mode = "ok";
+    const s = sandbox(async () => mode === "ok" ? mkResp(200, "basic", "FRESH") : Promise.reject(new Error("offline")));
+    s.stores["purview-gurukul-v74"] = new Map([["http://x.test/", mkResp(200, "basic", "INSTALL")], ["./index.html", mkResp(200, "basic", "INSTALL")]]);
+    await s.fire("http://x.test/", "navigate"); await tick();
+    mode = "off";
+    const root = await s.fire("http://x.test/", "navigate");
+    const idx = await s.fire("http://x.test/index.html", "navigate");
+    t.check(root.resp && root.resp.body === "FRESH", "offline '/' opens the latest page seen online, not the install-time copy", root.resp && root.resp.body);
+    t.check(idx.resp && idx.resp.body === "FRESH", "offline '/index.html' opens the same latest page", idx.resp && idx.resp.body);
+    t.check(s.stores["purview-gurukul-v74"].get("./") && s.stores["purview-gurukul-v74"].get("./").body === "FRESH", "a good page load is also kept under './'");
+  }
+
   /* Fonts (cross-origin) */
   {
     const s = sandbox(async () => mkResp(0, "opaque"));
@@ -182,6 +196,16 @@ const tick = () => new Promise(r => setTimeout(r, 30));
     // info only, R1-21 owner decision: a 500 while online replaces the cached copy.
     t.info(!/error page/.test(badBody), "while the server errors, the learner does not see a bare error page when a good copy is cached", badBody);
     await after.close(); await bad.close(); state.down = false; await context.setOffline(false);
+
+    /* A6-41: the page changes on the server without a new VER; offline '/' must open the latest page seen */
+    state.mark = "FRESHPAGE";
+    const fresh = await context.newPage(); await fresh.goto(base, { waitUntil: "load" }); await fresh.waitForTimeout(500);
+    state.down = true; await context.setOffline(true);
+    const offRoot = await context.newPage(); await offRoot.goto(base, { waitUntil: "load" });
+    t.check(await offRoot.evaluate(() => document.documentElement.outerHTML.includes("FRESHPAGE")), "offline '/' opens the latest page seen online, not the install-time copy");
+    const offIdx = await context.newPage(); await offIdx.goto(base + "index.html", { waitUntil: "load" });
+    t.check(await offIdx.evaluate(() => document.documentElement.outerHTML.includes("FRESHPAGE")), "offline '/index.html' opens the same latest page");
+    await fresh.close(); await offRoot.close(); await offIdx.close(); state.down = false; await context.setOffline(false); state.mark = null;
 
     /* update to a new version */
     await page.reload({ waitUntil: "load" }); await page.waitForTimeout(500);
