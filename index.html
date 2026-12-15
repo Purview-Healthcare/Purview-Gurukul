@@ -1399,7 +1399,7 @@ function score(item,q){
   const terms=tok(ql.replace(/\b(co|pr|oa|pi|cr) (?=\d)/g,"")).filter(t=>!(qc.has(normCode(t))&&own.has(normCode(t)))); let sc=0;   // a code this denial carries is matched as a code below, not as a word ("co" in "co 16" is not "coverage")
   if(qc.size&&item.codes&&item.codes.length){ for(const c of item.codes){ if(qc.has(normCode(c))) sc+=140; } }
   const name=qNorm(item.name);
-  if(name.includes(ql)||ql.includes(name)) sc+=90;
+  if((name.includes(ql)&&(nz(ql).length>=3||nz(ql)&&new RegExp("(^|[^a-z0-9])"+ql.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![a-z0-9])").test(name)))||ql.includes(name)) sc+=90;   // "-", "a" or "in" inside a longer word is not the denial name
   (item.keywords||[]).forEach(k=>{ const kl=qNorm(k);
     if(kl.length>3&&ql.includes(kl)) sc+=34; else if(kl.length>3&&kl.includes(ql)&&ql.length>4) sc+=16; });
   if(DENIAL_ALIASES[item.name]) sc+=aliasScore(DENIAL_ALIASES[item.name],ql,coreOf(ql)||ql,new Set(tokB(ql)));
@@ -1623,6 +1623,7 @@ function push(node){
 function ask(){
   const q=$("#q").value.trim(); if(!q) return;
   logQuestion(q);
+  if(!tokB(q.replace(/\./g,"")).length&&!queryCodes(q).size){ push(renderNone(q,[])); $("#q").value=""; $("#q").focus(); return; }   // only marks ("-", "/") or small words ("a", "in"): no word to look up
   const r=search(q), b=bSearch(q), ql=qNorm(q).trim(), core=coreOf(ql)||ql;
   let s=(typeof sSearch==="function")?sSearch(q):[];
   // a course lesson asked by its own title (or the part before its colon) answers with that lesson
@@ -1909,7 +1910,7 @@ function bScore(l,q){
   const wre=t=>new RegExp("(^|[^a-z0-9])"+t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![a-z0-9])"), qlc=ql.replace(/[^a-z0-9 ]/g," ");
   // title: "medicare" against "Medicare: Parts A, B, C and D"
   const tl0=qNorm(l.title), thead=tl0.split(":")[0].trim();
-  if(nz(tl0)===nz(core)||nz(thead)===nz(core)) sc+=110; else if(tl0.includes(ql)) sc+=60;
+  if(nz(tl0)===nz(core)||nz(thead)===nz(core)) sc+=110; else if(tl0.includes(ql)&&(nz(ql).length>=3||wre(ql).test(tl0))) sc+=60;   // "e" inside a title word is not a title match
   // key terms, each alternative ("Payer / Payor", "UB-04 / CMS-1450") and abbreviation on its own
   (l.terms||[]).forEach(x=>{ const tl=qNorm(x[0]), ab=(x[0].match(/\(([^)]+)\)/)||[])[1], abl=ab?ab.toLowerCase().replace(/[^a-z0-9]/g,""):"", base=tl.replace(/\s*\(.*\)\s*$/,"").trim();
     const alts=base.split(/\s*\/\s*/).filter(Boolean); let got=0;

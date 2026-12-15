@@ -14,6 +14,19 @@ const t = suite("QA fixes: toasts, Ask chips, badges, Dashboard text, file names
   const a2 = await ask("No permission from the insurance");
   t.check(!a2.none && !a2.weak && /Authorization/i.test(a2.head), "'No permission from the insurance' answers the authorization denial without a low-confidence warning", a2);
 
+  /* a query with no real word gets "Nothing here matches", while short codes still answer */
+  const askTop = q => page.evaluate(q => { $("#q").value = q; ask(); const c = document.querySelector("#answers>.card"); return { none: !!c.querySelector(".none"), weak: !!c.querySelector(".caveat"), head: (c.querySelector("h2") || {}).textContent || "" }; }, q);
+  for (const q of ["-", "/", "(", "a", "e", "in"]) {
+    const r = await askTop(q);
+    t.check(r.none && !r.head, "'" + q + "' alone gives 'Nothing here matches', not a denial or topic", r);
+  }
+  const nameHit = await page.evaluate(() => ["-", "e", "/", "("].map(q => search(q).length));
+  t.check(nameHit.every(n => n === 0), "one letter or a mark never matches part of a denial name", nameHit);
+  for (const [q, re] of [["PR 1", /deductible/i], ["45", /fee schedule/i], ["co-97", /Bundled/i], ["W-9", /W-9/], ["E.O.B.", /./]]) {
+    const r = await askTop(q);
+    t.check(!r.none && re.test(r.head), "'" + q + "' still answers its denial", r);
+  }
+
   /* a long word in the question wraps inside the card */
   const a3 = await page.evaluate(() => { $("#q").value = "x".repeat(300); ask(); const c = document.querySelector("#answers .card-q"); return c ? c.scrollWidth <= c.clientWidth + 1 : true; });
   t.check(a3, "a long query with no spaces stays inside the answer card header");
