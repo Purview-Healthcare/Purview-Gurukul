@@ -238,6 +238,16 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
     t.check(/Could not reach/.test(await a.page.textContent("#dashLockMsg")) && await a.page.isVisible("#dashRetry"), "script down on load: says it could not reach the script and offers Refresh");
     down = false; await a.page.click("#dashRetry"); await a.page.waitForTimeout(400);
     t.check(await a.page.isVisible("#dashBody") && /3 of 7/.test(await a.page.textContent("#dashOverview")), "script back: Refresh loads the data");
+    t.check(!(await a.page.isVisible("#dashWarn")), "after a good load there is no could-not-refresh note");
+    /* A6-29: a failed Refresh keeps the data already on screen, with the error as a note above it */
+    down = true; await a.page.click("#dashReload"); await a.page.waitForTimeout(400);
+    const kept = await a.page.evaluate(() => ({ body: !$("#dashBody").hidden, lock: !$("#dashLock").hidden, warn: $("#dashWarn").hidden ? "" : $("#dashWarn").textContent, ov: $("#dashOverview").textContent, first: $("#dashBody").firstElementChild.id }));
+    t.check(kept.body && !kept.lock && /3 of 7/.test(kept.ov), "a failed Refresh keeps the loaded data on screen and does not lock it", kept);
+    t.check(/^Could not refresh\. The data below is from /.test(kept.warn) && /Could not reach the Gurukul email script/.test(kept.warn) && kept.first === "dashWarn", "a failed Refresh shows the error as a note above the data", kept.warn);
+    await a.page.evaluate(() => showPanel("askPanel")); await a.page.evaluate(() => showPanel("dashPanel")); await a.page.waitForTimeout(300);
+    t.check(await a.page.isVisible("#dashBody") && !(await a.page.isVisible("#dashLock")), "after a failed Refresh, going to another tab and back still shows the data");
+    down = false; await a.page.click("#dashReload"); await a.page.waitForTimeout(400);
+    t.check(await a.page.isVisible("#dashBody") && !(await a.page.isVisible("#dashWarn")), "a good Refresh after that removes the note");
     await a.browser.close();
     const b = await open({ over: async x => x.action === "dash-get" ? { ok: false, error: "weird" } : undefined });
     await go(b);

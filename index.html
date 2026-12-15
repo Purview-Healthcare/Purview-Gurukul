@@ -1223,6 +1223,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
     </div>
   </div>
   <div id="dashBody" hidden>
+    <div class="fbwarn" id="dashWarn" role="status" hidden></div>
     <div class="bhead"><h3>Overview</h3><span id="dashWho"></span><button class="btn ghost" id="dashSignOut">Sign out</button></div>
     <div class="dov" id="dashOverview"></div>
     <div class="dstats" id="dashStats"></div>
@@ -3082,7 +3083,7 @@ $("#clVerify").addEventListener("click",clVerifyOtp);
 /* ── Dashboard: material status, owners and scope per project and track, and certificate counts.
    Nothing here is stored in this public page: the rows and counts live in the Gurukul email
    script (Script Properties), reached with the access token issued at OTP time. ── */
-const DASH={projects:{},counts:{},recent:[],holders:null,loaded:false,error:""};
+const DASH={projects:{},counts:{},recent:[],holders:null,loaded:false,error:"",warn:""};
 const DASH_STEPS=[["rcm","RCM Basics"],["denials","Denial management"],["final","Final readiness test"]];
 function dashItems(){
   const out=[];
@@ -3108,7 +3109,7 @@ function dashSignOut(quiet){
   IDLE_WAS=false;   // signed out here on purpose: the idle check does not clear this screen again
   if(typeof certRunClear==="function") certRunClear();   // a sign-out leaves no saved assessment on this device
   try{ localStorage.removeItem(DASH_ACCESS_KEY); }catch(e){} DASH_ACCESS_MEM=null;
-  Object.assign(DASH,{projects:{},counts:{},recent:[],holders:null,loaded:false,error:"locked"}); DASH_STAMP=0;
+  Object.assign(DASH,{projects:{},counts:{},recent:[],holders:null,loaded:false,error:"locked",warn:""}); DASH_STAMP=0;
   $("#dashEdit").innerHTML=""; dsReset(); $("#dsEmail").value=""; $("#dsSent").innerHTML=""; $("#dashWho").textContent=""; dashRender();
   if(quiet!==true) toast("Signed out of the Dashboard on this device");
 }
@@ -3200,11 +3201,17 @@ async function dashLoad(force){
   const j=await callScript({action:"dash-get",token:tok},20000);
   $("#dashBody").classList.remove("loading");
   if(tok!==dashToken()) return;   // signed out (or in again) while this was loading: the reply is for a sign-in that has gone
+  DASH.warn="";
   if(j.ok){ Object.assign(DASH,dashClean(j)); DASH.loaded=true; DASH.error=""; DASH_STAMP=Date.now(); }
   /* the script refused the sign-in (ended, or the email ID was taken off the list): it is forgotten here too */
   else if(j.error==="no-access"){ dashSignOut(true); DASH.error="token"; }
-  // the script's own passing failures get a try-again message; "empty" (an old script hands dash-get to feedback) or a code this page does not know means an old script
-  else DASH.error=j.error==="no-access"?"token":(j.error==="network"||j.error==="http"||j.error==="timeout")?"network":j.error==="not-set"?"not-set":(j.error==="send failed"||j.error==="busy"||j.error==="bad request")?"retry":"old-script";
+  else {
+    // the script's own passing failures get a try-again message; "empty" (an old script hands dash-get to feedback) or a code this page does not know means an old script
+    const e=(j.error==="network"||j.error==="http"||j.error==="timeout")?"network":j.error==="not-set"?"not-set":(j.error==="send failed"||j.error==="busy"||j.error==="bad request")?"retry":"old-script";
+    /* a Refresh that fails for a passing reason keeps the data already on screen, with a note above it */
+    if(DASH.loaded&&!DASH.error&&(e==="network"||e==="retry")) DASH.warn="Could not refresh. The data below is from "+(DASH_STAMP?new Date(DASH_STAMP).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"before")+". "+DASH_MSG[e];
+    else DASH.error=e;
+  }
   dashRender();
 }
 const DASH_MSG={
@@ -3248,6 +3255,7 @@ function dashRender(){
   if(DASH.error){ const signIn=DASH.error==="locked"||DASH.error==="token";
     lock.hidden=false; body.hidden=true; $("#dashLockMsg").textContent=DASH_MSG[DASH.error]||DASH_MSG.network; $("#dashSign").hidden=!signIn; $("#dashRetry").hidden=signIn; return; }
   lock.hidden=true; body.hidden=false;
+  $("#dashWarn").hidden=!DASH.warn; $("#dashWarn").textContent=DASH.warn||"";
   const a=dashAccess(); $("#dashWho").textContent=a?a.email:"";
   const items=dashItems(), names=new Set();
   // overview: material status across projects and tracks
