@@ -8,7 +8,8 @@ const C = require("./cert-common");
 const t = suite("Approval: one OTP from the supervisor for one assessment");
 const SUP = C.EMAIL, SUP2 = C.OTHER, OUT = "cara@example.com";
 const ROSTER = { [SUP]: { name: "Meera Nair", manager: "Dev Kapoor" }, [SUP2]: { name: "Bala Iyer", manager: "Meera Nair" } };
-const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m = g.sent.filter(x => x.subject.indexOf("OTP for " + name + ":") >= 0).pop(); return m ? /: (\d{6})$/.exec(m.subject)[1] : ""; };
+/* the OTP is only in the body of the email (never in the subject) */
+const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m = g.sent.filter(x => x.subject === "Purview Gurukul OTP for " + name).pop(); return m ? /\n\n(\d{6})\n/.exec(m.body)[1] : ""; };
 
 (async () => {
   /* ── the script ── */
@@ -17,7 +18,7 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     const a = g.post({ action: "otp-send", email: SUP, name: "Ravi Kumar" }), b = g.post({ action: "otp-send", email: SUP, name: "Neha Shah" });
     const ma = g.sent[0], mb = g.sent[1];
     t.check(a.ok && b.ok && a.rid && b.rid && a.rid !== b.rid && g.sent.length === 2 && ma.to === SUP && mb.to === SUP, "two team members can ask the same supervisor at the same moment: two OTP emails, both to the supervisor, each with its own request", { a, b });
-    t.check(/^Purview Gurukul OTP for Ravi Kumar: \d{6}$/.test(ma.subject) && /Ravi Kumar asks to take one assessment/.test(ma.body) && /for one assessment/.test(ma.body) && /<b>Ravi Kumar<\/b> asks/.test(ma.htmlBody), "the email to the supervisor names the team member and says the OTP is for one assessment", { subject: ma.subject });
+    t.check(ma.subject === "Purview Gurukul OTP for Ravi Kumar" && /Ravi Kumar asks to take one assessment/.test(ma.body) && /for one assessment/.test(ma.body) && /<b>Ravi Kumar<\/b> asks/.test(ma.htmlBody), "the email to the supervisor names the team member and says the OTP is for one assessment", { subject: ma.subject });
     const ca = codeFor(g, "Ravi Kumar"), cb = codeFor(g, "Neha Shah");
     const cross = g.post({ action: "otp-verify", email: SUP, code: cb, rid: a.rid });
     t.check(cross.ok === false && cross.error === "wrong", "one person's OTP does not work for the other person's request", cross);
@@ -28,12 +29,12 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     const g2 = load(); g2.setList(SUP);
     const r1 = g2.post({ action: "otp-send", email: SUP, name: "Ravi Kumar" }), r2 = g2.post({ action: "otp-send", email: SUP, name: "ravi  KUMAR" }), r3 = g2.post({ action: "otp-send", email: SUP, name: "Neha Shah" });
     t.check(r1.ok && r2.error === "wait" && r3.ok, "the same person asking again within a minute is told to wait (whatever the capitals or spaces); another person is not", { r1: r1.ok, r2, r3: r3.ok });
-    /* 40 an hour to one supervisor */
+    /* 6 an hour to one supervisor */
     const g3 = load(); g3.setList(SUP); let last;
-    for (let i = 0; i < 40; i++) { if (i && i % 25 === 0) g3.clock.now += 601000; last = g3.post({ action: "otp-send", email: SUP, name: "Trainee " + String.fromCharCode(65 + (i % 26)) + String.fromCharCode(65 + Math.floor(i / 26)) }); }
+    for (let i = 0; i < 6; i++) last = g3.post({ action: "otp-send", email: SUP, name: "Trainee " + String.fromCharCode(65 + i) });
     g3.clock.now += 601000;   // past the 10-minute limit for everyone together, still inside the hour
     const over = g3.post({ action: "otp-send", email: SUP, name: "Trainee Zz" });
-    t.check(last.ok === true && over.error === "limit", "40 OTPs an hour can go to one supervisor; the 41st is refused", { last, over });
+    t.check(last.ok === true && over.error === "limit" && g3.sent.length === 6, "6 OTPs an hour can go to one supervisor; the 7th is refused", { last, over });
     /* an older page sends no name and no request id: it gets no OTP and cannot use anyone else's */
     const g4 = load(); g4.setList(SUP);
     const noName = g4.post({ action: "otp-send", email: SUP, name: "" }), onlyMarks = g4.post({ action: "otp-send", email: SUP, name: "<>!!" });
@@ -45,11 +46,11 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     const g5 = load(); g5.setList(SUP);
     const bad = g5.post({ action: "otp-send", email: SUP, name: "<img src=x onerror=alert(1)>Asha\r\nBcc: x@example.com <b>Rao</b>" }), m5 = g5.sent[0];
     t.check(bad.ok && !/[\r\n<>]/.test(m5.subject) && !/<img|<b>Rao|onerror=alert\(1\)>/.test(m5.htmlBody) && !/Bcc: x@/.test(m5.body.split("\n")[0] + m5.subject) && m5.to === SUP && !m5.bcc && !m5.cc, "a name with HTML or line breaks reaches neither the subject, the recipients nor the email as code", { subject: m5.subject });
-    const v5 = g5.post({ action: "otp-verify", email: SUP, code: /: (\d{6})$/.exec(m5.subject)[1], rid: bad.rid });
+    const v5 = g5.post({ action: "otp-verify", email: SUP, code: /\n\n(\d{6})\n/.exec(m5.body)[1], rid: bad.rid });
     t.check(v5.ok && !/[<>\r\n]/.test(v5.trainee), "the name the reply gives back is the cleaned one", v5.trainee);
     const g6 = load(); g6.setList(SUP);
     const uni = g6.post({ action: "otp-send", email: SUP, name: "  José   Álvarez  आशा  " });
-    t.check(uni.ok && g6.sent[0].subject.indexOf("OTP for José Álvarez आशा:") > 0, "names in any script keep their letters", g6.sent[0].subject);
+    t.check(uni.ok && g6.sent[0].subject === "Purview Gurukul OTP for José Álvarez आशा", "names in any script keep their letters", g6.sent[0].subject);
     /* the day's emails used up */
     const g7 = load({ quotaLeft: 0 }); g7.setList(SUP);
     const q = g7.post({ action: "otp-send", email: SUP, name: "Ravi Kumar" });
@@ -60,7 +61,8 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     let lw; for (let i = 0; i < 5; i++) lw = g8.post({ action: "otp-verify", email: SUP, code: wrong, rid: x.rid });
     const after = g8.post({ action: "otp-verify", email: SUP, code: cx, rid: x.rid }), other = g8.post({ action: "otp-verify", email: SUP, code: codeFor(g8, "Neha Shah"), rid: y.rid });
     t.check(lw.error === "too-many" && after.error === "expired" && other.ok === true, "five wrong tries cancel that request; another person's request still works", { lw, after, other: other.ok });
-    t.check(g8.post({ action: "otp-verify", email: OUT, code: cx, rid: x.rid }).error === "not-allowed", "an email ID that is not an approved supervisor cannot be used");
+    const vo = g8.post({ action: "otp-verify", email: OUT, code: cx, rid: x.rid });
+    t.check(vo.ok === false && vo.error === "expired", "an email ID that is not an approved supervisor cannot be used (the same answer as an expired code)", vo);
   }
 
   /* ── the page: two team members at the same time, same supervisor ── */
@@ -74,9 +76,9 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     t.check(/Enter your full name/.test(await pa.textContent("#clErr")) && a.calls.filter(c => c.action === "otp-send").length === 0, "without a name no OTP is asked for, and the page says to enter the name", await pa.textContent("#clErr"));
     await pa.fill("#clName", "Ravi Kumar"); await pb.fill("#clName", "Neha Shah"); await pb.fill("#clEmail", SUP);
     await Promise.all([pa.click("#clSend"), pb.click("#clSend")]); await pa.waitForTimeout(400);
-    t.check(/The OTP for Ravi Kumar has been sent to your supervisor at asha@example\.com/.test(await pa.textContent("#clSent")) && /Neha Shah/.test(await pb.textContent("#clSent")), "both see that the OTP went to the supervisor, under their own name", [await pa.textContent("#clSent"), await pb.textContent("#clSent")]);
+    t.check(/If asha@example\.com is an approved supervisor, the OTP for Ravi Kumar has been sent there/.test(await pa.textContent("#clSent")) && /Neha Shah/.test(await pb.textContent("#clSent")), "both see that the OTP went to the supervisor, under their own name", [await pa.textContent("#clSent"), await pb.textContent("#clSent")]);
     await pb.fill("#clCode", codeFor(a.g, "Ravi Kumar")); await pb.click("#clVerify"); await pb.waitForTimeout(300);
-    t.check(/not right/.test(await pb.textContent("#clErr")) && !(await pb.isVisible("#certBody")), "the other person's OTP does not open this computer", await pb.textContent("#clErr"));
+    t.check(/wrong or has expired/.test(await pb.textContent("#clErr")) && !(await pb.isVisible("#certBody")), "the other person's OTP does not open this computer", await pb.textContent("#clErr"));
     await pa.fill("#clCode", codeFor(a.g, "Ravi Kumar")); await pa.click("#clVerify");
     await pb.fill("#clCode", codeFor(a.g, "Neha Shah")); await pb.click("#clVerify"); await pa.waitForTimeout(400);
     const st = p => p.evaluate(() => ({ open: !$("#certBody").hidden, name: $("#certName").value, ro: $("#certName").readOnly, bar: $("#certAccessText").textContent }));
@@ -167,7 +169,7 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     t.check(dg.counts.rcm.n === 3 && dg.counts.rcm.people === 2 && dg.holders.rcm === 2, "the Dashboard counts the people certified (2), not the supervisor who signed in (1)", { counts: dg.counts.rcm, holders: dg.holders.rcm });
     const g2 = load(); g2.setList(SUP);
     const long = "a" + "\ud835\udc00".repeat(100), trail = "a".repeat(79) + " b", zw = "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645";
-    const out = [long, trail, zw].map((n, i) => { g2.clock.now += 61000; const r = g2.post({ action: "otp-send", email: SUP, name: n }); const m = g2.sent[g2.sent.length - 1]; const v = g2.post({ action: "otp-verify", email: SUP, code: /: (\d{6})$/.exec(m.subject)[1], rid: r.rid }); return v.trainee; });
+    const out = [long, trail, zw].map((n, i) => { g2.clock.now += 61000; const r = g2.post({ action: "otp-send", email: SUP, name: n }); const m = g2.sent[g2.sent.length - 1]; const v = g2.post({ action: "otp-verify", email: SUP, code: /\n\n(\d{6})\n/.exec(m.body)[1], rid: r.rid }); return v.trainee; });
     t.check(!/[\ud800-\udbff](?![\udc00-\udfff])/.test(out[0]) && Array.from(out[0]).length === 80 && !/ $/.test(out[1]) && out[2] === zw, "names are cut by whole characters, never end in a space, and keep the joiners some scripts need", out.map(x => x.length));
 
     const a = await C.openCert({ signedIn: false }); a.g.setList(SUP + "," + SUP2); a.g.props.set("STAFF_ROSTER", JSON.stringify(ROSTER)); const p = a.page;
@@ -178,7 +180,7 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     await p.reload(); await p.waitForTimeout(400); await p.evaluate(() => showPanel("certPanel"));
     await p.evaluate(() => { const orig = mountQuiz; window.__qs = null; mountQuiz = function (area, makeQs, a, b, c, d) { return orig(area, () => { const qs = makeQs(); window.__qs = qs; return qs; }, a, b, c, d); }; });   // the test's quiz helper, again after the reload
     const rl = await p.evaluate(() => ({ step2: !$("#clStep2").hidden, sent: $("#clSent").textContent }));
-    t.check(rl.step2 && /The OTP for Ravi Kumar was already sent/.test(rl.sent), "after a reload the page still has the OTP box for the request it sent", rl);
+    t.check(rl.step2 && /the OTP for Ravi Kumar was already sent there/.test(rl.sent), "after a reload the page still has the OTP box for the request it sent", rl);
     await p.click("#clChange"); await p.click("#clSend"); await p.waitForTimeout(250);
     t.check(await p.evaluate(() => !$("#clStep2").hidden && !$("#clErr").textContent), "'Change name or email ID' and Send again within a minute goes back to the OTP box, not to a confusing wait message");
     await p.fill("#clCode", codeFor(a.g, "Ravi Kumar")); await p.click("#clVerify"); await p.waitForTimeout(300);

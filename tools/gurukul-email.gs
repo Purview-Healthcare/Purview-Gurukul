@@ -19,8 +19,13 @@
         cache. The OTP gives the team member's browser a token for that one
         assessment only (kind "one", 4 hours): it can record one certificate at or
         above the pass mark (which is when the Trainer and Manager signature pictures
-        are handed out, for that certificate only), plus one Quality (QA) certificate,
-        and email it a few times. It never opens the Dashboard.
+        are handed out, for that certificate only), and email it a few times. It never
+        opens the Dashboard, and it cannot record or email a Quality (QA) certificate:
+        QA scores need the supervisor's own sign-in (kind "sup").
+        An email ID that is not on the list gets the same answer as one that is, but
+        no mail goes out, and its OTP can never be right: nobody can use this page to
+        find out who is approved. The OTP is only in the body of the email, never in
+        the subject.
 
      3. Dashboard. The Dashboard page (same approved email IDs, with their own
         sign-in: the supervisor asks for an OTP for themselves and types it in) shows,
@@ -62,8 +67,8 @@
         Click Deploy, then "Authorize access" and allow sending email as you.
      5. Copy the "Web app" URL. It ends in /exec. Put it in SCRIPT_URL in
         index.html, or send it to whoever maintains Gurukul.
-   Check: opening the URL in a browser shows {"ok":true,"service":"gurukul",...}
-   with "approved" equal to the number of email IDs on the list.
+   Check: opening the URL in a browser shows {"ok":true,"service":"gurukul",...}.
+   It never says who or how many are approved.
 
    Mail goes out from the account that deployed the script, named "Purview Gurukul".
    A free Google account can send to about 100 recipients a day; a feedback message
@@ -88,13 +93,12 @@ const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
 const OTP_MINUTES = 10;        // an OTP works this long
 const OTP_TRIES = 5;           // wrong guesses before it is cancelled
 const OTP_GAP = 60;            // seconds before the same person can ask the same supervisor again
-const OTP_PER_HOUR = 40;       // OTPs to one supervisor's email ID per hour
-const OTP_BURST = 30;          // OTPs for everyone together in any 10 minutes
+const OTP_PER_HOUR = 6;        // OTP emails to one email ID per hour
+const OTP_BURST = 20;          // OTP emails for everyone together in any 10 minutes
 const ACCESS_HOURS = 12;       // how long a supervisor's own Dashboard sign-in lasts
 const ASSESS_HOURS = 4;        // how long a team member's one-assessment approval lasts
 const ONE_MAILS = 3;           // certificate emails for one approval (the automatic one and two resends)
 const CERT_PASS = 80;          // percent: the pass mark of an assessment (the page uses the same)
-const QA_PASS = 95;            // percent: the QA score a Quality certificate needs (the page uses the same)
 
 const SIGN_RE = /^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/;   // a signature picture: PNG only
 const SIGN_MAX = 9000;         // characters
@@ -109,7 +113,7 @@ const RECENT_BYTES = 8 * 1024; // ...and never more than this, safely under the 
 const DASH_IDS = /^[a-z0-9-]{1,40}$/;
 
 function doGet() {
-  return json_({ ok: true, service: "gurukul", feedback: true, otp: true, dash: true, approved: approved_().length });
+  return json_({ ok: true, service: "gurukul", feedback: true, otp: true, dash: true });   // never how many are approved
 }
 
 function doPost(e) {
@@ -222,7 +226,9 @@ function otpSend_(d) {
   if (!EMAIL_RE.test(email)) return { ok: false, error: "bad-email" };
   const list = approved_();
   if (!list.length) return { ok: false, error: "no-list" };
-  if (list.indexOf(email) < 0) return { ok: false, error: "not-allowed" };
+  /* an email ID that is not on the list is answered exactly like one that is (same checks, same reply),
+     but no mail goes out and its OTP can never be right: the reply never tells who is approved */
+  const listed = list.indexOf(email) >= 0;
 
   /* "assess" (the default): a team member asks for one assessment. "self": the supervisor signs in to the Dashboard */
   const self = d.purpose === "self";
@@ -245,9 +251,11 @@ function otpSend_(d) {
 
   const code = otpCode_(), salt = Utilities.getUuid(), until = Date.now() + OTP_MINUTES * 60000;
   const rid = Utilities.getUuid().replace(/-/g, "").slice(0, 16);   // this request's own OTP
-  if (self) MailApp.sendEmail({
+  /* the OTP is only in the body: a subject shows on a lock screen and in mail lists */
+  if (!listed) { /* no mail */ }
+  else if (self) MailApp.sendEmail({
     to: email,
-    subject: "Purview Gurukul Dashboard OTP: " + code,
+    subject: "Purview Gurukul Dashboard OTP",
     body: "Someone asked to sign in to the Purview Gurukul Dashboard with this email ID.\n\n" +
       "If it was you, enter this one-time password (OTP):\n\n" + code +
       "\n\nIt works once, for " + OTP_MINUTES + " minutes. If it was not you, do not enter it and do not give it to anyone.\n",
@@ -259,7 +267,7 @@ function otpSend_(d) {
   });
   else MailApp.sendEmail({
     to: email,
-    subject: "Purview Gurukul OTP for " + name + ": " + code,
+    subject: "Purview Gurukul OTP for " + name,
     body: name + " asks to take one assessment on the Purview Gurukul Certification page.\n\n" +
       "If you approve, give " + name + " this one-time password (OTP):\n\n" + code +
       "\n\nIt works once, for " + OTP_MINUTES + " minutes, for one assessment. If you do not approve, do not share it.\n",
@@ -269,17 +277,20 @@ function otpSend_(d) {
       '<p>It works once, for ' + OTP_MINUTES + ' minutes, for one assessment. If you do not approve, do not share it.</p>',
     name: "Purview Gurukul"
   });
-  cache.put("otp:" + email + ":" + rid, JSON.stringify({ s: salt, h: digest_(salt + code), t: 0, x: until, n: name, p: self ? "self" : "assess" }), OTP_MINUTES * 60);
+  /* not on the list: a fingerprint of a code nobody was sent, so every try is "wrong", as for a mistyped code */
+  const h = listed ? digest_(salt + code) : digest_(Utilities.getUuid() + Utilities.getUuid());
+  cache.put("otp:" + email + ":" + rid, JSON.stringify({ s: salt, h: h, t: 0, x: until, n: name, p: self ? "self" : "assess" }), OTP_MINUTES * 60);
   cache.put(gapKey, "1", OTP_GAP);
   windowAdd_(cache, "otpcount:" + email, 3600, count);
-  windowAdd_(cache, "otpburst", 600, burst);
+  if (listed) windowAdd_(cache, "otpburst", 600, burst);   // the burst counts emails that really went out
   return { ok: true, minutes: OTP_MINUTES, rid: rid };
 }
 
 function otpVerify_(d) {
   const email = line_(d.email, 120).toLowerCase();
   const code = String(d.code == null ? "" : d.code).replace(/\D/g, "").slice(0, 6);
-  if (approved_().indexOf(email) < 0) return { ok: false, error: "not-allowed" };
+  /* no "not on the list" answer here: an email ID that is not approved has an OTP that is never right (see otpSend_),
+     so it gets the same "wrong" or "expired" answers as anyone who mistypes a code */
   /* each request has its own OTP: the request id comes back with the code */
   const cache = CacheService.getScriptCache(), rid = String(d.rid || "").replace(/[^a-f0-9]/g, "").slice(0, 16);
   const key = "otp:" + email + ":" + rid, raw = rid.length === 16 ? cache.get(key) : null;
@@ -293,6 +304,7 @@ function otpVerify_(d) {
   if (left <= 0) { done(); return { ok: false, error: "expired" }; }
   if (code.length === 6 && digest_(rec.s + code) === rec.h) {
     done();                                                  // an OTP works once
+    if (approved_().indexOf(email) < 0) return { ok: false, error: "expired" };   // taken off the list after the OTP was sent
     const who = roster_(email);
     /* no signature pictures here: they are handed out by cert-log, only for a certificate that is issued */
     if (self) {
@@ -444,10 +456,10 @@ function dashSave_(d) {
   return { ok: true, id: id, row: row };
 }
 /* one certificate issued: count it under its key, remember who (a fingerprint, not the ID), and list it as recent.
-   A one-assessment token records one certificate at or above the pass mark, for the person it names, and
-   also one Quality (QA) certificate, which has its own allowance so it does not use up the assessment's.
-   The reply carries the Trainer and Manager signature pictures, so they go out only for a certificate that
-   is issued; a QA certificate is signed by hand and gets none. */
+   A one-assessment token records one certificate at or above the pass mark, for the person it names.
+   A Quality (QA) certificate needs the supervisor's own sign-in (kind "sup"): a trainee's approval cannot
+   record QA scores. The reply carries the Trainer and Manager signature pictures, so they go out only for a
+   certificate that is issued; a QA certificate is signed by hand and gets none. */
 function certLog_(d) {
   const info = tokenInfo_(d);
   if (!info) return { ok: false, error: "no-access" };
@@ -457,8 +469,9 @@ function certLog_(d) {
   const name = line_(d.name, 80), pct = Math.max(0, Math.min(100, Math.round(Number(d.pct) || 0)));
   if (info.kind === "one" && !sameName_(name, info.trainee)) return { ok: false, error: "no-access" };
   const qa = k.indexOf("qa:") === 0;
-  if (info.kind === "one" && pct < (qa ? QA_PASS : CERT_PASS)) return { ok: false, error: "low" };
-  const cache = CacheService.getScriptCache(), usedKey = (qa ? "certlogqa:" : "certlogrid:") + info.rid;
+  if (qa && info.kind !== "sup") return { ok: false, error: "no-access" };   // QA scores need the supervisor's own sign-in
+  if (info.kind === "one" && pct < CERT_PASS) return { ok: false, error: "low" };
+  const cache = CacheService.getScriptCache(), usedKey = "certlogrid:" + info.rid;
   const lock = LockService.getScriptLock(); lock.waitLock(5000);
   try {
     /* checked and marked under the lock, so two calls side by side cannot both pass */
@@ -490,6 +503,7 @@ function certMail_(d) {
   if (!info) return { ok: false, error: "no-access" };
   const email = info.email, ridKey = info.kind === "one" ? "certmailrid:" + info.rid : "";
   if (!CERT_KEY_RE.test(line_(d.k, 60))) return { ok: false, error: "bad-key" };
+  if (line_(d.k, 60).indexOf("qa:") === 0 && info.kind !== "sup") return { ok: false, error: "no-access" };   // a QA certificate goes out under the supervisor's own sign-in
   if (typeof d.pdf !== "string" || !d.pdf || d.pdf.length > CERT_PDF_MAX * 1.4) return { ok: false, error: "bad-file" };
   let bytes;
   try { bytes = Utilities.base64Decode(d.pdf); } catch (err) { return { ok: false, error: "bad-file" }; }

@@ -20,7 +20,8 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     await C.sendOtp(p, "not-an-email");
     t.check(/full email ID/.test(await p.textContent("#clErr")) && a.calls.length === 0, "lock: a bad email ID is refused on the page, no call is made");
     await C.sendOtp(p, "mallory@example.com");
-    t.check(/not an approved supervisor/.test(await p.textContent("#clErr")) && a.g.sent.length === 0, "lock: an email ID not on the list gets the not-approved message and no mail");
+    t.check(await p.isVisible("#clStep2") && /If mallory@example\.com is an approved supervisor/.test(await p.textContent("#clSent")) && a.g.sent.length === 0, "lock: an email ID not on the list looks the same as a listed one on the page (nobody can test who is approved), and no mail goes out", await p.textContent("#clSent"));
+    await p.click("#clChange"); await p.fill("#clName", ""); await p.waitForTimeout(100);
     await C.sendOtp(p, "  ASHA@Example.com ");
     t.check(await p.isVisible("#clStep2") && a.g.sent.length === 1 && a.g.sent[0].to === C.EMAIL, "lock: a good email ID gets one OTP mail to that address and moves to the code step");
     t.check(/asha@example\.com/.test(await p.textContent("#clSent")), "lock: the page says which email ID the OTP went to");
@@ -31,7 +32,7 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     await p.fill("#clCode", "ab12cd34ef56");
     t.check(await p.inputValue("#clCode") === "123456", "lock: letters typed in the code box are dropped");
     await p.fill("#clCode", bad); await p.click("#clVerify"); await p.waitForTimeout(250);
-    t.check(/not right\. 4 tries left/.test(await p.textContent("#clErr")), "lock: a wrong OTP says 4 tries left", await p.textContent("#clErr"));
+    t.check(/wrong or has expired\. 4 tries left/.test(await p.textContent("#clErr")), "lock: a wrong OTP says 4 tries left", await p.textContent("#clErr"));
     for (let i = 0; i < 3; i++) { await p.fill("#clCode", bad); await p.click("#clVerify"); await p.waitForTimeout(150); }
     t.check(/1 try left/.test(await p.textContent("#clErr")), "lock: it counts down to 1 try left (singular)", await p.textContent("#clErr"));
     await p.fill("#clCode", code); await p.click("#clVerify"); await p.waitForTimeout(300);

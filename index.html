@@ -3029,7 +3029,7 @@ const CL_MSG={
   "wait":"An OTP for this name was sent to this supervisor less than a minute ago from another page. Wait a minute, then send again.",
   "limit":"Too many OTPs went to this supervisor in the last hour. Try again later.",
   "busy":"Too many OTP requests just now. Try again in a few minutes.",
-  "expired":"That OTP has expired or was already used. Send a new OTP.",
+  "expired":"That OTP is wrong or has expired. Send a new OTP.",
   "too-many":"Too many wrong tries. Send a new OTP.",
   "network":"Could not reach the OTP service. Check your connection and try again.",
   "http":"The OTP service did not answer. Try again in a minute."
@@ -3053,7 +3053,7 @@ async function clSendOtp(again){
   if(j.ok){
     CL_EMAIL=email; CL_NAME=name; CL_RID=typeof j.rid==="string"?j.rid:"";
     if(CL_RID) clPendingSet({email:email,name:name,rid:CL_RID,sentAt:Date.now(),until:Date.now()+(j.minutes||10)*60000});
-    $("#clSent").innerHTML="The OTP for <b>"+esc(name)+"</b> has been sent to your supervisor at <b>"+esc(email)+"</b>. Ask them for it. It works for "+(j.minutes||10)+" minutes, for one assessment.";
+    $("#clSent").innerHTML="If <b>"+esc(email)+"</b> is an approved supervisor, the OTP for <b>"+esc(name)+"</b> has been sent there. Ask them for it. It works for "+(j.minutes||10)+" minutes, for one assessment.";
     $("#clCode").value=""; clStep(2); clCountdown(60); if(again) toast("A new OTP is on its way");
     return;
   }
@@ -3070,7 +3070,7 @@ function clPendingGet(){ let v=null; try{ v=JSON.parse(sessionStorage.getItem(CL
   return v&&typeof v.email==="string"&&typeof v.name==="string"&&typeof v.rid==="string"&&/^[a-f0-9]{16}$/.test(v.rid)&&v.until>Date.now()?v:null; }
 function clResume(v){
   CL_EMAIL=v.email; CL_NAME=v.name; CL_RID=v.rid; $("#clName").value=v.name; $("#clEmail").value=v.email;
-  $("#clSent").innerHTML="The OTP for <b>"+esc(v.name)+"</b> was already sent to your supervisor at <b>"+esc(v.email)+"</b>. Ask them for it. It works until "+new Date(v.until).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+", for one assessment.";
+  $("#clSent").innerHTML="If <b>"+esc(v.email)+"</b> is an approved supervisor, the OTP for <b>"+esc(v.name)+"</b> was already sent there. Ask them for it. It works until "+new Date(v.until).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+", for one assessment.";
   $("#clCode").value=""; clStep(2); clCountdown(Math.max(0,Math.ceil((v.sentAt+60000-Date.now())/1000)||0));
 }
 async function clVerifyOtp(){
@@ -3093,7 +3093,7 @@ async function clVerifyOtp(){
     certLockRefresh(); certRefresh(); toast("Approved: you can take one assessment");
     return;
   }
-  clErr(j.error==="wrong"?"That OTP is not right. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(CL_MSG[j.error]||CL_MSG.http));
+  clErr(j.error==="wrong"?"That OTP is wrong or has expired. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(CL_MSG[j.error]||CL_MSG.http));
   if(j.error==="expired"||j.error==="too-many") $("#clCode").value="";
 }
 function certLockNow(quiet){ IDLE_WAS=false; certRunClear(); try{ localStorage.removeItem(CERT_ACCESS_KEY); localStorage.removeItem("gk_name"); }catch(e){} clPendingSet(null); CERT_ACCESS_MEM=null; CL_EMAIL=""; CL_NAME=""; CL_RID=""; $("#clEmail").value=""; $("#clName").value=""; $("#clCode").value=""; $("#clSent").innerHTML=""; $("#certName").value=""; $("#certName").readOnly=false; clearInterval(CL_TIMER);
@@ -3146,7 +3146,7 @@ const DS_MSG={
   "wait":"An OTP was sent to this email ID less than a minute ago. Wait a minute, then send again.",
   "limit":"Too many OTPs went to this email ID in the last hour. Try again later.",
   "busy":CL_MSG.busy,
-  "expired":"That OTP has expired or was already used. Send a new OTP.",
+  "expired":"That OTP is wrong or has expired. Send a new OTP.",
   "too-many":"Too many wrong tries. Send a new OTP.",
   "network":CL_MSG.network,
   "http":CL_MSG.http
@@ -3164,7 +3164,7 @@ async function dsSendOtp(){
   b.disabled=false; b.textContent="Send OTP";
   if(!j.ok){ dsErr(DS_MSG[j.error]||DS_MSG.http); return; }
   DS_EMAIL=email; DS_RID=typeof j.rid==="string"?j.rid:"";
-  $("#dsSent").innerHTML="An OTP has been sent to <b>"+esc(email)+"</b>. It works for "+(j.minutes||10)+" minutes.";
+  $("#dsSent").innerHTML="If <b>"+esc(email)+"</b> is on the approved list, an OTP has been sent there. It works for "+(j.minutes||10)+" minutes.";
   $("#dsCode").value=""; dsStep(2); setTimeout(()=>$("#dsCode").focus(),40);
 }
 async function dsVerifyOtp(){
@@ -3174,7 +3174,7 @@ async function dsVerifyOtp(){
   const b=$("#dsVerify"); b.disabled=true; b.textContent="Checking…"; dsErr("");
   DS_BUSY=true; const j=await callScript({action:"otp-verify",email:DS_EMAIL,code:code,rid:DS_RID},20000); DS_BUSY=false;
   b.disabled=false; b.textContent="Verify";
-  if(!j.ok){ dsErr(j.error==="wrong"?"That OTP is not right. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(DS_MSG[j.error]||DS_MSG.http)); if(j.error==="expired"||j.error==="too-many") $("#dsCode").value=""; return; }
+  if(!j.ok){ dsErr(j.error==="wrong"?"That OTP is wrong or has expired. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(DS_MSG[j.error]||DS_MSG.http)); if(j.error==="expired"||j.error==="too-many") $("#dsCode").value=""; return; }
   /* an older script answers with a one-assessment approval: it cannot open the Dashboard */
   if(j.kind!=="sup"){ dsErr(DS_MSG["no-name"]); return; }
   const acc={email:j.email||DS_EMAIL,name:typeof j.name==="string"?j.name:"",token:j.token||"",until:Date.now()+(j.hours||12)*3600000};

@@ -87,7 +87,7 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
     t.check(mail.to === C.OTHER && /sign in to the Purview Gurukul Dashboard with this email ID/.test(mail.body) && /If it was not you/.test(mail.body), "self sign-in: the email says someone asked to sign in to the Dashboard with this email ID", mail.body);
     t.check(await p.isVisible("#dsCode") && /bala@example\.com/.test(await p.textContent("#dsSent")), "self sign-in: the OTP box opens and says where the OTP went");
     await p.fill("#dsCode", "000000"); await p.click("#dsVerify"); await p.waitForTimeout(300);
-    t.check(/not right/.test(await p.textContent("#dsErr")) && !(await p.isVisible("#dashBody")), "self sign-in: a wrong OTP is refused with tries left");
+    t.check(/wrong or has expired\. 4 tries left/.test(await p.textContent("#dsErr")) && !(await p.isVisible("#dashBody")), "self sign-in: a wrong OTP is refused with tries left");
     await p.fill("#dsCode", a.g.codeOf()); await p.click("#dsVerify"); await p.waitForTimeout(600);
     t.check(await p.isVisible("#dashBody") && /3 of 7 up to date/.test(await p.textContent("#dashOverview")), "self sign-in: the right OTP opens the Dashboard with the data");
     t.check((await p.textContent("#dashWho")) === C.OTHER, "self sign-in: the Dashboard shows whose sign-in it is");

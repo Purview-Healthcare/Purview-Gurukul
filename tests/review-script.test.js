@@ -71,9 +71,9 @@ for (const [name, v] of [["text", "garbage"], ["old plain number", "7"], ["null"
   t.check(send().ok === true, "first OTP is sent");
   g.clock.now = t0 + sec(59) + 999; t.check(send().error === "wait", "OTP gap still applies 1 ms before 60 s");
   g.clock.now = t0 + sec(60); t.check(send().ok === true, "OTP allowed again at exactly 60 s");
-  let last; for (let i = 2; i < 40; i++) { g.clock.now = t0 + sec(i * 61); last = send(); }
-  t.check(last.ok === true && g.sent.length === 40, "40 OTPs in the hour are sent", g.sent.length);
-  g.clock.now = t0 + sec(40 * 61); t.check(send().error === "limit", "the 41st OTP in the hour is refused as limit");
+  let last; for (let i = 2; i < 6; i++) { g.clock.now = t0 + sec(i * 61); last = send(); }
+  t.check(last.ok === true && g.sent.length === 6, "6 OTPs in the hour are sent", g.sent.length);
+  g.clock.now = t0 + sec(6 * 61); t.check(send().error === "limit", "the 7th OTP in the hour is refused as limit");
   g.clock.now = t0 + sec(3599) + 999; t.check(send().error === "limit", "still limited 1 ms before 3600 s");
   g.clock.now = t0 + sec(3600); t.check(send().ok === true, "exactly 3600 s after the first OTP the hourly count has reset");
   const e = g.cacheMap.get("otpcount:" + A);
@@ -93,16 +93,16 @@ for (const [name, v] of [["text", "garbage"], ["old plain number", "7"], ["null"
   t.check(r.ok === false && r.error === "send failed", "OTP mail failure answers send failed", r);
   t.check(!g.cacheMap.has("otpgap:" + A) && !g.cacheMap.has("otpcount:" + A) && !g.cacheMap.has("otpburst") && !g.cacheMap.has("otp:" + A), "a failed OTP mail leaves no code, gap or count");
 }
-/* OTP burst of 30 for everyone */
+/* OTP burst of 20 for everyone */
 {
-  const emails = []; for (let i = 0; i < 32; i++) emails.push("p" + i + "@example.com");
+  const emails = []; for (let i = 0; i < 22; i++) emails.push("p" + i + "@example.com");
   const g = load(); g.setList(emails.join(","));
   const t0 = g.clock.now; let ok = 0, busy = 0;
   for (const e of emails) { const r = g.post({ action: "otp-send", email: e }); if (r.ok) ok++; else if (r.error === "busy") busy++; }
-  t.check(ok === 30 && busy === 2, "30 OTPs in 10 minutes for everyone, then busy", { ok, busy });
+  t.check(ok === 20 && busy === 2, "20 OTPs in 10 minutes for everyone, then busy", { ok, busy });
   g.clock.now = t0 + sec(600);
-  t.check(g.post({ action: "otp-send", email: emails[31] }).ok === true, "the OTP burst resets at exactly 600 s");
-  t.check(JSON.parse(g.cacheMap.get("otpcount:" + emails[31]).v).n === 1, "a refused busy OTP did not use up that person's hourly count");
+  t.check(g.post({ action: "otp-send", email: emails[21] }).ok === true, "the OTP burst resets at exactly 600 s");
+  t.check(JSON.parse(g.cacheMap.get("otpcount:" + emails[21]).v).n === 1, "a refused busy OTP did not use up that person's hourly count");
 }
 /* concurrent requests: the check and the count are not atomic (no lock) */
 {
