@@ -182,6 +182,25 @@ const t = suite("QA fixes: toasts, Ask chips, badges, Dashboard text, file names
   });
   t.check(med.n > 0 && med.cents === 0, "the remaining-deductible scenario always uses whole dollars", med);
 
+  /* A3-26: finished Theory results stay after a "Review these denials" link and a return to the Quiz tab */
+  await tab(page, "quizPanel");
+  await page.click('.qtype[data-type="theory"]');
+  await page.click('.qmode[data-mode="ar"]');
+  for (let g = 0; g < 30; g++) {
+    if (await page.$("#quizArea .result")) break;
+    const opts = await page.$$("#quizArea .opt"); const right = await page.evaluate(() => QZ.qs[QZ.i].correct);
+    await opts[(right + 1) % opts.length].click(); await page.click("#nextQ");
+  }
+  const thBefore = await page.evaluate(() => ({ result: !!document.querySelector("#quizArea .result"), review: document.querySelectorAll("#quizArea .misslist button").length, score: QZ.score, n: QZ.qs.length }));
+  await page.click("#quizArea .misslist button");
+  const thAsk = await page.evaluate(() => document.querySelector(".panel.on").id);
+  await tab(page, "quizPanel");
+  const thAfter = await page.evaluate(() => ({ result: !!document.querySelector("#quizArea .result"), print: !!document.querySelector("#quizArea .dqprint"), finished: QZ.i >= QZ.qs.length, score: QZ.score, n: QZ.qs.length }));
+  t.check(thBefore.result && thBefore.review > 0 && thAsk === "askPanel", "a finished Theory round links to its denials on the Ask tab", { thBefore, thAsk });
+  t.check(thAfter.result && thAfter.print && thAfter.finished && thAfter.score === thBefore.score && thAfter.n === thBefore.n, "coming back to the Quiz tab keeps the finished results and the Print row", thAfter);
+  await page.click("#again");
+  t.check(await page.evaluate(() => QZ.i === 0 && !document.querySelector("#quizArea .result") && document.querySelectorAll("#quizArea .opt").length >= 2), "New round then deals a fresh round");
+
   t.check(!errors.length, "no page errors", errors);
   await browser.close();
   t.done();

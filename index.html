@@ -3928,8 +3928,10 @@ function showQuizType(t){
   Q_TYPE=t;
   $$(".qtype").forEach(b=>b.classList.toggle("on",b.dataset.type===t));
   $$(".qsec").forEach(s=>{ s.hidden=s.dataset.sec!==t; });
-  // Deal a fresh set when a type is opened, but never wipe a round in progress.
-  if(t==="theory"){ const untouched=QZ.i===0&&!QZ.answered, finished=QZ.i>=QZ.qs.length; if(untouched||finished) startQuizUI(QZ.mode,QZ.filter); }
+  // Deal a fresh set when a type is opened, but never wipe a round in progress, and keep
+  // finished results (with Print and Copy) until the learner presses New round: the results
+  // link to the Ask tab, and the learner comes back to print.
+  if(t==="theory"){ const untouched=QZ.i===0&&!QZ.answered; if(untouched) startQuizUI(QZ.mode,QZ.filter); }
   if(t==="call"&&!$("#callArea").children.length) startCalls();
   if(t==="scenario"&&!$("#scenArea").children.length) startScenarios();
   if(t==="all"&&!$("#allArea").children.length) startAll();
