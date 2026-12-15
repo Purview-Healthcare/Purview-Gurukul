@@ -83,6 +83,33 @@ const t = suite("QA fixes: toasts, Ask chips, badges, Dashboard text, file names
   t.check(seeUi.n === seeUi.want && seeUi.n > 0, "the See also links on the page still show", seeUi);
   await tab(page, "basicsPanel");
 
+  /* the read tick has a 44 x 44 px tap area on a phone, which stops before the topic title */
+  for (const [panel, tree] of [["basicsPanel", "#basicsTree"], ["sopPanel", "#sopTree"], ["specPanel", "#specTree"]]) {
+    await tab(page, panel);
+    await page.evaluate(tree => {
+      const d = [...document.querySelectorAll(tree + " details.les")].find(x => { const r = x.querySelector(".tick").getBoundingClientRect(); return r.width && r.top > 60 && r.bottom < innerHeight - 60; });
+      if (!d) { const any = document.querySelector(tree + " details.les"); let p = any.parentElement; while (p) { if (p.tagName === "DETAILS") p.open = true; p = p.parentElement; } any.scrollIntoView({ block: "center" }); return null; }
+      return null;
+    }, tree);
+    const m = await page.evaluate(tree => {
+      const d = [...document.querySelectorAll(tree + " details.les")].find(x => { const r = x.querySelector(".tick").getBoundingClientRect(); return r.width && r.top > 60 && r.bottom < innerHeight - 60; });
+      const tick = d.querySelector(".tick"), r = tick.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const on = (x, y) => { const e = document.elementFromPoint(x, y); return !!e && (e === tick || tick.contains(e)); };
+      const title = d.querySelector(".ltitle").getBoundingClientRect();
+      return { id: d.dataset.id, w: r.width, span: (() => { let w = 0, h = 0; for (let x = cx - 40; x <= cx + 40; x += 0.5) if (on(x, cy)) w += 0.5; for (let y = cy - 40; y <= cy + 40; y += 0.5) if (on(cx, y)) h += 0.5; return [w, h]; })(),
+        corners: [on(cx - 18, cy - 20), on(cx + 20, cy - 20), on(cx - 18, cy + 20), on(cx + 20, cy + 20)],
+        title: on(title.left + 2, title.top + title.height / 2), x: cx - 18, y: cy };
+    }, tree);
+    t.check(m.w <= 20 && m.span[0] >= 44 && m.span[1] >= 44 && m.corners.every(Boolean), tree + ": the 18 px read tick has a tap area at least 44 x 44 px", m);
+    t.check(!m.title, tree + ": a tap on the topic title does not hit the read tick", m);
+    const before = await page.evaluate(id => { const d = document.querySelector('details.les[data-id="' + id + '"]'); return { open: d.open, done: d.classList.contains("done") }; }, m.id);
+    await page.mouse.click(m.x, m.y);
+    const after = await page.evaluate(id => { const d = document.querySelector('details.les[data-id="' + id + '"]'); return { open: d.open, done: d.classList.contains("done") }; }, m.id);
+    t.check(after.done !== before.done && after.open === before.open, tree + ": a tap 18 px left of the tick centre marks the topic read and does not open it", { before, after });
+    await page.mouse.click(m.x, m.y);
+  }
+  await tab(page, "basicsPanel");
+
   /* plural in day headers */
   const plural = await page.evaluate(() => [...document.querySelectorAll("#basicsTree .dtitle small")].map(s => s.textContent).filter(x => /\b1 modules\b/.test(x)));
   t.check(plural.length === 0, "no header says '1 modules'", plural);
