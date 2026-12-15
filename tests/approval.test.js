@@ -207,6 +207,76 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     await a.browser.close();
   }
 
+  /* ── QA A5-36 and A5-38: an assessment in progress is kept on the device. A reload resumes the same attempt (never a
+     second one), and a second tab does not end the sign-in the first tab is using. Lock now, Sign out and the idle
+     lock still remove it. ── */
+  {
+    const a = await C.openCert({ signedIn: false }); a.g.setList(SUP + "," + SUP2); a.g.props.set("STAFF_ROSTER", JSON.stringify(ROSTER)); const p = a.page;
+    const hook = pg => pg.evaluate(() => { const orig = mountQuiz; window.__qs = null; mountQuiz = function (area, makeQs, ...rest) { return orig(area, () => { const qs = makeQs(); window.__qs = qs; return qs; }, ...rest); }; });
+    const approve = async name => { await p.evaluate(() => showPanel("certPanel")); a.g.clock.now += 61000; await p.fill("#clName", name); await p.fill("#clEmail", SUP); await p.click("#clSend"); await p.waitForTimeout(250); await p.fill("#clCode", codeFor(a.g, name)); await p.click("#clVerify"); await p.waitForTimeout(300); };
+    /* answer `n` questions of the open assessment, all right */
+    const answer = (pg, n) => pg.evaluate(n => { const area = document.querySelector(".certpane:not([hidden]) .carea"), qs = window.__qs;
+      for (let k = 0; k < n; k++) { const m = area.querySelector(".qmeta span"); if (!m) break; const i = +/\d+/.exec(m.textContent)[0] - 1; area.querySelectorAll(".opt")[qs[i].correct].click(); const nx = area.querySelector(".dqnext"); if (!nx) break; nx.click(); } }, n);
+    const run = pg => pg.evaluate(() => { const r = JSON.parse(localStorage.getItem("gk_cert_run") || "null"); return r ? { k: r.k, picks: r.picks.length, n: r.qs.length, q0: r.qs[0].q, token: r.token } : null; });
+    await approve("Ravi Kumar"); await hook(p);
+    await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cstart"); await answer(p, 7);
+    const tok = await p.evaluate(() => certAccess().token), q0 = await p.evaluate(() => window.__qs[0].q);
+    const r1 = await run(p);
+    t.check(r1 && r1.k === "rcm" && r1.picks === 7 && r1.n === 20 && r1.token === tok, "the assessment in progress is kept on the device with its questions, answers and approval", r1);
+
+    /* a second tab: Start and Get a new OTP do not end the first tab's sign-in */
+    const p2 = await a.context.newPage(); p2.setDefaultTimeout(6000); await p2.goto(p.url()); await p2.waitForTimeout(300);
+    await p2.evaluate(() => { showPanel("certPanel"); certShow("denials"); }); await p2.click(".certpane:not([hidden]) .cstart"); await p2.waitForTimeout(100);
+    const s2 = await p2.evaluate(() => ({ kept: !!localStorage.getItem("gk_cert_access"), lock: !$("#certLock").hidden, quiz: !!document.querySelector(".certpane .carea .dq"), toast: $("#toast").textContent, bar: $("#certAccessText").textContent, resume: !$("#certResume").hidden, newotp: !$("#certNewOtp").hidden }));
+    t.check(s2.kept && !s2.lock && !s2.quiz && /open in another tab/.test(s2.toast + s2.bar) && !s2.resume && !s2.newotp, "Start in a second tab does not end the sign-in the first tab is using, and says the assessment is open in another tab", s2);
+    await p2.evaluate(() => certNewOtp()); await p2.evaluate(() => { showPanel("certPanel"); certShow("rcm"); }); await p2.click(".certpane:not([hidden]) .cstart"); await p2.waitForTimeout(100);
+    const s3 = await p2.evaluate(() => ({ kept: !!localStorage.getItem("gk_cert_access"), quiz: !!document.querySelector(".certpane .carea .dq") }));
+    t.check(s3.kept && !s3.quiz && (await run(p)).picks === 7, "Get a new OTP, or Start on the same assessment, in a second tab leaves the first tab's attempt alone", s3);
+    await p2.close();
+
+    /* a reload offers to resume; the same attempt goes on and the approval is not used again */
+    await p.reload(); await p.waitForTimeout(400); await hook(p); await p.evaluate(() => showPanel("certPanel"));
+    const rl = await p.evaluate(() => ({ resume: !$("#certResume").hidden, newotp: !$("#certNewOtp").hidden, bar: $("#certAccessText").textContent, used: certAccess().used }));
+    t.check(rl.resume && !rl.newotp && /not finished \(7 of 20 answered\)/.test(rl.bar) && rl.used === true, "after a reload the page offers Resume assessment for the same sign-in", rl);
+    await p.evaluate(() => certShow("denials")); await p.click(".certpane:not([hidden]) .cstart"); await p.waitForTimeout(100);
+    t.check(await p.evaluate(() => !document.querySelector(".certpane .carea .dq") && /Finish the RCM Basics assessment first/.test($("#toast").textContent)), "while it is not finished, Start on another assessment does not begin a second one");
+    await p.click("#certResume"); await p.waitForTimeout(150);
+    const rs = await p.evaluate(() => ({ at: document.querySelector('.certpane[data-k="rcm"] .qmeta span').textContent, score: document.querySelector('.certpane[data-k="rcm"] .score').textContent, q0: window.__qs[0].q }));
+    t.check(rs.at === "Question 8 of 20" && rs.score === "Score: 7 / 7" && rs.q0 === q0, "Resume goes on with the same questions from question 8, with the 7 answers kept", rs);
+    const before = a.calls.length;
+    await answer(p, 13); await p.waitForTimeout(800);
+    const fin = await p.evaluate(() => ({ pct: (document.querySelector('.certpane[data-k="rcm"] .pct') || {}).textContent, cert: (certLoad().train.rcm || {}).pct, run: localStorage.getItem("gk_cert_run"), resume: !$("#certResume").hidden }));
+    const sent = a.calls.slice(before);
+    t.check(fin.pct === "100% correct" && fin.cert === 100 && !fin.run && !fin.resume, "the resumed attempt finishes and is recorded, and nothing is left to resume", fin);
+    t.check(sent.some(c => c.action === "cert-log" && c.token === tok) && sent.some(c => c.action === "cert-mail" && c.token === tok), "the certificate is logged and emailed with the approval that started it", sent.map(c => c.action));
+    await p.reload(); await p.waitForTimeout(400); await p.evaluate(() => { showPanel("certPanel"); certShow("rcm"); });
+    await p.click(".certpane:not([hidden]) .cstart"); await p.waitForTimeout(150);
+    t.check(await p.evaluate(() => $("#certResume").hidden && !$("#certLock").hidden && !document.querySelector(".certpane .carea .dq")), "after it is finished, a reload gives no second attempt: Start asks for a new OTP");
+
+    /* another tab took the attempt over: this tab stops and records nothing */
+    await approve("Ravi Kumar"); await hook(p);
+    await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cstart");
+    await answer(p, 2);
+    await p.evaluate(() => { const r = JSON.parse(localStorage.getItem("gk_cert_run")); localStorage.setItem("gk_cert_run_tab", JSON.stringify({ id: r.id, tab: "othertab", beat: Date.now() })); });
+    await answer(p, 1);
+    const tk = await p.evaluate(() => ({ text: document.querySelector('.certpane[data-k="rcm"] .carea').textContent, last: (certLoad().last.rcm || {}).date || "" }));
+    t.check(/now open in another tab/.test(tk.text), "when another tab has taken the attempt over, this tab stops instead of making a second result", tk);
+    /* Lock now, the idle lock and the Dashboard's Sign out remove the saved attempt */
+    await p.evaluate(() => certLockNow());
+    t.check(!(await run(p)) && await p.evaluate(() => !localStorage.getItem("gk_cert_run_tab")), "Lock now removes the saved assessment");
+    await approve("Ravi Kumar"); await hook(p);
+    await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cstart"); await answer(p, 2);
+    t.check(!!(await run(p)), "a new approval starts a new saved attempt");
+    await p.evaluate(() => { localStorage.setItem("gk_last_active", String(Date.now() - 11 * 60 * 1000)); IDLE_MEM = 0; idleCheck(); });
+    t.check(!(await run(p)) && await p.evaluate(() => !$("#certLock").hidden), "the idle lock removes the saved assessment");
+    await approve("Ravi Kumar"); await hook(p);
+    await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cstart"); await answer(p, 2);
+    await p.evaluate(() => dashSignOut(true));
+    t.check(!(await run(p)), "Sign out removes the saved assessment");
+    t.check(!a.errors.length, "no page errors", a.errors);
+    await a.browser.close();
+  }
+
   /* ── an older sign-in (from before this change) still works as before until it ends ── */
   {
     const a = await C.openCert({ email: SUP }); const p = a.page;

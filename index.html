@@ -680,6 +680,7 @@ details.day.spec>summary{background:linear-gradient(110deg,#0f5e57,#0b8f84)}
 .certaccess.used{background:#fff6e5;border-color:#f3d79b;color:#7a4a00}
 .certaccess #certNewOtp{margin-left:auto}
 .certaccess #certNewOtp:not([hidden])+#certLockNow{margin-left:0}
+.certaccess #certResume:not([hidden])~.linkbtn{margin-left:0}
 #certName[readonly]{background:var(--bg-2,#f3f6f8);cursor:default}
 .clrow .btn{white-space:nowrap}
 .clrow .btn:disabled{opacity:.6;cursor:progress}
@@ -1193,7 +1194,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
       <p class="clnote">Only approved supervisor email IDs can approve. If the OTP does not arrive within a minute, the supervisor can check the spam or junk folder.</p>
     </div>
     <div id="certBody">
-    <div class="certaccess" id="certAccess" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg><span id="certAccessText">Open for <b id="certAccessWho"></b> on this device until <b id="certAccessUntil"></b>.</span><button class="linkbtn" id="certNewOtp" hidden>Get a new OTP</button><button class="linkbtn" id="certLockNow">Lock now</button></div>
+    <div class="certaccess" id="certAccess" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg><span id="certAccessText">Open for <b id="certAccessWho"></b> on this device until <b id="certAccessUntil"></b>.</span><button class="linkbtn" id="certResume" hidden>Resume assessment</button><button class="linkbtn" id="certNewOtp" hidden>Get a new OTP</button><button class="linkbtn" id="certLockNow">Lock now</button></div>
     <div class="certwho"><label for="certName">Your name</label><input class="fbin" id="certName" placeholder="Full name for your certificates" autocomplete="off"></div>
     <div class="certtiles" id="certTiles"></div>
     <div class="certproc" id="certProcRow" hidden><label for="certProc">Process</label><select id="certProc"></select><span>Each process has its own assessment, built from its playbook.</span></div>
@@ -2086,6 +2087,10 @@ function mountQuiz(area,makeQs,onClose,label,onDone,extra,opts){
   const qs=makeQs();
   if(!qs.length){ area.innerHTML='<div class="none">Not enough material here to build a quiz.</div>'; return; }
   let i=0, score=0, answered=false; const missed=[], picks=[];
+  /* opts.resume: the picks of an attempt saved earlier (same questions), to go on from the next question;
+     opts.onPick(picks): called after each answer; opts.owns(): false once another tab has taken this attempt over */
+  (opts.resume||[]).slice(0,qs.length).forEach((k,j)=>{ picks.push({q:qs[j],pick:k}); if(k===qs[j].correct) score++; else missed.push(qs[j]); i++; });
+  function gone(){ area.innerHTML='<p class="none">This assessment is now open in another tab. Go on there.</p>'; if(onClose) onClose(); }
   function render(){
     if(i>=qs.length) return result();
     const q=qs[i], pct=Math.round(i/qs.length*100);
@@ -2103,15 +2108,19 @@ function mountQuiz(area,makeQs,onClose,label,onDone,extra,opts){
     }
   }
   function answer(k){
-    if(answered) return; answered=true;
+    if(answered) return;
+    if(opts.owns&&!opts.owns()) return gone();
+    answered=true;
     const q=qs[i], ok=k===q.correct;
     $$r(".opt",area).forEach((b,ix)=>{ b.disabled=true; if(ix===q.correct) b.classList.add("right"); else if(ix===k) b.classList.add("wrong"); });
     picks.push({q:q,pick:k}); if(ok) score++; else missed.push(q);
+    if(opts.onPick) opts.onPick(picks.map(x=>x.pick));
     area.querySelector(".dqfb").innerHTML=fbHtml(q,k);
     const nx=area.querySelector(".dqnext"); nx.style.display=""; nx.addEventListener("click",()=>{ i++; answered=false; render(); });
     area.querySelector(".score").textContent="Score: "+score+" / "+(i+1);
   }
   function result(){
+    if(opts.owns&&!opts.owns()) return gone();
     const n=qs.length, pct=Math.round(score/n*100);
     if(onDone){ try{ onDone(score,n,picks); }catch(e){} }
     const v=pct>=90?["Excellent","You own "+label+"."]:pct>=70?["Solid","Reopen the topics behind the ones you missed."]:pct>=50?["Getting there","Read "+label+" again before moving on."]:["Needs work","Go back through "+label+" before the next one."];
@@ -2119,7 +2128,7 @@ function mountQuiz(area,makeQs,onClose,label,onDone,extra,opts){
       (missed.length?'<div class="misslist"><h4>Review these ('+missed.length+')</h4>'+missed.map(q=>'<div class="missrow">'+q.q+'<b class="ans">'+esc(q.options[q.correct])+'</b></div>').join("")+'</div>':'')+
       printRow()+'<div class="qnav"><button class="btn dqagain">New set of questions</button><button class="btn ghost dqclose">Close quiz</button></div></div>';
     wirePrintRow(area,"Quiz: "+label,picks,score);
-    area.querySelector(".dqagain").addEventListener("click",()=>mountQuiz(area,makeQs,onClose,label,onDone,extra,opts));
+    area.querySelector(".dqagain").addEventListener("click",()=>mountQuiz(area,makeQs,onClose,label,onDone,extra,Object.assign({},opts,{resume:null})));
     area.querySelector(".dqclose").addEventListener("click",()=>{ area.innerHTML=""; if(onClose) onClose(); });
   }
   render(); area.scrollIntoView({behavior:"smooth",block:"start"});
@@ -2590,18 +2599,31 @@ function certShow(tile){
 function certOpen(tile,pid){ if(pid){ if(tile==="spec") CERT_SPEC=pid; else CERT_PROC=pid; } showPanel("certPanel"); certShow(tile); scrollTo({top:0,behavior:"smooth"}); }
 function certStart(d,p){
   const acc=certAccess(); if(!acc){ certLockRefresh(); return; }
+  /* an assessment of this sign-in that is not finished (a reload, a closed tab) is resumed, never started again */
+  const run=acc.once?certRun():null;
+  if(run){
+    if(run.mine){ toast("Finish or close the assessment in progress first"); return; }
+    if(run.elsewhere){ toast("This assessment is open in another tab. Finish it there."); return; }
+    if(run.k!==d.k){ toast("Finish the "+certRunLabel(run)+" first. Press Resume assessment."); certLockRefresh(); return; }
+  }
   /* an approval by OTP allows one assessment, for the person it names */
-  if(acc.once&&acc.used){ certNewOtp(); return; }
+  if(acc.once&&acc.used&&!run){ certNewOtp(); return; }
   if(acc.once&&acc.trainee) $("#certName").value=acc.trainee;
-  const name=$("#certName").value.trim(); if(!name){ $("#certName").focus(); toast("Enter your name first; it goes on the certificate"); return; }
-  if(acc.once) certUseApproval(acc);
-  const c0=certLoad(); c0.name=name; if(!certSave(c0)) toast("Your name could not be saved on this device: storage is full or blocked");
+  const name=run?run.name:$("#certName").value.trim(); if(!name){ $("#certName").focus(); toast("Enter your name first; it goes on the certificate"); return; }
+  if(acc.once&&!run) certUseApproval(acc);
+  if(!run){ const c0=certLoad(); c0.name=name; if(!certSave(c0)) toast("Your name could not be saved on this device: storage is full or blocked"); }
   const btn=p.querySelector(".cstart"); btn.hidden=true;
   /* the supervisor whose sign-in opened Certification, and the day this attempt began: taken again for every
      new set of questions, because "New set of questions" starts an attempt without coming back here */
-  let by=certBy(), started=certDate();
-  const build=()=>{ by=certBy(); started=certDate(); return d.build(); };
+  let by=run&&run.by?run.by:certBy(), started=run?run.started:certDate(), id="", resume=run;
+  /* with an approval by OTP the attempt is kept on this device as it goes (see certRun) */
+  const build=()=>{
+    if(resume){ const qs=resume.qs; id=resume.id; resume=null; CERT_RUN_MINE=id; certRunMark(); return qs; }
+    by=certBy(); started=certDate(); const qs=d.build();
+    if(acc.once&&qs.length){ id=certRunNew({k:d.k,token:acc.token||"",name:name,started:started,startedAt:Date.now(),by:by,qs:qs,picks:[]}); }
+    return qs; };
   mountQuiz(p.querySelector(".carea"),build,()=>{ btn.hidden=false; certLockRefresh(); },d.quizLabel||("the "+d.label+" assessment"),(score,n,picks)=>{
+    if(id&&CERT_RUN_MINE===id) certRunClear();   // finished: nothing left to resume
     const pct=Math.round(score/n*100), c=certLoad(), nm=acc.once?name:($("#certName").value.trim()||name), areas=areaLine(picks||[]);
     /* another person may have been approved on this computer (another tab) while this quiz ran: the result is
        kept with the records of the person who took it, never with theirs */
@@ -2627,7 +2649,7 @@ function certStart(d,p){
     certRefresh();
     /* a new set of questions is a new attempt: with an approval by OTP it needs a new OTP */
     if(acc.once) setTimeout(()=>{ certLockRefresh(); const ag=p.querySelector(".carea .dqagain"); if(!ag) return; const nb=ag.cloneNode(false); nb.className="btn dqnewotp"; nb.textContent="Get a new OTP for another attempt"; nb.addEventListener("click",certNewOtp); ag.replaceWith(nb); },0);
-  },d.extra,{noStop:true});
+  },d.extra,{noStop:true,resume:run?run.picks:null,onPick:pk=>{ if(id) certRunSave(id,pk); },owns:()=>!id||certRunOwned(id)});
   if(acc.once) certLockRefresh();   // the bar now sees the assessment on screen
 }
 function printHTML(html,page){
@@ -2866,11 +2888,13 @@ function certLockRefresh(){
   const a=certAccess();
   $("#certLock").hidden=!!a; $("#certBody").hidden=!a; $("#certAccess").hidden=!a;
   const bar=$("#certAccess"), txt=$("#certAccessText"), nb=$("#certNewOtp"), once=!!(a&&a.once);
-  const busy=certQuizBusy();
-  bar.classList.toggle("used",once&&!!a.used&&!busy); nb.hidden=!(once&&a.used)||busy;
+  const busy=certQuizBusy(), run=once&&a.used&&typeof certRun==="function"?certRun():null, open=busy||!!run;
+  bar.classList.toggle("used",once&&!!a.used&&!open); nb.hidden=!(once&&a.used)||open; $("#certResume").hidden=!run||run.mine||run.elsewhere;
   if(a&&once){
     const sup=a.name||a.email;
-    txt.innerHTML=a.used&&busy?"Approved by <b>"+esc(sup)+"</b> for <b>"+esc(a.trainee)+"</b>: assessment in progress."
+    txt.innerHTML=run&&run.elsewhere?"Approved by <b>"+esc(sup)+"</b> for <b>"+esc(a.trainee)+"</b>: the "+esc(certRunLabel(run))+" is open in another tab."
+      :run&&!run.mine?"<b>"+esc(a.trainee||run.name)+"</b>’s "+esc(certRunLabel(run))+" is not finished ("+run.picks.length+" of "+run.qs.length+" answered). Press Resume assessment to go on."
+      :a.used&&busy?"Approved by <b>"+esc(sup)+"</b> for <b>"+esc(a.trainee)+"</b>: assessment in progress."
       :a.used?"<b>"+esc(a.trainee||"This")+"</b>’s approval from <b>"+esc(sup)+"</b> has been used for one assessment. For another assessment, get a new OTP from the supervisor."
       :"Approved by <b>"+esc(sup)+"</b> for <b>"+esc(a.trainee)+"</b>: one assessment.";
   } else if(a){ txt.innerHTML='Open for <b id="certAccessWho"></b> on this device until <b id="certAccessUntil"></b>.'; $("#certAccessWho").textContent=a.email; $("#certAccessUntil").textContent=new Date(a.until).toLocaleString("en-GB",{weekday:"short",hour:"2-digit",minute:"2-digit"}); }
@@ -2905,10 +2929,70 @@ function certSwitchPerson(name){
 }
 /* a certification assessment is on screen and not finished */
 function certQuizBusy(){ return $$("#certPanes .carea .dq").some(q=>!q.querySelector(".result")); }
+/* ── an assessment in progress with an approval by OTP is kept on this device (gk_cert_run): its questions, the
+   answers so far, the approval it belongs to (its token), the name and when it began. After a reload or a closed
+   tab the same sign-in can resume it: the same attempt goes on, so one approval still gives one assessment.
+   gk_cert_run_tab says which tab has it open; that tab marks it every few seconds (and lets go when the page is
+   closed or reloaded), so another tab can tell it is still open there and leaves it alone: Start and Get a new OTP
+   in a second tab do not end the sign-in that the first tab is using. Lock now, the Dashboard's Sign out and the
+   idle lock still clear every tab and remove the saved attempt: on a shared computer, a lock wins. ── */
+const CERT_RUN_KEY="gk_cert_run", CERT_RUN_TAB_KEY="gk_cert_run_tab", CERT_RUN_BEAT_MS=4000, CERT_RUN_STALE_MS=75000;   // a hidden tab's timers may run only once a minute
+const CERT_TAB=Math.random().toString(36).slice(2)+Date.now().toString(36);
+let CERT_RUN_MINE="";   // the id of the saved attempt this tab has on screen
+function certRunGet(){
+  let r=null; try{ r=JSON.parse(localStorage.getItem(CERT_RUN_KEY)||"null"); }catch(e){ r=null; }
+  if(!(isObj(r)&&typeof r.id==="string"&&r.id&&typeof r.k==="string"&&CERT_BY[r.k]&&CERT_BY[r.k].build&&typeof r.token==="string"&&r.token&&typeof r.name==="string"&&r.name
+    &&Array.isArray(r.qs)&&r.qs.length&&r.qs.every(q=>isObj(q)&&typeof q.q==="string"&&Array.isArray(q.options)&&typeof q.correct==="number")
+    &&Array.isArray(r.picks)&&r.picks.length<=r.qs.length&&r.picks.every((k,j)=>Number.isInteger(k)&&k>=0&&k<r.qs[j].options.length))) return null;
+  if(typeof r.started!=="string") r.started=""; if(!isObj(r.by)) r.by=null;
+  return r;
+}
+function certRunTab(){ let t=null; try{ t=JSON.parse(localStorage.getItem(CERT_RUN_TAB_KEY)||"null"); }catch(e){ t=null; } return isObj(t)&&typeof t.id==="string"?t:null; }
+/* another tab has this attempt open now */
+function certRunElsewhere(id){ const t=certRunTab(); return !!(t&&t.id===id&&t.tab&&t.tab!==CERT_TAB&&Math.abs(Date.now()-(Number(t.beat)||0))<CERT_RUN_STALE_MS); }
+/* this tab may go on with the attempt: no other tab has taken it over */
+function certRunOwned(id){ const t=certRunTab(); return !(t&&t.id===id&&t.tab&&t.tab!==CERT_TAB); }
+function certRunMark(){ if(!CERT_RUN_MINE||!certRunOwned(CERT_RUN_MINE)) return; try{ localStorage.setItem(CERT_RUN_TAB_KEY,JSON.stringify({id:CERT_RUN_MINE,tab:CERT_TAB,beat:Date.now()})); }catch(e){} }
+function certRunNew(r){
+  r.id=Math.random().toString(36).slice(2)+Date.now().toString(36); CERT_RUN_MINE=r.id;
+  try{ localStorage.setItem(CERT_RUN_KEY,JSON.stringify(r)); }catch(e){}   // when storage is full or blocked the attempt simply is not kept
+  certRunMark(); return r.id;
+}
+/* the answers so far, kept only while the saved attempt is still this one */
+function certRunSave(id,picks){ const r=certRunGet(); if(!r||r.id!==id||!certRunOwned(id)) return; r.picks=picks; try{ localStorage.setItem(CERT_RUN_KEY,JSON.stringify(r)); }catch(e){} certRunMark(); }
+/* remove the saved attempt (only that one when `id` is given) */
+function certRunClear(id){
+  if(!id||CERT_RUN_MINE===id) CERT_RUN_MINE="";
+  const r=certRunGet(); if(id&&r&&r.id!==id) return;
+  try{ localStorage.removeItem(CERT_RUN_KEY); localStorage.removeItem(CERT_RUN_TAB_KEY); }catch(e){}
+}
+/* the saved attempt of the sign-in open now, with .mine (on screen in this tab) and .elsewhere (open in another
+   tab); null when there is none. One left by a sign-in that has ended, and not open anywhere, is removed. */
+function certRun(){
+  const r=certRunGet(); if(!r) return null;
+  const a=certAccess(), mine=r.id===CERT_RUN_MINE&&certQuizBusy(), elsewhere=!mine&&certRunElsewhere(r.id);
+  if(!(a&&a.once&&a.used&&a.token===r.token)){ if(!mine&&!elsewhere) certRunClear(r.id); return null; }
+  r.mine=mine; r.elsewhere=elsewhere; return r;
+}
+function certRunLabel(r){ const d=CERT_BY[r.k]; return d.title+(d.k==="final"?"":" assessment"); }
+/* open the saved attempt again in this tab */
+function certResume(){
+  const r=certRun(); if(!r||r.mine){ certLockRefresh(); return; }
+  if(r.elsewhere){ toast("This assessment is open in another tab. Finish it there."); certLockRefresh(); return; }
+  const k=r.k, c=k.indexOf(":"), tile=c>0?k.slice(0,c):k;
+  certOpen(tile,c>0?k.slice(c+1):"");
+  const p=$$("#certPanes .certpane").find(x=>x.dataset.k===k); if(p) certStart(CERT_BY[k],p);
+}
+setInterval(certRunMark,CERT_RUN_BEAT_MS);
+/* a reload or a closed tab lets go of the attempt at once, so the page that comes back can resume it */
+addEventListener("pagehide",()=>{ const t=certRunTab(); if(CERT_RUN_MINE&&t&&t.id===CERT_RUN_MINE&&t.tab===CERT_TAB){ try{ localStorage.removeItem(CERT_RUN_TAB_KEY); }catch(e){} } });
+addEventListener("pageshow",e=>{ if(e.persisted) certRunMark(); });
 /* mark the approval as used (it allows one assessment) */
 function certUseApproval(a){ a.used=true; try{ localStorage.setItem(CERT_ACCESS_KEY,JSON.stringify(a)); if(localStorage.getItem(CERT_ACCESS_KEY)!==JSON.stringify(a)) CERT_ACCESS_MEM=a; }catch(e){ CERT_ACCESS_MEM=a; } certLockRefresh(); }
 /* back to the lock screen to ask for a new OTP, with the same name and supervisor filled in */
 function certNewOtp(){ if(certQuizBusy()){ toast("Finish or close the assessment in progress first"); return; }
+  /* an assessment of this sign-in is still going on (in another tab, or saved to resume): its sign-in is kept */
+  const run=certRun(); if(run){ toast(run.elsewhere?"This assessment is open in another tab. Finish it there.":"Finish the "+certRunLabel(run)+" first. Press Resume assessment."); certLockRefresh(); return; }
   const a=certAccess()||{}; certLockNow(true); $("#clName").value=a.trainee||""; $("#clEmail").value=a.email||""; showPanel("certPanel"); clStep(1); toast("Ask your supervisor for a new OTP"); }
 let CL_EMAIL="", CL_NAME="", CL_RID="", CL_TIMER=null, CL_BUSY=false;   // CL_BUSY: an OTP send or verify call is in flight
 const CL_MSG={
@@ -2988,7 +3072,7 @@ async function clVerifyOtp(){
   clErr(j.error==="wrong"?"That OTP is not right. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(CL_MSG[j.error]||CL_MSG.http));
   if(j.error==="expired"||j.error==="too-many") $("#clCode").value="";
 }
-function certLockNow(quiet){ IDLE_WAS=false; try{ localStorage.removeItem(CERT_ACCESS_KEY); localStorage.removeItem("gk_name"); }catch(e){} clPendingSet(null); CERT_ACCESS_MEM=null; CL_EMAIL=""; CL_NAME=""; CL_RID=""; $("#clEmail").value=""; $("#clName").value=""; $("#clCode").value=""; $("#clSent").innerHTML=""; $("#certName").value=""; $("#certName").readOnly=false; clearInterval(CL_TIMER);
+function certLockNow(quiet){ IDLE_WAS=false; certRunClear(); try{ localStorage.removeItem(CERT_ACCESS_KEY); localStorage.removeItem("gk_name"); }catch(e){} clPendingSet(null); CERT_ACCESS_MEM=null; CL_EMAIL=""; CL_NAME=""; CL_RID=""; $("#clEmail").value=""; $("#clName").value=""; $("#clCode").value=""; $("#clSent").innerHTML=""; $("#certName").value=""; $("#certName").readOnly=false; clearInterval(CL_TIMER);
   $$("#certPanes .carea").forEach(a=>{ a.innerHTML=""; }); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; }); $$("#certPanes .cstart").forEach(b=>{ b.hidden=false; });
   $$("#certPanes .certpane").forEach(p=>{ p.certMailBusy=""; p.certMailAgain=false; p.querySelector(".cmail").disabled=false; });
   $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clStep(1); certLockRefresh(); if(quiet!==true) toast("Certification is locked on this device"); }
@@ -3022,6 +3106,7 @@ function dashToken(){ const a=dashAccess(); return a&&a.token?a.token:""; }
 /* forget the Dashboard sign-in on this device and everything it showed */
 function dashSignOut(quiet){
   IDLE_WAS=false;   // signed out here on purpose: the idle check does not clear this screen again
+  if(typeof certRunClear==="function") certRunClear();   // a sign-out leaves no saved assessment on this device
   try{ localStorage.removeItem(DASH_ACCESS_KEY); }catch(e){} DASH_ACCESS_MEM=null;
   Object.assign(DASH,{projects:{},counts:{},recent:[],holders:null,loaded:false,error:"locked"}); DASH_STAMP=0;
   $("#dashEdit").innerHTML=""; dsReset(); $("#dsEmail").value=""; $("#dsSent").innerHTML=""; $("#dashWho").textContent=""; dashRender();
@@ -3298,6 +3383,7 @@ $("#clResend").addEventListener("click",()=>clSendOtp(true));
 $("#clChange").addEventListener("click",()=>{ clearInterval(CL_TIMER); clStep(1); });
 $("#certLockNow").addEventListener("click",()=>{ certLockNow(); lockClearScreen(); });
 $("#certNewOtp").addEventListener("click",certNewOtp);
+$("#certResume").addEventListener("click",certResume);
 $("#clName").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#clEmail").focus(); });
 /* ── shared computers: after IDLE_LOCK_MS with no activity, Certification locks and the Dashboard signs out.
    The last-active time is kept in localStorage, so activity in any tab counts, and a reload after a long
@@ -3337,6 +3423,7 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 setInterval(idleCheck,IDLE_CHECK_MS);
 idleCheck();   // a reload after a long break locks before anything is shown
 certLockRefresh();
+{ const r=certRun(); if(r&&!r.elsewhere) toast("Your "+certRunLabel(r)+" is not finished. Open Certification and press Resume assessment."); }   // after a reload or a closed tab
 { const v=clPendingGet(); if(v&&!certAccess()) clResume(v); }   // a reload keeps the OTP box for a request already sent
 
 /* Ask tab: SOP topics answer when they clearly match; a weak match is discounted so client rules do not hijack general questions */
