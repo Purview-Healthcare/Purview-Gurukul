@@ -109,11 +109,11 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     t.check(await p.evaluate(() => document.querySelector(".certpane:not([hidden]) .cprint").hidden), label + ": no Print certificate button after failing");
     t.check(a.calls.filter(c => c.action === "cert-log").length === 0, label + ": a fail is not counted on the Dashboard");
     await p.click(".certpane:not([hidden]) .dqclose");
-    const need = Math.ceil(n * 0.8);
-    const rLow = await C.takeTest(p, "Asha Rao", need - 1);
+    const need = Math.ceil(n * 0.8), sp = x => tile === "final" ? { spread: x } : x;   // the final test: every area at 70% or more
+    const rLow = await C.takeTest(p, "Asha Rao", sp(need - 1));
     t.check(rLow.big === (need - 1) + " / " + n && !(await p.evaluate(k => certLoad().train[k], key)), label + ": " + (need - 1) + " of " + n + " (" + Math.round((need - 1) / n * 100) + "%) is not a pass");
     await p.click(".certpane:not([hidden]) .dqclose");
-    const rPass = await C.takeTest(p, "Asha Rao", need);
+    const rPass = await C.takeTest(p, "Asha Rao", sp(need));
     const pct = Math.round(need / n * 100);
     t.check(rPass.pct.indexOf(pct + "%") === 0 && pct >= 80, label + ": " + need + " of " + n + " shows " + pct + "% (correct divided by total, rounded)", rPass.pct);
     st = await p.evaluate(k => certLoad().train[k], key);
@@ -126,12 +126,12 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     st = await p.evaluate(k => certLoad().train[k], key);
     t.check(st.pct === 100 && st.id !== undefined, label + ": a later 100% replaces the 80% result");
     await p.click(".certpane:not([hidden]) .dqclose");
-    await C.takeTest(p, "Asha Rao", need - 2);
+    await C.takeTest(p, "Asha Rao", sp(need - 2));
     st = await p.evaluate(k => ({ t: certLoad().train[k], l: certLoad().last[k] }), key);
     t.check(st.t.pct === 100 && st.l.pct < 80, label + ": a later lower score does not replace the pass (last try is shown separately)", st);
     t.check(/stands|Below/.test(await p.textContent("#toast")), label + ": the page tells the person the earlier certificate stands");
     await p.click(".certpane:not([hidden]) .dqclose");
-    await C.takeTest(p, "Asha Rao", need);
+    await C.takeTest(p, "Asha Rao", sp(need));
     st = await p.evaluate(k => certLoad().train[k], key);
     t.check(st.pct === 100, label + ": a later 80% after a 100% keeps the 100%");
     await p.click(".certpane:not([hidden]) .dqclose");
@@ -161,7 +161,7 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     t.check(ar["RCM Basics"] === 20 && ar["AR and denial management"] === 20, "final: 40 questions are 20 from RCM Basics and 20 from AR and denial management", ar);
     t.check(areas.length === 2 && /RCM Basics20 \/ 20 · 100%/.test(areas[0]) && /12 \/ 20 · 60%/.test(areas[1]), "final: 32 right (first 20 RCM, 12 denial) shows each area's own score", areas);
     const txt = await p.textContent(".certpane:not([hidden]) .verdict");
-    t.check(/Ready\. Cleared at 80%/.test(txt) && /AR and denial management \(below 70%\)/.test(txt), "final: 80% overall clears it, and names the area below 70% for revision", txt);
+    t.check(/Not ready\. The total of 80% passes, but AR and denial management \(60%\) is below 70%/.test(txt) && await p.evaluate(() => !certLoad().train.final), "final: 80% overall with one area at 60% is Not ready, names that area and gives no certificate", txt);
     await p.click(".certpane:not([hidden]) .dqclose");
     const b = await C.takeTest(p, "Asha Rao", 20);
     const v = await p.textContent(".certpane:not([hidden]) .verdict");

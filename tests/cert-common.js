@@ -53,15 +53,22 @@ async function openCert(o) {
 async function showCert(page, tile, proc, spec) {
   await page.evaluate(([t, p, s]) => { showPanel("certPanel"); if (p) { CERT_PROC = p; } if (s) { CERT_SPEC = s; } certShow(t); }, [tile, proc || "", spec || ""]);
 }
-/* start the open assessment and answer; `right` = how many of the first questions to get right (rest wrong) */
+/* start the open assessment and answer; `right` = how many of the first questions to get right (rest wrong), "all",
+   or {spread: n}: n right in all, with the wrong answers shared out over the areas of the paper (the final test) */
 async function takeTest(page, name, right) {
   if (!(await page.evaluate(() => document.getElementById("certName").readOnly))) await page.fill("#certName", name === undefined ? "Asha Rao" : name);
   await page.click(".certpane:not([hidden]) .cstart");
   return page.evaluate(nc => {
     const area = document.querySelector(".certpane:not([hidden]) .carea"), qs = window.__qs;
     if (!qs) return { n: 0 };
+    const wrong = new Set();
+    if (nc && typeof nc === "object") {
+      const by = {}; qs.forEach((q, i) => { (by[q.area || ""] = by[q.area || ""] || []).push(i); });
+      const lists = Object.values(by); let w = Math.max(0, qs.length - nc.spread), k = 0;
+      while (w > 0 && lists.some(l => l.length)) { const l = lists[k++ % lists.length]; if (l.length) { wrong.add(l.pop()); w--; } }
+    } else for (let i = nc; i < qs.length; i++) wrong.add(i);
     for (let i = 0; i < qs.length; i++) {
-      const want = i < nc ? qs[i].correct : (qs[i].correct + 1) % 4;
+      const want = !wrong.has(i) ? qs[i].correct : (qs[i].correct + 1) % 4;
       area.querySelectorAll(".opt")[want].click();
       area.querySelector(".dqnext").click();
     }

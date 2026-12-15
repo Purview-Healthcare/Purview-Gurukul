@@ -2502,8 +2502,10 @@ function buildSpecCert(c,n){
 }
 /* Final readiness test: one assessment across RCM and AR/denial management, in two sections. No client
    process or specialty content: those have their own certificates. */
-const FINAL_Q=40, FINAL_RCM=20;
-function finalAbout(){ return FINAL_Q+" questions across the core training, in two sections: "+FINAL_RCM+" from the RCM Basics course (every module, with payment scenarios) and "+(FINAL_Q-FINAL_RCM)+" on AR and denial management (theory across every denial category, AR scenarios and a short payer call). The result shows the score by area and whether the trainee is ready."; }
+const FINAL_Q=40, FINAL_RCM=20, FINAL_AREA_MIN=0.7;   // ready: the pass mark overall and 70% or more in every area
+/* the final readiness test is cleared only when no area is under 70% */
+function finalWeakAreas(picks){ return areaStats(picks||[]).filter(a=>a.ok/a.n<FINAL_AREA_MIN); }
+function finalAbout(){ return FINAL_Q+" questions across the core training, in two sections: "+FINAL_RCM+" from the RCM Basics course (every module, with payment scenarios) and "+(FINAL_Q-FINAL_RCM)+" on AR and denial management (theory across every denial category, AR scenarios and a short payer call). The result shows the score by area and whether the trainee is ready: that needs "+CERT_PASS+"% or more in total and 70% or more in every area."; }
 function finalCovers(){ return "the RCM Basics course and AR and denial management"; }
 function tagArea(qs,area){ return qs.map(q=>Object.assign({},q,{area:area,cat:area+(q.cat?" · "+q.cat:"")})); }
 function buildFinalCert(){
@@ -2511,9 +2513,10 @@ function buildFinalCert(){
 }
 function finalAreasHTML(picks,score,n){
   const ar=areaStats(picks); if(!ar.length) return "";
-  const pct=Math.round(score/n*100), weak=ar.filter(a=>a.ok/a.n<0.7);
+  const pct=Math.round(score/n*100), weak=ar.filter(a=>a.ok/a.n<FINAL_AREA_MIN);
   const rows=ar.map(a=>{ const ap=Math.round(a.ok/a.n*100); return '<div class="arearow'+(a.ok/a.n<0.7?' weak':'')+'"><span>'+esc(a.area)+'</span><b>'+a.ok+' / '+a.n+' · '+ap+'%</b><span class="abar"><i style="width:'+ap+'%"></i></span></div>'; }).join("");
-  const v=pct>=CERT_PASS?'<div class="verdict ok"><b>Ready.</b> Cleared at '+pct+'%, at or above the '+CERT_PASS+'% pass mark.'+(weak.length?' Still worth a revision before going live: '+esc(listJoin(weak.map(a=>a.area)))+' (below 70%).':' Every area at 70% or more.')+'</div>'
+  const v=pct>=CERT_PASS&&!weak.length?'<div class="verdict ok"><b>Ready.</b> Cleared at '+pct+'%, at or above the '+CERT_PASS+'% pass mark. Every area at 70% or more.</div>'
+    :pct>=CERT_PASS?'<div class="verdict no"><b>Not ready.</b> The total of '+pct+'% passes, but '+esc(listJoin(weak.map(a=>a.area+" ("+Math.round(a.ok/a.n*100)+"%)")))+' '+(weak.length===1?'is':'are')+' below 70%. Every area needs 70% or more. Revise '+(weak.length===1?'it':'them')+', then take the test again.</div>'
     :'<div class="verdict no"><b>Not yet.</b> '+pct+'% is below the '+CERT_PASS+'% pass mark.'+(weak.length?' Revise '+esc(listJoin(weak.map(a=>a.area)))+' (below 70%), then take the test again.':' Review the questions below, then take the test again.')+'</div>';
   return '<div class="areas"><h4>By area</h4>'+rows+'</div>'+v;
 }
@@ -2645,7 +2648,8 @@ function certStart(d,p){
       o.train=isObj(o.train)?o.train:{}; o.last=isObj(o.last)?o.last:{}; o.qa=isObj(o.qa)?o.qa:{}; c.others[certKeyName(nm)]=o; r=o; }
     const prev=r.train[d.k];
     if(here) c.name=nm; r.last[d.k]={date:certDate(),score:score,n:n,pct:pct};
-    const issue=pct>=CERT_PASS&&(!prev||pct>prev.pct);
+    const weak=d.k==="final"?finalWeakAreas(picks):[], passed=pct>=CERT_PASS&&!weak.length;   // "Not ready" when an area is under 70%
+    const issue=passed&&(!prev||pct>prev.pct);
     if(issue) r.train[d.k]=Object.assign({name:nm,date:certDate(),started:started,score:score,n:n,pct:pct,id:certId(d.idp)},by.trainer?{trainer:by.trainer,manager:by.manager}:{},d.k==="final"?{covers:finalCovers(),areas:areas}:{});
     const saved=certSave(c), nosave=saved?"":". This attempt could not be saved on this device: storage is full or blocked";
     /* the certificate is recorded with the email script, which answers with the signature pictures for it;
@@ -2668,6 +2672,7 @@ function printHTML(html,page){
   $("#printSheet").innerHTML=html; document.body.classList.add("printing");
   const pg=page?document.head.appendChild(Object.assign(document.createElement("style"),{textContent:"@page{"+page+"}"})):null;
   const done=()=>{ document.body.classList.remove("printing"); if(pg) pg.remove(); removeEventListener("afterprint",done); document.removeEventListener("click",done); };
+    else if(pct>=CERT_PASS&&weak.length) toast("Not ready: "+listJoin(weak.map(a=>a.area))+(weak.length===1?" is":" are")+" below 70%"+(prev?". Your certificate from "+prev.date+" stands":". Revise it and try again")+nosave);
   addEventListener("afterprint",done); setTimeout(()=>{ window.print(); setTimeout(()=>document.addEventListener("click",done),400); },30);
 }
 /* The Purview Healthcare logo for printouts, as one SVG: the top bar's mark, with its gradient
