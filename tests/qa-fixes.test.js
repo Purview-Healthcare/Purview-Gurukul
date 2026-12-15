@@ -22,7 +22,7 @@ const t = suite("QA fixes: toasts, Ask chips, badges, Dashboard text, file names
   }
   const nameHit = await page.evaluate(() => ["-", "e", "/", "("].map(q => search(q).length));
   t.check(nameHit.every(n => n === 0), "one letter or a mark never matches part of a denial name", nameHit);
-  for (const [q, re] of [["PR 1", /deductible/i], ["45", /fee schedule/i], ["co-97", /Bundled/i], ["W-9", /W-9/], ["E.O.B.", /./]]) {
+  for (const [q, re] of [["PR 1", /deductible/i], ["45", /fee schedule/i], ["co-97", /Bundled/i], ["W-9", /W-9/], ["E.O.B.", /./], ["A/R", /receivable/i], ["what is A/R", /receivable/i], ["a r", /receivable/i], ["E/M", /./], ["E O B", /./], ["w/o", /./]]) {
     const r = await askTop(q);
     t.check(!r.none && re.test(r.head), "'" + q + "' still answers its denial", r);
   }
