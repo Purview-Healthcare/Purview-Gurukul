@@ -209,7 +209,7 @@ const t = suite("QA fixes: toasts, Ask chips, badges, Dashboard text, file names
   t.check(st1.btn && st1.inView && st1.wide && !st1.confirm && st1.q, "a quiz in progress shows a Close quiz button that fits a phone screen", st1);
   await page.click("#scenArea .dqstop");
   const st2 = await page.evaluate(() => { const c = document.querySelector("#scenArea .dqconfirm"); return { shown: !c.hidden, text: c.textContent, still: !!document.querySelector("#scenArea .opt"), start: !$("#scenStart").hidden }; });
-  t.check(st2.shown && /Close this quiz\?/.test(st2.text) && st2.still && !st2.start && !/—/.test(st2.text), "Close quiz asks first and leaves the quiz on screen", st2);
+  t.check(st2.shown && /Close this quiz\?/.test(st2.text) && st2.still && !st2.start && !/\u2014/.test(st2.text), "Close quiz asks first and leaves the quiz on screen", st2);
   await page.click("#scenArea .dqno");
   t.check(await page.evaluate(() => document.querySelector("#scenArea .dqconfirm").hidden && /Question 2 of/.test(document.querySelector("#scenArea .qmeta").textContent)), "Keep going goes back to the same question");
   await page.click("#scenArea .dqstop"); await page.click("#scenArea .dqyes");
