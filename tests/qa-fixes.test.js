@@ -236,6 +236,28 @@ const t = suite("QA fixes: toasts, Ask chips, badges, Dashboard text, file names
   });
   t.check(Object.values(spread).every(s => s.worst <= s.cap && !s.short), "no scenario template repeats more than ceil(10 / templates) times in a 10-question family round", spread);
 
+  /* A3-36: every wrong option of every scenario question has a why-not line, and the feedback shows it */
+  const wn = await page.evaluate(() => {
+    const bad = []; let n = 0;
+    SCEN_FAMS.forEach(f => { for (let r = 0; r < 60; r++) buildScenarioRound(f, 10).forEach(q => { n++;
+      q.options.forEach((o, k) => { if (k === q.correct) { if (q.whyNot && o in q.whyNot) bad.push("on correct: " + o); return; } const w = q.whyNot && q.whyNot[o]; if (!w || !String(w).trim() || /undefined|NaN|\u2014/.test(w)) bad.push(f + " :: " + o); });
+      if (Object.keys(q.whyNot || {}).length !== 3) bad.push("keys " + f); }); });
+    SCEN_GEN.forEach(g => { for (let i = 0; i < 300; i++) { const q = g.make(); n++; q.options.forEach((o, k) => { if (k !== q.correct && !(q.whyNot && String(q.whyNot[o] || "").trim())) bad.push(g.fam + " gen :: " + o); }); } });
+    return { n, bad: bad.length, sample: bad.slice(0, 5) };
+  });
+  t.check(wn.n > 10000 && wn.bad === 0, "every wrong option of a scenario question has its own why-not line (" + wn.n + " questions)", wn);
+  await page.click('.qtype[data-type="scenario"]');
+  await page.click('#scenFilters .chip[data-f="Payment math"]');
+  const wrongPick = await page.evaluate(() => {
+    /* pick A; if A was right, try the next question */
+    for (let tries = 0; tries < 10; tries++) {
+      const area = $("#scenArea"); area.querySelector(".opt").click();
+      if (area.querySelector(".opt.wrong")) { const fb = area.querySelector(".dqfb"); return { text: fb.textContent, whyNot: !!/Why not A:/.test(fb.textContent) }; }
+      area.querySelector(".dqnext").click();
+    }
+    return null;
+  });
+  t.check(!!wrongPick && wrongPick.whyNot, "a wrong pick in a Payment math round shows a 'Why not' line for the option picked", wrongPick);
 
   t.check(!errors.length, "no page errors", errors);
   await browser.close();
