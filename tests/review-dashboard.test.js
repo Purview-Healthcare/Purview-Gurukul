@@ -55,6 +55,9 @@ const holdersNum = a => txt(a, "#dashOverview .dov-b div:nth-child(2) b");
     await a.page.evaluate(() => dashPrint()); await a.page.waitForTimeout(150);
     const ps = await a.page.evaluate(() => document.getElementById("printSheet").textContent);
     t.check(/Certificates issued: 34 .*Process training 7 .*QA 1 .*Specialty 3/.test(ps), "printed summary numbers equal the cards", ps.slice(0, 200));
+    // A6-33: Copy summary and Print carry the certificate holders figure the screen shows (9 distinct, not 29)
+    t.check(/\nCertificate holders: 9\n/.test(cardTotals.s), "summary text has the same certificate holders number as the screen (9)", cardTotals.s.split("\n").slice(1, 3));
+    t.check(/Certificate holders: 9(?!\d)/.test(ps) && !/Certificate holders: 29/.test(ps), "printed summary has the same certificate holders number as the screen (9)", ps.slice(0, 300));
     const due = await txt(a, "#dashOverview .dov-b div:nth-child(3) b");
     t.check(due === "1" && /Review due/.test(await txt(a, '.dcard[data-id="vec"]')) && !/Review due/.test(await txt(a, '.dcard[data-id="abw"]')), "due for review still works after cleaning (vec 40 days old only)", due);
     t.check(await txt(a, "#dashByProject") .then(s => /Not updated/.test(s)), "per-project table shows material status");

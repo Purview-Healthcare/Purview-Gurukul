@@ -3236,10 +3236,13 @@ function dashApplyFilter(){
   $$("#dashProjects .dcard").forEach(c=>{ const st=c.dataset.st, due=c.dataset.due==="1"; c.classList.toggle("hide",!(DASH_FILTER==="all"||DASH_FILTER===st||(DASH_FILTER==="attention"&&(st==="no"||st==="none"||due))||(DASH_FILTER==="due"&&due))); });
   $$("#dashFilters .chip").forEach(b=>b.classList.toggle("on",b.dataset.f===DASH_FILTER));
 }
+/* certificate holders as the screen shows them: distinct people from the script, or the per-key sum from an older script */
+function dashPeople(){ return dashHolders("all",Object.keys(DASH.counts).reduce((n,k)=>n+dashCount(k).people,0)); }
 function dashSummaryText(){
   const items=dashItems(), lines=["Purview Gurukul dashboard, "+whenNow()];
   const total=Object.keys(DASH.counts).reduce((n,k)=>n+dashCount(k).n,0);
-  lines.push("Certificates issued: "+total+" (RCM Basics "+dashCount("rcm").n+", Denial management "+dashCount("denials").n+", Process training "+dashSum("proc:").n+", QA "+dashSum("qa:").n+", Specialty "+dashSum("spec:").n+", Final readiness "+dashCount("final").n+")","");
+  lines.push("Certificates issued: "+total+" (RCM Basics "+dashCount("rcm").n+", Denial management "+dashCount("denials").n+", Process training "+dashSum("proc:").n+", QA "+dashSum("qa:").n+", Specialty "+dashSum("spec:").n+", Final readiness "+dashCount("final").n+")");
+  lines.push("Certificate holders: "+dashPeople(),"");
   items.forEach(it=>{ const r=DASH.projects[it.id]||{}, st=r.status||"none", scope=dashScope(it,r);
     lines.push(it.name+" ("+it.type+")"); lines.push("  Material: "+(ST_LABEL[st]||"Not recorded")+(r.reason?" - "+r.reason:"")+(dashDue(r)?" [review due]":""));
     lines.push("  Manager: "+(r.manager||"not set")+" | Team lead: "+(r.tl||"not set")); lines.push("  Scope: "+(scope.join(", ")||DASH_NO_SCOPE));
@@ -3249,7 +3252,7 @@ function dashSummaryText(){
 function dashPrint(){
   const items=dashItems(), total=Object.keys(DASH.counts).reduce((n,k)=>n+dashCount(k).n,0);
   printHTML('<div class="qasheet"><div class="phead"><span><b>Purview Gurukul</b> · dashboard</span><span>'+esc(whenNow())+'</span></div><h1>Training dashboard</h1>'+
-    '<p class="pmeta">Certificates issued: '+total+' · RCM Basics '+dashCount("rcm").n+' · Denial management '+dashCount("denials").n+' · Process training '+dashSum("proc:").n+' · QA '+dashSum("qa:").n+' · Specialty '+dashSum("spec:").n+' · Final readiness '+dashCount("final").n+'</p>'+
+    '<p class="pmeta">Certificates issued: '+total+' · RCM Basics '+dashCount("rcm").n+' · Denial management '+dashCount("denials").n+' · Process training '+dashSum("proc:").n+' · QA '+dashSum("qa:").n+' · Specialty '+dashSum("spec:").n+' · Final readiness '+dashCount("final").n+' · Certificate holders: '+dashPeople()+'</p>'+
     '<table><thead><tr><th>Project / track</th><th>Material</th><th>Reason</th><th>Manager</th><th>Team lead</th><th>Scope of work</th><th>Certificates</th><th>Updated</th></tr></thead><tbody>'+
     items.map(it=>{ const r=DASH.projects[it.id]||{}, st=r.status||"none", scope=dashScope(it,r); return '<tr><td>'+esc(it.name)+'</td><td>'+esc(ST_LABEL[st]||"Not recorded")+(dashDue(r)?' (review due)':'')+'</td><td>'+esc(r.reason||"")+'</td><td>'+esc(r.manager||"")+'</td><td>'+esc(r.tl||"")+'</td><td>'+esc(scope.join(", ")||DASH_NO_SCOPE)+'</td><td>'+esc(it.keys.map(k=>k[1]+" "+dashCount(k[0]).n).join(", "))+'</td><td>'+esc(r.at?dashWhen(r.at)+" by "+(r.by||""):"never")+'</td></tr>'; }).join("")+'</tbody></table></div>');
 }
@@ -3264,7 +3267,7 @@ function dashRender(){
   const items=dashItems(), names=new Set();
   // overview: material status across projects and tracks
   const sc={yes:0,no:0,other:0,none:0}; let due=0; items.forEach(it=>{ const r=DASH.projects[it.id]||{}; sc[r.status||"none"]++; if(dashDue(r)) due++; });
-  const total=Object.keys(DASH.counts).reduce((n,k)=>n+dashCount(k).n,0), people=dashHolders("all",Object.keys(DASH.counts).reduce((n,k)=>n+dashCount(k).people,0));
+  const total=Object.keys(DASH.counts).reduce((n,k)=>n+dashCount(k).n,0), people=dashPeople();
   const seg=(k,cls)=>sc[k]?'<i class="'+cls+'" style="flex:'+sc[k]+'" title="'+esc(ST_LABEL[k]||"Not recorded")+': '+sc[k]+'"></i>':'';
   $("#dashOverview").innerHTML='<div class="dov-a"><span class="dov-k">Training material</span><b>'+sc.yes+' of '+items.length+' up to date</b>'+
     '<div class="dbar">'+seg("yes","yes")+seg("no","no")+seg("other","other")+seg("none","none")+'</div>'+
