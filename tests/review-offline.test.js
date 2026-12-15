@@ -47,7 +47,7 @@ function sandbox(fetchImpl) {
   }
   return { stores, fire };
 }
-const mkResp = (status, type, body) => { const r = { status, type: type || "basic", ok: status >= 200 && status < 300, body, clone() { return r; } }; return r; };
+const mkResp = (status, type, body, ctype) => { const r = { status, type: type || "basic", ok: status >= 200 && status < 300, body, headers: { get: k => /content-type/i.test(k) ? (ctype || "text/html; charset=utf-8") : null }, clone() { return r; } }; return r; };
 const tick = () => new Promise(r => setTimeout(r, 30));
 
 (async () => {
@@ -117,6 +117,20 @@ const tick = () => new Promise(r => setTimeout(r, 30));
     t.check(root.resp && root.resp.body === "FRESH", "offline '/' opens the latest page seen online, not the install-time copy", root.resp && root.resp.body);
     t.check(idx.resp && idx.resp.body === "FRESH", "offline '/index.html' opens the same latest page", idx.resp && idx.resp.body);
     t.check(s.stores["purview-gurukul-v74"].get("./") && s.stores["purview-gurukul-v74"].get("./").body === "FRESH", "a good page load is also kept under './'");
+  }
+
+  /* another file opened in a tab while online (a README, a picture) never becomes the page that opens offline */
+  {
+    let mode = "ok";
+    const s = sandbox(async r => { const u = typeof r === "string" ? r : r.url; return mode === "off" ? Promise.reject(new Error("offline")) : /README|logo|docs|\.gs$/.test(u) ? mkResp(200, "basic", "NOT APP", /png$/.test(u) ? "image/png" : /html$/.test(u) ? "text/html" : "text/plain") : mkResp(200, "basic", "APP"); });
+    await s.fire("http://x.test/", "navigate"); await tick();
+    for (const u of ["http://x.test/README.md", "http://x.test/purview-logo.png", "http://x.test/tools/gurukul-email.gs", "http://x.test/docs/other.html"]) await s.fire(u, "navigate");
+    await tick(); mode = "off";
+    const root = await s.fire("http://x.test/", "navigate"), idx = await s.fire("http://x.test/index.html", "navigate");
+    t.check(root.resp && root.resp.body === "APP" && idx.resp && idx.resp.body === "APP", "after a README, a picture or another page was opened online, offline '/' and '/index.html' still open the app", [root.resp && root.resp.body, idx.resp && idx.resp.body]);
+    const s2 = sandbox(async () => mkResp(200, "basic", "TEXT", "text/plain"));
+    await s2.fire("http://x.test/", "navigate"); await tick();
+    t.check(!Object.values(s2.stores).some(m => m.has("./index.html") || m.has("./")), "a page load that is not HTML is not kept as the app page");
   }
 
   /* Fonts (cross-origin) */

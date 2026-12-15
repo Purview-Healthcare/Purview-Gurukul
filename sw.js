@@ -19,6 +19,14 @@ self.addEventListener("activate", e => {
   );
 });
 
+// the app page: the worker's own folder or its index.html, answered as HTML
+function isAppPage(url, r) {
+  const scope = new URL(self.registration && self.registration.scope ? self.registration.scope : location.origin + "/");
+  if (url.origin !== scope.origin) return false;
+  if (url.pathname !== scope.pathname && url.pathname !== scope.pathname + "index.html") return false;
+  return /text\/html/i.test((r.headers && r.headers.get && r.headers.get("content-type")) || "");
+}
+
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -30,8 +38,10 @@ self.addEventListener("fetch", e => {
     e.respondWith(
       fetch(req).then(r => {
         // only a good answer is kept: a 404 or 500 page must never replace the cached app
-        // kept under both page keys, so '/' (the home-screen start) and '/index.html' open the same latest page
-        if (r.ok) { const cp = r.clone(), cp2 = r.clone(); caches.open(VER).then(c => Promise.all([c.put("./index.html", cp), c.put("./", cp2)])); }
+        // kept under both page keys, so '/' (the home-screen start) and '/index.html' open the same latest page;
+        // only the app page itself (the scope root or index.html, as HTML) is kept: another file opened in a tab
+        // (a README, a picture) must never become the page that opens offline
+        if (r.ok && isAppPage(url, r)) { const cp = r.clone(), cp2 = r.clone(); caches.open(VER).then(c => Promise.all([c.put("./index.html", cp), c.put("./", cp2)])); }
         return r;
       }).catch(() => caches.match("./index.html").then(hit => hit || caches.match(req)))
     );
