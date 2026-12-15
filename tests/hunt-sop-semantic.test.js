@@ -41,7 +41,7 @@ const { suite, openApp } = require("./helpers");
   t.check(/VSP Essential first/.test(s4) && /VSP Essential/.test(D.lessons["vec-pr96"]) && /Standard VSP/.test(D.lessons["vec-pr96"]), "the 4 November summary order (VSP Essential, EyeMed, Standard VSP, patient) is the order in the routine 92 topic");
   const cobUpd = D.vecUpdates.filter(u => u.lessons.includes("vec-cob")).length;
   // info only, R3-7 owner decision: which source line the VEC COB topic cites.
-  t.info(cobUpd === 0 || /Pawan|November 2026/.test(D.srcs["vec-cob"]), "a VEC topic listed in 'What changed' cites that update in its own source line (COB topic)", D.srcs["vec-cob"]);
+  t.info(cobUpd === 0 || /client team|November 2026/.test(D.srcs["vec-cob"]), "a VEC topic listed in 'What changed' cites that update in its own source line (COB topic)", D.srcs["vec-cob"]);
 
   /* ---------- VEC facts ---------- */
   t.check(/exam fee less 20%/.test(D.lessons["vec-pcc"]) && /Exam fee less 20% \(new or established fee\)/.test(D.lessons["vec-scenarios"]) && Q("vec", /quote a new patient/).correct === "The new-patient exam fee less 20%" && Q("vec", /quote an established/).correct === "The established-patient exam fee less 20%", "the VEC quote with no medical insurance (exam fee less 20%, new or established) agrees in PCC, the scenario chart and the questions");
