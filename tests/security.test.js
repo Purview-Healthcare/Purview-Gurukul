@@ -117,7 +117,7 @@ const clean = r => !r.ran && r.imgs === 0;
       "localStorage.setItem('gk_cert',JSON.stringify({v:2,name:" + JSON.stringify(PAY) + ",train:{rcm:{name:" + JSON.stringify(PAY) + ",date:" + JSON.stringify(PAY) + ",score:" + JSON.stringify(PAY) + ",n:20,pct:90,id:" + JSON.stringify(PAY) + "}},last:{},qa:{abw:{reviewer:" + JSON.stringify(PAY) + ",rows:[{ref:" + JSON.stringify(PAY) + ",date:" + JSON.stringify(PAY) + ",score:99}]}}}));" +
       "localStorage.setItem('gk_basics_read',JSON.stringify([" + JSON.stringify(PAY) + "]));localStorage.setItem('gk_sop_read',JSON.stringify([" + JSON.stringify(PAY) + "]));localStorage.setItem('gk_spec_read',JSON.stringify([" + JSON.stringify(PAY) + "]));"
   });
-  for (const p of ["askPanel", "basicsPanel", "browsePanel", "sopPanel", "specPanel", "quizPanel", "certPanel", "dashPanel"]) await tab(L.page, p);
+  for (const p of ["askPanel", "basicsPanel", "browsePanel", "sopPanel", "specPanel", "braPanel", "quizPanel", "certPanel", "dashPanel"]) await tab(L.page, p);
   r = await injected(L.page);
   t.check(clean(r), "payloads stored in the saved name, access (Certification and Dashboard), certificate and progress keys are not run on any tab", r);
   await tab(L.page, "certPanel");

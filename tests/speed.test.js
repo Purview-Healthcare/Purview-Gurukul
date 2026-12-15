@@ -142,7 +142,7 @@ const med = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s
 
   /* switching tabs and re-opening many times must not keep growing */
   const g0 = await heap();
-  for (let i = 0; i < 12; i++) await page.evaluate(() => { for (const p of ["askPanel", "basicsPanel", "browsePanel", "sopPanel", "specPanel", "quizPanel", "certPanel", "dashPanel"]) document.querySelector('.navtab[data-panel="' + p + '"]').click(); });
+  for (let i = 0; i < 12; i++) await page.evaluate(() => { for (const p of ["askPanel", "basicsPanel", "browsePanel", "sopPanel", "specPanel", "braPanel", "quizPanel", "certPanel", "dashPanel"]) document.querySelector('.navtab[data-panel="' + p + '"]').click(); });
   await page.waitForTimeout(300);
   const g1 = await heap();
   info("after 12 rounds of visiting every tab: heap " + g0.mb + " -> " + g1.mb + " MB, nodes " + g0.nodes + " -> " + g1.nodes + ", listeners " + g0.listeners + " -> " + g1.listeners);

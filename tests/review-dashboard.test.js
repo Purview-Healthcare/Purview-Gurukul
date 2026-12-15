@@ -132,7 +132,7 @@ const holdersNum = a => txt(a, "#dashOverview .dov-b div:nth-child(2) b");
     t.check(await txt(a, '.dcard[data-id="abw"] .st') === "Not recorded", "status empty shows Not recorded on the card");
     t.check(/Material: Not recorded - keep/.test(await a.page.evaluate(() => dashSummaryText())), "status empty shows Not recorded in the summary text");
     const ov = await txt(a, "#dashOverview .dlegend");
-    t.check(/Not recorded 6/.test(ov) && /Not updated 1/.test(ov), "overview legend counts the empty and unknown statuses as Not recorded", ov);
+    t.check(/Not recorded 7/.test(ov) && /Not updated 1/.test(ov), "overview legend counts the empty and unknown statuses as Not recorded", ov);
     t.check(await txt(a, '.dcard[data-id="hagion"] .st') === "Not recorded", "unknown status maybe shows Not recorded");
     t.check(await a.page.$eval('.dcard[data-id="abw"] .dreason', e => /No one has recorded/.test(e.textContent)), "a Not recorded row with a stored reason does not show the reason on the card (reason hidden but kept)");
     const sc2 = await a.page.$$eval('.dcard[data-id="hagion"] .dscope span', s => s.map(x => x.textContent));

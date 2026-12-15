@@ -10,7 +10,7 @@ const { ROOT, suite, openApp, tab } = require("./helpers");
 
   const tabs = await page.evaluate(() => [...document.querySelectorAll(".navtab")].map(b => b.dataset.panel));
   for (const p of tabs) await tab(page, p);
-  t.check(tabs.length === 8, "all 8 tabs open", tabs.join(","));
+  t.check(tabs.length === 9, "all 9 tabs open", tabs.join(","));
 
   const s = await page.evaluate(() => {
     document.querySelectorAll("#sopTree details, #specTree details, #basicsTree details").forEach(d => d.open = true);

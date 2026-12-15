@@ -45,7 +45,7 @@ async function launch(opts) {
 }
 const tab = async (page, p) => { await page.click('.navtab[data-panel="' + p + '"]'); await page.waitForTimeout(120); };
 const toast = page => page.evaluate(() => $("#toast").textContent);
-const panelsAll = ["askPanel", "basicsPanel", "browsePanel", "sopPanel", "specPanel", "quizPanel", "certPanel", "dashPanel"];
+const panelsAll = ["askPanel", "basicsPanel", "browsePanel", "sopPanel", "specPanel", "braPanel", "quizPanel", "certPanel", "dashPanel"];
 async function visitAll(page) { for (const p of panelsAll) await tab(page, p); }
 const rejections = page => page.evaluate(() => window.__rej || []);
 
@@ -137,7 +137,7 @@ async function passRcm(page) {
         await pg.evaluate(() => { document.querySelectorAll(".navtab").forEach(b => b.click()); document.querySelectorAll("#certTiles .certtile").forEach(b => b.click()); });
         await pg.waitForTimeout(60);
       } catch (e) { errs.push("driver: " + e.message.slice(0, 80)); }
-      const alive = await pg.evaluate(() => document.querySelectorAll(".navtab").length === 8).catch(() => false);
+      const alive = await pg.evaluate(() => document.querySelectorAll(".navtab").length === 9).catch(() => false);
       if (errs.length || !alive) fails.push({ v: v.slice(0, 40), errors: errs.slice(0, 2), alive });
       await pg.close();
     }

@@ -75,10 +75,10 @@ function serve(state) {
   await context.setOffline(true);
   await page.reload({ waitUntil: "load" });
   const off = await page.evaluate(() => ({ title: document.title, tabs: document.querySelectorAll(".navtab").length, data: typeof DATA !== "undefined" && DATA.length, basics: typeof BASICS_MODULES !== "undefined", sops: typeof SOP_CLIENTS !== "undefined" && SOP_CLIENTS.length, spec: typeof SPEC_TRACKS !== "undefined" && SPEC_TRACKS.length }));
-  t.check(off.tabs === 8 && off.data > 50 && off.basics && off.sops >= 4 && off.spec >= 3, "offline: the page reloads with all tabs, denials, course, playbooks and specialties", off);
+  t.check(off.tabs === 9 && off.data > 50 && off.basics && off.sops >= 4 && off.spec >= 3, "offline: the page reloads with all tabs, denials, course, playbooks and specialties", off);
   const ans = await page.evaluate(() => { $("#q").value = "what is a deductible"; ask(); const h = document.querySelector("#answers .card"); return h ? h.textContent.length : 0; });
   t.check(ans > 100, "offline: Ask answers a question", ans);
-  for (const p of ["basicsPanel", "browsePanel", "sopPanel", "specPanel", "quizPanel", "certPanel", "dashPanel"]) { await page.click('.navtab[data-panel="' + p + '"]'); await page.waitForTimeout(100); }
+  for (const p of ["basicsPanel", "browsePanel", "sopPanel", "specPanel", "braPanel", "quizPanel", "certPanel", "dashPanel"]) { await page.click('.navtab[data-panel="' + p + '"]'); await page.waitForTimeout(100); }
   const panelsOk = await page.evaluate(() => [...document.querySelectorAll(".panel")].length > 5);
   t.check(panelsOk && !errors.length, "offline: every tab opens with no page errors", errors.slice(0, 3));
   const logo = await page.evaluate(() => { const i = document.querySelector("#pvImg"); return i && i.complete && i.naturalWidth > 0; });
@@ -116,7 +116,7 @@ function serve(state) {
   await context.setOffline(true);
   await page.goto(base, { waitUntil: "load" }).catch(() => {});
   const afterDown = await page.evaluate(() => ({ tabs: document.querySelectorAll(".navtab").length, data: typeof DATA !== "undefined" ? DATA.length : 0 }));
-  t.check(afterDown.tabs === 8 && afterDown.data > 50, "a short server outage (503) is not cached over the app: offline still works afterwards", afterDown);
+  t.check(afterDown.tabs === 9 && afterDown.data > 50, "a short server outage (503) is not cached over the app: offline still works afterwards", afterDown);
   await context.setOffline(false);
   await page.goto(base, { waitUntil: "load" });
 
@@ -133,7 +133,7 @@ function serve(state) {
   t.check(!oldMarkerBefore && fresh, "after the bump a normal reload shows the new release at once (network first)", { oldMarkerBefore, fresh });
   await context.setOffline(true);
   await page.goto(base, { waitUntil: "load" });
-  const freshOffline = await page.evaluate(() => document.documentElement.outerHTML.includes("RELEASE-MARK") && document.querySelectorAll(".navtab").length === 8);
+  const freshOffline = await page.evaluate(() => document.documentElement.outerHTML.includes("RELEASE-MARK") && document.querySelectorAll(".navtab").length === 9);
   t.check(freshOffline, "offline after the bump the new release is what is served from the cache", freshOffline);
   const cachedNew = await page.evaluate(async () => { const c = await caches.open("purview-gurukul-v9999-test"); return (await c.keys()).length; });
   t.check(cachedNew >= APP.length, "the new cache holds the whole app list (" + cachedNew + " entries)", cachedNew);

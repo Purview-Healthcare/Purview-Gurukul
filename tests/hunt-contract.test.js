@@ -59,7 +59,7 @@ const uniq = a => [...new Set(a)];
     const r = await p.evaluate(() => ({ dash: dashItems().map(i => i.id), keys: CERT_DEFS.map(d => d.k) }));
     await b.close(); return r;
   })();
-  const DASH_IDS = /^[a-z0-9-]{1,40}$/, KEYS = /^(rcm|denials|final|proc:[a-z0-9-]+|qa:[a-z0-9-]+|spec:[a-z0-9-]+)$/;
+  const DASH_IDS = /^[a-z0-9-]{1,40}$/, KEYS = /^(rcm|denials|final|proc:[a-z0-9-]+|qa:[a-z0-9-]+|spec:[a-z0-9-]+|bra:[a-z0-9-]+)$/;
   t.check(ids.dash.length > 5 && ids.dash.every(i => DASH_IDS.test(i)), "every Dashboard row id the page can save is accepted by the script id pattern", ids.dash.filter(i => !DASH_IDS.test(i)));
   t.check(ids.keys.length > 8 && ids.keys.every(k => KEYS.test(k)), "every certificate key the page logs is accepted by the script key pattern", ids.keys.filter(k => !KEYS.test(k)));
 

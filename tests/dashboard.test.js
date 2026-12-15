@@ -89,7 +89,7 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
     await p.fill("#dsCode", "000000"); await p.click("#dsVerify"); await p.waitForTimeout(300);
     t.check(/wrong or has expired\. 4 tries left/.test(await p.textContent("#dsErr")) && !(await p.isVisible("#dashBody")), "self sign-in: a wrong OTP is refused with tries left");
     await p.fill("#dsCode", a.g.codeOf()); await p.click("#dsVerify"); await p.waitForTimeout(600);
-    t.check(await p.isVisible("#dashBody") && /3 of 7 up to date/.test(await p.textContent("#dashOverview")), "self sign-in: the right OTP opens the Dashboard with the data");
+    t.check(await p.isVisible("#dashBody") && /3 of 8 up to date/.test(await p.textContent("#dashOverview")), "self sign-in: the right OTP opens the Dashboard with the data");
     t.check((await p.textContent("#dashWho")) === C.OTHER, "self sign-in: the Dashboard shows whose sign-in it is");
     const rec = await p.evaluate(() => JSON.parse(localStorage.getItem("gk_dash_access")));
     t.check(rec && rec.email === C.OTHER && rec.token && Math.abs(rec.until - Date.now() - 12 * 3600000) < 60000 && Object.keys(rec).sort().join() === "email,name,token,until", "self sign-in: kept under gk_dash_access as {email, name, token, until}, for 12 hours", rec);
@@ -110,14 +110,14 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
     t.check(await p.isVisible("#dashBody") && !(await p.isVisible("#dashLock")), "loads: with a good token the Dashboard opens");
     t.check((await p.textContent("#dashWho")) === C.EMAIL, "loads: shows whose access it is");
     const ov = await p.textContent("#dashOverview");
-    t.check(/3 of 7 up to date/.test(ov) && /Up to date 3/.test(ov) && /Not updated 1/.test(ov) && /Other 1/.test(ov) && /Not recorded 2/.test(ov), "cards: overview counts 3 up to date, 1 not updated, 1 other, 2 not recorded", ov.slice(0, 200));
+    t.check(/3 of 8 up to date/.test(ov) && /Up to date 3/.test(ov) && /Not updated 1/.test(ov) && /Other 1/.test(ov) && /Not recorded 3/.test(ov), "cards: overview counts 3 up to date, 1 not updated, 1 other, 3 not recorded (Brahmastra is the eighth card)", ov.slice(0, 200));
     const dov = await nums(a, "#dashOverview .dov-b b");
     t.check(dov[0] === String(TOTAL), "cards: certificates issued equals the sum of the data (34)", dov);
     t.check(dov[2] === "1", "cards: one review is due (VEC at 40 days)", dov);
     const stats = await p.$$eval("#dashStats .dstat", els => els.map(e => [e.querySelector(".dl").textContent, +e.querySelector("b").textContent, e.querySelector("em").textContent]));
-    const want = { "RCM Basics": 12, "Denial management": 7, "Process training": 7, "QA certification": 1, "Specialty training": 3, "Final readiness": 4 };
-    t.check(stats.every(s => want[s[0]] === s[1]) && stats.length === 6, "cards: each step tile equals the data (process 5+2=7)", stats);
-    t.check(stats.reduce((x, s) => x + s[1], 0) === TOTAL, "cards: the six step tiles add up to the overview total");
+    const want = { "RCM Basics": 12, "Denial management": 7, "Process training": 7, "QA certification": 1, "Specialty training": 3, "Final readiness": 4, "Brahmastra": 0 };
+    t.check(stats.every(s => want[s[0]] === s[1]) && stats.length === 7, "cards: each step tile equals the data (process 5+2=7)", stats);
+    t.check(stats.reduce((x, s) => x + s[1], 0) === TOTAL, "cards: the seven step tiles add up to the overview total");
     const bars = await p.$$eval("#dashCerts .drow", els => els.map(e => +e.querySelector("b").textContent));
     t.check(bars.reduce((x, y) => x + y, 0) === TOTAL, "cards: the 'by step' bars add up to the same total", bars);
     const byproj = await p.$$eval("#dashByProject tbody tr", els => els.map(e => [...e.children].map(c => c.textContent)));
@@ -126,7 +126,7 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
     const sumTable = byproj.reduce((x, r) => x + [1, 2, 3].reduce((y, i) => y + (/^\d+$/.test(r[i]) ? +r[i] : 0), 0), 0);
     t.check(sumTable === TOTAL - 12 - 7 - 4, "cards: project table (process, QA, specialty) adds up to the total less the three core steps", sumTable);
     const sumTxt = await p.evaluate(() => dashSummaryText());
-    t.check(new RegExp("Certificates issued: " + TOTAL + " \\(RCM Basics 12, Denial management 7, Process training 7, QA 1, Specialty 3, Final readiness 4\\)").test(sumTxt), "summary text: the same totals as the cards", sumTxt.split("\n")[1]);
+    t.check(new RegExp("Certificates issued: " + TOTAL + " \\(RCM Basics 12, Denial management 7, Process training 7, QA 1, Specialty 3, Final readiness 4, Brahmastra 0\\)").test(sumTxt), "summary text: the same totals as the cards", sumTxt.split("\n")[1]);
     t.check(/ABW Medical \(Process\)\n  Material: Up to date\n  Manager: Meera Nair \| Team lead: Karan Das\n  Scope: AR follow-up, EV\n  Certificates: Process 5, QA 1/.test(sumTxt), "summary text: ABW block has status, owners, scope and counts", sumTxt.split("\n").slice(3, 9).join(" / "));
     t.check(/VEC .*\n  Material: Up to date \[review due\]/.test(sumTxt) && (sumTxt.match(/\[review due\]/g) || []).length === 1, "summary text: exactly one project is marked review due");
     t.check(/Hagion.*\n  Material: Not updated - SOP under <b>revision<\/b>/.test(sumTxt), "summary text: reason is included (plain text for copying)");
@@ -162,11 +162,11 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
     t.check(/Review due/.test(await a.page.textContent('#dashProjects .dcard[data-id="abw"]')), "review: the card carries a Review due badge");
     const chip = n => a.page.textContent('#dashFilters .chip[data-f="' + n + '"]');
     t.check(/2$/.test(await chip("due")) && /Review due2/.test(await chip("due")), "review: the Review due filter counts 2", await chip("due"));
-    t.check(/Needs attention5/.test(await chip("attention")), "review: Needs attention = not updated (1) + not recorded (2) + due (2) = 5", await chip("attention"));
+    t.check(/Needs attention6/.test(await chip("attention")), "review: Needs attention = not updated (1) + not recorded (3) + due (2) = 6", await chip("attention"));
     await a.page.click('#dashFilters .chip[data-f="due"]');
     t.check(await a.page.$$eval("#dashProjects .dcard:not(.hide)", e => e.length) === 2, "review: the filter shows only the 2 due cards");
     await a.page.click('#dashFilters .chip[data-f="all"]');
-    t.check(await a.page.$$eval("#dashProjects .dcard:not(.hide)", e => e.length) === 7, "review: All shows 7 cards");
+    t.check(await a.page.$$eval("#dashProjects .dcard:not(.hide)", e => e.length) === 8, "review: All shows 8 cards");
     await a.browser.close();
   }
 
@@ -193,7 +193,7 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
     const card = '#dashProjects .dcard[data-id="hagion"]';
     t.check(await p.getAttribute(card, "data-st") === "yes" && /Updated .* by asha@example\.com/.test(await p.textContent(card + " .dmeta")), "edit: the card now shows Up to date, updated now by the signed-in person");
     t.check(JSON.parse(a.g.props.get("DASH_PROJECTS")).hagion.status === "yes", "edit: the script holds the new row");
-    t.check(/4 of 7 up to date/.test(await p.textContent("#dashOverview")), "edit: the overview moves to 4 of 7");
+    t.check(/4 of 8 up to date/.test(await p.textContent("#dashOverview")), "edit: the overview moves to 4 of 8");
     t.check(/Isha Rao/.test(await p.textContent(card)), "edit: team lead shown on the card");
     await p.click('.dedit-btn[data-id="hagion"]'); await p.click(".dseg label.no"); await p.fill("[name=dreason]", "Waiting for client sign-off"); await p.focus("[name=dmanager]"); await p.keyboard.press("Enter"); await p.keyboard.press("Enter"); await p.waitForTimeout(500);
     t.check(saves().length === 2, "edit: pressing Enter twice quickly sends one save", saves().length);
@@ -237,12 +237,12 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
     await go(a);
     t.check(/Could not reach/.test(await a.page.textContent("#dashLockMsg")) && await a.page.isVisible("#dashRetry"), "script down on load: says it could not reach the script and offers Refresh");
     down = false; await a.page.click("#dashRetry"); await a.page.waitForTimeout(400);
-    t.check(await a.page.isVisible("#dashBody") && /3 of 7/.test(await a.page.textContent("#dashOverview")), "script back: Refresh loads the data");
+    t.check(await a.page.isVisible("#dashBody") && /3 of 8/.test(await a.page.textContent("#dashOverview")), "script back: Refresh loads the data");
     t.check(!(await a.page.isVisible("#dashWarn")), "after a good load there is no could-not-refresh note");
     /* A6-29: a failed Refresh keeps the data already on screen, with the error as a note above it */
     down = true; await a.page.click("#dashReload"); await a.page.waitForTimeout(400);
     const kept = await a.page.evaluate(() => ({ body: !$("#dashBody").hidden, lock: !$("#dashLock").hidden, warn: $("#dashWarn").hidden ? "" : $("#dashWarn").textContent, ov: $("#dashOverview").textContent, first: $("#dashBody").firstElementChild.id }));
-    t.check(kept.body && !kept.lock && /3 of 7/.test(kept.ov), "a failed Refresh keeps the loaded data on screen and does not lock it", kept);
+    t.check(kept.body && !kept.lock && /3 of 8/.test(kept.ov), "a failed Refresh keeps the loaded data on screen and does not lock it", kept);
     t.check(/^Could not refresh\. The data below is from /.test(kept.warn) && /Could not reach the Gurukul email script/.test(kept.warn) && kept.first === "dashWarn", "a failed Refresh shows the error as a note above the data", kept.warn);
     await a.page.evaluate(() => showPanel("askPanel")); await a.page.evaluate(() => showPanel("dashPanel")); await a.page.waitForTimeout(300);
     t.check(await a.page.isVisible("#dashBody") && !(await a.page.isVisible("#dashLock")), "after a failed Refresh, going to another tab and back still shows the data");
@@ -255,7 +255,7 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
     await b.browser.close();
     const c = await open({ over: async x => x.action === "dash-get" ? { ok: true } : undefined });
     await go(c);
-    t.check(await c.page.isVisible("#dashBody") && /0 of 7 up to date/.test(await c.page.textContent("#dashOverview")) && /No certificates have been issued/.test(await c.page.textContent("#dashRecent")), "empty answer from the script: shows 0 of 7 and no recent certificates, no crash", c.errors);
+    t.check(await c.page.isVisible("#dashBody") && /0 of 8 up to date/.test(await c.page.textContent("#dashOverview")) && /No certificates have been issued/.test(await c.page.textContent("#dashRecent")), "empty answer from the script: shows 0 of 8 and no recent certificates, no crash", c.errors);
     t.check(!c.errors.length, "empty answer: no page errors", c.errors);
     await c.browser.close();
     const d = await open({ over: async x => x.action === "dash-get" ? { ok: true, projects: { abw: { status: "bogus", scope: "not a list", at: "not a date" } }, counts: { rcm: { n: "x", people: null }, weird: { n: 5, people: 1 } }, recent: [{ name: null, k: "zzz", pct: null, t: "bad" }] } : undefined });
