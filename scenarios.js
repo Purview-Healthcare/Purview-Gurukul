@@ -159,7 +159,9 @@ function buildScenarioRound(filter,n){
   n=n||10;
   const gens=SCEN_GEN.filter(g=>filter==="All"||g.fam===filter);
   const qs=[]; const seen=new Set(); let guard=0;
-  const order=[]; while(order.length<n*3){ order.push.apply(order,shuffle(gens)); }
-  for(const g of order){ if(qs.length>=n||guard++>200) break; const x=g.make(); const key=x.q.replace(/\d/g,"#"); if(filter==="All"&&seen.has(key)) continue; if(qs.some(y=>y.q===x.q)) continue; seen.add(key); x.cat=g.fam; qs.push(x); }
+  // each template is used at most ceil(n / templates) times, so a round spreads its templates evenly
+  const cap=Math.ceil(n/Math.max(1,gens.length)), used=new Map();
+  const order=[]; while(order.length<n*5){ order.push.apply(order,shuffle(gens)); }
+  for(const g of order){ if(qs.length>=n||guard++>200) break; if((used.get(g)||0)>=cap) continue; const x=g.make(); const key=x.q.replace(/\d/g,"#"); if(filter==="All"&&seen.has(key)) continue; if(qs.some(y=>y.q===x.q)) continue; seen.add(key); used.set(g,(used.get(g)||0)+1); x.cat=g.fam; x.tpl=SCEN_GEN.indexOf(g); qs.push(x); }
   return qs;
 }

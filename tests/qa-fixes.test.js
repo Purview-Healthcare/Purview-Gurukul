@@ -224,6 +224,18 @@ const t = suite("QA fixes: toasts, Ask chips, badges, Dashboard text, file names
   });
   t.check(dc.closed === 1 && dc.done === 0 && dc.empty, "closing a quiz part way runs the close step and records no score", dc);
 
+  /* A3-35: a family round spreads its templates evenly (at most ceil(N / templates) of one template) */
+  const spread = await page.evaluate(() => {
+    const out = {};
+    SCEN_FAMS.forEach(f => {
+      const k = SCEN_GEN.filter(g => g.fam === f).length; let worst = 0, short = 0;
+      for (let r = 0; r < 200; r++) { const qs = buildScenarioRound(f, 10), c = {}; qs.forEach(x => { c[x.tpl] = (c[x.tpl] || 0) + 1; }); worst = Math.max(worst, ...Object.values(c)); if (qs.length < Math.min(10, k)) short++; }
+      out[f] = { k, worst, cap: Math.ceil(10 / k), short };
+    });
+    return out;
+  });
+  t.check(Object.values(spread).every(s => s.worst <= s.cap && !s.short), "no scenario template repeats more than ceil(10 / templates) times in a 10-question family round", spread);
+
 
   t.check(!errors.length, "no page errors", errors);
   await browser.close();
