@@ -3191,6 +3191,10 @@ function dashClean(j){
   const holders=isObj(j.holders)?j.holders:null;
   return {projects:projects,counts:counts,recent:recent,holders:holders};
 }
+/* the scope to show: a saved row keeps its own scope, even when it was saved empty; the built-in
+   scope is only for a row that has never been saved */
+const DASH_NO_SCOPE="No scope written yet";
+function dashScope(it,r){ r=r||{}; return r.scope&&r.scope.length?r.scope:(r.at||r.status)?[]:(it.scope||[]); }
 function dashWhen(iso){ const d=new Date(iso); if(!iso||isNaN(d.getTime())) return ""; try{ return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); }catch(e){ return ""; } }
 async function dashLoad(force){
   const tok=dashToken();
@@ -3236,9 +3240,9 @@ function dashSummaryText(){
   const items=dashItems(), lines=["Purview Gurukul dashboard, "+whenNow()];
   const total=Object.keys(DASH.counts).reduce((n,k)=>n+dashCount(k).n,0);
   lines.push("Certificates issued: "+total+" (RCM Basics "+dashCount("rcm").n+", Denial management "+dashCount("denials").n+", Process training "+dashSum("proc:").n+", QA "+dashSum("qa:").n+", Specialty "+dashSum("spec:").n+", Final readiness "+dashCount("final").n+")","");
-  items.forEach(it=>{ const r=DASH.projects[it.id]||{}, st=r.status||"none", scope=(r.scope&&r.scope.length?r.scope:it.scope)||[];
+  items.forEach(it=>{ const r=DASH.projects[it.id]||{}, st=r.status||"none", scope=dashScope(it,r);
     lines.push(it.name+" ("+it.type+")"); lines.push("  Material: "+(ST_LABEL[st]||"Not recorded")+(r.reason?" - "+r.reason:"")+(dashDue(r)?" [review due]":""));
-    lines.push("  Manager: "+(r.manager||"not set")+" | Team lead: "+(r.tl||"not set")); lines.push("  Scope: "+(scope.join(", ")||"not set"));
+    lines.push("  Manager: "+(r.manager||"not set")+" | Team lead: "+(r.tl||"not set")); lines.push("  Scope: "+(scope.join(", ")||DASH_NO_SCOPE));
     lines.push("  Certificates: "+it.keys.map(k=>k[1]+" "+dashCount(k[0]).n).join(", ")); lines.push("  Updated: "+(r.at?dashWhen(r.at)+" by "+(r.by||""):"never")); lines.push(""); });
   return lines.join("\n");
 }
@@ -3247,7 +3251,7 @@ function dashPrint(){
   printHTML('<div class="qasheet"><div class="phead"><span><b>Purview Gurukul</b> · dashboard</span><span>'+esc(whenNow())+'</span></div><h1>Training dashboard</h1>'+
     '<p class="pmeta">Certificates issued: '+total+' · RCM Basics '+dashCount("rcm").n+' · Denial management '+dashCount("denials").n+' · Process training '+dashSum("proc:").n+' · QA '+dashSum("qa:").n+' · Specialty '+dashSum("spec:").n+' · Final readiness '+dashCount("final").n+'</p>'+
     '<table><thead><tr><th>Project / track</th><th>Material</th><th>Reason</th><th>Manager</th><th>Team lead</th><th>Scope of work</th><th>Certificates</th><th>Updated</th></tr></thead><tbody>'+
-    items.map(it=>{ const r=DASH.projects[it.id]||{}, st=r.status||"none", scope=(r.scope&&r.scope.length?r.scope:it.scope)||[]; return '<tr><td>'+esc(it.name)+'</td><td>'+esc(ST_LABEL[st]||"Not recorded")+(dashDue(r)?' (review due)':'')+'</td><td>'+esc(r.reason||"")+'</td><td>'+esc(r.manager||"")+'</td><td>'+esc(r.tl||"")+'</td><td>'+esc(scope.join(", "))+'</td><td>'+esc(it.keys.map(k=>k[1]+" "+dashCount(k[0]).n).join(", "))+'</td><td>'+esc(r.at?dashWhen(r.at)+" by "+(r.by||""):"never")+'</td></tr>'; }).join("")+'</tbody></table></div>');
+    items.map(it=>{ const r=DASH.projects[it.id]||{}, st=r.status||"none", scope=dashScope(it,r); return '<tr><td>'+esc(it.name)+'</td><td>'+esc(ST_LABEL[st]||"Not recorded")+(dashDue(r)?' (review due)':'')+'</td><td>'+esc(r.reason||"")+'</td><td>'+esc(r.manager||"")+'</td><td>'+esc(r.tl||"")+'</td><td>'+esc(scope.join(", ")||DASH_NO_SCOPE)+'</td><td>'+esc(it.keys.map(k=>k[1]+" "+dashCount(k[0]).n).join(", "))+'</td><td>'+esc(r.at?dashWhen(r.at)+" by "+(r.by||""):"never")+'</td></tr>'; }).join("")+'</tbody></table></div>');
 }
 function dashInitials(n){ return String(n||"").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase()||"?"; }
 function dashRender(){
@@ -3276,13 +3280,13 @@ function dashRender(){
   // project cards
   $("#dashProjects").innerHTML=items.map(it=>{
     const r=DASH.projects[it.id]||{}; if(r.manager) names.add(r.manager); if(r.tl) names.add(r.tl);
-    const scope=(r.scope&&r.scope.length?r.scope:it.scope)||[], st=r.status||"none";
+    const scope=dashScope(it,r), st=r.status||"none";
     const owner=(label,n)=>'<div class="downer"><span class="dav'+(n?'':' empty')+'">'+(n?esc(dashInitials(n)):DI.user)+'</span><div><span class="dk">'+label+'</span><b data-f="'+(label==="Manager"?"manager":"tl")+'">'+(n?esc(n):'Not set')+'</b></div></div>';
     const certs=it.keys.map(k=>'<div><b>'+dashCount(k[0]).n+'</b><span>'+esc(k[1])+'</span></div>').join("");
     const isDue=dashDue(r);
     return '<article class="dcard st-'+st+'" data-id="'+esc(it.id)+'" data-st="'+st+'" data-due="'+(isDue?1:0)+'">'+
       '<header><div><h4>'+esc(it.name)+'</h4><span class="dtype">'+esc(it.type)+'</span>'+(isDue?'<span class="ddue" title="Last confirmed more than '+DASH_REVIEW_DAYS+' days ago">Review due</span>':'')+'</div><span class="st '+st+'" data-f="status">'+(ST_LABEL[st]||"Not recorded")+'</span></header>'+
-      '<div class="dk">Scope of work</div><div class="dscope" data-f="scope">'+(scope.length?scope.map(x=>'<span>'+esc(x)+'</span>').join(""):'<em>Not set</em>')+'</div>'+
+      '<div class="dk">Scope of work</div><div class="dscope" data-f="scope">'+(scope.length?scope.map(x=>'<span>'+esc(x)+'</span>').join(""):'<em>'+DASH_NO_SCOPE+'</em>')+'</div>'+
       '<div class="downers">'+owner("Manager",r.manager)+owner("Team lead",r.tl)+'</div>'+
       (st!=="none"&&st!=="yes"?'<div class="dreason '+st+'" data-f="reason"><span class="dk">'+(st==="no"?"Why not, and by when":"Why there is nothing to update")+'</span>'+esc(r.reason||"")+'</div>':st==="yes"?'<div class="dreason yes" data-f="reason"><span class="dk">Reason</span>No reason needed</div>':'<div class="dreason none" data-f="reason"><span class="dk">Status</span>No one has recorded this yet. Click Edit to record it.</div>')+
       '<div class="dcerts" data-f="certs">'+certs+'</div>'+
@@ -3305,7 +3309,7 @@ function dashRender(){
 }
 function dashEdit(id){
   const it=dashItems().find(x=>x.id===id); if(!it) return;
-  const r=DASH.projects[id]||{}, scope=(r.scope&&r.scope.length?r.scope:it.scope)||[], st=r.status||"";
+  const r=DASH.projects[id]||{}, scope=dashScope(it,r), st=r.status||"";
   $("#dashEdit").innerHTML='<div class="dmodal" role="dialog" aria-modal="true" aria-labelledby="dmTitle"><form class="dedit" data-id="'+esc(id)+'">'+
     '<div class="dmhead"><div><h4 id="dmTitle">'+esc(it.name)+'</h4><span class="dtype">'+esc(it.type)+'</span></div><button type="button" class="fbx dcancel" aria-label="Close">&times;</button></div>'+
     '<div class="full"><label>Is the training material up to date?</label><div class="dseg">'+[["yes","Yes, up to date"],["no","No, not updated"],["other","Other"]].map(o=>'<label class="'+o[0]+'"><input type="radio" name="dstatus" value="'+o[0]+'"'+(st===o[0]?' checked':'')+'><span>'+o[1]+'</span></label>').join("")+'</div></div>'+

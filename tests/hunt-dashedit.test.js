@@ -117,12 +117,20 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
     await p.click('.dedit-btn[data-id="abw"]'); await p.fill("[name=dscope]", ""); await p.click(FORM + " button[type=submit]"); await p.waitForTimeout(500);
     const sc = JSON.parse(a.g.props.get("DASH_PROJECTS")).abw.scope;
     const shown = await p.$$eval('#dashProjects .dcard[data-id="abw"] .dscope span', e => e.map(x => x.textContent));
-    // info only, Suggestion 17 in findings-round2.md: an empty saved scope shows the default list.
-    t.info(sc.length === 0 && shown.length === 0, "after the scope is cleared and saved, the card shows no scope (or 'Not set'), not the old default list as if it were saved", { saved: sc, shown });
+    // A6-22: a scope saved empty shows as empty, not as the built-in default list
+    const emptyTxt = await p.textContent('#dashProjects .dcard[data-id="abw"] .dscope');
+    t.check(sc.length === 0 && shown.length === 0 && emptyTxt.trim() === "No scope written yet", "after the scope is cleared and saved, the card says 'No scope written yet', not the old default list", { saved: sc, shown, emptyTxt });
     await p.click('.dedit-btn[data-id="abw"]');
-    // info only, Suggestion 17 in findings-round2.md: an empty saved scope refills the default list.
-    t.info((await p.inputValue("[name=dscope]")) === "", "after the scope is cleared and saved, reopening the form shows it empty", await p.inputValue("[name=dscope]"));
+    t.check((await p.inputValue("[name=dscope]")) === "", "after the scope is cleared and saved, reopening the form shows it empty", await p.inputValue("[name=dscope]"));
     await p.click("#dashEdit .dcancel >> nth=1");
+    await p.evaluate(() => { DASH.loaded = false; return dashLoad(true); }); await p.waitForTimeout(500);
+    t.check((await p.textContent('#dashProjects .dcard[data-id="abw"] .dscope')).trim() === "No scope written yet", "after a Dashboard reload the emptied scope still shows as 'No scope written yet'");
+    const sumAbw = await p.evaluate(() => dashSummaryText().split("\n\n").find(b => /^ABW/.test(b)) || "");
+    t.check(/\n  Scope: No scope written yet\n/.test(sumAbw), "Copy summary shows the emptied scope as 'No scope written yet'", sumAbw);
+    const prAbw = await p.evaluate(() => { let h = ""; const o = window.printHTML; window.printHTML = x => { h = x; }; try { dashPrint(); } finally { window.printHTML = o; } const d = document.createElement("div"); d.innerHTML = h; const tr = [...d.querySelectorAll("tr")].find(r => /^ABW/.test(r.textContent)); return tr ? tr.children[5].textContent : null; });
+    t.check(prAbw === "No scope written yet", "Print shows the emptied scope as 'No scope written yet'", prAbw);
+    const never = await p.evaluate(() => { const it = dashItems().find(x => !DASH.projects[x.id] && (x.scope || []).length); return it ? { def: it.scope.join(","), shown: [...document.querySelectorAll('#dashProjects .dcard[data-id="' + it.id + '"] .dscope span')].map(e => e.textContent).join(",") } : null; });
+    t.check(never && never.def === never.shown, "a project that never had a scope saved still shows its built-in scope", never);
     await a.browser.close();
   }
 
