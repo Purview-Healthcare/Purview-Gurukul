@@ -85,6 +85,10 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     t.check(/Enter your name/.test(await p.textContent("#toast")), "name: it tells the person to enter a name");
     await p.fill("#certName", "     "); await p.click(".certpane:not([hidden]) .cstart");
     t.check(await p.evaluate(() => !document.querySelector(".certpane:not([hidden]) .carea").innerHTML), "name: spaces only count as empty");
+    /* A3-15: a practice quiz can be closed part way, but a certification assessment cannot (one approval is one assessment) */
+    await p.fill("#certName", "Asha Rao"); await p.click(".certpane:not([hidden]) .cstart");
+    await p.evaluate(() => { const a = document.querySelector(".certpane:not([hidden]) .carea"); a.querySelector(".opt").click(); a.querySelector(".dqnext").click(); });
+    t.check(await p.evaluate(() => { const a = document.querySelector(".certpane:not([hidden]) .carea"); return !!a.querySelector(".opt") && !a.querySelector(".dqstop") && !a.querySelector(".dqconfirm"); }), "name: an assessment in progress has no Close quiz button");
     t.check(!a.errors.length, "name: no page errors", a.errors);
     await a.browser.close();
   }

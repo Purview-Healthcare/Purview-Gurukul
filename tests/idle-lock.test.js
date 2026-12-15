@@ -14,6 +14,13 @@ const CLOCK = `(()=>{const RD=Date,sh=()=>{try{return Number(localStorage.getIte
 class D extends RD{constructor(...a){ if(a.length===0) super(RD.now()+sh()); else super(...a);} static now(){return RD.now()+sh();}}
 window.Date=D;})();`;
 const advance = (p, ms) => p.evaluate(ms => localStorage.setItem("__shift", String((Number(localStorage.getItem("__shift")) || 0) + ms)), ms);
+/* reload with the moved clock and last-active time carried by an init script: a localStorage write made just
+   before a reload is not always saved yet when the new page reads it, which made the reload checks flaky */
+const reloadKeeping = async (a) => {
+  const kept = await a.page.evaluate(() => ({ shift: localStorage.getItem("__shift"), last: localStorage.getItem("gk_last_active") }));
+  await a.context.addInitScript(k => { try { if (k.shift !== null) localStorage.setItem("__shift", k.shift); if (k.last !== null) localStorage.setItem("gk_last_active", k.last); } catch (e) {} }, kept);
+  await a.page.reload({ waitUntil: "load" }); await a.page.waitForTimeout(200);
+};
 const state = p => p.evaluate(() => ({
   certLocked: !$("#certLock").hidden, certBody: !$("#certBody").hidden, cert: localStorage.getItem("gk_cert_access"), dash: localStorage.getItem("gk_dash_access"),
   dashBody: !$("#dashBody").hidden, gkName: localStorage.getItem("gk_name"), toast: $("#toast").classList.contains("show") ? $("#toast").textContent : ""
@@ -107,7 +114,7 @@ const open = o => C.openCert(Object.assign({ initExtra: CLOCK }, o || {}));
     const a = await open(), p = a.page;
     await C.showCert(p, "rcm"); await p.evaluate(() => idleCheck());
     await advance(p, 11 * MIN);
-    await p.reload({ waitUntil: "load" }); await p.waitForTimeout(200);
+    await reloadKeeping(a);
     const s = await state(p);
     t.check(s.certLocked && !s.certBody && s.cert === null && s.dash === null, "a reload after 11 minutes with no activity locks before anything is shown", s);
     t.check(s.toast === IDLE_MSG, "the reload shows the same short message", s.toast);
@@ -118,7 +125,7 @@ const open = o => C.openCert(Object.assign({ initExtra: CLOCK }, o || {}));
     const a = await open(), p = a.page;
     await C.showCert(p, "rcm"); await p.evaluate(() => idleCheck());
     await advance(p, 4 * MIN);
-    await p.reload({ waitUntil: "load" }); await p.waitForTimeout(200);
+    await reloadKeeping(a);
     const s = await state(p);
     t.check(!s.certLocked && s.cert !== null && s.toast !== IDLE_MSG, "a reload after 4 minutes stays open", s);
     await a.browser.close();

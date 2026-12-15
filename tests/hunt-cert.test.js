@@ -94,7 +94,7 @@ const { suite, openApp } = require("./helpers");
   t.check(!trainKeys.some(k => P(k, "variantText")), "no answer option shows the stray text (variant)", trainKeys.filter(k => P(k, "variantText")).map(k => [k, P(k, "variantText")]));
   t.check(!trainKeys.some(k => P(k, "negativeMoney")), "no explanation shows a negative dollar amount such as $-23", trainKeys.filter(k => P(k, "negativeMoney")).map(k => [k, P(k, "negativeMoney")]));
   // info only, Suggestion 10 in findings-round2.md: scenario questions explain the full working instead, may be by design.
-  t.info(!trainKeys.some(k => P(k, "noWhyNot")), "every question in a paper explains why each wrong option is wrong (scenario questions have no why-not lines)", trainKeys.filter(k => P(k, "noWhyNot")).map(k => [k, P(k, "noWhyNot").n]));
+  t.check(!trainKeys.some(k => P(k, "noWhyNot")), "every question in a paper explains why each wrong option is wrong, scenario questions too", trainKeys.filter(k => P(k, "noWhyNot")).map(k => [k, P(k, "noWhyNot").n]));
 
   /* scenario arithmetic: the Medicare Part B deductible question */
   const medicare = await page.evaluate(() => {
