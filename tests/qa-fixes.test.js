@@ -65,6 +65,24 @@ const t = suite("QA fixes: toasts, Ask chips, badges, Dashboard text, file names
     await page.evaluate(() => { $("#bq").value = ""; applyFilter(""); $$("#basicsTree details").forEach(d => d.open = false); });
   }
 
+  /* topic Copy text carries every comparison table row and the See also titles, for every tab */
+  const lt = await page.evaluate(() => {
+    const strip = s => String(s).replace(/\*\*/g, "").trim();
+    let tables = 0, rows = 0, sees = 0; const bad = [];
+    B_LESSONS.concat(S_LESSONS, X_LESSONS).forEach(l => {
+      const t = lessonText(l);
+      cmpTables(l).forEach(tb => { tables++; if (!t.includes((tb.title || "Side by side") + ":")) bad.push(l.id + " table title");
+        tb.rows.forEach(r => { rows++; if (!t.includes(r.map(c => strip(c) || "-").join(" | "))) bad.push(l.id + " row " + r[0]); }); });
+      seeAlso(l).forEach(x => { sees++; if (!t.includes("- " + x.title + " (" + x.where + ")")) bad.push(l.id + " see " + x.title); });
+    });
+    const hag = S_LESSONS.find(l => cmpTables(l).some(tb => tb.rows.some(r => /Ready to Fulfill/.test(r.join(" ")))));
+    return { tables, rows, sees, bad: bad.slice(0, 10), nbad: bad.length, hag: !!hag && /Ready to Fulfill/.test(lessonText(hag)) };
+  });
+  t.check(lt.tables > 100 && lt.rows > 900 && lt.sees > 40 && lt.nbad === 0 && lt.hag, "topic Copy includes every table row and every See also title", lt);
+  const seeUi = await page.evaluate(() => { const l = S_LESSONS.concat(X_LESSONS, B_LESSONS).find(x => seeAlso(x).length); openAny(l.id); const d = document.querySelector("details.les[data-id=\"" + l.id + "\"]"); return { n: d.querySelectorAll(".alts.inles .alt").length, want: seeAlso(l).length }; });
+  t.check(seeUi.n === seeUi.want && seeUi.n > 0, "the See also links on the page still show", seeUi);
+  await tab(page, "basicsPanel");
+
   /* plural in day headers */
   const plural = await page.evaluate(() => [...document.querySelectorAll("#basicsTree .dtitle small")].map(s => s.textContent).filter(x => /\b1 modules\b/.test(x)));
   t.check(plural.length === 0, "no header says '1 modules'", plural);

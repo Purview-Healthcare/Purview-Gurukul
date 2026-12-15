@@ -1947,15 +1947,21 @@ function lessonText(l){
   const strip=s=>String(s).replace(/\*\*/g,"");
   let t=l.title+"\n"+strip(l.line)+"\n\n"+(l.body||[]).map(strip).join("\n\n")+"\n";
   if(l.flow) t+="\nProcess flow:\n"+l.flow.steps.map((x,i)=>(i+1)+". "+strip(x)).join("\n")+(l.flow.to?"\n→ "+l.flow.to:"")+"\n";
+  cmpTables(l).forEach(tb=>{ t+="\n"+(tb.title||"Side by side")+":\n"+[tb.head].concat(tb.rows).map(r=>r.map(c=>strip(c).trim()||"-").join(" | ")).join("\n")+"\n"; });   // tables as plain rows, in page order
   if(l.terms&&l.terms.length) t+="\nKey terms:\n"+l.terms.map(x=>"- "+x[0]+": "+strip(x[1])).join("\n")+"\n";
   if(l.tips&&l.tips.length) t+="\nOn the job:\n"+l.tips.map(x=>"- "+strip(x)).join("\n")+"\n";
   if(l.remember) t+="\nRemember: "+strip(l.remember)+"\n";
+  const see=seeAlso(l);
+  if(see.length) t+="\nSee also:\n"+see.map(x=>"- "+x.title+" ("+x.where+")").join("\n")+"\n";
   const srcs=lessonSources(l);
   if(l.source) t+="\nSource: "+l.source+"\n";
   if(srcs.length) t+="\nSources (checked "+SOURCES_REVIEWED+"):\n"+srcs.map(x=>"- "+x[0]+": "+x[1]).join("\n")+"\n";
   return t;
 }
 function lessonSources(l){ return (typeof BASICS_SOURCES!=="undefined"&&BASICS_SOURCES[l.id])||[]; }
+/* cross-links to a denial in the library or a topic elsewhere: [["denial",name],["basics"|"sop"|"spec",id]]; links that point nowhere are left out */
+function seeAlso(l){ return (l.see||[]).map(x=>{ if(x[0]==="denial"){ const dn=DATA.find(y=>y.name===x[1]); return dn?{denial:dn.name,title:dn.name,where:"Denial library"}:null; }
+  const t=B_BY_ID[x[1]]||S_BY_ID[x[1]]||X_BY_ID[x[1]]; return t?{go:t.id,title:t.title,where:t.sop?t.mod.client.short+" playbook":t.spec?t.mod.track.short+" specialty":"RCM Basics"}:null; }).filter(Boolean); }
 /* the inside of a lesson dropdown; rendered the first time it is opened */
 function lessonBody(l){
   const m=l.mod, list=l.sop?S_LESSONS:l.spec?X_LESSONS:B_LESSONS, idx=list.indexOf(l); let next=list[idx+1];
@@ -1973,10 +1979,8 @@ function lessonBody(l){
   if(l.terms&&l.terms.length) h+=head(IC.ask,"Key terms",l.terms.length)+'<dl class="terms">'+l.terms.map(x=>'<div><dt>'+esc(x[0])+'</dt><dd>'+fmt(x[1])+'</dd></div>').join("")+'</dl>';
   if(l.tips&&l.tips.length) h+=head(IC.check,"On the job")+'<ul class="list">'+l.tips.map(x=>'<li>'+fmt(x)+'</li>').join("")+'</ul>';
   if(l.remember) h+='<div class="remember">'+IC.spark+'<div><b>Remember</b>'+fmt(l.remember)+'</div></div>';
-  /* cross-links to a denial in the library or a topic elsewhere: [["denial",name],["basics"|"sop"|"spec",id]] */
-  if(l.see&&l.see.length){ const links=l.see.map(x=>{ if(x[0]==="denial"){ const dn=DATA.find(y=>y.name===x[1]); return dn?'<button class="alt" data-denial="'+esc(dn.name)+'"><span>'+esc(dn.name)+'</span><em>Denial library</em>'+IC.arw+'</button>':''; }
-    const t=B_BY_ID[x[1]]||S_BY_ID[x[1]]||X_BY_ID[x[1]]; return t?'<button class="alt" data-go="'+esc(t.id)+'"><span>'+esc(t.title)+'</span><em>'+esc(t.sop?t.mod.client.short+" playbook":t.spec?t.mod.track.short+" specialty":"RCM Basics")+'</em>'+IC.arw+'</button>':''; }).filter(Boolean);
-    if(links.length) h+=head(IC.fam,"See also",links.length)+'<div class="alts inles">'+links.join("")+'</div>'; }
+  const see=seeAlso(l);
+  if(see.length) h+=head(IC.fam,"See also",see.length)+'<div class="alts inles">'+see.map(x=>'<button class="alt" '+(x.denial?'data-denial="'+esc(x.denial)+'"':'data-go="'+esc(x.go)+'"')+'><span>'+esc(x.title)+'</span><em>'+esc(x.where)+'</em>'+IC.arw+'</button>').join("")+'</div>';
   const srcs=lessonSources(l);
   if(srcs.length) h+=head(IC.ext,"Sources",srcs.length)+'<ul class="srcs">'+srcs.map(x=>'<li><a href="'+esc(x[1])+'" target="_blank" rel="noopener">'+esc(x[0])+IC.ext+'</a></li>').join("")+'</ul>'+
     '<p class="srcnote">Checked against these pages on '+esc(SOURCES_REVIEWED)+'. Figures that change every January are listed under “Keep it current” at the end of the course. If a rule or number has moved, send it through Feedback.</p>';
