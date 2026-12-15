@@ -271,8 +271,59 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     t.check(!(await run(p)) && await p.evaluate(() => !$("#certLock").hidden), "the idle lock removes the saved assessment");
     await approve("Ravi Kumar"); await hook(p);
     await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cstart"); await answer(p, 2);
-    await p.evaluate(() => dashSignOut(true));
-    t.check(!(await run(p)), "Sign out removes the saved assessment");
+    /* the Dashboard's Sign out is a separate sign-in: it leaves the trainee's assessment and Certification sign-in alone */
+    await p.evaluate(() => dashSignOut(true)); await p.waitForTimeout(100);
+    const so = await p.evaluate(() => ({ access: !!localStorage.getItem("gk_cert_access"), quiz: !!document.querySelector('.certpane[data-k="rcm"] .carea .dq') }));
+    t.check(!!(await run(p)) && so.access && so.quiz, "the Dashboard's Sign out leaves the assessment in progress and its sign-in alone", so);
+    await answer(p, 1);
+    t.check((await run(p)).picks === 3, "after the Dashboard's Sign out the assessment goes on and keeps its answers");
+    /* a beat never makes a tab key for an attempt that is no longer saved */
+    await p.evaluate(() => { localStorage.removeItem("gk_cert_run"); localStorage.removeItem("gk_cert_run_tab"); certRunMark(); });
+    t.check(await p.evaluate(() => !localStorage.getItem("gk_cert_run_tab")), "a beat does not mark an attempt that is no longer saved");
+    await p.evaluate(() => certLockNow());
+
+    /* a tab back from the back/forward cache, after another tab resumed and finished the attempt, records nothing */
+    {
+      await approve("Ravi Kumar"); await hook(p);
+      await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cstart"); await answer(p, 2);
+      const cdp = await a.context.newCDPSession(p);
+      await p.evaluate(() => dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+      await cdp.send("Page.setWebLifecycleState", { state: "frozen" });
+      const before = a.calls.length;
+      const q2 = await a.context.newPage(); q2.setDefaultTimeout(6000); await q2.goto(p.url()); await q2.waitForTimeout(400); await hook(q2);
+      await q2.evaluate(() => showPanel("certPanel")); await q2.click("#certResume"); await q2.waitForTimeout(150);
+      await q2.evaluate(() => { const area = document.querySelector('.certpane[data-k="rcm"] .carea'), qs = window.__qs;
+        for (let k = 0; k < 18; k++) { const m = area.querySelector(".qmeta span"); if (!m) break; const i = +/\d+/.exec(m.textContent)[0] - 1; area.querySelectorAll(".opt")[(qs[i].correct + 1) % qs[i].options.length].click(); const nx = area.querySelector(".dqnext"); if (!nx) break; nx.click(); } });
+      await q2.waitForTimeout(500);
+      const b1 = await q2.evaluate(() => ({ pct: (document.querySelector('.certpane[data-k="rcm"] .pct') || {}).textContent, run: localStorage.getItem("gk_cert_run"), last: certLoad().last.rcm.score }));
+      await cdp.send("Page.setWebLifecycleState", { state: "active" }); await p.bringToFront();
+      await p.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }))); await p.waitForTimeout(100);
+      await answer(p, 18); await p.waitForTimeout(800);
+      const b2 = await p.evaluate(() => ({ text: document.querySelector('.certpane[data-k="rcm"] .carea').textContent.slice(0, 80), last: certLoad().last.rcm.score, tabkey: localStorage.getItem("gk_cert_run_tab") }));
+      const logs = a.calls.slice(before).filter(c => c.action === "cert-log").length;
+      t.check(b1.pct === "10% correct" && !b1.run && b1.last === 2, "a second tab resumes the attempt after the first tab went into the back/forward cache, and finishes it", b1);
+      t.check(/now open in another tab/.test(b2.text) && !b2.tabkey && b2.last === 2 && logs === 0, "the first tab, back from the back/forward cache, cannot answer the rest and records no second result", { b2, logs });
+      await q2.close(); await p.evaluate(() => certLockNow());
+    }
+
+    /* the tab that had the attempt stopped without letting go (a crash or a frozen tab): Resume in a new tab works */
+    {
+      await approve("Ravi Kumar"); await hook(p);
+      await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cstart"); await answer(p, 2);
+      const cdp = await a.context.newCDPSession(p); await cdp.send("Page.setWebLifecycleState", { state: "frozen" });
+      const q2 = await a.context.newPage(); q2.setDefaultTimeout(6000); await q2.goto(p.url()); await q2.waitForTimeout(400); await hook(q2);
+      await q2.evaluate(() => { const t = JSON.parse(localStorage.getItem("gk_cert_run_tab")); t.beat = Date.now() - 80000; localStorage.setItem("gk_cert_run_tab", JSON.stringify(t)); showPanel("certPanel"); });
+      await q2.click("#certResume"); await q2.waitForTimeout(150);
+      const at = await q2.evaluate(() => document.querySelector('.certpane[data-k="rcm"] .qmeta span').textContent);
+      await answer(q2, 18); await q2.waitForTimeout(800);
+      const c1 = await q2.evaluate(() => ({ pct: (document.querySelector('.certpane[data-k="rcm"] .pct') || {}).textContent, text: document.querySelector('.certpane[data-k="rcm"] .carea').textContent.slice(0, 80), run: localStorage.getItem("gk_cert_run"), last: certLoad().last.rcm.score }));
+      t.check(at === "Question 3 of 20" && c1.pct === "100% correct" && !/another tab/.test(c1.text) && !c1.run && c1.last === 20, "after the first tab stopped without letting go, Resume in a new tab goes on to the end and is recorded", { at, c1 });
+      await cdp.send("Page.setWebLifecycleState", { state: "active" }); await p.bringToFront(); await answer(p, 1); await p.waitForTimeout(300);
+      await p.evaluate(() => { const nx = document.querySelector('.certpane[data-k="rcm"] .dqnext'); if (nx) nx.click(); }); await answer(p, 17); await p.waitForTimeout(300);
+      const w = await p.evaluate(() => ({ gone: /now open in another tab/.test(document.querySelector('.certpane[data-k="rcm"] .carea').textContent), last: certLoad().last.rcm.score, tabkey: localStorage.getItem("gk_cert_run_tab") }));
+      t.check(w.gone && w.last === 20 && !w.tabkey, "the first tab, when it wakes up, cannot answer on and records nothing", w);
+      await q2.close();
+    }
     t.check(!a.errors.length, "no page errors", a.errors);
     await a.browser.close();
   }

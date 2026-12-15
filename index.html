@@ -2624,7 +2624,7 @@ function certStart(d,p){
   let by=run&&run.by?run.by:certBy(), started=run?run.started:certDate(), id="", resume=run;
   /* with an approval by OTP the attempt is kept on this device as it goes (see certRun) */
   const build=()=>{
-    if(resume){ const qs=resume.qs; id=resume.id; resume=null; CERT_RUN_MINE=id; certRunMark(); return qs; }
+    if(resume){ const qs=resume.qs; id=resume.id; resume=null; certRunClaim(id); return qs; }
     by=certBy(); started=certDate(); const qs=d.build();
     if(acc.once&&qs.length){ id=certRunNew({k:d.k,token:acc.token||"",name:name,started:started,startedAt:Date.now(),by:by,qs:qs,picks:[]}); }
     return qs; };
@@ -2940,8 +2940,9 @@ function certQuizBusy(){ return $$("#certPanes .carea .dq").some(q=>!q.querySele
    tab the same sign-in can resume it: the same attempt goes on, so one approval still gives one assessment.
    gk_cert_run_tab says which tab has it open; that tab marks it every few seconds (and lets go when the page is
    closed or reloaded), so another tab can tell it is still open there and leaves it alone: Start and Get a new OTP
-   in a second tab do not end the sign-in that the first tab is using. Lock now, the Dashboard's Sign out and the
-   idle lock still clear every tab and remove the saved attempt: on a shared computer, a lock wins. ── */
+   in a second tab do not end the sign-in that the first tab is using. Lock now and the idle lock still clear every
+   tab and remove the saved attempt: on a shared computer, a lock wins. The Dashboard's Sign out is a separate
+   sign-in and leaves the assessment alone. ── */
 const CERT_RUN_KEY="gk_cert_run", CERT_RUN_TAB_KEY="gk_cert_run_tab", CERT_RUN_BEAT_MS=4000, CERT_RUN_STALE_MS=75000;   // a hidden tab's timers may run only once a minute
 const CERT_TAB=Math.random().toString(36).slice(2)+Date.now().toString(36);
 let CERT_RUN_MINE="";   // the id of the saved attempt this tab has on screen
@@ -2956,16 +2957,33 @@ function certRunGet(){
 function certRunTab(){ let t=null; try{ t=JSON.parse(localStorage.getItem(CERT_RUN_TAB_KEY)||"null"); }catch(e){ t=null; } return isObj(t)&&typeof t.id==="string"?t:null; }
 /* another tab has this attempt open now */
 function certRunElsewhere(id){ const t=certRunTab(); return !!(t&&t.id===id&&t.tab&&t.tab!==CERT_TAB&&Math.abs(Date.now()-(Number(t.beat)||0))<CERT_RUN_STALE_MS); }
-/* this tab may go on with the attempt: no other tab has taken it over */
-function certRunOwned(id){ const t=certRunTab(); return !(t&&t.id===id&&t.tab&&t.tab!==CERT_TAB); }
-function certRunMark(){ if(!CERT_RUN_MINE||!certRunOwned(CERT_RUN_MINE)) return; try{ localStorage.setItem(CERT_RUN_TAB_KEY,JSON.stringify({id:CERT_RUN_MINE,tab:CERT_TAB,beat:Date.now()})); }catch(e){} }
+/* this tab may go on with the attempt: the saved attempt is still this one, this tab was the last to take it, and no
+   other tab has it open. Once a tab has lost an attempt it never owns it again (a page back from the back/forward
+   cache, or a tab that was frozen), unless it takes it again with Resume assessment. */
+const CERT_RUN_LOST=new Set();
+let CERT_RUN_NOSAVE="";   // an attempt that storage could not keep: no other tab can resume it, so this tab goes on
+function certRunOwned(id){
+  if(!id||CERT_RUN_LOST.has(id)) return false;
+  if(id===CERT_RUN_NOSAVE) return true;
+  const r=certRunGet(), t=certRunTab();
+  const ok=!!(r&&r.id===id&&r.owner===CERT_TAB&&!(t&&t.id===id&&t.tab&&t.tab!==CERT_TAB));
+  if(!ok) CERT_RUN_LOST.add(id);
+  return ok;
+}
+function certRunMark(){ if(!CERT_RUN_MINE||CERT_RUN_MINE===CERT_RUN_NOSAVE||!certRunOwned(CERT_RUN_MINE)) return; try{ localStorage.setItem(CERT_RUN_TAB_KEY,JSON.stringify({id:CERT_RUN_MINE,tab:CERT_TAB,beat:Date.now()})); }catch(e){} }
+/* Resume assessment in this tab (no other tab has it open now): this tab takes the saved attempt */
+function certRunClaim(id){
+  const r=certRunGet(); if(!r||r.id!==id) return; CERT_RUN_MINE=id; CERT_RUN_LOST.delete(id); r.owner=CERT_TAB;
+  try{ localStorage.setItem(CERT_RUN_KEY,JSON.stringify(r)); localStorage.setItem(CERT_RUN_TAB_KEY,JSON.stringify({id:id,tab:CERT_TAB,beat:Date.now()})); }catch(e){}
+}
 function certRunNew(r){
-  r.id=Math.random().toString(36).slice(2)+Date.now().toString(36); CERT_RUN_MINE=r.id;
+  r.id=Math.random().toString(36).slice(2)+Date.now().toString(36); r.owner=CERT_TAB; CERT_RUN_MINE=r.id;
   try{ localStorage.setItem(CERT_RUN_KEY,JSON.stringify(r)); }catch(e){}   // when storage is full or blocked the attempt simply is not kept
+  const kept=certRunGet(); if(!kept||kept.id!==r.id) CERT_RUN_NOSAVE=r.id;
   certRunMark(); return r.id;
 }
 /* the answers so far, kept only while the saved attempt is still this one */
-function certRunSave(id,picks){ const r=certRunGet(); if(!r||r.id!==id||!certRunOwned(id)) return; r.picks=picks; try{ localStorage.setItem(CERT_RUN_KEY,JSON.stringify(r)); }catch(e){} certRunMark(); }
+function certRunSave(id,picks){ if(!certRunOwned(id)) return; const r=certRunGet(); if(!r||r.id!==id) return; r.picks=picks; try{ localStorage.setItem(CERT_RUN_KEY,JSON.stringify(r)); }catch(e){} certRunMark(); }
 /* remove the saved attempt (only that one when `id` is given) */
 function certRunClear(id){
   if(!id||CERT_RUN_MINE===id) CERT_RUN_MINE="";
@@ -2992,7 +3010,7 @@ function certResume(){
 setInterval(certRunMark,CERT_RUN_BEAT_MS);
 /* a reload or a closed tab lets go of the attempt at once, so the page that comes back can resume it */
 addEventListener("pagehide",()=>{ const t=certRunTab(); if(CERT_RUN_MINE&&t&&t.id===CERT_RUN_MINE&&t.tab===CERT_TAB){ try{ localStorage.removeItem(CERT_RUN_TAB_KEY); }catch(e){} } });
-addEventListener("pageshow",e=>{ if(e.persisted) certRunMark(); });
+addEventListener("pageshow",e=>{ if(e.persisted) certRunMark(); });   // certRunMark marks only an attempt this tab still owns
 /* mark the approval as used (it allows one assessment) */
 function certUseApproval(a){ a.used=true; try{ localStorage.setItem(CERT_ACCESS_KEY,JSON.stringify(a)); if(localStorage.getItem(CERT_ACCESS_KEY)!==JSON.stringify(a)) CERT_ACCESS_MEM=a; }catch(e){ CERT_ACCESS_MEM=a; } certLockRefresh(); }
 /* back to the lock screen to ask for a new OTP, with the same name and supervisor filled in */
@@ -3112,7 +3130,6 @@ function dashToken(){ const a=dashAccess(); return a&&a.token?a.token:""; }
 /* forget the Dashboard sign-in on this device and everything it showed */
 function dashSignOut(quiet){
   IDLE_WAS=false;   // signed out here on purpose: the idle check does not clear this screen again
-  if(typeof certRunClear==="function") certRunClear();   // a sign-out leaves no saved assessment on this device
   try{ localStorage.removeItem(DASH_ACCESS_KEY); }catch(e){} DASH_ACCESS_MEM=null;
   Object.assign(DASH,{projects:{},counts:{},recent:[],holders:null,loaded:false,error:"locked",warn:""}); DASH_STAMP=0;
   $("#dashEdit").innerHTML=""; dsReset(); $("#dsEmail").value=""; $("#dsSent").innerHTML=""; $("#dashWho").textContent=""; dashRender();
