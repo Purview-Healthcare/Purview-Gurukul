@@ -1,7 +1,7 @@
 /* Speed and efficiency: file sizes, load time (file:// and a local http server), time to the first
    usable Ask, cost of each search keystroke, long tasks, how often the script is called, and
-   memory after opening every topic. Measured numbers are printed as "  info  ..." lines
-   (they are also copied into docs/qa/findings-cross.md). Budgets are generous on purpose:
+   memory after opening every topic. Measured numbers are printed as "  info  ..." lines.
+   Budgets are generous on purpose:
    they catch a real regression, not machine noise. */
 "use strict";
 const fs = require("fs"), path = require("path"), zlib = require("zlib"), http = require("http");
