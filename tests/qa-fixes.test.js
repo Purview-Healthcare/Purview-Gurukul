@@ -235,6 +235,7 @@ const t = suite("QA fixes: toasts, Ask chips, badges, Dashboard text, file names
     return out;
   });
   t.check(Object.values(spread).every(s => s.worst <= s.cap && !s.short), "no scenario template repeats more than ceil(10 / templates) times in a 10-question family round", spread);
+  t.check(spread["In vs out of network"].worst <= 2, "an 'In vs out of network' round repeats a template at most twice", spread["In vs out of network"]);
 
   /* A3-36: every wrong option of every scenario question has a why-not line, and the feedback shows it */
   const wn = await page.evaluate(() => {

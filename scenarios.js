@@ -92,6 +92,18 @@ const SCEN_GEN=[
     ["No — the plan must pay the full billed "+$m(B),"The plan does not have to pay the billed amount. The hospital and the plan settle the rest between them."]]);
   return Object.assign(o,{q:"A PPO patient is treated in an <b>out-of-network emergency room</b>. Billed <b>"+$m(B)+"</b>, plan allowed <b>"+$m(A)+"</b>, in-network coinsurance "+c+"%, deductible met. Can the hospital balance bill the patient the difference?",
     ex:"The federal No Surprises Act (2022) bans balance billing for emergency care and for out-of-network providers at in-network facilities. The patient pays what they would have paid in network; the provider and plan resolve the rest through negotiation or arbitration."}); }},
+{fam:"In vs out of network",make(){ const A=rint(100,400,10), B=A+rint(40,250,10), c=pick([30,40,50]); const plan=A*(100-c)/100, pat=A*c/100;
+  const o=sOpts(plan,[[B*(100-c)/100,"This uses the billed amount. The plan pays only on its allowed amount, even out of network."],
+    [A,"This forgets the coinsurance. Out of network the patient still pays "+c+"% of the allowed amount."],
+    [pat,"This is the patient's "+c+"% coinsurance, not what the plan pays."]],$m);
+  return Object.assign(o,{q:"<b>Out-of-network</b> provider. Billed <b>"+$m(B)+"</b>, plan allowed <b>"+$m(A)+"</b>, deductible met, out-of-network coinsurance "+c+"%. How much does the <b>plan pay</b>?",
+    ex:"Out of network the plan still pays only on its own allowed amount. Plan pays "+(100-c)+"% of "+$m(A)+" = "+$m(plan)+". The patient owes "+c+"% = "+$m(pat)+", and with no contract the provider may also bill the "+$m(B-A)+" above the allowed amount."}); }},
+{fam:"In vs out of network",make(){ const A=rint(400,1500,50), B=A+rint(300,2000,50), pat=A*0.2;
+  const o=sOpts("Only the in-network cost sharing: 20% of "+$m(A)+" = "+$m(pat),[["The full billed "+$m(B),"The No Surprises Act protects the patient here. They owe only what they would pay in network."],
+    [$m(pat)+" plus the "+$m(B-A)+" above the allowed amount","Balance billing is banned when an out-of-network doctor works at an in-network hospital and the patient did not choose them."],
+    ["$0; the hospital pays the anesthesiologist","The patient still owes the normal in-network cost sharing. Only the balance bill is banned."]]);
+  return Object.assign(o,{q:"A patient has surgery at an <b>in-network hospital</b>. The anesthesiologist is <b>out of network</b>, and the patient did not choose them. Billed <b>"+$m(B)+"</b>, plan allowed <b>"+$m(A)+"</b>, in-network coinsurance 20%, deductible met. What can the anesthesiologist bill the patient?",
+    ex:"The No Surprises Act covers out-of-network doctors at in-network hospitals when the patient did not choose them. The patient pays only in-network cost sharing, 20% of "+$m(A)+" = "+$m(pat)+". The "+$m(B-A)+" above the allowed amount is settled between the doctor and the plan."}); }},
 /* ── plan types ── */
 {fam:"HMO, PPO, POS, EPO",make(){ const o=sOpts("Denied — an HMO requires a PCP referral; request a retro referral from the PCP, otherwise the balance follows the plan's rules",[["Paid at the in-network rate — referrals are only needed for surgery","An HMO needs a PCP referral for specialist visits, not only for surgery."],
     ["Paid at the out-of-network rate","The dermatologist is in network, and an HMO has no out-of-network benefit anyway. Without a referral the claim denies."],
