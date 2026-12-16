@@ -48,12 +48,22 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
       if (seen[x.q]) bad.push(id + ": question text twice"); seen[x.q] = 1;
     });
     tracks.filter(c => !c.soon).forEach(c => c.modules.forEach(m => { const n = bank.filter(q => q.t === m.short).length; if (n < 5) bad.push(c.id + " module " + m.short + " has " + n + " questions"); }));
+    /* note templates and suggested SAAG are two features (docs/rules/02): no question gives the SAAG answer for a template */
+    out.mixed = bank.filter(x => /template/i.test(x.q) && /saag|combination/i.test(x.correct)).map(x => x.q)
+      .concat(bank.filter(x => /suggested saag/i.test(x.q) && /template|rca/i.test(x.correct)).map(x => x.q));
+    const entry = tracks.flatMap(c => c.modules).flatMap(m => m.lessons).find(l => l.id === "bra-entry");
+    out.entryBody = entry ? entry.body.join(" ") : "";
+    const sla = tracks.flatMap(c => c.modules).flatMap(m => m.lessons).find(l => l.id === "bra-sla");
+    out.slaLine = sla ? sla.line : "";
     out.soonQ = bank.filter(q => tracks.find(c => c.id === q.c && c.soon)).length;
     out.text = JSON.stringify([tracks.map(c => Object.assign({}, c, { modules: c.modules.map(m => Object.assign({}, m, { track: undefined, lessons: m.lessons.map(l => Object.assign({}, l, { mod: undefined })) })) })), bank, BRAHMASTRA_UPDATES, BRAHMASTRA_VERSION]);
     out.defs = CERT_DEFS.filter(d => d.k.indexOf("bra:") === 0).map(d => ({ k: d.k, title: d.title, n: d.build().length }));
     return out;
   });
   t.check(!r.bad.length, "every lesson has an upd date, a source line with a doc file and version, and keywords; every question has 4 different options, one right, a why-not for each wrong one, and names a lesson of its own track and module", r.bad.slice(0, 8));
+  t.check(!r.mixed.length, "no question gives the SAAG-combination answer for the note template (or the other way round)", r.mixed);
+  t.check(/Insert a template/.test(r.entryBody) && /Manage › Note templates/.test(r.entryBody) && !/template[^.]*3 SAAG combinations/i.test(r.entryBody) && /Suggested SAAG/.test(r.entryBody), "the work-entry lesson keeps note templates and suggested SAAG as two facts", r.entryBody.slice(0, 200));
+  t.check(/one email per client/.test(r.slaLine) && !/one email per person/.test(r.slaLine), "the Monday digest is one email per client (2.137.0), not one per person", r.slaLine);
   t.check(!/—/.test(r.text), "no em dash anywhere in the Brahmastra lessons, questions or updates");
   t.check(!/@|https?:|www\./.test(r.text), "no email address or web address in the Brahmastra lessons or questions");
   const ids = r.tracks.map(x => x.id + (x.soon ? "*" : "")).join(",");

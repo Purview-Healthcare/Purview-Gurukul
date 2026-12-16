@@ -107,7 +107,7 @@ const TRACKS=[
   remember:"Rejected 100, Denied 90. 75 to 90 days old scores most for age. Escalated +10, skip −5, Low value halves the total.",
   source:S("docs/rules/08-inventory-allocation-help.md and 10-limits-and-development.md")},
  {id:"bra-entry",title:"Saving a work entry: SAAG and the note",upd:D,
-  keywords:["saag","saag status","sub-status","sub status","action","work entry","effective matrix","bucket","note format","dos clm denial source ref","pre call check","rca findings","closing entry","field limits","unable to get status","need to allow some time"],
+  keywords:["saag","saag status","sub-status","sub status","action","work entry","effective matrix","bucket","note format","dos clm denial source ref","pre call check","rca findings","closing entry","field limits","unable to get status","need to allow some time","note template","insert a template","suggested saag","saag suggestions"],
   line:"Pick SAAG Status, then Sub-status, then Action (only valid combinations). The Effective Matrix sets the bucket. Then fill the note: DOS, CLM#, DENIAL, SOURCE, REF, PRE CALL CHECK and RCA/FINDINGS. A note under the SAAG tells you where the claim goes before you save.",
   flow:{steps:["Pick **SAAG Status**","Pick **Sub-status**","Pick **Action** (it decides where the claim goes)","Check the **bucket**: Payer, Client, Closed or Purview","Fill **DOS** (MM/DD/YYYY), **CLM#**, **DENIAL**, **SOURCE**, **REF**, **PRE CALL CHECK**, **RCA/FINDINGS**","**Save**"],to:"A follow-up date, a closed claim, or a desk"},
   body:[
@@ -117,11 +117,13 @@ const TRACKS=[
    "**Unable to Get Status.** It takes only 3 actions: Need Client Assistance, Need Portal Access (Pending-Client Assistance), or Need Supervisor Assistance (Pending-Purview internal review).",
    "**Labels to know (2.143/2.144).** Need to allow some time is an action under the Claim In Process sub-statuses. Correction, Resubmission & Reprocessing is a sub-status, not an action.",
    "**Leaving without saving.** The claim goes back exactly as it was.",
-   "**Note template.** It goes into RCA/Findings. One click applies one of the 3 SAAG combinations used most for that payer in the last 90 days.",
+   "**Note templates.** Team leads and up write them under Manage › Note templates. To use one, click **Insert a template** above the RCA/Findings box. It adds the template's text to RCA/Findings. It does not pick the SAAG.",
+   "**Suggested SAAG.** On Work this claim, above the SAAG boxes, you see the 3 SAAG combinations your team used most for that payer in the last 90 days (for a new payer, for the client). One click fills status, sub-status, action and bucket.",
    "**Same patient.** You can apply an entry to the same patient's other open claims. An EOB attached to the first claim is attached to each.",
    "**Editing.** You can edit your own entries at any time. Each edit shows in the claim history. Editing the latest entry into a desk action sends the claim to that desk."
   ],
   compare:{title:"Field limits (longer text is refused, never cut)",head:["Field","Most characters"],rows:[["Claim note","4,000"],["DENIAL","200"],["REF","80"],["CLM#","80"],["SOURCE (typed)","40"],["PRE CALL CHECK, own words","300"]]},
+  tips:["Do not mix up the two. Insert a template adds text a team lead wrote. A suggested SAAG fills the 4 SAAG boxes in one click."],
   remember:"Status › Sub-status › Action. Call = REF needed. Closed bucket, Processing-Closed or Payment-Cash In Bank closes the claim. Too long is refused, not cut.",
   source:S("docs/rules/09-biller-day-claim-reports.md and 04-desks-posting-submission-rejections.md")},
  {id:"bra-followup",title:"The follow-up date",upd:D,
@@ -366,7 +368,7 @@ const TRACKS=[
   source:S("docs/rules/02-dashboard-and-sla.md")},
  {id:"bra-sla",title:"SLA, Monday digest and day summary",upd:D,
   keywords:["sla","sla bands","drishti","sla scorecard","over 90 target","15 percent","monday digest","day summary","client 360","team status","below the mark","email recipients"],
-  line:"SLA bands: green 90 and above, amber 80 to 89, red under 80. The over-90-days target is 15%. The Monday digest goes from about 08:30 IST; one email per person, for their span.",
+  line:"SLA bands: green 90 and above, amber 80 to 89, red under 80. The over-90-days target is 15%. The Monday digest goes from about 08:30 IST on Mondays: one email per client, To the Accountable desk team lead.",
   body:[
    "**Team status.** Production people under 90% attainment are 'below the mark'. Training or OJT people are due in production 6 weeks from start. Floor time needed: 8 hours a working day, 4 for a half day.",
    "**Recipients (2.137.0).** To the Accountable desk team lead. CC the backups and RACI Consulted and Informed. Nobody twice.",
@@ -374,6 +376,7 @@ const TRACKS=[
    "**Day summary.** One email per client each working day by 11 PM US Eastern: production and QA vs target per biller. QA target default 98%.",
    "**Opt out.** Anyone can turn the digest off in Settings › Email."
   ],
+  tips:["Older docs say each person gets one digest email for their span. Since 2.137.0 (14 December 2026) the digest goes one email per client, To the Accountable desk team lead."],
   remember:"Green 90+, amber 80 to 89, red under 80. Over-90 target 15%. Under 90% attainment = below the mark.",
   source:S("docs/rules/02, 03 and 05")},
  {id:"bra-audit-tl",title:"Running audits on the Audit tab",upd:D,
@@ -466,7 +469,8 @@ add("ar","Brahmastra My day","bra-entry",[
  {q:"Which entry closes the claim?",correct:"Bucket Closed, or Effective Processing-Closed or Payment-Cash In Bank",wrongs:["Any entry with a payer call","Any entry with bucket Client","Any entry with a follow-up date"],whyNot:["A call alone does not close a claim.","Bucket Client keeps the claim open.","A follow-up date means the claim stays open."],ex:"Closing entry: bucket Closed, or Effective Processing-Closed or Payment-Cash In Bank."},
  {q:"You opened a claim, then left it without saving. What happens to the claim?",correct:"It goes back exactly as it was",wrongs:["It is closed","It goes to your team lead","It loses its follow-up date"],whyNot:["Leaving without saving changes nothing.","Nothing is sent anywhere.","The claim is put back exactly as it was."],ex:"Leaving a claim without saving puts it back exactly as it was."},
  {q:"The SAAG status is Unable to Get Status. Which action can you pick?",correct:"Need Portal Access",wrongs:["Need to Resubmit","Need to Post","Need to allow some time"],whyNot:["Unable to Get Status takes only 3 actions; Resubmit is not one.","Need to Post is not allowed here.","Need to allow some time is under Claim In Process."],ex:"Unable to Get Status: Need Client Assistance, Need Portal Access, or Need Supervisor Assistance."},
- {q:"You press the note template button. What does it add?",correct:"One of the 3 SAAG combinations used most for that payer in the last 90 days",wrongs:["The last note you wrote on any claim","A note copied from another biller","The payer's phone number and hours"],whyNot:["It uses the payer's top 3 combinations, not your last note.","It is not copied from a person.","It is about SAAG combinations, not contact details."],ex:"Insert a note template into RCA/Findings: one of the 3 most-used SAAG combinations for that payer from the last 90 days."},
+ {q:"You click Insert a template above the RCA/Findings box. What does it add?",correct:"Text a team lead wrote, into RCA/Findings",wrongs:["One of the 3 SAAG combinations used most for that payer","The last note you wrote on any claim","The payer's phone number and hours"],whyNot:["That is the suggested SAAG, a different button above the SAAG boxes.","It adds a template, not your last note.","It adds template text, not contact details."],ex:"Note templates are written by team leads and up under Manage › Note templates. Insert a template adds one to RCA/Findings."},
+ {q:"On Work this claim you click one of the suggested SAAG combinations. What does it do?",correct:"It fills status, sub-status, action and bucket",wrongs:["It adds a team lead's text to RCA/Findings","It saves the entry for you","It sends the claim to a desk"],whyNot:["That is Insert a template.","You still check the note and save.","Only the action you save decides where the claim goes."],ex:"Suggested SAAG: the team's 3 most used combinations for that payer (or the client) in the last 90 days; one click fills the 4 SAAG boxes."},
  {q:"You apply your entry to the same patient's other open claims. What happens to the EOB on the first claim?",correct:"It is attached to each of those claims",wrongs:["It stays on the first claim only","It is removed from all claims","It goes to the Posting desk"],whyNot:["The EOB is attached to each claim the entry is applied to.","Nothing is removed.","Applying an entry does not send anything to Posting by itself."],ex:"An EOB attached to the first claim is attached to each."},
  {q:"You want to fix your own entry from last week. Can you?",correct:"Yes. You can edit your own entries at any time, and the edit shows in claim history",wrongs:["No. Entries lock after 24 hours","Only your team lead can edit it","Yes, but the edit is hidden from history"],whyNot:["There is no time limit on your own entries.","You can edit your own entries.","Every edit shows in the claim history."],ex:"Edit their own entries at any time (no time limit). Edits show in claim history."}
 ]);
