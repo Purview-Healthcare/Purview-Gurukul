@@ -20,7 +20,8 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     await C.sendOtp(p, "not-an-email");
     t.check(/full email ID/.test(await p.textContent("#clErr")) && a.calls.length === 0, "lock: a bad email ID is refused on the page, no call is made");
     await C.sendOtp(p, "mallory@example.com");
-    t.check(/not an approved supervisor/.test(await p.textContent("#clErr")) && a.g.sent.length === 0, "lock: an email ID not on the list gets the not-approved message and no mail");
+    t.check(await p.isVisible("#clStep2") && /If mallory@example\.com is an approved supervisor/.test(await p.textContent("#clSent")) && a.g.sent.length === 0, "lock: an email ID not on the list looks the same as a listed one on the page (nobody can test who is approved), and no mail goes out", await p.textContent("#clSent"));
+    await p.click("#clChange"); await p.fill("#clName", ""); await p.waitForTimeout(100);
     await C.sendOtp(p, "  ASHA@Example.com ");
     t.check(await p.isVisible("#clStep2") && a.g.sent.length === 1 && a.g.sent[0].to === C.EMAIL, "lock: a good email ID gets one OTP mail to that address and moves to the code step");
     t.check(/asha@example\.com/.test(await p.textContent("#clSent")), "lock: the page says which email ID the OTP went to");
@@ -31,7 +32,7 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     await p.fill("#clCode", "ab12cd34ef56");
     t.check(await p.inputValue("#clCode") === "123456", "lock: letters typed in the code box are dropped");
     await p.fill("#clCode", bad); await p.click("#clVerify"); await p.waitForTimeout(250);
-    t.check(/not right\. 4 tries left/.test(await p.textContent("#clErr")), "lock: a wrong OTP says 4 tries left", await p.textContent("#clErr"));
+    t.check(/wrong or has expired\. 4 tries left/.test(await p.textContent("#clErr")), "lock: a wrong OTP says 4 tries left", await p.textContent("#clErr"));
     for (let i = 0; i < 3; i++) { await p.fill("#clCode", bad); await p.click("#clVerify"); await p.waitForTimeout(150); }
     t.check(/1 try left/.test(await p.textContent("#clErr")), "lock: it counts down to 1 try left (singular)", await p.textContent("#clErr"));
     await p.fill("#clCode", code); await p.click("#clVerify"); await p.waitForTimeout(300);
@@ -108,11 +109,11 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     t.check(await p.evaluate(() => document.querySelector(".certpane:not([hidden]) .cprint").hidden), label + ": no Print certificate button after failing");
     t.check(a.calls.filter(c => c.action === "cert-log").length === 0, label + ": a fail is not counted on the Dashboard");
     await p.click(".certpane:not([hidden]) .dqclose");
-    const need = Math.ceil(n * 0.8);
-    const rLow = await C.takeTest(p, "Asha Rao", need - 1);
+    const need = Math.ceil(n * 0.8), sp = x => tile === "final" ? { spread: x } : x;   // the final test: every area at 70% or more
+    const rLow = await C.takeTest(p, "Asha Rao", sp(need - 1));
     t.check(rLow.big === (need - 1) + " / " + n && !(await p.evaluate(k => certLoad().train[k], key)), label + ": " + (need - 1) + " of " + n + " (" + Math.round((need - 1) / n * 100) + "%) is not a pass");
     await p.click(".certpane:not([hidden]) .dqclose");
-    const rPass = await C.takeTest(p, "Asha Rao", need);
+    const rPass = await C.takeTest(p, "Asha Rao", sp(need));
     const pct = Math.round(need / n * 100);
     t.check(rPass.pct.indexOf(pct + "%") === 0 && pct >= 80, label + ": " + need + " of " + n + " shows " + pct + "% (correct divided by total, rounded)", rPass.pct);
     st = await p.evaluate(k => certLoad().train[k], key);
@@ -125,12 +126,12 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     st = await p.evaluate(k => certLoad().train[k], key);
     t.check(st.pct === 100 && st.id !== undefined, label + ": a later 100% replaces the 80% result");
     await p.click(".certpane:not([hidden]) .dqclose");
-    await C.takeTest(p, "Asha Rao", need - 2);
+    await C.takeTest(p, "Asha Rao", sp(need - 2));
     st = await p.evaluate(k => ({ t: certLoad().train[k], l: certLoad().last[k] }), key);
     t.check(st.t.pct === 100 && st.l.pct < 80, label + ": a later lower score does not replace the pass (last try is shown separately)", st);
     t.check(/stands|Below/.test(await p.textContent("#toast")), label + ": the page tells the person the earlier certificate stands");
     await p.click(".certpane:not([hidden]) .dqclose");
-    await C.takeTest(p, "Asha Rao", need);
+    await C.takeTest(p, "Asha Rao", sp(need));
     st = await p.evaluate(k => certLoad().train[k], key);
     t.check(st.pct === 100, label + ": a later 80% after a 100% keeps the 100%");
     await p.click(".certpane:not([hidden]) .dqclose");
@@ -160,7 +161,7 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     t.check(ar["RCM Basics"] === 20 && ar["AR and denial management"] === 20, "final: 40 questions are 20 from RCM Basics and 20 from AR and denial management", ar);
     t.check(areas.length === 2 && /RCM Basics20 \/ 20 · 100%/.test(areas[0]) && /12 \/ 20 · 60%/.test(areas[1]), "final: 32 right (first 20 RCM, 12 denial) shows each area's own score", areas);
     const txt = await p.textContent(".certpane:not([hidden]) .verdict");
-    t.check(/Ready\. Cleared at 80%/.test(txt) && /AR and denial management \(below 70%\)/.test(txt), "final: 80% overall clears it, and names the area below 70% for revision", txt);
+    t.check(/Not ready\. The total of 80% passes, but AR and denial management \(60%\) is below 70%/.test(txt) && await p.evaluate(() => !certLoad().train.final), "final: 80% overall with one area at 60% is Not ready, names that area and gives no certificate", txt);
     await p.click(".certpane:not([hidden]) .dqclose");
     const b = await C.takeTest(p, "Asha Rao", 20);
     const v = await p.textContent(".certpane:not([hidden]) .verdict");
@@ -263,23 +264,24 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     await p.waitForTimeout(250);
     t.check(a.calls.filter(c => c.action === "cert-log" && c.k === "qa:abw").length === 1 && a.calls.filter(c => c.k === "qa:abw")[0].pct === 98, "QA certificate: counted once on the Dashboard with the rounded average");
     await p.click(pane + " .cprint"); await p.waitForTimeout(150);
-    t.check(a.calls.filter(c => c.k === "qa:abw").length === 1, "QA certificate: printing again does not count it twice");
+    t.check(a.calls.filter(c => c.action === "cert-log" && c.k === "qa:abw").length === 1 && a.calls.filter(c => c.action === "cert-mail" && c.k === "qa:abw").length === 1, "QA certificate: printing again does not count or email it twice");
     t.check(!a.errors.length, "QA: no page errors", a.errors);
     await a.browser.close();
   }
-  /* ── QA certificate under a one-assessment approval not used yet: it is counted, and does not use up the approval ── */
+  /* ── QA certificate under a one-assessment approval not used yet, with the supervisor signed in to the Dashboard:
+     it is counted with the supervisor's token, and does not use up the approval ── */
   {
     const a = await C.openCert({ signedIn: false });
-    const acc = Object.assign(C.accessFor(a.g), { trainee: "Asha Rao", once: true, used: false });
+    const acc = Object.assign(C.accessFor(a.g), { trainee: "Asha Rao", once: true, used: false }), sup = C.dashAccessFor(a.g);
     const p = a.page;
-    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); }, acc);
+    await p.evaluate(([x, d]) => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); localStorage.setItem("gk_dash_access", JSON.stringify(d)); certLockRefresh(); }, [acc, sup]);
     await p.evaluate(() => { const c = certLoad(); c.name = "Asha Rao"; c.train["proc:abw"] = { name: "Asha Rao", date: certDate(), score: 20, n: 20, pct: 100, id: "GK-P-ABW-TEST02" }; c.qa.abw = { rows: [96, 97, 98, 99, 100].map((s, i) => ({ ref: "R" + i, date: "2026-11-01", score: s })) }; certSave(c); showPanel("certPanel"); CERT_PROC = "abw"; certShow("qa"); });
     await p.click(".certpane:not([hidden]) .cprint"); await p.waitForTimeout(300);
-    t.check(/Certificate of Quality/.test(await C.sheetText(p)) && JSON.parse(a.g.props.get("CERTS_qa:abw") || "{}").n === 1, "QA certificate with an unused one-assessment approval: it prints and is counted on the Dashboard", a.calls.map(c => c.action));
+    t.check(/Certificate of Quality/.test(await C.sheetText(p)) && JSON.parse(a.g.props.get("CERTS_qa:abw") || "{}").n === 1 && a.calls.find(c => c.action === "cert-log").token === sup.token, "QA certificate with an unused one-assessment approval and the supervisor signed in: it prints and is counted with the supervisor's token", a.calls.map(c => c.action));
     t.check(!(await p.evaluate(() => certAccess().used)), "QA certificate: the one-assessment approval is not used up by it");
     await C.showCert(p, "rcm"); await C.takeTest(p, "Asha Rao", "all"); await p.waitForTimeout(500);
     const logs = a.calls.filter(c => c.action === "cert-log");
-    t.check(logs.length === 2 && logs[1].k === "rcm" && JSON.parse(a.g.props.get("CERTS_rcm")).n === 1, "the assessment afterwards is recorded with that approval", logs.map(l => l.k));
+    t.check(logs.length === 2 && logs[1].k === "rcm" && logs[1].token === acc.token && JSON.parse(a.g.props.get("CERTS_rcm")).n === 1, "the assessment afterwards is recorded with that approval", logs.map(l => l.k));
     t.check(!a.errors.length, "QA with an approval: no page errors", a.errors);
     await a.browser.close();
   }
@@ -320,10 +322,11 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     await p.evaluate(() => { const c = certLoad(); c.name = "Asha Rao"; c.qa.abw = { rows: [96, 97, 98, 99, 100].map((s, i) => ({ ref: "R" + i, date: "2026-11-01", score: s })) }; certSave(c); showPanel("certPanel"); CERT_PROC = "abw"; });
     await C.showCert(p, "proc", "abw"); await C.takeTest(p, "Asha Rao", "all"); await p.waitForTimeout(500);
     t.check(JSON.parse(a.g.props.get("CERTS_proc:abw") || "{}").n === 1 && await p.evaluate(() => certAccess().used), "QA after the assessment: the process assessment is recorded and uses the approval");
-    await p.evaluate(() => { certShow("qa"); });
+    const sup = C.dashAccessFor(a.g);   // the supervisor signs in to the Dashboard on this computer to issue it
+    await p.evaluate(d => { localStorage.setItem("gk_dash_access", JSON.stringify(d)); certShow("qa"); }, sup);
     await p.click(".certpane:not([hidden]) .cprint"); await p.waitForTimeout(300);
-    const q = a.calls.filter(c => c.action === "cert-log" && c.k === "qa:abw");
-    t.check(/Certificate of Quality/.test(await C.sheetText(p)) && q.length === 1 && JSON.parse(a.g.props.get("CERTS_qa:abw") || "{}").n === 1 && JSON.parse(a.g.props.get("CERT_RECENT")).some(r => r.k === "qa:abw"), "QA after the assessment: the QA certificate is counted on the Dashboard with the same approval", a.calls.filter(c => c.action === "cert-log").map(c => c.k));
+    const q = a.calls.filter(c => c.action === "cert-log" && c.k === "qa:abw" && c.token === sup.token);
+    t.check(/Certificate of Quality/.test(await C.sheetText(p)) && q.length === 1 && JSON.parse(a.g.props.get("CERTS_qa:abw") || "{}").n === 1 && JSON.parse(a.g.props.get("CERT_RECENT")).some(r => r.k === "qa:abw"), "QA after the assessment: the QA certificate is counted on the Dashboard with the supervisor's sign-in", a.calls.filter(c => c.action === "cert-log").map(c => c.k));
     t.check(!a.errors.length, "QA after the assessment: no page errors", a.errors);
     await a.browser.close();
   }

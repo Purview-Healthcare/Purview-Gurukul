@@ -163,16 +163,16 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
     ])); await go(a);
     const li = await p.$$eval("#dashRecent li", els => els.map(e => e.textContent.replace(/\s+/g, " ").trim()));
     t.check(li.length === 5 && /Newest Person/.test(li[0]) && /0%/.test(li[0]), "recent: shown in the order the script sends, newest first, and a 0% score shows as 0%", li[0]);
-    // info only, Suggestion 18 in findings-round2.md: only odd data, the script always writes the date.
+    // info only: only odd data, the script always writes the date.
     t.info(!li.some(x => /Invalid Date/.test(x)), "recent: a row with a missing date shows no 'Invalid Date' text", li[3]);
     const ini = await p.$$eval("#dashRecent li .dav", els => els.map(e => e.textContent));
-    // info only, Suggestion 18 in findings-round2.md: only odd data with an emoji first letter.
+    // info only: only odd data with an emoji first letter.
     t.info(ini[2] === "?" && !/[\uD800-\uDFFF]/.test(ini[4].replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "")), "recent: a blank name gets ? and a name starting with an emoji does not give a broken half character", ini);
     t.check(!(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)), "recent: an 80 letter name without spaces does not widen the page");
     const m = await a.context.newPage(); await m.setViewportSize({ width: 390, height: 844 }); await m.goto(p.url(), { waitUntil: "load" });
     await m.evaluate(() => { DASH.loaded = false; showPanel("dashPanel"); }); await m.waitForTimeout(600);
     const wide = await m.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth, rec: (() => { const u = document.querySelector("#dashRecent"); return u.scrollWidth - u.clientWidth; })() }));
-    // info only, Suggestion 19 in findings-round2.md: needs an unbroken 80 letter name.
+    // info only: needs an unbroken 80 letter name.
     t.info(wide.s <= wide.c && wide.rec <= 1, "phone 390: the Dashboard and the recent list fit with an 80 letter name", wide);
     a.g.props.set("CERT_RECENT", JSON.stringify([{ t: iso(now), k: "spec:dental", name: "Priyadarshini Venkataraghavan Subramaniam Iyer Krishnamurthy Narayanan Ramachandran", pct: 88 }]));
     await m.evaluate(() => { DASH.loaded = false; showPanel("certPanel"); showPanel("dashPanel"); }); await m.waitForTimeout(600);

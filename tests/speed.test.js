@@ -1,7 +1,7 @@
 /* Speed and efficiency: file sizes, load time (file:// and a local http server), time to the first
    usable Ask, cost of each search keystroke, long tasks, how often the script is called, and
-   memory after opening every topic. Measured numbers are printed as "  info  ..." lines
-   (they are also copied into docs/qa/findings-cross.md). Budgets are generous on purpose:
+   memory after opening every topic. Measured numbers are printed as "  info  ..." lines.
+   Budgets are generous on purpose:
    they catch a real regression, not machine noise. */
 "use strict";
 const fs = require("fs"), path = require("path"), zlib = require("zlib"), http = require("http");
@@ -142,7 +142,7 @@ const med = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s
 
   /* switching tabs and re-opening many times must not keep growing */
   const g0 = await heap();
-  for (let i = 0; i < 12; i++) await page.evaluate(() => { for (const p of ["askPanel", "basicsPanel", "browsePanel", "sopPanel", "specPanel", "quizPanel", "certPanel", "dashPanel"]) document.querySelector('.navtab[data-panel="' + p + '"]').click(); });
+  for (let i = 0; i < 12; i++) await page.evaluate(() => { for (const p of ["askPanel", "basicsPanel", "browsePanel", "sopPanel", "specPanel", "braPanel", "quizPanel", "certPanel", "dashPanel"]) document.querySelector('.navtab[data-panel="' + p + '"]').click(); });
   await page.waitForTimeout(300);
   const g1 = await heap();
   info("after 12 rounds of visiting every tab: heap " + g0.mb + " -> " + g1.mb + " MB, nodes " + g0.nodes + " -> " + g1.nodes + ", listeners " + g0.listeners + " -> " + g1.listeners);

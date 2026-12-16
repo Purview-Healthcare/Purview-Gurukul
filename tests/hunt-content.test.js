@@ -168,7 +168,7 @@ const { suite, openApp } = require("./helpers");
     "DATA[56].summary says: 'an appeal with proof of timely filing - an initial claim to the same payer that was never received, an initially rejected claim, or initial billing to another payer'");
   const icdOk = T.icdExample && (T.icdExample.length >= 6 || !T.s35Children === false);
   t.check(T.icdExample !== "S35.2", "the RCM Basics example of a diagnosis code is a complete billable code (S35.2 is a category needing more characters)", "basics.js coding lesson says: 'a diagnosis code (Dx) from ICD-10-CM, such as S35.2 or M54.50' while the same module teaches 'highest specificity'");
-  // info only, Suggestion 8 in findings-round2.md: the owner must confirm whether the contract ended or was extended.
+  // info only: the owner must confirm whether the contract ended or was extended.
   t.info(T.superiorEnds.length === 0, "no playbook text goes stale within days: the Hagion Superior contract note says it ends in November 2026 (today is 29 November 2026)", T.superiorEnds.slice(0, 1).map(s => s.slice(0, 90)));
 
   t.check(!errors.length, "no page errors", errors);

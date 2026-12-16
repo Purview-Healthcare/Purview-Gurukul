@@ -3,7 +3,7 @@
 const { suite, openApp, tab, PAGE } = require("./helpers");
 const { playQuiz, checkScore } = require("./qa-helpers");
 
-const TABS = ["askPanel", "basicsPanel", "browsePanel", "sopPanel", "specPanel", "quizPanel", "certPanel", "dashPanel"];
+const TABS = ["askPanel", "basicsPanel", "browsePanel", "sopPanel", "specPanel", "braPanel", "quizPanel", "certPanel", "dashPanel"];
 
 (async () => {
   const t = suite("Edge input and recovery");
@@ -18,7 +18,7 @@ const TABS = ["askPanel", "basicsPanel", "browsePanel", "sopPanel", "specPanel",
     const { browser, page, errors } = await openApp({ init: blocked });
     page.setDefaultTimeout(8000);
     const loaded = await page.evaluate(() => ({ tabs: document.querySelectorAll(".navtab").length, tiles: document.querySelectorAll("#tiles .tile").length }));
-    t.check(loaded.tabs === 8 && loaded.tiles >= 5, "with browser storage blocked the app still loads and draws its tabs", loaded);
+    t.check(loaded.tabs === 9 && loaded.tiles >= 5, "with browser storage blocked the app still loads and draws its tabs", loaded);
     for (const p of TABS) await tab(page, p);
     t.check(!errors.length, "with storage blocked every tab opens without a page error", errors.slice(0, 3));
     await tab(page, "basicsPanel");

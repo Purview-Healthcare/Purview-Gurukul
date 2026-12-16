@@ -71,9 +71,9 @@ for (const [name, v] of [["text", "garbage"], ["old plain number", "7"], ["null"
   t.check(send().ok === true, "first OTP is sent");
   g.clock.now = t0 + sec(59) + 999; t.check(send().error === "wait", "OTP gap still applies 1 ms before 60 s");
   g.clock.now = t0 + sec(60); t.check(send().ok === true, "OTP allowed again at exactly 60 s");
-  let last; for (let i = 2; i < 40; i++) { g.clock.now = t0 + sec(i * 61); last = send(); }
-  t.check(last.ok === true && g.sent.length === 40, "40 OTPs in the hour are sent", g.sent.length);
-  g.clock.now = t0 + sec(40 * 61); t.check(send().error === "limit", "the 41st OTP in the hour is refused as limit");
+  let last; for (let i = 2; i < 6; i++) { g.clock.now = t0 + sec(i * 61); last = send(); }
+  t.check(last.ok === true && g.sent.length === 6, "6 OTPs in the hour are sent", g.sent.length);
+  g.clock.now = t0 + sec(6 * 61); t.check(send().error === "limit", "the 7th OTP in the hour is refused as limit");
   g.clock.now = t0 + sec(3599) + 999; t.check(send().error === "limit", "still limited 1 ms before 3600 s");
   g.clock.now = t0 + sec(3600); t.check(send().ok === true, "exactly 3600 s after the first OTP the hourly count has reset");
   const e = g.cacheMap.get("otpcount:" + A);
@@ -93,16 +93,16 @@ for (const [name, v] of [["text", "garbage"], ["old plain number", "7"], ["null"
   t.check(r.ok === false && r.error === "send failed", "OTP mail failure answers send failed", r);
   t.check(!g.cacheMap.has("otpgap:" + A) && !g.cacheMap.has("otpcount:" + A) && !g.cacheMap.has("otpburst") && !g.cacheMap.has("otp:" + A), "a failed OTP mail leaves no code, gap or count");
 }
-/* OTP burst of 30 for everyone */
+/* OTP burst of 20 for everyone */
 {
-  const emails = []; for (let i = 0; i < 32; i++) emails.push("p" + i + "@example.com");
+  const emails = []; for (let i = 0; i < 22; i++) emails.push("p" + i + "@example.com");
   const g = load(); g.setList(emails.join(","));
   const t0 = g.clock.now; let ok = 0, busy = 0;
   for (const e of emails) { const r = g.post({ action: "otp-send", email: e }); if (r.ok) ok++; else if (r.error === "busy") busy++; }
-  t.check(ok === 30 && busy === 2, "30 OTPs in 10 minutes for everyone, then busy", { ok, busy });
+  t.check(ok === 20 && busy === 2, "20 OTPs in 10 minutes for everyone, then busy", { ok, busy });
   g.clock.now = t0 + sec(600);
-  t.check(g.post({ action: "otp-send", email: emails[31] }).ok === true, "the OTP burst resets at exactly 600 s");
-  t.check(JSON.parse(g.cacheMap.get("otpcount:" + emails[31]).v).n === 1, "a refused busy OTP did not use up that person's hourly count");
+  t.check(g.post({ action: "otp-send", email: emails[21] }).ok === true, "the OTP burst resets at exactly 600 s");
+  t.check(JSON.parse(g.cacheMap.get("otpcount:" + emails[21]).v).n === 1, "a refused busy OTP did not use up that person's hourly count");
 }
 /* concurrent requests: the check and the count are not atomic (no lock) */
 {
@@ -182,13 +182,13 @@ function seed(g, map) { Object.keys(map).forEach(k => g.props.set("CERTS_" + k, 
   t.check(h.rcm === 2 && h.denials === 2 && h.final === 1, "holders for rcm, denials and final", h);
   t.check(h.proc === 3, "holders.proc is the union over proc keys: f1, f4, f5", h);
   t.check(h.qa === 1 && h.spec === 2, "holders for qa and spec (spec: f6, f2 is 2)", h);
-  t.check(Object.keys(h).sort().join() === "all,denials,final,proc,qa,rcm,spec", "holders has exactly the seven groups", Object.keys(h));
+  t.check(Object.keys(h).sort().join() === "all,bra,denials,final,proc,qa,rcm,spec", "holders has exactly the eight groups (bra: Brahmastra)", Object.keys(h));
   t.check(j.counts["proc:loula"] && j.counts["proc:loula"].people === 2, "per-key counts are still returned");
 }
 {
   const g = fresh(); const tok = token(g);
   const j = g.post({ action: "dash-get", token: tok });
-  t.check(JSON.stringify(j.holders) === JSON.stringify({ all: 0, rcm: 0, denials: 0, final: 0, proc: 0, qa: 0, spec: 0 }), "with no certificates every holder total is 0", j.holders);
+  t.check(JSON.stringify(j.holders) === JSON.stringify({ all: 0, rcm: 0, denials: 0, final: 0, proc: 0, qa: 0, spec: 0, bra: 0 }), "with no certificates every holder total is 0", j.holders);
 }
 {
   const g = fresh(); const tok = token(g);
@@ -226,7 +226,64 @@ function seed(g, map) { Object.keys(map).forEach(k => g.props.set("CERTS_" + k, 
     const r = g.post({ action: "cert-log", token: tok, k: "rcm", name: "N", pct: 80 });
     if (!r.ok) { fails++; if (firstFail < 0) firstFail = i; }
   }
-  // info only, Suggestion 5 in findings-round2.md: the CERTS_ property fills near 287 people under one key.
+  // info only: the CERTS_ property fills near 287 people under one key.
   t.info(fails === 0, "certificate logging keeps working with 400 distinct people under one key (the 9 KB property limit is not hit)", { firstFailAtPeople: firstFail });
+}
+/* ── certificate keys: only the Brahmastra tracks with an assessment are counted ── */
+{
+  const g = fresh(); const tok = token(g);
+  const log = k => g.post({ action: "cert-log", token: tok, k, name: "Asha", pct: 90 });
+  t.check(log("bra:ar").ok === true && log("bra:sup").ok === true, "cert-log accepts the Brahmastra AR and supervisor tracks");
+  const soon = ["bra:posting", "bra:submission", "bra:x"].map(k => log(k).error);
+  t.check(soon.every(e => e === "bad-key"), "cert-log refuses Coming soon Brahmastra tracks, which have no assessment", soon);
+  t.check(!g.props.has("CERTS_bra:posting"), "nothing is counted for a Coming soon track");
+}
+/* ── OTP privacy: listed and not-listed requests look the same (burst count and time) ── */
+{
+  const g = load({ sleepMoves: true }); g.setList(A);
+  const X = "nobody@example.com";
+  const burstN = () => { const e = g.cacheMap.get("otpburst"); return e ? JSON.parse(e.v).n : 0; };
+  /* a real mail takes time: make the mock take 900 ms */
+  const realSend = g.run("MailApp").sendEmail;
+  g.run("MailApp").sendEmail = function (m) { g.clock.now += 900; return realSend.call(this, m); };
+  let t0 = g.clock.now; const r1 = g.post({ action: "otp-send", email: A, name: "Devi Kumar" }); const took1 = g.clock.now - t0;
+  t.check(r1.ok === true && burstN() === 1, "a listed request counts 1 toward the burst", burstN());
+  t0 = g.clock.now; const r2 = g.post({ action: "otp-send", email: X, name: "Devi Kumar" }); const took2 = g.clock.now - t0;
+  t.check(r2.ok === true && burstN() === 2, "a not-listed request also counts 1 toward the burst (same as listed)", burstN());
+  t.check(took1 >= 2500 && took2 >= 2500 && took1 < 3000 && took2 < 3000, "both answers take at least 2.5 s and under 3 s, mail or no mail", { took1, took2 });
+  t.check(Object.keys(r1).sort().join() === Object.keys(r2).sort().join(), "the two replies have the same fields", { r1, r2 });
+}
+{
+  /* made-up guesses fill the same burst as real requests: "busy" comes after 20 whatever the mix */
+  const g = load(); g.setList(A);
+  let busyAt = -1;
+  for (let i = 0; i < 25 && busyAt < 0; i++) {
+    const r = g.post({ action: "otp-send", email: "guess" + i + "@example.com", name: "Person " + String.fromCharCode(65 + i) });
+    if (r.error === "busy") busyAt = i;
+  }
+  t.check(busyAt === 20, "20 not-listed requests fill the burst just like 20 listed ones", busyAt);
+  t.check(g.post({ action: "otp-send", email: A, name: "Devi Kumar" }).error === "busy", "after that a listed request gets the same busy reply");
+  t.check(g.sent.length === 0, "no mail went out for the guesses");
+  t.check(g.slept.length === 20 && g.slept.every(ms => ms >= 2500 && ms < 3000), "every accepted request waited the padding", g.slept);
+}
+/* ── OTP hourly count: the Dashboard sign-in is counted apart from assessment requests ── */
+{
+  const g = fresh(); const t0 = g.clock.now;
+  const names = ["Devi Kumar", "Eshan Roy", "Farah Ali", "Gopal Nair", "Hema Iyer", "Indra Sen", "Jaya Das"];
+  let last;
+  for (let i = 0; i < 7; i++) last = g.post({ action: "otp-send", email: A, name: names[i] });
+  t.check(last.error === "limit", "the 7th assessment request in the hour for one email ID is refused", last);
+  const self = g.post({ action: "otp-send", email: A, purpose: "self" });
+  t.check(self.ok === true, "6 assessment requests with different names do not stop the same email ID's Dashboard sign-in OTP", self);
+  const v = g.post({ action: "otp-verify", email: A, code: g.codeOf(), rid: self.rid });
+  t.check(v.ok === true && v.kind === "sup", "and that Dashboard sign-in works", v);
+  g.clock.now = t0 + sec(3600);
+  t.check(g.post({ action: "otp-send", email: A, name: "Kiran Shah" }).ok === true, "assessment requests come back after the hour");
+}
+{
+  const g = fresh(); const t0 = g.clock.now; let last;
+  for (let i = 0; i < 7; i++) { g.clock.now = t0 + sec(i * 61); last = g.post({ action: "otp-send", email: A, purpose: "self" }); }
+  t.check(last.error === "limit", "the Dashboard sign-in has its own limit of 6 an hour", last);
+  t.check(g.post({ action: "otp-send", email: A, name: "Devi Kumar" }).ok === true, "and using it up does not stop assessment requests", null);
 }
 t.done();

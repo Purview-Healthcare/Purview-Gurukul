@@ -7,6 +7,7 @@ const fs = require("fs"), path = require("path"), { execSync } = require("child_
 const { ROOT, suite, openApp, tab } = require("./helpers");
 
 const PAY = "<img src=x onerror=window.__x=1>";
+const PAY_SHORT = "<img src=x onerror=__x=1>";
 const ACCESS = { email: "tester@example.com", until: Date.now() + 6 * 3600000, token: "t.1" };
 const DASH_ACCESS = { email: ACCESS.email, name: "", until: ACCESS.until, token: "t.2" };   // the Dashboard's own sign-in
 const initAccess = "localStorage.setItem('gk_cert_access'," + JSON.stringify(JSON.stringify(ACCESS)) + ");localStorage.setItem('gk_dash_access'," + JSON.stringify(JSON.stringify(DASH_ACCESS)) + ");";
@@ -116,7 +117,7 @@ const clean = r => !r.ran && r.imgs === 0;
       "localStorage.setItem('gk_cert',JSON.stringify({v:2,name:" + JSON.stringify(PAY) + ",train:{rcm:{name:" + JSON.stringify(PAY) + ",date:" + JSON.stringify(PAY) + ",score:" + JSON.stringify(PAY) + ",n:20,pct:90,id:" + JSON.stringify(PAY) + "}},last:{},qa:{abw:{reviewer:" + JSON.stringify(PAY) + ",rows:[{ref:" + JSON.stringify(PAY) + ",date:" + JSON.stringify(PAY) + ",score:99}]}}}));" +
       "localStorage.setItem('gk_basics_read',JSON.stringify([" + JSON.stringify(PAY) + "]));localStorage.setItem('gk_sop_read',JSON.stringify([" + JSON.stringify(PAY) + "]));localStorage.setItem('gk_spec_read',JSON.stringify([" + JSON.stringify(PAY) + "]));"
   });
-  for (const p of ["askPanel", "basicsPanel", "browsePanel", "sopPanel", "specPanel", "quizPanel", "certPanel", "dashPanel"]) await tab(L.page, p);
+  for (const p of ["askPanel", "basicsPanel", "browsePanel", "sopPanel", "specPanel", "braPanel", "quizPanel", "certPanel", "dashPanel"]) await tab(L.page, p);
   r = await injected(L.page);
   t.check(clean(r), "payloads stored in the saved name, access (Certification and Dashboard), certificate and progress keys are not run on any tab", r);
   await tab(L.page, "certPanel");
@@ -142,7 +143,7 @@ const clean = r => !r.ran && r.imgs === 0;
   const Q = await openApp({ script: () => ({ ok: false }), init: initAccess });
   await tab(Q.page, "certPanel");
   await Q.page.click('#certTiles .certtile[data-t="qa"]');
-  await Q.page.fill('.certpane:not([hidden]) .qaref', PAY); await Q.page.fill('.certpane:not([hidden]) .qascore', "97");
+  await Q.page.fill('.certpane:not([hidden]) .qaref', PAY_SHORT); await Q.page.fill('.certpane:not([hidden]) .qascore', "97");   // a claim reference is at most 30 characters
   await Q.page.fill('.certpane:not([hidden]) .qarev', PAY);
   await Q.page.click('.certpane:not([hidden]) .qaadd'); await Q.page.waitForTimeout(150);
   await Q.page.click('.certpane:not([hidden]) .qalogprint'); await Q.page.waitForTimeout(150);

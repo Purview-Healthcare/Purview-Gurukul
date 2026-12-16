@@ -73,7 +73,7 @@ const tick = () => new Promise(r => setTimeout(r, 30));
     const calls = [];
     const s = sandbox(async (u) => { calls.push(u); return mkResp(404); });
     let r = await s.fire("http://x.test/", "navigate"); await tick();
-    t.check(r.resp && r.resp.status === 404 && !(s.stores["purview-gurukul-v75"] || new Map()).has("./index.html"), "a 404 page load is not cached");
+    t.check(r.resp && r.resp.status === 404 && !(s.stores["purview-gurukul-v76"] || new Map()).has("./index.html"), "a 404 page load is not cached");
     const s2 = sandbox(async () => mkResp(500));
     await s2.fire("http://x.test/basics.js"); await tick();
     t.check(![...Object.values(s2.stores)].some(m => m.size), "a 500 for a script is not cached");
@@ -109,14 +109,14 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   {
     let mode = "ok";
     const s = sandbox(async () => mode === "ok" ? mkResp(200, "basic", "FRESH") : Promise.reject(new Error("offline")));
-    s.stores["purview-gurukul-v75"] = new Map([["http://x.test/", mkResp(200, "basic", "INSTALL")], ["./index.html", mkResp(200, "basic", "INSTALL")]]);
+    s.stores["purview-gurukul-v76"] = new Map([["http://x.test/", mkResp(200, "basic", "INSTALL")], ["./index.html", mkResp(200, "basic", "INSTALL")]]);
     await s.fire("http://x.test/", "navigate"); await tick();
     mode = "off";
     const root = await s.fire("http://x.test/", "navigate");
     const idx = await s.fire("http://x.test/index.html", "navigate");
     t.check(root.resp && root.resp.body === "FRESH", "offline '/' opens the latest page seen online, not the install-time copy", root.resp && root.resp.body);
     t.check(idx.resp && idx.resp.body === "FRESH", "offline '/index.html' opens the same latest page", idx.resp && idx.resp.body);
-    t.check(s.stores["purview-gurukul-v75"].get("./") && s.stores["purview-gurukul-v75"].get("./").body === "FRESH", "a good page load is also kept under './'");
+    t.check(s.stores["purview-gurukul-v76"].get("./") && s.stores["purview-gurukul-v76"].get("./").body === "FRESH", "a good page load is also kept under './'");
   }
 
   /* another file opened in a tab while online (a README, a picture) never becomes the page that opens offline */
@@ -138,18 +138,18 @@ const tick = () => new Promise(r => setTimeout(r, 30));
     const s = sandbox(async () => mkResp(0, "opaque"));
     const r = await s.fire("https://fonts.googleapis.com/css2?family=Inter");
     await tick();
-    const rt = s.stores["purview-gurukul-v75-rt"];
+    const rt = s.stores["purview-gurukul-v76-rt"];
     t.check(r.resp && r.resp.type === "opaque" && rt && rt.size === 1, "an opaque Google Fonts answer is still kept for offline use (the r.ok guard did not touch fonts)");
     const s2 = sandbox(async () => mkResp(503, "cors"));
     await s2.fire("https://fonts.gstatic.com/s/inter/x.woff2"); await tick();
-    const rt2 = s2.stores["purview-gurukul-v75-rt"];
+    const rt2 = s2.stores["purview-gurukul-v76-rt"];
     t.check(!rt2 || rt2.size === 0, "a failed (503) font file answer is not cached", rt2 && rt2.size);
     let n3 = 0; const s3 = sandbox(async () => n3++ ? mkResp(200, "cors") : mkResp(503, "cors"));   // fails once, then the font server is back
     await s3.fire("https://fonts.gstatic.com/s/inter/x.woff2"); await tick();
     const again = await s3.fire("https://fonts.gstatic.com/s/inter/x.woff2");
     t.check(again.resp && again.resp.status !== 503 || again.err, "a cached bad font answer is not served again forever", again.resp && again.resp.status);
   }
-  // info only, Suggestion 6 in findings-round2.md: the fonts cache is renamed with each release.
+  // info only: the fonts cache is renamed with each release.
   t.info(!/const RT\s*=\s*VER \+ "-rt"/.test(swSrc), "the fonts cache keeps its name across releases, so fonts saved before an update still work offline after it");
 
   /* ---------- real browser ---------- */
@@ -168,10 +168,10 @@ const tick = () => new Promise(r => setTimeout(r, 30));
     await page.waitForTimeout(800);
     const info = await page.evaluate(async () => ({
       keys: await caches.keys(),
-      names: await caches.open("purview-gurukul-v75").then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname + new URL(r.url).search)),
+      names: await caches.open("purview-gurukul-v76").then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname + new URL(r.url).search)),
       link: document.querySelector('link[rel=manifest]') && document.querySelector('link[rel=manifest]').href
     }));
-    t.check(info.keys.includes("purview-gurukul-v75"), "the worker installs and creates its versioned cache", info.keys);
+    t.check(info.keys.includes("purview-gurukul-v76"), "the worker installs and creates its versioned cache", info.keys);
     t.check(info.names.includes("/manifest.webmanifest") && info.names.includes("/icon-512.png?v=2"), "install cached the manifest and icons", info.names.length);
     t.check(info.link === base + "manifest.webmanifest", "the manifest link resolves to the served manifest", info.link);
 
@@ -190,10 +190,10 @@ const tick = () => new Promise(r => setTimeout(r, 30));
     const offErr = []; off.on("pageerror", e => offErr.push(e.message));
     await off.goto(base, { waitUntil: "load" });
     const ok = await off.evaluate(() => ({ t: document.title, tabs: document.querySelectorAll(".navtab").length, basics: typeof SOP_CLIENTS !== "undefined" }));
-    t.check(ok.tabs === 8 && ok.basics, "offline: the app opens from the cache with all tabs and content", ok);
+    t.check(ok.tabs === 9 && ok.basics, "offline: the app opens from the cache with all tabs and content", ok);
     t.check(!offErr.length, "offline reload has no page errors", offErr);
     const off2 = await context.newPage(); await off2.goto(base + "?utm=1", { waitUntil: "load" });
-    t.check(await off2.evaluate(() => document.querySelectorAll(".navtab").length) === 8, "offline: a link with a query string also opens the app");
+    t.check(await off2.evaluate(() => document.querySelectorAll(".navtab").length) === 9, "offline: a link with a query string also opens the app");
     const fontsOff = await off.evaluate(() => document.fonts.size >= 0 && getComputedStyle(document.body).fontFamily);
     t.check(/Inter|sans-serif|system/i.test(fontsOff), "offline: the page falls back to a readable font", fontsOff);
     await off.close(); await off2.close();
@@ -206,7 +206,7 @@ const tick = () => new Promise(r => setTimeout(r, 30));
     await bad.waitForTimeout(300);
     state.status = {}; state.down = true; await context.setOffline(true);
     const after = await context.newPage(); await after.goto(base, { waitUntil: "load" });
-    t.check(await after.evaluate(() => document.querySelectorAll(".navtab").length) === 8 && await after.evaluate(() => typeof SOP_CLIENTS !== "undefined"), "after a 500 page and a 404 script while online, the offline copy is still the good app", badBody);
+    t.check(await after.evaluate(() => document.querySelectorAll(".navtab").length) === 9 && await after.evaluate(() => typeof SOP_CLIENTS !== "undefined"), "after a 500 page and a 404 script while online, the offline copy is still the good app", badBody);
     // info only, R1-21 owner decision: a 500 while online replaces the cached copy.
     t.info(!/error page/.test(badBody), "while the server errors, the learner does not see a bare error page when a good copy is cached", badBody);
     await after.close(); await bad.close(); state.down = false; await context.setOffline(false);
@@ -223,13 +223,13 @@ const tick = () => new Promise(r => setTimeout(r, 30));
 
     /* update to a new version */
     await page.reload({ waitUntil: "load" }); await page.waitForTimeout(500);
-    state.ver = "v76"; state.mark = "NEWBUILD";
+    state.ver = "v77"; state.mark = "NEWBUILD";
     const reg = await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); return !!r; });
     await page.waitForTimeout(1500);
     const upd = await page.evaluate(async () => ({ keys: await caches.keys(), bar: !document.getElementById("updbar").hidden }));
-    t.check(upd.keys.includes("purview-gurukul-v76") && !upd.keys.includes("purview-gurukul-v75"), "an update installs the new cache and removes the old one", upd.keys);
+    t.check(upd.keys.includes("purview-gurukul-v77") && !upd.keys.includes("purview-gurukul-v76"), "an update installs the new cache and removes the old one", upd.keys);
     t.check(upd.bar, "the running page is told an update is ready", upd);
-    const newHtml = await page.evaluate(async () => { const c = await caches.open("purview-gurukul-v76"); const r = await c.match("./index.html"); return r ? (await r.text()).includes("NEWBUILD") : null; });
+    const newHtml = await page.evaluate(async () => { const c = await caches.open("purview-gurukul-v77"); const r = await c.match("./index.html"); return r ? (await r.text()).includes("NEWBUILD") : null; });
     t.check(newHtml === true, "the new cache holds the new page", newHtml);
     state.down = true; await context.setOffline(true);
     const p3 = await context.newPage(); await p3.goto(base, { waitUntil: "load" });

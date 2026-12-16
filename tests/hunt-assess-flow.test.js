@@ -90,7 +90,7 @@ const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem("gk_c
     const exact = ok / n * 100, pct = Math.round(exact);
     const passed = !!(s.train && s.train.rcm);
     const should = exact >= 80;
-    // info only where the rounded and the true score disagree (35 of 44): Question 9 in findings-round2.md, owner to choose the rule.
+    // info only where the rounded and the true score disagree (35 of 44): owner to choose the rule.
     (pct >= 80 === should ? t.check : t.info)(passed === should && s.last.rcm.pct === pct, "paper of " + n + " with " + ok + " right (" + exact.toFixed(2) + "%): passes only if the true score is at least 80%", { shown: pct, passed, exact });
     await page.click(pane("rcm") + ".dqclose");
   }
@@ -121,18 +121,25 @@ const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem("gk_c
   verdict = await text(page, pane("final") + ".verdict");
   s = await stored(page);
   t.check(areas[0].weak && /13 \/ 20 · 65%/.test(areas[0].t) && !areas[1].weak, "an area at 65% is highlighted weak and the other is not", areas);
-  t.check(/Ready/.test(verdict) && /RCM Basics \(below 70%\)/.test(verdict) && /83%/.test(verdict), "overall 33 of 40 passes at 83% and RCM Basics is named for revision", verdict);
-  t.check(s.train.final && s.train.final.pct === 83 && /RCM Basics 13\/20 \(65%\)/.test(s.train.final.areas) && /AR and denial management 20\/20 \(100%\)/.test(s.train.final.areas), "saved final record has the same overall and area figures", s.train.final);
+  t.check(/Not ready/.test(verdict) && !/Ready\./.test(verdict.replace("Not ready.", "")) && /RCM Basics \(65%\) is below 70%/.test(verdict) && /83%/.test(verdict), "overall 33 of 40 is 83%, but RCM Basics at 65% makes it Not ready, and the verdict names it", verdict);
+  t.check(!s.train.final && s.last.final && s.last.final.pct === 83 && !calls.some(c => c.action === "cert-log" && c.k === "final"), "Not ready gives no readiness certificate and nothing is counted", { train: s.train.final, logs: calls.filter(c => c.k === "final").length });
+  await page.click(pane("final") + ".dqclose");
+
+  await finalRun(3, 4);   // RCM 17/20 = 85%, AR 16/20 = 80% -> 33/40 = 82.5 -> 83
+  verdict = await text(page, pane("final") + ".verdict");
+  s = await stored(page);
+  t.check(/Ready\. Cleared at 83%/.test(verdict) && /Every area at 70% or more/.test(verdict), "overall 83% with every area at 70% or more is Ready", verdict);
+  t.check(s.train.final && s.train.final.pct === 83 && /RCM Basics 17\/20 \(85%\)/.test(s.train.final.areas) && /AR and denial management 16\/20 \(80%\)/.test(s.train.final.areas), "saved final record has the same overall and area figures", s.train.final);
   const lastLog = calls.filter(c => c.action === "cert-log").pop();
   t.check(lastLog && lastLog.k === "final" && lastLog.pct === 83, "Dashboard cert-log carries the overall 83%", lastLog);
   const big = await text(page, pane("final") + ".big"); t.check(big.trim() === "33 / 40", "on-screen count is 33 / 40", big);
   await page.click(pane("final") + ".dqprint");
   const pr = await text(page, "#printSheet");
-  t.check(/Score: 33 \/ 40 \(83%\)/.test(pr) && /By area: RCM Basics 13\/20 \(65%\) · AR and denial management 20\/20 \(100%\)/.test(pr), "printed result shows the same score and area line", pr.slice(0, 300));
+  t.check(/Score: 33 \/ 40 \(83%\)/.test(pr) && /By area: RCM Basics 17\/20 \(85%\) · AR and denial management 16\/20 \(80%\)/.test(pr), "printed result shows the same score and area line", pr.slice(0, 300));
   await page.evaluate(() => { document.body.classList.remove("printing"); });
   await page.click(pane("final") + ".cprint");
   const cp = await text(page, "#printSheet");
-  t.check(/score of 83%/.test(cp) && /33 of 40/.test(cp) && /RCM Basics 13\/20 \(65%\)/.test(cp), "printed certificate shows 83%, 33 of 40 and the area line", cp.slice(0, 400));
+  t.check(/score of 83%/.test(cp) && /33 of 40/.test(cp) && /RCM Basics 17\/20 \(85%\)/.test(cp), "printed certificate shows 83%, 33 of 40 and the area line", cp.slice(0, 400));
 
   /* 69.5 style area rounding: uneven area sizes via a custom paper */
   await page.evaluate(() => localStorage.removeItem("gk_cert")); await page.reload(); await page.waitForTimeout(250);
@@ -146,7 +153,7 @@ const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem("gk_c
   if (areasOf.filter(a => a === "RCM Basics").length === 23) {
     await answerAll(page, "final", 0, { wrongSet: ws });
     areas = await page.evaluate(() => [...document.querySelectorAll(".certpane:not([hidden]) .arearow")].map(r => ({ t: r.textContent, weak: r.classList.contains("weak") })));
-    // info only, Suggestion 22 in findings-round2.md: latent, real papers have 20 questions per area.
+    // info only: latent, real papers have 20 questions per area.
     t.info(!(areas[0].weak && /· 70%/.test(areas[0].t)), "an area shown as 70% is never also marked weak (16 of 23 is 69.6%)", areas[0]);
   } else t.check(true, "uneven final paper could not be built (skipped)");
   await page.click(pane("final") + ".dqclose").catch(() => {});

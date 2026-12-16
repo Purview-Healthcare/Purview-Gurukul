@@ -171,11 +171,14 @@ const { suite, openApp } = require("./helpers");
     const d = Object.values(CERT_BY).find(x => x.kind === "qa" && x.client.id === pid); const p = document.querySelector('.certpane[data-k="' + d.k + '"]');
     localStorage.setItem("gk_cert", JSON.stringify({ v: 2, name: "", last: {}, train: { ["proc:" + pid]: { name: "T", date: "d", score: 1, n: 1, pct: 100, id: "i" } }, qa: { [pid]: { rows: [1, 2, 3, 4, 5].map(i => ({ ref: "r" + i, date: "d", score: 97 })) } } }));
     window.__logs = 0; window.certLog = () => { window.__logs++; };
+    const sup = localStorage.getItem("gk_dash_access");   // a Quality certificate is issued under the supervisor's own sign-in
+    localStorage.setItem("gk_dash_access", JSON.stringify({ email: "boss@example.com", name: "", token: "SUPTOK", until: Date.now() + 3600000 }));
     certPrint(d, p); certPrint(d, p); const twice = window.__logs;
     const id1 = certLoad().qa[pid].id;
     localStorage.setItem("gk_cert", JSON.stringify({ v: 2, name: "", last: {}, train: { ["proc:" + pid]: { name: "T", date: "d", score: 1, n: 1, pct: 100, id: "i" } }, qa: { [pid]: { rows: [1, 2, 3, 4, 5].map(i => ({ ref: "r" + i, date: "d", score: 97 })) } } }));
     window.__logs = 0; const o = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw new Error("q"); };
     try { certPrint(d, p); } finally { Storage.prototype.setItem = o; }
+    if (sup === null) localStorage.removeItem("gk_dash_access"); else localStorage.setItem("gk_dash_access", sup);
     return { twice, id1: !!id1, failLogs: window.__logs, toast: document.querySelector("#toast").textContent };
   }, [pid]);
   t.check(qp.twice === 1 && qp.id1, "QA certificate printed twice is logged to the Dashboard once", qp);

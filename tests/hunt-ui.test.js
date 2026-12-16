@@ -288,7 +288,7 @@ async function playIn(page, root, right) {
       dashEdit("hagion"); const f = document.querySelector("#dashEdit form"); f.querySelector("input[value=yes]").checked = true; f.requestSubmit(); await wait(500);
       return { ov: document.getElementById("dashOverview").textContent, chip: [...document.querySelectorAll("#dashFilters .chip")].map(c => c.textContent), due: document.querySelector('#dashProjects .dcard[data-id="hagion"]').dataset.due, st: document.querySelector('#dashProjects .dcard[data-id="hagion"]').dataset.st, toast: document.getElementById("toast").textContent, modal: document.getElementById("dashEdit").innerHTML.length };
     });
-    t.check(/2 of 7 up to date/.test(edit.ov) && edit.due === "0" && edit.st === "yes" && edit.toast === "Saved" && edit.modal === 0, "Dashboard: saving a row updates the overview, the card, the review-due flag and closes the form at once", edit);
+    t.check(/2 of 8 up to date/.test(edit.ov) && edit.due === "0" && edit.st === "yes" && edit.toast === "Saved" && edit.modal === 0, "Dashboard: saving a row updates the overview, the card, the review-due flag and closes the form at once", edit);
     t.check(edit.chip.some(c => /^Review due0$/.test(c)) && edit.chip.some(c => /^Up to date2$/.test(c)), "Dashboard: the filter chip counts update after a save", edit.chip);
     /* Certification's Lock now does not touch the Dashboard's own sign-in; the Dashboard's Sign out does */
     await page.evaluate(() => { showPanel("certPanel"); certLockNow(); showPanel("dashPanel"); }); await page.waitForTimeout(300);

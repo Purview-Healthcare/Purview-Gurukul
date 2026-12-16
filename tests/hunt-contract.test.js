@@ -44,7 +44,7 @@ const uniq = a => [...new Set(a)];
 
   const codes = uniq([...GS.matchAll(/error: "([^"]+)"/g)].map(m => m[1]));
   const clMsg = (HTML.match(/const CL_MSG=\{([\s\S]*?)\n\};/) || ["", ""])[1];
-  const otpCodes = ["bad-email", "no-list", "not-allowed", "no-name", "quota", "wait", "limit", "busy", "expired", "too-many"];
+  const otpCodes = ["bad-email", "no-list", "no-name", "quota", "wait", "limit", "busy", "expired", "too-many"];
   t.check(otpCodes.every(c => codes.includes(c) && clMsg.indexOf('"' + c + '"') >= 0), "every OTP error code the script can return has its own page message", otpCodes.filter(c => clMsg.indexOf('"' + c + '"') < 0));
   t.check(codes.includes("wrong") && /j\.error==="wrong"/.test(HTML), "the wrong-OTP code is handled with a tries-left message");
   const dashCodes = ["no-access", "bad-id", "bad-status", "reason-needed", "too-large", "bad-key"];
@@ -59,7 +59,7 @@ const uniq = a => [...new Set(a)];
     const r = await p.evaluate(() => ({ dash: dashItems().map(i => i.id), keys: CERT_DEFS.map(d => d.k) }));
     await b.close(); return r;
   })();
-  const DASH_IDS = /^[a-z0-9-]{1,40}$/, KEYS = /^(rcm|denials|final|proc:[a-z0-9-]+|qa:[a-z0-9-]+|spec:[a-z0-9-]+)$/;
+  const DASH_IDS = /^[a-z0-9-]{1,40}$/, KEYS = new RegExp(/const CERT_KEY_RE = \/(.+?)\/;/.exec(GS)[1]);   // the script's own key pattern
   t.check(ids.dash.length > 5 && ids.dash.every(i => DASH_IDS.test(i)), "every Dashboard row id the page can save is accepted by the script id pattern", ids.dash.filter(i => !DASH_IDS.test(i)));
   t.check(ids.keys.length > 8 && ids.keys.every(k => KEYS.test(k)), "every certificate key the page logs is accepted by the script key pattern", ids.keys.filter(k => !KEYS.test(k)));
 
@@ -69,7 +69,7 @@ const uniq = a => [...new Set(a)];
   const dform = (HTML.match(/name="dreason"[^>]*maxlength="(\d+)"/) || [])[1], dman = (HTML.match(/name="dmanager"[^>]*maxlength="(\d+)"/) || [])[1], dtl = (HTML.match(/name="dtl"[^>]*maxlength="(\d+)"/) || [])[1];
   t.check(dform === "600" && dman === "80" && dtl === "80" && /text_\(d\.reason, 600\)/.test(GS) && /line_\(d\.manager, 80\)/.test(GS) && /line_\(d\.tl, 80\)/.test(GS), "Dashboard reason (600), manager (80) and team lead (80) limits match on both sides", { dform, dman, dtl });
   t.check(lim("fbEmail") === "120", "the feedback email box has the 120 maxlength the script cuts to (R1-35)", "maxlength on page: email " + lim("fbEmail"));
-  // info only, Suggestion 14 in findings-round2.md: name boxes have no maxlength yet; the script still cuts them to 80.
+  // info only: name boxes have no maxlength yet; the script still cuts them to 80.
   t.info(!!lim("fbName") && !!lim("certName"), "the name boxes the script cuts (80, 80) have a matching maxlength on the page", "maxlength on page: name " + lim("fbName") + ", certificate name " + lim("certName"));
 
   /* ── B. the real script ── */
@@ -83,7 +83,7 @@ const uniq = a => [...new Set(a)];
   t.check(fb.ok === false && fb.error === "empty", "feedback under 3 characters returns the empty code");
   const g2 = load({ start: Date.now(), mailFails: true }); g2.setList(EMAIL);
   t.check(g2.post({ message: "hello there" }).error === "send failed" && g2.post({ action: "otp-send", email: EMAIL }).error === "send failed", "a mail failure returns send failed for both feedback and OTP, and nothing is counted");
-  t.check(g2.get().approved === 1 && g2.post({ action: "nope" }).error === "bad-action", "an unknown action is refused (bad-action), never mailed as feedback");
+  t.check(!("approved" in g2.get()) && g2.post({ action: "nope" }).error === "bad-action", "an unknown action is refused (bad-action), never mailed as feedback");
   t.check(g.post("{not json").error === "bad request" && g.post("null").error === "bad request", "bad JSON bodies answer bad request");
 
   const lg = g.loginSelf(EMAIL);
@@ -122,7 +122,9 @@ const uniq = a => [...new Set(a)];
   const send = async e => { await step1(); await P.fill("#clName", "Asha Rao"); await P.fill("#clEmail", e); await P.click("#clSend"); await P.waitForTimeout(300); };
   const err = () => P.evaluate(() => ({ t: document.getElementById("clErr").textContent, hid: document.getElementById("clErr").hidden, s2: !document.getElementById("clStep2").hidden }));
   await send("zed@example.com"); msgs.notAllowed = await err();
-  t.check(/not an approved supervisor/.test(msgs.notAllowed.t) && !/connection/.test(msgs.notAllowed.t), "page: an email not on the list says it is not approved", msgs.notAllowed.t);
+  msgs.notAllowed.sent = await P.textContent("#clSent");
+  t.check(msgs.notAllowed.s2 && !msgs.notAllowed.t && /If zed@example\.com is an approved supervisor/.test(msgs.notAllowed.sent) && !g4.sent.length, "page: an email not on the list looks the same as a listed one (nobody can test who is approved), and no mail goes out", msgs.notAllowed);
+  t.check(!/"not-allowed"/.test(GS), "the script never answers not-allowed, so its replies do not tell who is approved");
   g4.props.set("CERT_EMAILS", ""); await send(EMAIL); msgs.noList = await err(); g4.setList(EMAIL + "," + OTHER);
   t.check(/list is not set up/.test(msgs.noList.t), "page: an empty approved list says the list is not set up", msgs.noList.t);
   await P.fill("#clName", "Asha Rao"); await P.fill("#clEmail", "abc"); await P.click("#clSend"); msgs.bad = await err();
@@ -137,15 +139,15 @@ const uniq = a => [...new Set(a)];
   t.check(/Too many wrong tries/.test(msgs.many.t), "page: five wrong OTPs say too many wrong tries", msgs.many.t);
   await P.fill("#clCode", code0); await P.click("#clVerify"); await P.waitForTimeout(250);
   msgs.gone = await err();
-  t.check(/expired or was already used/.test(msgs.gone.t), "page: the right code after the OTP was cancelled says expired or already used", msgs.gone.t);
+  t.check(/wrong or has expired/.test(msgs.gone.t), "page: the right code after the OTP was cancelled says wrong or expired", msgs.gone.t);
   g4.clock.now += 61000; await P.evaluate(() => clSendOtp(true)); await P.waitForTimeout(300);
   const code1 = g4.codeOf(); g4.clock.now += 11 * 60000;
   await P.fill("#clCode", code1); await P.click("#clVerify"); await P.waitForTimeout(250);
   t.check(/expired/.test((await err()).t), "page: an OTP typed after 10 minutes says expired", (await err()).t);
-  /* limit: forty per hour to one supervisor */
-  for (let i = 0; i < 40; i++) { g4.clock.now += 61000; await send(OTHER); }
+  /* limit: six per hour to one supervisor */
+  for (let i = 0; i < 6; i++) { g4.clock.now += 61000; await send(OTHER); }
   g4.clock.now += 61000; await send(OTHER); msgs.limit = await err();
-  t.check(/Too many OTPs went to this supervisor/.test(msgs.limit.t), "page: a 41st OTP to one supervisor within the hour says too many OTPs went to this supervisor", msgs.limit.t);
+  t.check(/Too many OTPs went to this supervisor/.test(msgs.limit.t), "page: a 7th OTP to one supervisor within the hour says too many OTPs went to this supervisor", msgs.limit.t);
   await send(EMAIL); await send(EMAIL);
   const resumed = await P.evaluate(() => ({ step2: !$("#clStep2").hidden, err: $("#clErr").textContent }));
   t.check(resumed.step2 && !resumed.err, "page: asking again within a minute from the same page goes back to the box for the OTP already sent", resumed);

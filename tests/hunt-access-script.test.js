@@ -90,12 +90,14 @@ const body = (g, action, tok) => {
   const g = fresh();
   t.check(send(g, "  ASHA@Example.COM  ").ok && g.sent[0].to === A, "B: capitals and spaces around an email are cleaned, and the OTP goes to the clean lower case address", g.sent[0] && g.sent[0].to);
   const g2 = fresh();
-  t.check(send(g2, "asha+test@example.com").error === "not-allowed" && g2.sent.length === 0, "B: a plus-address of an approved person is not approved and sends nothing");
-  t.check(send(g2, "asha@example.com.").error === "not-allowed", "B: an approved address with a dot added at the end is not approved");
-  t.check(send(g2, "asha@example.com\u200b").error === "not-allowed" && send(g2, "\u200basha@example.com").error === "not-allowed", "B: a zero width space in the address is not approved");
-  t.check(send(g2, "аsha@example.com").error === "not-allowed", "B: a Cyrillic look-alike letter 'a' is not approved");
+  /* not approved: the reply looks the same as for an approved address (so nobody can test who is approved), but no mail goes out */
+  const quiet = r => r.ok === true && /^[a-f0-9]{16}$/.test(r.rid) && g2.sent.length === 0;
+  t.check(quiet(send(g2, "asha+test@example.com")), "B: a plus-address of an approved person is not approved and sends nothing");
+  t.check(quiet(send(g2, "asha@example.com.")), "B: an approved address with a dot added at the end is not approved");
+  t.check(quiet(send(g2, "asha@example.com\u200b")) && quiet(send(g2, "\u200basha@example.com")), "B: a zero width space in the address is not approved");
+  t.check(quiet(send(g2, "аsha@example.com")), "B: a Cyrillic look-alike letter 'a' is not approved");
   t.check(send(g2, "asha＠example.com").error === "bad-email", "B: a full width at sign is not an email");
-  t.check(send(g2, "İsha@example.com").error === "not-allowed", "B: a dotted capital I look-alike is not approved");
+  t.check(quiet(send(g2, "İsha@example.com")), "B: a dotted capital I look-alike is not approved");
   t.check(send(g2, A + "," + B).error === "bad-email" && send(g2, A + " " + B).error === "bad-email" && send(g2, A + ";" + B).error === "bad-email", "B: two addresses in one request are refused, so one OTP cannot go to two people");
   t.check(send(g2, ["x", A]).error !== undefined && g2.sent.every(m => m.to === A), "B: a list sent as the email never reaches a second recipient");
   t.check(g2.sent.length === 0, "B: none of those wrong addresses caused any mail");
@@ -109,17 +111,15 @@ const body = (g, action, tok) => {
   t.check(lst("\uFEFFa@example.com\u00a0b@example.com").join() === "a@example.com,b@example.com", "B: a byte order mark and a non-breaking space do not stick to an address");
   t.check(lst("A@Example.com,a@example.com").join() === "a@example.com,a@example.com", "B: capitals are lowered (duplicates are kept as two entries)");
   const gm = load(); const nl = gm.post({ action: "otp-send", email: A });
-  t.check(nl.ok === false && nl.error === "no-list" && gm.sent.length === 0 && gm.get().approved === 0, "B: with no list property, an OTP request gets no-list and sends nothing; the status page says 0 approved", nl);
-  const gd = load(); gd.setList("a@example.com, A@example.com\nb@example.com");
-  // info only, R3-4 judged not a bug: no rule says the approved count is of distinct addresses.
-  t.info(gd.get().approved === 2, "B: the status page counts each approved person once, even when an address is listed twice (README: approved equals the number of email IDs)", gd.get().approved);
+  t.check(nl.ok === false && nl.error === "no-list" && gm.sent.length === 0 && !("approved" in gm.get()), "B: with no list property, an OTP request gets no-list and sends nothing; the status page shows no count", nl);
   const go = load(); go.setList("Asha <asha@example.com>; Bala <bala@example.com>");
-  t.check(go.get().approved === 0, "B: a list pasted from Outlook with names and angle brackets gives no approved person (the status page shows 0)", go.get().approved);
+  t.check(go.exp.approved_().length === 0 && !("approved" in go.get()), "B: a list pasted from Outlook with names and angle brackets gives no approved person (and the status page shows no count)", go.exp.approved_());
   /* verify side uses the same cleaning */
   const gv = fresh(); send(gv, A); const code = gv.codeOf();
   const v = gv.post({ action: "otp-verify", email: " Asha@EXAMPLE.com ", code: " " + code.slice(0, 3) + "-" + code.slice(3) + " " });
   t.check(v.ok && v.email === A, "B: verify accepts the same email with capitals and spaces, and a code typed with a space or dash", v);
-  t.check(gv.post({ action: "otp-verify", email: OUT, code }).error === "not-allowed", "B: verify for an email that is not approved says not-allowed");
+  const so = gv.post({ action: "otp-send", email: OUT }), vo = gv.post({ action: "otp-verify", email: OUT, code, rid: so.rid });
+  t.check(so.ok && vo.ok === false && vo.error === "wrong" && vo.left === 4, "B: verify for an email that is not approved gives the same 'wrong' answer as a mistyped code", vo);
 }
 
 /* ── C. OTP and access times, code reuse ── */
@@ -188,7 +188,7 @@ const body = (g, action, tok) => {
   t.check(logA().ok === true, "C: the one-assessment token still works one millisecond before 4 hours");
   /* a sign-in for oneself needs no trainee name, and its OTP mail says so */
   const gs = fresh(); const ss = gs.post({ action: "otp-send", email: A, purpose: "self" });
-  t.check(ss.ok && /^Purview Gurukul Dashboard OTP: \d{6}$/.test(gs.sent[0].subject) && !/Test Person/.test(gs.sent[0].body), "C: a Dashboard sign-in OTP needs no trainee name, and its mail names no one", gs.sent[0] && gs.sent[0].subject);
+  t.check(ss.ok && gs.sent[0].subject === "Purview Gurukul Dashboard OTP" && !/Test Person/.test(gs.sent[0].body), "C: a Dashboard sign-in OTP needs no trainee name, its mail names no one, and the code is not in the subject", gs.sent[0] && gs.sent[0].subject);
   t.check(gs.post({ action: "otp-send", email: A, purpose: "assess", name: "" }).error === "no-name", "C: an assessment OTP still needs the trainee's name");
   /* OTP limits do not block a sign-in after a failed mail */
   const gf = load({ mailFails: true }); gf.setList(A);
@@ -202,7 +202,7 @@ const body = (g, action, tok) => {
   const evil = "<script>alert(1)</script>\r\nBcc: evil@example.com\nTo: evil@example.com";
   g.post({ action: "otp-send", email: A });
   const m = g.sent[0];
-  t.check(m.to === A && !/[\r\n]/.test(m.subject) && /^Purview Gurukul OTP for Test Person: \d{6}$/.test(m.subject), "D: the OTP mail goes to one address and its subject is one clean line", m.subject);
+  t.check(m.to === A && !/[\r\n]/.test(m.subject) && m.subject === "Purview Gurukul OTP for Test Person", "D: the OTP mail goes to one address and its subject is one clean line with no code", m.subject);
   t.check(!/<script|evil|Bcc/i.test(m.htmlBody + m.body), "D: the OTP mail contains nothing but the code and fixed text");
   const g2 = fresh();
   g2.post({ message: "Hello there, a problem on this page.", type: evil, where: evil, name: evil, email: "ria@example.com", page: evil });
@@ -233,7 +233,8 @@ const body = (g, action, tok) => {
   t.check(!joined.includes("example.com") && !joined.includes("purview") && !joined.includes(secret) && !joined.includes(tok) && !/\bat [\w.]+ \(|Exception|Error:|TypeError|\.gs\b|stack/.test(joined), "D: no error reply contains an approved email, a recipient address, the secret, a token or a stack trace", joined.match(/.{0,30}(example\.com|purview|Exception|Error:|stack).{0,30}/i));
   const pub = JSON.stringify(gl.get());
   t.check(!pub.includes("example.com") && !pub.includes(secret) && !pub.includes("purview"), "D: the public status page shows no address or secret", pub);
-  t.check(gl.post({ action: "otp-send", email: OUT }).error === "not-allowed", "D: an unknown email gets not-allowed (see owner question: this lets anyone test who is approved)");
+  const unk = gl.post({ action: "otp-send", email: OUT });
+  t.check(unk.ok === true && Object.keys(unk).sort().join() === "minutes,ok,rid", "D: an unknown email gets the same reply as an approved one, so nobody can test who is approved", unk);
 }
 
 /* ── E. the certificate log under load ── */

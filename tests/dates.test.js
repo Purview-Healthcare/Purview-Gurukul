@@ -1,6 +1,6 @@
 /* Dates: which date the certificate prints, and in which time zone. The same instant is opened on a
    device in India (Asia/Kolkata) and one in New York; the app's clock is fixed so the results do not
-   depend on when the test runs. Findings are in docs/qa/findings-cert.md. */
+   depend on when the test runs. */
 "use strict";
 const { suite } = require("./helpers");
 const C = require("./cert-common");
