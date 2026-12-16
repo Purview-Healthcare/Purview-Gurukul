@@ -2838,14 +2838,26 @@ function certSpec(d,p,mailing){
   }
   const pid=d.client.id, t=c.train["proc:"+pid], q=c.qa[pid], s=st.s, reviewer=p.querySelector(".qarev").value.trim()||q.reviewer||"";
   if(!q.id){ if(qaNeedSup(p)) return null;   // issued only under the supervisor's own sign-in
-    q.id=certId(d.idp); q.reviewer=reviewer; q.issued=certDate();
+    q.id=certId(d.idp); q.reviewer=reviewer; q.issued=certDate(); q.nolog=true;   // nolog: not yet counted on the Dashboard
     if(!certSave(c)) toast("The certificate could not be saved on this device: storage is full or blocked");
     else{ /* counted on the Dashboard with the supervisor's token, then emailed like the other certificates */
-      const logged=typeof certLog==="function"?certLog(d.k,t.name,Math.round(s.avg),"",dashToken()):null;
+      const logged=qaLog(d,pid,t.name,s.avg,q.id);
       if(!mailing) Promise.resolve(logged).then(()=>certMail(d,p,true)); } }
+  else if(q.nolog&&qaSup()) qaLog(d,pid,t.name,s.avg,q.id);   // the first count did not go through: try again while a supervisor is signed in
   return {kind:"Certificate of Quality",area:d.client.name+" process",name:t.name,
     body:'<p>has completed <b>'+esc(s.n)+' audited production claims</b> for the <b>'+esc(d.client.name)+'</b> process with an overall QA score of <b>'+qaPct(s.avg)+'</b>, meeting the standard of at least '+QA_MIN_CLAIMS+' claims at '+QA_MIN_SCORE+'% or more, after clearing the '+esc(d.client.name)+' process training on '+esc(t.date)+'.</p>'+(reviewer?'<p>QA reviewer: <b>'+esc(reviewer)+'</b></p>':''),
     idline:'Certificate no. '+esc(q.id)+' · issued '+esc(q.issued),signs:["QA reviewer signature","Team lead signature",{l:"Date",v:certDate()}],foot:"Issued from Purview Gurukul. Valid with the signatures above.",id:q.id};
+}
+/* count a Quality certificate on the Dashboard (cert-log with the supervisor's token). Until the script says yes
+   the record keeps "nolog", and the next print, download or email tries again; one try at a time per certificate */
+const QA_LOGGING={};
+function qaLog(d,pid,name,avg,id){
+  if(typeof certLog!=="function"||QA_LOGGING[id]) return Promise.resolve(false);
+  QA_LOGGING[id]=true;
+  return Promise.resolve(certLog(d.k,name,Math.round(avg),"",dashToken())).then(ok=>{
+    if(ok){ const c=certLoad(), q=c.qa[pid]; if(isObj(q)&&q.id===id&&q.nolog){ delete q.nolog; certSave(c); } }
+    return ok;
+  },()=>false).finally(()=>{ delete QA_LOGGING[id]; });
 }
 function certPrint(d,p){ const s=certSpec(d,p); if(s) printHTML(certSheet(s.kind,s.area,s.name,s.body,s.idline,s.signs,s.foot),CERT_PAGE); }
 

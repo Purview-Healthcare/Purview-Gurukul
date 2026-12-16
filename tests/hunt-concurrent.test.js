@@ -154,6 +154,39 @@ async function addClaim(p, ref, score) {
     await a.browser.close();
   }
 
+  /* ── 3b. the first Dashboard count of a QA certificate fails: the next print tries again, once it goes through no more ── */
+  {
+    let failLog = true;
+    const a = await C.openCert({ over: async body => body.action === "cert-log" && failLog ? { ok: false, error: "network" } : undefined }); const p = a.page; const pid = await firstProc(p);
+    await p.evaluate(pid => { const c = certLoad(); c.train["proc:" + pid] = { name: "Asha Rao", date: "1 November 2026", score: 18, n: 20, pct: 90, id: "GK-T-1" }; certSave(c); }, pid);
+    await C.showCert(p, "qa", pid); await p.waitForTimeout(100);
+    for (const [r, sc] of [["CLM-1", 98], ["CLM-2", 97], ["CLM-3", 96], ["CLM-4", 99], ["CLM-5", 100]]) await addClaim(p, r, sc);
+    const logs = () => a.calls.filter(c => c.action === "cert-log").length;
+    await p.click(".certpane:not([hidden]) .cprint"); await sleep(500);
+    const q1 = (await gk(p)).qa[pid];
+    const n1 = logs();   // the issue and its automatic email each try once
+    t.check(q1.id && q1.nolog === true && n1 >= 1 && n1 <= 2, "a QA certificate whose first count failed is marked as not yet counted", { q1, logs: n1 });
+    failLog = false;
+    await p.click(".certpane:not([hidden]) .cprint"); await sleep(500);
+    const q2 = (await gk(p)).qa[pid];
+    const n2 = logs();
+    t.check(q2.id === q1.id && !q2.nolog && n2 === n1 + 1, "the next print counts it on the Dashboard and keeps the same number", { q2, logs: n2 });
+    await p.click(".certpane:not([hidden]) .cprint"); await sleep(400);
+    t.check(logs() === n2, "after it is counted, printing again does not count it again", logs());
+    t.check(!a.errors.length, "no page errors (QA count retry)", a.errors);
+    await a.browser.close();
+  }
+  {
+    /* a QA certificate issued before this change (no nolog mark) is never counted a second time */
+    const a = await C.openCert({}); const p = a.page; const pid = await firstProc(p);
+    await p.evaluate(pid => { const c = certLoad(); c.train["proc:" + pid] = { name: "Asha Rao", date: "1 November 2026", score: 18, n: 20, pct: 90, id: "GK-T-1" };
+      c.qa[pid] = { rows: [1, 2, 3, 4, 5].map(i => ({ ref: "CLM-" + i, date: "2026-11-02", score: 98 })), id: "GK-Q-OLD1", issued: "2 November 2026", reviewer: "" }; certSave(c); }, pid);
+    await C.showCert(p, "qa", pid); await p.waitForTimeout(100);
+    await p.click(".certpane:not([hidden]) .cprint"); await sleep(400);
+    t.check(a.calls.filter(c => c.action === "cert-log").length === 0, "printing an older QA certificate does not count it again");
+    await a.browser.close();
+  }
+
   /* ── 4. Two tabs, one storage: nothing is lost ── */
   {
     const a = await openHttp({}); const A = a.page; const pid = await firstProc(A);
