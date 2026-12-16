@@ -95,6 +95,12 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   }
   const plain = await ask("What is a deductible?");
   t.check(!/Brahmastra/.test(plain.from), "Ask: a general RCM question is not taken over by Brahmastra", plain);
+  for (const q of ["which denials needs attention first", "my day starts with which claims"]) {
+    const r = await ask(q);
+    t.check(!/Brahmastra/.test(r.from), "Ask: a plain RCM question with everyday words like '" + q + "' is not taken over by Brahmastra", r);
+  }
+  const quoted = await ask("what is the 'needs attention' list");
+  t.check(/Brahmastra/.test(quoted.from) && /Needs attention/.test(quoted.title), "Ask: a screen name in quotes still answers from Brahmastra", quoted);
   const heads = [];
   for (const q of ["Brahmastra follow up date", "What is a deductible?", "CO 45", "what to ask the payer for CO 16"]) heads.push((await ask(q)).from);
   t.check(heads.every(h => h && !/—/.test(h)), "Ask: no em dash in the answer header", heads);
