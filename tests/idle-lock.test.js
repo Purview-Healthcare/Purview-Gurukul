@@ -209,5 +209,36 @@ const open = o => C.openCert(Object.assign({ initExtra: CLOCK }, o || {}));
     }
     srv.close();
   }
+  /* ── a supervisor signed in to the Dashboard on the team member's computer (to add QA scores): Lock now in
+     Certification signs the supervisor out too, and so does Get a new OTP ── */
+  {
+    const a = await open(); const p = a.page;
+    await C.showCert(p, "rcm");
+    t.check(await p.evaluate(() => !!localStorage.getItem("gk_dash_access") && !!dashToken()), "setup: a supervisor's Dashboard sign-in is on this computer");
+    await p.click("#certLockNow"); await sleep(200);
+    const s = await state(p), tok = await p.evaluate(() => dashToken());
+    t.check(s.certLocked && !s.cert && !s.dash && !tok, "Lock now in Certification also removes the supervisor's Dashboard sign-in (gk_dash_access)", Object.assign(s, { tok }));
+    t.check(/supervisor is signed out/.test(s.toast), "and says the supervisor is signed out", s.toast);
+    await p.evaluate(() => { DASH.loaded = false; showPanel("dashPanel"); }); await p.waitForTimeout(300);
+    t.check(!(await state(p)).dashBody, "after Lock now the Dashboard does not open");
+    t.check(!a.errors.length, "no page errors (Lock now with a supervisor signed in)", a.errors);
+    await a.browser.close();
+  }
+  {
+    const a = await open(); const p = a.page;
+    await C.showCert(p, "rcm");
+    await p.evaluate(() => certNewOtp()); await sleep(200);
+    const s = await state(p);
+    t.check(!s.cert && !s.dash, "Get a new OTP also removes the supervisor's Dashboard sign-in", s);
+    t.check(!a.errors.length, "no page errors (Get a new OTP with a supervisor signed in)", a.errors);
+    await a.browser.close();
+  }
+  {
+    const a = await open({ dash: false }); const p = a.page;
+    await C.showCert(p, "rcm"); await p.click("#certLockNow"); await sleep(200);
+    const s = await state(p);
+    t.check(s.certLocked && s.toast === "Certification is locked on this device", "with no supervisor signed in, Lock now says only that Certification is locked", s.toast);
+    await a.browser.close();
+  }
   t.done();
 })().catch(e => { console.log("  FAIL  crashed: " + (e && e.stack || e)); process.exitCode = 1; });

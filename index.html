@@ -2543,7 +2543,7 @@ function qaPct(avg){ return (Math.floor(avg*10+1e-9)/10).toFixed(1)+"%"; }
 function qaMet(avg){ return avg*10+1e-9>=QA_MIN_SCORE*10; }
 /* QA scores and the Quality certificate need the supervisor's own Dashboard sign-in on this device (its "sup"
    token): a team member's one-assessment approval alone cannot add, change or remove QA rows or issue it */
-const QA_SUP_MSG="Only your supervisor can add QA scores or issue the Quality certificate. Ask your supervisor to sign in to the Dashboard on this device first.";
+const QA_SUP_MSG="Only your supervisor can add QA scores or issue the Quality certificate. Ask your supervisor to sign in to the Dashboard on this device first. When the scores are in, press Lock now: it signs the supervisor out too.";
 function qaSup(){ try{ return dashAccess(); }catch(e){ return null; } }   // null also while the page is still loading
 function qaNeedSup(p){ if(qaSup()) return false; certNote(p,QA_SUP_MSG); toast(QA_SUP_MSG); return true; }
 /* a claim reference: the claim number only. Text that looks like patient details (the same test as Feedback)
@@ -3166,7 +3166,7 @@ function certUseApproval(a){ a.used=true; try{ localStorage.setItem(CERT_ACCESS_
 function certNewOtp(){ if(certQuizBusy()){ toast("Finish or close the assessment in progress first"); return; }
   /* an assessment of this sign-in is still going on (in another tab, or saved to resume): its sign-in is kept */
   const run=certRun(); if(run){ toast(run.elsewhere?"This assessment is open in another tab. Finish it there.":"Finish the "+certRunLabel(run)+" first. Press Resume assessment."); certLockRefresh(); return; }
-  const a=certAccess()||{}; certLockNow(true); $("#clName").value=a.trainee||""; $("#clEmail").value=a.email||""; showPanel("certPanel"); clStep(1); toast("Ask your supervisor for a new OTP"); }
+  const a=certAccess()||{}; certLockNow(true); if(dashAccess()) dashSignOut(true); $("#clName").value=a.trainee||""; $("#clEmail").value=a.email||""; showPanel("certPanel"); clStep(1); toast("Ask your supervisor for a new OTP"); }
 let CL_EMAIL="", CL_NAME="", CL_RID="", CL_TIMER=null, CL_BUSY=false;   // CL_BUSY: an OTP send or verify call is in flight
 const CL_MSG={
   "not-set":"The OTP email service is not set up yet, so an OTP cannot be sent. Please contact the Gurukul admin.",
@@ -3572,7 +3572,10 @@ $("#clCode").addEventListener("keydown",e=>{ if(e.key==="Enter") clVerifyOtp(); 
 $("#clCode").addEventListener("input",()=>{ const v=$("#clCode").value.replace(/\D/g,"").slice(0,6); if(v!==$("#clCode").value) $("#clCode").value=v; });
 $("#clResend").addEventListener("click",()=>clSendOtp(true));
 $("#clChange").addEventListener("click",()=>{ clearInterval(CL_TIMER); clStep(1); });
-$("#certLockNow").addEventListener("click",()=>{ certLockNow(); lockClearScreen(); });
+/* Lock now also signs a supervisor out of the Dashboard on this device: a supervisor who signed in here to add
+   QA scores must not leave that sign-in behind for the team member */
+$("#certLockNow").addEventListener("click",()=>{ const sup=!!dashAccess(); certLockNow(true); if(sup) dashSignOut(true); lockClearScreen();
+  toast(sup?"Certification is locked and the supervisor is signed out on this device":"Certification is locked on this device"); });
 $("#certNewOtp").addEventListener("click",certNewOtp);
 $("#certResume").addEventListener("click",certResume);
 $("#clName").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#clEmail").focus(); });
