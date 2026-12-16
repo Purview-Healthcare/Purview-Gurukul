@@ -229,6 +229,15 @@ function seed(g, map) { Object.keys(map).forEach(k => g.props.set("CERTS_" + k, 
   // info only: the CERTS_ property fills near 287 people under one key.
   t.info(fails === 0, "certificate logging keeps working with 400 distinct people under one key (the 9 KB property limit is not hit)", { firstFailAtPeople: firstFail });
 }
+/* ── certificate keys: only the Brahmastra tracks with an assessment are counted ── */
+{
+  const g = fresh(); const tok = token(g);
+  const log = k => g.post({ action: "cert-log", token: tok, k, name: "Asha", pct: 90 });
+  t.check(log("bra:ar").ok === true && log("bra:sup").ok === true, "cert-log accepts the Brahmastra AR and supervisor tracks");
+  const soon = ["bra:posting", "bra:submission", "bra:x"].map(k => log(k).error);
+  t.check(soon.every(e => e === "bad-key"), "cert-log refuses Coming soon Brahmastra tracks, which have no assessment", soon);
+  t.check(!g.props.has("CERTS_bra:posting"), "nothing is counted for a Coming soon track");
+}
 /* ── OTP privacy: listed and not-listed requests look the same (burst count and time) ── */
 {
   const g = load({ sleepMoves: true }); g.setList(A);

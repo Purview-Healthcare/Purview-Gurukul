@@ -10,7 +10,9 @@
    4. Change the lesson text, then the questions that test it. Every question names its lesson in
       "l" and its module in "t", and has 1 right answer, 3 wrong answers and a why-not for each.
    5. A track marked soon:true ("Coming soon") has lessons but no questions and no certificate.
-      To open it: write at least 5 questions per module, then remove soon:true.
+      To open it: write at least 5 questions per module, then remove soon:true. Then add its id to
+      CERT_KEY_RE in tools/gurukul-email.gs (bra:(?:ar|sup) today) and redeploy the script, or its
+      certificates are not counted or emailed.
    6. Rules for this file (the repo is public): very simple English, no em dashes, no staff
       names, no email addresses, no web addresses or server names, no client contacts, no PHI.
    7. Run: node tests/run.js brahmastra content. Then bump VER in sw.js for the release. */
