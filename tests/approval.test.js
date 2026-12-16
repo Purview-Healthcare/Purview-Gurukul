@@ -198,9 +198,12 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     const mails0 = a.calls.filter(c => c.action === "cert-mail").length;
     await p.evaluate(x => { certSwitchPerson("Neha Shah"); localStorage.setItem("gk_cert_access", JSON.stringify(x)); }, Object.assign(C.accessFor(a.g, SUP, 0, "Neha Shah"), { trainee: "Neha Shah", once: true, used: false }));
     await answerAll(); await p.waitForTimeout(800);
+    const asideMsg = await p.evaluate(() => $("#toast").textContent);
+    t.check(/Ravi Kumar’s certificate is counted/.test(asideMsg) && /removed from this device at the next lock/.test(asideMsg) && !/approved again/.test(asideMsg), "the message for a quiz kept aside says plainly it is removed at the next lock, and does not promise it comes back", asideMsg);
     const tab = await p.evaluate(() => { const c = certLoad(); return { name: c.name, rcm: c.train.rcm || null, ravi: ((c.others || {})["ravi kumar"] || {}).train }; });
     t.check(tab.name === "Neha Shah" && !tab.rcm && tab.ravi && tab.ravi.rcm && tab.ravi.rcm.name === "Ravi Kumar" && a.calls.filter(c => c.action === "cert-mail").length === mails0, "a quiz finished after another person was approved in another tab is kept with the records of the person who took it; the other person does not get it", tab);
     await p.evaluate(() => certLockNow());
+    t.check(await p.evaluate(() => { const c = certLoad(); return !c.others && !(c.train.rcm && c.train.rcm.name === "Ravi Kumar"); }), "after that lock, Ravi's record kept aside is gone, as the message said");
     await approve("Neha Shah");
     t.check(await p.evaluate(() => ![...document.querySelectorAll("#certPanes .qarev, #certPanes .qaref")].some(x => x.value)), "a new approval clears the QA boxes typed for the previous person");
     await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cstart"); await answerAll(); await p.waitForTimeout(500);

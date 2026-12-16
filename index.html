@@ -2787,7 +2787,9 @@ function certStart(d,p){
        and only while a sign-in is still open on this device */
     if(issue&&saved){ const logged=typeof certLog==="function"?certLog(d.k,nm,pct,r.train[d.k].id,certAccess()?acc.token||"":""):null;
       if(here) Promise.resolve(logged).then(()=>certMail(d,p,true,acc)); }
-    if(!here){ toast((issue?"Cleared: the certificate is kept with "+nm+"’s records":"Saved with "+nm+"’s records")+nosave+". "+nm+" sees it when approved again."); certRefresh(); return; }
+    /* kept aside only until the next lock (Lock now, the idle lock, Get a new OTP): certDropOthers then removes it.
+       The certificate was counted on the Dashboard (cert-log above), but it cannot be printed or emailed here */
+    if(!here){ toast((issue?"Cleared: "+nm+"’s certificate is counted":"Saved for "+nm)+nosave+". Someone else is approved on this device now, so it cannot be printed here. It is removed from this device at the next lock."); certRefresh(); return; }
     if(issue&&!saved) toast("Cleared, but the certificate could not be saved on this device: storage is full or blocked");
     else if(pct>=CERT_PASS&&weak.length) toast("Not ready: "+listJoin(weak.map(a=>a.area))+(weak.length===1?" is":" are")+" below 70%"+(prev?". Your certificate from "+prev.date+" stands":". Revise it and try again")+nosave);
     else if(pct>=CERT_PASS) toast((!prev?capFirst(d.label)+" cleared: certificate issued":pct>prev.pct?"Cleared again with a higher score; the certificate now shows "+pct+"%":"Cleared again; the certificate keeps your best score")+nosave);
@@ -3066,7 +3068,8 @@ function certCleanName(s){
 /* the same person whatever the capitals or spacing */
 function certKeyName(s){ return String(s||"").trim().replace(/\s+/g," ").toLowerCase(); }
 /* one computer, several team members: the certificate records on this device are kept per person. When an
-   approval names someone else, the previous person's records are put aside and this person's own come back. */
+   approval names someone else, the previous person's records are put aside and this person's own come back.
+   Records put aside last only until the next lock (see certDropOthers). */
 function certSwitchPerson(name){
   const k=certKeyName, c=certLoad();
   const owner=c.name||(Object.values(c.train).find(r=>r&&r.name)||{}).name||"";
@@ -3246,7 +3249,8 @@ async function clVerifyOtp(){
   if(j.error==="expired"||j.error==="too-many") $("#clCode").value="";
 }
 /* a shared computer keeps only the certificate records of the person who was signed in last (so theirs come back
-   when they are approved again): other people's older records are deleted */
+   when they are approved again): records kept aside for anyone else (an earlier person, or a quiz that finished
+   after someone else was approved) are deleted at every lock, and do not come back */
 function certDropOthers(){ try{ const raw=localStorage.getItem("gk_cert"); if(!raw||raw.indexOf('"others"')<0) return; const c=certLoad(); if(!("others" in c)) return; delete c.others; certSave(c); }catch(e){} }
 function certLockNow(quiet){ IDLE_WAS=false; certRunClear(); certDropOthers(); try{ localStorage.removeItem(CERT_ACCESS_KEY); localStorage.removeItem("gk_name"); }catch(e){} clPendingSet(null); CERT_ACCESS_MEM=null; CL_EMAIL=""; CL_NAME=""; CL_RID=""; $("#clEmail").value=""; $("#clName").value=""; $("#clCode").value=""; $("#clSent").innerHTML=""; $("#certName").value=""; $("#certName").readOnly=false; clearInterval(CL_TIMER);
   $$("#certPanes .carea").forEach(a=>{ a.innerHTML=""; }); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; }); $$("#certPanes .cstart").forEach(b=>{ b.hidden=false; });
