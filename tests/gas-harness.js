@@ -12,7 +12,7 @@ const B64 = /^[A-Za-z0-9+/_-]*={0,2}$/;
 function load(opts) {
   opts = opts || {};
   const clock = { now: opts.start || Date.UTC(2026, 10, 25, 10, 0, 0) };
-  const props = new Map(); const sent = []; const quota = { left: opts.quotaLeft === undefined ? 100 : opts.quotaLeft };   // the day's mail allowance still unused
+  const props = new Map(); const sent = []; const slept = []; const quota = { left: opts.quotaLeft === undefined ? 100 : opts.quotaLeft };   // the day's mail allowance still unused
   const limit = opts.propLimit === undefined ? 9 * 1024 : opts.propLimit;   // Apps Script: about 9 KB per property value
   const cacheMap = new Map();
   const cache = {
@@ -46,7 +46,9 @@ function load(opts) {
       base64DecodeWebSafe(s) { if (!B64.test(String(s))) throw new Error("Invalid base64"); return signed(Buffer.from(String(s).replace(/-/g, "+").replace(/_/g, "/"), "base64")); },
       computeDigest(alg, v) { return signed(crypto.createHash("sha256").update(toBuf(v)).digest()); },
       computeHmacSha256Signature(v, k) { return signed(crypto.createHmac("sha256", toBuf(k)).update(toBuf(v)).digest()); },
-      newBlob: blob
+      newBlob: blob,
+      /* recorded, never waited for; with opts.sleepMoves the clock moves on by that much */
+      sleep(ms) { slept.push(ms); if (opts.sleepMoves) clock.now += ms; }
     }
   };
   const ctx = vm.createContext(sandbox);
@@ -65,7 +67,7 @@ function load(opts) {
     if (body && body.action === "otp-send" && r && r.ok && r.rid) lastRid[key(body.email)] = r.rid;
     return r;
   };
-  return { clock, props, sent, cacheMap, quota, post, get: () => JSON.parse(exp.doGet().getContent()), exp, run,
+  return { clock, props, sent, slept, cacheMap, quota, post, get: () => JSON.parse(exp.doGet().getContent()), exp, run,
     setList(list) { props.set("CERT_EMAILS", list); },
     /* full sign-in: send the OTP, read it from the recorded mail, verify; returns the verify reply */
     login(email) { const r = post({ action: "otp-send", email }); if (!r.ok) return r; const m = otpMails()[otpMails().length - 1]; const code = /\n\n(\d{6})\n/.exec(m.body)[1]; return post({ action: "otp-verify", email, code }); },

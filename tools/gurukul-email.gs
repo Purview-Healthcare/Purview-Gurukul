@@ -24,7 +24,8 @@
         QA scores need the supervisor's own sign-in (kind "sup").
         An email ID that is not on the list gets the same answer as one that is, but
         no mail goes out, and its OTP can never be right: nobody can use this page to
-        find out who is approved. The OTP is only in the body of the email, never in
+        find out who is approved. Every accepted request counts toward the same limits
+        and answers after the same short wait, mail or no mail. The OTP is only in the body of the email, never in
         the subject.
 
      3. Dashboard. The Dashboard page (same approved email IDs, with their own
@@ -93,8 +94,10 @@ const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
 const OTP_MINUTES = 10;        // an OTP works this long
 const OTP_TRIES = 5;           // wrong guesses before it is cancelled
 const OTP_GAP = 60;            // seconds before the same person can ask the same supervisor again
-const OTP_PER_HOUR = 6;        // OTP emails to one email ID per hour
-const OTP_BURST = 20;          // OTP emails for everyone together in any 10 minutes
+const OTP_PER_HOUR = 6;        // OTP requests to one email ID per hour, counted apart for assessments and for the Dashboard sign-in
+const OTP_BURST = 20;          // OTP requests for everyone together in any 10 minutes (listed or not, so "busy" never tells who is approved)
+const OTP_REPLY_MS = 2500;     // every accepted OTP request answers after at least this long (plus a little at random), mail or no mail
+const OTP_REPLY_JITTER = 500;  // ...up to this much more, at random
 const ACCESS_HOURS = 12;       // how long a supervisor's own Dashboard sign-in lasts
 const ASSESS_HOURS = 4;        // how long a team member's one-assessment approval lasts
 const ONE_MAILS = 3;           // certificate emails for one approval (the automatic one and two resends)
@@ -240,7 +243,10 @@ function otpSend_(d) {
   const gapKey = "otpgap:" + email + "|" + (self ? "#self" : name.toLowerCase());
   const cache = CacheService.getScriptCache();
   if (cache.get(gapKey)) return { ok: false, error: "wait", seconds: OTP_GAP };
-  const count = window_(cache, "otpcount:" + email, 3600);
+  /* the hourly count for the Dashboard sign-in is kept apart from assessment requests: requests from
+     other people (or made-up names) can never stop a supervisor signing in to the Dashboard */
+  const countKey = "otpcount:" + email + (self ? "#self" : "");
+  const count = window_(cache, countKey, 3600);
   if (count.n >= OTP_PER_HOUR) return { ok: false, error: "limit" };
   const burst = window_(cache, "otpburst", 600);
   if (burst.n >= OTP_BURST) return { ok: false, error: "busy" };
@@ -249,6 +255,7 @@ function otpSend_(d) {
   try { left = MailApp.getRemainingDailyQuota(); } catch (err) {}
   if (left < 1) return { ok: false, error: "quota" };
 
+  const started = Date.now();
   const code = otpCode_(), salt = Utilities.getUuid(), until = Date.now() + OTP_MINUTES * 60000;
   const rid = Utilities.getUuid().replace(/-/g, "").slice(0, 16);   // this request's own OTP
   /* the OTP is only in the body: a subject shows on a lock screen and in mail lists */
@@ -281,8 +288,11 @@ function otpSend_(d) {
   const h = listed ? digest_(salt + code) : digest_(Utilities.getUuid() + Utilities.getUuid());
   cache.put("otp:" + email + ":" + rid, JSON.stringify({ s: salt, h: h, t: 0, x: until, n: name, p: self ? "self" : "assess" }), OTP_MINUTES * 60);
   cache.put(gapKey, "1", OTP_GAP);
-  windowAdd_(cache, "otpcount:" + email, 3600, count);
-  if (listed) windowAdd_(cache, "otpburst", 600, burst);   // the burst counts emails that really went out
+  windowAdd_(cache, countKey, 3600, count);
+  windowAdd_(cache, "otpburst", 600, burst);   // every accepted request counts, listed or not: "busy" never tells who is approved
+  /* the same wait with or without a mail: how long the answer takes never tells who is approved */
+  const pad = OTP_REPLY_MS + Math.floor(Math.random() * OTP_REPLY_JITTER) - (Date.now() - started);
+  if (pad > 0) Utilities.sleep(pad);
   return { ok: true, minutes: OTP_MINUTES, rid: rid };
 }
 
