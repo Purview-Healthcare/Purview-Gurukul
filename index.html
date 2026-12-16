@@ -1617,7 +1617,7 @@ function saagWire(c,d){
 function renderAnswer(d,q,alts,weak){
   const c=document.createElement("div"); c.className="card";
   const intent=intentOf(q), terms=contentTerms(tok(q)), lines=bestLines(d,terms,intent);
-  const LBL={ask:"Short answer — what to ask",do:"Short answer — what to do",means:"Short answer"};
+  const LBL={ask:"Short answer: what to ask",do:"Short answer: what to do",means:"Short answer"};
   let h='<div class="card-q">'+IC.q+'<span>Asked <b>'+esc(q)+'</b></span></div><div class="card-body">';
   if(weak) h+='<div class="caveat">'+IC.warn+'<div><b>Low confidence — this may not be what you asked.</b>'+
     'Your question may be outside the '+DATA.length+' denial scenarios covered here. This covers denial scenarios only — '+
@@ -3651,7 +3651,7 @@ function basicsAnswer(q,b){
   const term=(top.term&&defLike)?(l.terms||[]).find(x=>x[0]===top.term):null;
   const c=document.createElement("div"); c.className="card";
   let h='<div class="card-q">'+IC.q+'<span>Asked <b>'+esc(q)+'</b></span></div><div class="card-body">'+
-    '<div class="answer"><div class="answer-h">'+IC.spark+'Short answer — from '+(l.sop?'Purview SOPs ('+esc(l.mod.client.short)+')':l.spec?'Specialties ('+esc(l.mod.track.name)+')':l.bra?'Brahmastra ('+esc(l.mod.track.name)+')':'RCM Basics')+'</div><p>'+(term?'<b>'+esc(term[0])+':</b> '+fmt(term[1]):fmt(l.line))+'</p></div>'+
+    '<div class="answer"><div class="answer-h">'+IC.spark+'Short answer: from '+(l.sop?'Purview SOPs ('+esc(l.mod.client.short)+')':l.spec?'Specialties ('+esc(l.mod.track.name)+')':l.bra?'Brahmastra ('+esc(l.mod.track.name)+')':'RCM Basics')+'</div><p>'+(term?'<b>'+esc(term[0])+':</b> '+fmt(term[1]):fmt(l.line))+'</p></div>'+
     '<div class="hit"><h2>'+esc(l.title)+'</h2><span class="tag">'+esc(l.mod.short)+'</span></div>'+
     (term?'<p class="prose">'+fmt(l.line)+'</p>':'<p class="prose">'+fmt((l.body||[])[0]||"")+'</p>')+
     '<div class="srcrow"><button class="btn" data-go="'+l.id+'">Open the topic</button></div></div>';

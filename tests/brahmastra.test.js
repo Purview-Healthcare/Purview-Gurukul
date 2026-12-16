@@ -95,6 +95,9 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   }
   const plain = await ask("What is a deductible?");
   t.check(!/Brahmastra/.test(plain.from), "Ask: a general RCM question is not taken over by Brahmastra", plain);
+  const heads = [];
+  for (const q of ["Brahmastra follow up date", "What is a deductible?", "CO 45", "what to ask the payer for CO 16"]) heads.push((await ask(q)).from);
+  t.check(heads.every(h => h && !/—/.test(h)), "Ask: no em dash in the answer header", heads);
   t.check(!errors.length, "tab and Ask: no page errors", errors);
   await browser.close();
 
