@@ -15,9 +15,15 @@
       names, no email addresses, no web addresses or server names, no client contacts, no PHI.
    7. Run: node tests/run.js brahmastra content. Then bump VER in sw.js for the release. */
 "use strict";
-const BRAHMASTRA_VERSION={server:"2.153.0",page:"2.167.0",date:"2026-12-15",
-  label:"Brahmastra 2.153.0 (page 2.167.0), docs and owner notes of 15 December 2026"};
+const BRAHMASTRA_VERSION={server:"2.156.0",page:"2.170.0",date:"2026-12-15",
+  label:"Brahmastra 2.156.0 (page 2.170.0), docs and owner notes of 15 December 2026"};
 const BRAHMASTRA_UPDATES=[
+ {date:"2026-12-15",by:"Brahmastra docs",title:"Four more resubmission actions in SAAG (2.155.0)",
+  summary:"Need to submit goes to Submission, like Need to Resubmit. Client to refile stays with you, bucket Client, like a paper claim. Sent to reprocess and Resubmission Completed by AR stay with you, bucket Payer, with a 15-day follow-up.",
+  lessons:["bra-routing"]},
+ {date:"2026-12-15",by:"Brahmastra docs",title:"Claims come back before the TFL or AFL ends (2.154.0)",
+  summary:"Once a day, a worked claim whose TFL or AFL ends within 15 days gets today as its follow-up date, even a date the biller set. It is back in the pool now.",
+  lessons:["bra-followup"]},
  {date:"2026-12-15",by:"Brahmastra docs",title:"New client needs only 4 things (2.153.0)",
   summary:"A new client needs only the name, the scope of work, a target (or TAT) per scope and RACI (who is responsible) per scope. Locations, EV folders and a second EV supervisor are optional.",
   lessons:["bra-client-setup"]},
@@ -127,31 +133,33 @@ const TRACKS=[
   remember:"Status › Sub-status › Action. Call = REF needed. Closed bucket, Processing-Closed or Payment-Cash In Bank closes the claim. Too long is refused, not cut.",
   source:S("docs/rules/09-biller-day-claim-reports.md and 04-desks-posting-submission-rejections.md")},
  {id:"bra-followup",title:"The follow-up date",upd:D,
-  keywords:["follow up date","follow-up date","date worked plus 15","dow","dow+15","payer given date","next working day","shastra holiday","night shift","follow up rules"],
-  line:"The follow-up date is the date worked + 15 days, for every client and every status, moved to the next working day if it lands on a weekend or a Shastra holiday. Only a date the payer gave may replace it.",
+  keywords:["follow up date","follow-up date","date worked plus 15","dow","dow+15","payer given date","next working day","shastra holiday","night shift","follow up rules","tfl","afl","timely filing","deadline","follow up moved"],
+  line:"The follow-up date is the date worked + 15 days, for every client and every status, moved to the next working day if it lands on a weekend or a Shastra holiday. Only a date the payer gave may replace it. Brahmastra itself moves the follow-up to today when the TFL or AFL ends within 15 days.",
   body:[
    "**Automatic.** When you save an entry that does not close the claim and does not send it to a desk, Brahmastra sets the follow-up date. The claim comes back to the pool on that date.",
    "**Payer date.** If the payer gave a date, you may use it instead. You cannot pick any other date.",
    "**Past or too far.** A date in the past is replaced. A date more than a year ahead is refused.",
+   "**Deadline coming (2.154.0).** TFL is the time limit to file the claim. AFL is the time limit to file an appeal. Once a day, a worked claim whose TFL or AFL ends within 15 days, and whose follow-up date is later, gets today as its follow-up date. This also replaces a date you or the payer set. The claim is back in the pool now, near the top. A line on the claim's timeline says why.",
+   "**Left alone.** A deadline already past, a deadline more than 15 days away, a claim with an open hand-off, or an insurance with no saved TFL or AFL.",
    "**Night shift.** An entry after midnight (up to 1.5 hours after your shift ends, never before 05:00 IST) counts for the day the shift began.",
    "**India time.** Brahmastra uses India time (IST) everywhere. Money and dates show in US format."
   ],
   tips:["Older docs list 14 days for client assistance, 7 for Purview review and 30 for payer statuses. The current rule is date worked + 15 for every status."],
-  remember:"Date worked + 15, next working day. Only the payer's own date can replace it. Past = replaced. Over a year = refused.",
+  remember:"Date worked + 15, next working day. Only the payer's own date can replace it. Past = replaced. Over a year = refused. TFL or AFL ends within 15 days = follow-up moved to today.",
   source:S("docs/rules/05-tasks-escalations-digest-wfm.md and 09-biller-day-claim-reports.md")}
 ]},
 {id:"bra-ar-c",short:"Brahmastra hand-offs",title:"Desks, rechecks and posted claims",blurb:"Where a claim goes on save, the hourly no-notes rule, rechecks after resubmission and the ledger review card.",lessons:[
  {id:"bra-routing",title:"Where the claim goes when you save",upd:D,
-  keywords:["need to resubmit","need to post","posting correction","need to submit paper claim","paper claim","submission desk","rejections desk","payment posting desk","hand off","handoff","eob must","no notes no desk","sent back to ar","bucket locked"],
-  line:"Only the SAAG action decides where the claim goes. Need to Resubmit goes to Submission (Rejections first for a rejected claim). Need to Post or Posting Correction goes to Payment posting, and an EOB is a must. Need to Submit Paper Claim stays with you. Every other action stays with AR.",
-  compare:{title:"Action and where it goes",head:["Action","Goes to","Status and bucket"],rows:[["Need to Resubmit","Submission desk (Rejections person first for a rejected claim, when the client has one)","Pending-Submission, bucket Purview"],["Need to Post / Posting Correction","Payment posting desk; EOB must be attached","AR Closed-Pending Posting, bucket Closed"],["Need to Submit Paper Claim","No desk: the client sends paper claims; stays with you","Pending-Client Assistance, bucket Client"],["Any other action","Stays with AR","Follow-up date set"]]},
+  keywords:["need to resubmit","need to post","posting correction","need to submit paper claim","paper claim","need to submit","client to refile","sent to reprocess","resubmission completed by ar","submission desk","rejections desk","payment posting desk","hand off","handoff","eob must","no notes no desk","sent back to ar","bucket locked"],
+  line:"Only the SAAG action decides where the claim goes. Need to submit (or the older Need to Resubmit) goes to Submission (Rejections first for a rejected claim). Need to Post or Posting Correction goes to Payment posting, and an EOB is a must. Need to Submit Paper Claim and Client to refile stay with you, bucket Client. Every other action stays with AR.",
+  compare:{title:"Action and where it goes",head:["Action","Goes to","Status and bucket"],rows:[["Need to submit / Need to Resubmit","Submission desk (Rejections person first for a rejected claim, when the client has one)","Pending-Submission, bucket Purview"],["Need to Post / Posting Correction","Payment posting desk; EOB must be attached","AR Closed-Pending Posting, bucket Closed"],["Need to Submit Paper Claim / Client to refile","No desk: the client sends or refiles the claim; stays with you","Pending-Client Assistance, bucket Client"],["Sent to reprocess / Resubmission Completed by AR","Stays with you, 15-day follow-up","Pending-Collectible Insurance, bucket Payer"],["Any other action","Stays with AR","Follow-up date set"]]},
   body:[
    "**Off your list.** A claim sent to a desk goes to the client's desk person (else backup 1, else backup 2). It shows In process for AR and leaves your list.",
    "**No notes, no desk.** Every hour, a Submission hand-off whose claim has no AR notes goes back to AR. A Posting hand-off with no AR notes or no EOB goes back too. AR notes means findings of 8 characters or more. The reason says what is missing.",
    "**Bucket locked.** On workflow actions the bucket is locked. Paper claims are locked to bucket Client."
   ],
-  tips:["For Need to Post, attach the EOB and write what to post. For Need to Resubmit, write what to resubmit and why.","Some older docs send paper claims to Submission. Since 2.143.0 paper claims belong to the client: no desk, bucket Client."],
-  remember:"Resubmit = Submission (Rejections first if rejected). Post = Posting + EOB. Paper = stays with you, bucket Client. No notes (8+ characters) = back to AR within the hour.",
+  tips:["Since 2.155.0 (15 December 2026) there are 4 more actions. Need to submit works like Need to Resubmit. Client to refile works like a paper claim.","For Need to Post, attach the EOB and write what to post. For Need to submit, write what to resubmit and why.","Some older docs send paper claims to Submission. Since 2.143.0 paper claims belong to the client: no desk, bucket Client."],
+  remember:"Need to submit or Resubmit = Submission (Rejections first if rejected). Post = Posting + EOB. Paper or Client to refile = stays with you, bucket Client. No notes (8+ characters) = back to AR within the hour.",
   source:S("docs/rules/04-desks-posting-submission-rejections.md, 08 and 09")},
  {id:"bra-recheck",title:"Rechecks, the ledger review card and closed claims",upd:D,
   keywords:["recheck","resubmitted recheck","accepted final check done","rejected again","ledger review card","close claim all cpts paid","not all paid keep open","posted pending ar review","posting closed","notes locked","submission completed"],
@@ -417,12 +425,12 @@ const TRACKS=[
  blurb:"Coming soon. The Submission and Rejections desks are built in Brahmastra, but this training and its certificate are not ready. Below is only what is known today.",
  truth:"Coming soon: this section states only what the Brahmastra docs say today. It has no assessment yet.",
  modules:[
-{id:"bra-sub-a",short:"Brahmastra Submission",title:"Submission and Rejections desks: what is known",blurb:"Coming soon. Need to Resubmit hand-offs, Completed and the recheck, and claims that go back to AR.",lessons:[
+{id:"bra-sub-a",short:"Brahmastra Submission",title:"Submission and Rejections desks: what is known",blurb:"Coming soon. Need to submit hand-offs, Completed and the recheck, and claims that go back to AR.",lessons:[
  {id:"bra-submission-soon",title:"Coming soon: the Submission and Rejections desks",upd:D,
   keywords:["submission desk","rejections desk","resubmission","submission ledger","submission tat","rejections person","misrouted claims"],
-  line:"Coming soon. The Submission desk gets Need to Resubmit hand-offs. A rejected claim goes to the Rejections person first. Completed sends the claim back to the biller with a 15-day follow-up and a recheck within the client's recheck time (48 working hours at most).",
+  line:"Coming soon. The Submission desk gets Need to submit (and Need to Resubmit) hand-offs. A rejected claim goes to the Rejections person first. Completed sends the claim back to the biller with a 15-day follow-up and a recheck within the client's recheck time (48 working hours at most).",
   body:[
-   "**Back to AR every hour.** Claims with no AR notes, and claims sent by mistake (any action other than Need to Resubmit).",
+   "**Back to AR every hour.** Claims with no AR notes, and claims sent by mistake (any action other than Need to submit or Need to Resubmit).",
    "**Paper claims.** They belong to the client, not to Submission (since 2.143.0).",
    "**TAT.** Rejections and the recheck use the Submission TAT. Submission TAT % counts submissions, resubmissions and Rejections tasks, not rechecks. Desks work to the TAT, not a daily target.",
    "**Ledger.** A new Submission ledger starts in 'Would do' mode until the admin turns it Live."
@@ -478,6 +486,7 @@ add("ar","Brahmastra My day","bra-followup",[
  {q:"You save an entry that keeps the claim open. The payer gave no date. What is the follow-up date?",correct:"Date worked + 15 days, moved to the next working day if needed",wrongs:["Date worked + 7 days","Date worked + 30 days for payer statuses","Any date you choose"],whyNot:["7 days is an old rule. Now it is + 15.","30 days is an old rule. Now it is + 15 for every status.","You cannot pick a date unless the payer gave one."],ex:"Follow-up = date worked + 15 days for every client and status."},
  {q:"The payer said the claim will process in 45 days. Can you use that date?",correct:"Yes. Only a payer-given date may replace the + 15 day date",wrongs:["No. It is always + 15 days","Yes, and any other date too","Only if your team lead sets it"],whyNot:["A payer-given date may replace it.","Only a payer-given date, not any date.","You set it yourself when the payer gave it."],ex:"Only a payer-given date may replace it."},
  {q:"You type a follow-up date 14 months ahead. What happens?",correct:"It is refused: more than a year ahead is not allowed",wrongs:["It is saved","It is changed to + 15 days","It is cut to 12 months"],whyNot:["Over a year ahead is refused.","A past date is replaced; a date over a year ahead is refused.","Brahmastra refuses it; it does not change it for you."],ex:"A past date is replaced. More than a year ahead is refused."},
+ {q:"Your follow-up date is 3 weeks away. The claim's TFL ends in 10 days. What does Brahmastra do?",correct:"It moves the follow-up to today, so the claim is back in the pool now",wrongs:["Nothing; your date stands","It closes the claim","It sends the claim to your team lead"],whyNot:["Since 2.154.0 a TFL or AFL within 15 days moves the follow-up to today, even a date you set.","Nothing is closed.","It goes back to the pool, not to a person."],ex:"2.154.0: once a day, a worked claim whose TFL or AFL ends within 15 days gets today as its follow-up date."},
  {q:"Date worked + 15 lands on a Sunday. The follow-up is:",correct:"The next working day",wrongs:["The Sunday","The Friday before","Left blank"],whyNot:["Weekends are not used.","It moves forward, not back.","A follow-up date is always set."],ex:"Moved to the next working day off weekends and Shastra holidays."},
  {q:"You work the night shift. You save an entry at 01:30 IST. Which day does it count for?",correct:"The day your shift began",wrongs:["The calendar day of the save","The next working day","It does not count"],whyNot:["After midnight it counts for the day the shift began.","It counts for the shift's own day.","It counts, up to 1.5 hours after the shift ends."],ex:"Night shift: an entry after midnight counts for the day the shift began."}
 ]);
@@ -487,7 +496,9 @@ add("ar","Brahmastra hand-offs","bra-routing",[
  {q:"You pick Need to Submit Paper Claim. Where does the claim go?",correct:"It stays with you, bucket Client, Pending-Client Assistance; the client sends paper claims",wrongs:["To the Submission desk","To the Payment posting desk","To the Rejections person"],whyNot:["Since 2.143.0 paper claims are not sent to Submission.","Posting is for posting.","Rejections is for rejected claims to resubmit."],ex:"Paper claims are the client's: no desk, bucket Client."},
  {q:"You sent a claim to Submission with only 'ok' in RCA/FINDINGS. What happens within the hour?",correct:"It goes back to AR, because AR notes need findings of 8 or more characters",wrongs:["Submission works it as usual","It is closed","It goes to the Posting desk"],whyNot:["Every hour, hand-offs with no AR notes go back to AR.","Nothing is closed.","It goes back to AR, not to another desk."],ex:"AR notes = findings of 8+ characters. No notes, no desk."},
  {q:"You picked a workflow action that sends the claim to a desk. Can you change the bucket?",correct:"No. The bucket is locked on workflow actions",wrongs:["Yes, to any bucket","Yes, but only to Purview","Yes, if you add a note"],whyNot:["Workflow actions lock the bucket.","The bucket is locked.","A note does not unlock it."],ex:"The biller may change the bucket except on workflow actions."},
- {q:"You pick an action that is not Resubmit, Post, Posting Correction or Paper Claim. Where does the claim go?",correct:"It stays with AR, with a follow-up date",wrongs:["To the Submission desk","To the Payment posting desk","To the client"],whyNot:["Only Need to Resubmit goes to Submission.","Only Need to Post and Posting Correction go to Posting.","Only paper claims belong to the client."],ex:"Only the action decides routing; any other action stays with AR."}
+ {q:"You pick Sent to reprocess. Where does the claim go?",correct:"It stays with AR, bucket Payer, with a 15-day follow-up",wrongs:["To the Submission desk","To the Payment posting desk","To the client, bucket Client"],whyNot:["Only Need to submit and Need to Resubmit go to Submission.","Only Need to Post and Posting Correction go to Posting.","Only paper claims and Client to refile belong to the client."],ex:"2.155.0: Sent to reprocess and Resubmission Completed by AR stay with AR (Pending-Collectible Insurance, bucket Payer)."},
+ {q:"You pick Client to refile. Where does the claim go?",correct:"It stays with you, bucket Client: the client refiles it",wrongs:["To the Submission desk","To the Rejections person","To the Payment posting desk"],whyNot:["Purview does not refile for the client.","Rejections is for rejected claims Purview resubmits.","Posting is for posting."],ex:"2.155.0: Client to refile works like a paper claim: no desk, Pending-Client Assistance, bucket Client."},
+ {q:"You pick Need to submit. Where does the claim go?",correct:"To the Submission desk, like Need to Resubmit",wrongs:["It stays with you, bucket Client","To the Payment posting desk","It closes"],whyNot:["That is for paper claims and Client to refile.","Posting is for Need to Post.","A hand-off does not close the claim."],ex:"2.155.0: Need to submit goes to Submission (Pending-Submission, bucket Purview), like Need to Resubmit."}
 ]);
 add("ar","Brahmastra hand-offs","bra-recheck",[
  {q:"A claim is under 'Resubmitted · recheck'. When can you recheck it?",correct:"Once the client's recheck time has passed",wrongs:["Right after Submission completes","Only after 30 days","Only when the payer calls"],whyNot:["The recheck opens after the client's recheck time.","The recheck time is 48 working hours at most.","You recheck it yourself on My day."],ex:"Recheck resubmitted claims once the client's recheck time has passed."},
