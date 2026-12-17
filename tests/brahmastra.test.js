@@ -58,6 +58,14 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     const les = id => tracks.flatMap(c => c.modules).flatMap(m => m.lessons).find(l => l.id === id);
     const txt = l => JSON.stringify([l.line, l.body, l.compare, l.tips, l.remember]);
     out.fu = txt(les("bra-followup")); out.route = txt(les("bra-routing"));
+    ["bra-entry", "bra-audit-biller", "bra-audit-tl", "bra-roles", "bra-stack", "bra-needs", "bra-claim-actions", "bra-client-setup", "bra-upload", "bra-biller-role", "bra-myday", "bra-posting-soon", "bra-submission-soon"].forEach(id => { out["L_" + id] = txt(les(id)); });
+    const qOf = id => bank.filter(q => q.l === id);
+    out.reaudit = bank.filter(q => /team lead re-audit|re-audits/i.test(q.correct + " " + q.ex)).map(q => q.q);
+    out.compareTab = bank.filter(q => /Reports › Compare|Third Eye and Compare/.test(q.correct + " " + q.ex)).map(q => q.q);
+    out.toAudit = bank.filter(q => /To audit/.test(q.correct + " " + q.ex)).map(q => q.q);
+    out.qNew = { eob: qOf("bra-entry").filter(q => /Without EOB/.test(q.q + q.correct)).length, ret: qOf("bra-claim-actions").filter(q => /Return to biller/.test(q.q + q.correct)).length,
+      reb: qOf("bra-audit-biller").filter(q => /auditor/.test(q.correct)).length, tl: qOf("bra-audit-tl").filter(q => /Audit › Claims/.test(q.correct)).length,
+      backup: qOf("bra-roles").filter(q => /AR backup/.test(q.q) && /work it/.test(q.correct)).length, must: qOf("bra-client-setup").filter(q => /Must tag/.test(q.q)).length };
     out.soonQ = bank.filter(q => tracks.find(c => c.id === q.c && c.soon)).length;
     out.text = JSON.stringify([tracks.map(c => Object.assign({}, c, { modules: c.modules.map(m => Object.assign({}, m, { track: undefined, lessons: m.lessons.map(l => Object.assign({}, l, { mod: undefined })) })) })), bank, BRAHMASTRA_UPDATES, BRAHMASTRA_VERSION]);
     out.defs = CERT_DEFS.filter(d => d.k.indexOf("bra:") === 0).map(d => ({ k: d.k, title: d.title, n: d.build().length }));
@@ -68,7 +76,18 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(/Insert a template/.test(r.entryBody) && /Manage › Note templates/.test(r.entryBody) && !/template[^.]*3 SAAG combinations/i.test(r.entryBody) && /Suggested SAAG/.test(r.entryBody), "the work-entry lesson keeps note templates and suggested SAAG as two facts", r.entryBody.slice(0, 200));
   t.check(/one email per client/.test(r.slaLine) && !/one email per person/.test(r.slaLine), "the Monday digest is one email per client (2.137.0), not one per person", r.slaLine);
   const vnum = v => v.split(".").map(Number).reduce((a, n) => a * 1000 + n, 0);
-  t.check(vnum(r.version.server) >= vnum("2.156.0") && vnum(r.version.page) >= vnum("2.170.0"), "the module follows Brahmastra 2.156.0 (page 2.170.0) or later", r.version);
+  t.check(vnum(r.version.server) >= vnum("2.175.0") && vnum(r.version.page) >= vnum("2.191.0"), "the module follows Brahmastra 2.175.0 (page 2.191.0) or later", r.version);
+  /* 2.157.0 to 2.175.0 (17 December 2026) */
+  t.check(/no team lead re-audit/.test(r["L_bra-audit-biller"]) && /no team lead re-audit/.test(r["L_bra-audit-tl"]) && !/The team lead re-audits/.test(r["L_bra-audit-biller"] + r["L_bra-audit-tl"]) && /Accept and do the rework/.test(r["L_bra-audit-biller"]) && /Needs fixing/.test(r["L_bra-audit-biller"]) && /QA rework/.test(r["L_bra-audit-biller"]), "audit lessons: a rebuttal goes straight to the auditor (no team lead re-audit); Accept and do the rework, Needs fixing and the QA rework badge are taught (2.161.0)");
+  t.check(!r.reaudit.length, "no question still says the team lead re-audits a rebuttal", r.reaudit);
+  t.check(/With EOB/.test(r["L_bra-entry"]) && /Without EOB/.test(r["L_bra-entry"]) && /never applied to the patient's other claims/.test(r["L_bra-entry"]) && /Without EOB/.test(r.route) && !/an EOB is a must/.test(r.route), "Claim Paid With EOB or Without EOB (2.163.0): taught in the entry and routing topics, and a Without EOB remittance is for one claim only");
+  t.check(!/Compare\b(?! with)/.test(JSON.stringify(r["L_bra-roles"]).replace(/Compare tab is gone|inventory compare/g, "")) && /Compare with/.test(r["L_bra-stack"]) && !r.compareTab.length, "Reports has no Compare tab (2.166.0); Compare with lives in People - Stack Rank", r.compareTab);
+  t.check(/Audit › Claims/.test(r["L_bra-audit-tl"]) && /Past error/.test(r["L_bra-audit-tl"]) && !/Pick To audit/.test(r["L_bra-audit-tl"]) && !r.toAudit.length, "the audit lesson uses Audit › Claims and the suggested sample; To audit is gone (2.169.0)", r.toAudit);
+  t.check(/Sent back to AR › By Submission/.test(r["L_bra-needs"]) && !/\*\*At Submission by mistake:\*\* Return to AR/.test(r["L_bra-needs"]) && /Supervisor review/.test(r["L_bra-needs"]), "Needs attention: At Submission by mistake moved to Sent back to AR › By Submission; ledger rows come after the posting supervisor's review");
+  t.check(/Return to biller/.test(r["L_bra-claim-actions"]) && /No error/.test(r["L_bra-claim-actions"]) && /sends its ledger row to AR/.test(r["L_bra-claim-actions"]), "claim actions teach Return to biller (Error or No error) and the posting supervisor's reopen of a Posting-closed claim");
+  t.check(/same access as the lead on a claim/.test(r["L_bra-roles"]) && /Must/.test(r["L_bra-client-setup"]) && /daily target/.test(r["L_bra-client-setup"]) && /Past uploads \/ undo a file/.test(r["L_bra-upload"]) && /Ask Sarthi/.test(r["L_bra-biller-role"]) && /Earlier work/.test(r["L_bra-myday"]), "AR backup claim powers, the Must tag and desk targets, Past uploads / undo a file, Ask Sarthi and the Earlier work card are taught");
+  t.check(!/not started yet/.test(r["L_bra-posting-soon"]) && /Send to supervisor review/.test(r["L_bra-posting-soon"]) && !/not a daily target/.test(r["L_bra-submission-soon"]), "Coming soon text: Posting QA is built, mismatches go to supervisor review; desks now have a daily target");
+  t.check(Object.values(r.qNew).every(n => n >= 1), "new questions test Without EOB, Return to biller, rebuttal to the auditor, Audit › Claims, AR backup claim powers and the Must tag", r.qNew);
   t.check(/TFL or AFL ends within 15 days/.test(r.fu) && /2\.154\.0/.test(r.fu), "the follow-up topic teaches the 2.154.0 rule: a TFL or AFL within 15 days moves the follow-up to today", r.fu.slice(0, 200));
   t.check(/Need to submit/.test(r.route) && /Client to refile/.test(r.route) && /Sent to reprocess/.test(r.route) && /Resubmission Completed by AR/.test(r.route), "the routing topic names the 4 resubmission actions of 2.155.0", r.route.slice(0, 200));
   t.check(!/—/.test(r.text), "no em dash anywhere in the Brahmastra lessons, questions or updates");
@@ -88,7 +107,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     days: [...document.querySelectorAll("#braTree details.day")].map(d => d.querySelector(".dtitle").textContent),
     soonQuiz: document.querySelectorAll('#braTree details.day.soon .dayquiz').length, liveQuiz: document.querySelectorAll('#braTree details.day:not(.soon) .dayquiz').length
   }));
-  t.check(tab.ver.includes(r.version.server) && /15 December 2026/.test(tab.ver), "the module page shows the Brahmastra version and date", tab.ver);
+  t.check(tab.ver.includes(r.version.server) && /17 December 2026/.test(tab.ver), "the module page shows the Brahmastra version and date", tab.ver);
   t.check(tab.upd >= 1, "the module page shows the updates list");
   t.check(/^AR users/.test(tab.days[0]) && /^AR supervisors and account leaders/.test(tab.days[1]) && /Posting users.*Coming soon/.test(tab.days[2]) && /Submission users.*Coming soon/.test(tab.days[3]), "the tab groups the topics by role, with Posting and Submission marked Coming soon", tab.days);
   t.check(tab.soonQuiz === 0 && tab.liveQuiz >= 11, "Coming soon tracks have no quiz boxes; live tracks have one per module and a practice round", tab);
