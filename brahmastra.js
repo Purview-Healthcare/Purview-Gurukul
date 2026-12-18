@@ -20,8 +20,8 @@
       brahmastra-saag.js. When Brahmastra changes lib/saag.js, copy it there (its top comment says how),
       then check the stories, the outcomes (OUT) and the next-step cases (NEXT) still match. */
 "use strict";
-const BRAHMASTRA_VERSION={server:"2.185.0",page:"2.201.0",date:"2026-12-17",
-  label:"Brahmastra 2.185.0 (page 2.201.0), docs and owner notes of 17 December 2026"};
+const BRAHMASTRA_VERSION={server:"2.191.0",page:"2.207.0",date:"2026-12-18",
+  label:"Brahmastra 2.191.0 (page 2.207.0), docs and owner notes of 18 December 2026"};
 /* The work day of each role, in order. Every question of a live track names one of its steps in "s".
    The assessment takes questions from every step and shows the score by step. */
 const BRAHMASTRA_STEPS={
@@ -39,6 +39,9 @@ const BRAHMASTRA_CERT_GUIDE=[
  {who:"Posting and Submission people",take:["posting","submission"]}
 ];
 const BRAHMASTRA_UPDATES=[
+ {date:"2026-12-18",by:"Brahmastra docs",title:"EV in Review, Submission routing, Apply a review file (2.186.0 to 2.191.0, page 2.207.0)",
+  summary:"In Needs attention, Review, Back to the department now has EV when the client has an EV person and no desk has the claim; the claim waits With EV, and EV can send it back first on the AR biller's list with a note. A client can route Submission work to different people by payer or by Vision or Medical (set on the client card); billers still pick Need to submit, and the claim history shows a Submission routing line. Team leads can apply a review file on Claims (Exclude, Add to AR or Skip, with a preview). Submission people and backups can act on the client's Rejections claims. Every desk team lead audits every client in their scope. The SAAG matrix did not change. The 3+ follow-ups list is still in Needs attention.",
+  lessons:["bra-needs","bra-routing","bra-client-setup","bra-claim-actions","bra-backup","bra-audit-tl","bra-submission-soon"]},
  {date:"2026-12-18",by:"Gurukul",title:"Claim scenarios in both certificates",
   summary:"New topic and questions: Claim scenarios: picking SAAG and what happens next. A claim story asks which status and sub-status you pick, which action, what happens when you save (desk, bucket, follow-up date, what comes back to AR), the EOB paths to Payment posting (With EOB and Without EOB) and your next step in Brahmastra. The answers come from the real SAAG matrix, and the amounts and dates are made up fresh every time. Each test of 25 now has 8 claim scenarios (AR user) or 6 (supervisor), and the practice rounds have them too.",
   lessons:["bra-scen-ar","bra-scen-sup"]},
@@ -83,9 +86,10 @@ const BRAHMASTRA_QUIZ=[];
 const BRAHMASTRA_SCEN={share:{},of:25,make:()=>[],ready:false};
 
 (function(){
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 17 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 18 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D1="2026-12-17"; /* lessons last changed on 17 December 2026 */
 const D0="2026-12-15"; /* lessons not changed since 15 December 2026 */
 
 const TRACKS=[
@@ -111,7 +115,7 @@ const TRACKS=[
   tips:["Never share your code or password. Brahmastra never tells anyone if an account exists.","Some older notes say a session lasts 24 hours. The current rule (2.135.0) is 30 minutes idle and 12 hours at most."],
   remember:"Name, then code (first time), then password. Code: 6 digits, 10 minutes. 5 wrong passwords = 1 hour lock. Idle 30 minutes or 12 hours = sign in again.",
   source:S("docs/rules/06-accounts-and-sign-in.md and 01-roles-and-roster.md")},
- {id:"bra-biller-role",title:"What a biller can and cannot do",upd:D,
+ {id:"bra-biller-role",title:"What a biller can and cannot do",upd:D1,
   keywords:["brahmastra biller","ar caller","ar agent","biller screens","what can a biller do","brahmastra settings","bell","my clients","my allocations","brahmastra search","ctrl k","feedback tab","ask sarthi","sarthi","help bot","ask me anything"],
   line:"A biller works only their own allocated claims, on clients they are on. A biller cannot open RACI, the Escalation tracker, Change history, Live status, Needs attention, Allocate, Inventory upload or the Stack report.",
   body:[
@@ -128,7 +132,7 @@ const TRACKS=[
   source:S("docs/rules/01-roles-and-roster.md and 09-biller-day-claim-reports.md")}
 ]},
 {id:"bra-ar-b",short:"Brahmastra My day",title:"My day and saving a work entry",blurb:"The order of your claims, the SAAG and the note, closing a claim and the follow-up date.",lessons:[
- {id:"bra-myday",title:"My day: your list for today",upd:D,
+ {id:"bra-myday",title:"My day: your list for today",upd:D1,
   keywords:["my day","work the next claim","row colours","row colors","green row","yellow row","white row","urgent claim","dow filter","one claim open","claim profile","suggested next steps","earlier work","before brahmastra","claim history","jump to latest","newest first","returned to biller","qa rework badge","operations tab","audit tab history","review feedback","review found","to do box"],
   line:"My day shows your claims in priority order, with urgent claims (red Urgent tag) on top. Press Work the next claim, or click a row. You can have only one claim open at a time.",
   body:[
@@ -160,7 +164,7 @@ const TRACKS=[
   ],
   remember:"Rejected 100, Denied 90. 75 to 90 days old scores most for age. Escalated +10, skip −5, Low value halves the total.",
   source:S("docs/rules/08-inventory-allocation-help.md and 10-limits-and-development.md")},
- {id:"bra-entry",title:"Saving a work entry: SAAG and the note",upd:D,
+ {id:"bra-entry",title:"Saving a work entry: SAAG and the note",upd:D1,
   keywords:["saag","saag status","sub-status","sub status","action","work entry","effective matrix","bucket","note format","dos clm denial source ref","pre call check","rca findings","closing entry","field limits","unable to get status","need to allow some time","note template","insert a template","suggested saag","saag suggestions","claim paid","with eob","without eob","remit line","service lines","no eob payer"],
   line:"Pick SAAG Status, then Sub-status, then Action (only valid combinations). The Effective Matrix sets the bucket. Then fill the note: DOS, CLM#, DENIAL, SOURCE, REF, PRE CALL CHECK and RCA/FINDINGS. A note under the SAAG tells you where the claim goes before you save.",
   flow:{steps:["Pick **SAAG Status**","Pick **Sub-status**","Pick **Action** (it decides where the claim goes)","Check the **bucket**: Payer, Client, Closed or Purview","Fill **DOS** (MM/DD/YYYY), **CLM#**, **DENIAL**, **SOURCE**, **REF**, **PRE CALL CHECK**, **RCA/FINDINGS**","**Save**"],to:"A follow-up date, a closed claim, or a desk"},
@@ -201,7 +205,7 @@ const TRACKS=[
 ]},
 {id:"bra-ar-c",short:"Brahmastra hand-offs",title:"Desks, rechecks, posted claims and getting help",blurb:"Where a claim goes on save, the hourly no-notes rule, rechecks after resubmission, the ledger review card, and what to do when you are stuck.",lessons:[
  {id:"bra-routing",title:"Where the claim goes when you save",upd:D,
-  keywords:["need to resubmit","need to post","posting correction","need to submit paper claim","paper claim","need to submit","client to refile","sent to reprocess","resubmission completed by ar","submission desk","rejections desk","payment posting desk","hand off","handoff","eob must","with eob","without eob","no notes no desk","sent back to ar","bucket locked"],
+  keywords:["need to resubmit","need to post","posting correction","need to submit paper claim","paper claim","need to submit","client to refile","sent to reprocess","resubmission completed by ar","submission desk","rejections desk","payment posting desk","hand off","handoff","eob must","with eob","without eob","no notes no desk","sent back to ar","bucket locked","submission routing","routed","vision or medical","ev answered","need assistance from ev"],
   line:"Only the SAAG action decides where the claim goes. Need to submit (or the older Need to Resubmit) goes to Submission (Rejections first for a rejected claim). Need to Post or Posting Correction goes to Payment posting, with the EOB attached, or with the service lines typed as Without EOB. Need to Submit Paper Claim and Client to refile stay with you, bucket Client. Every other action stays with AR.",
   compare:{title:"Action and where it goes",head:["Action","Goes to","Status and bucket"],rows:[["Need to submit / Need to Resubmit","Submission desk (Rejections person first for a rejected claim, when the client has one)","Pending-Submission, bucket Purview"],["Need to Post / Posting Correction","Payment posting desk; EOB attached, or Without EOB lines typed","AR Closed-Pending Posting, bucket Closed"],["Need to Submit Paper Claim / Client to refile","No desk: the client sends or refiles the claim; stays with you","Pending-Client Assistance, bucket Client"],["Sent to reprocess / Resubmission Completed by AR","Stays with you, 15-day follow-up","Pending-Collectible Insurance, bucket Payer"],["Any other action","Stays with AR","Follow-up date set"]]},
   body:[
@@ -209,7 +213,9 @@ const TRACKS=[
    "**No notes, no desk.** Every hour, a Submission hand-off whose claim has no AR notes goes back to AR. A Posting hand-off with no AR notes, or with no EOB, goes back too. A Without EOB claim stays at Posting with no EOB file, because its typed lines are the remittance. AR notes means findings of 8 characters or more. The reason says what is missing.",
    "**Without EOB lines go to the ledger (2.164.0).** Each typed service line is written into the client's Posting ledger of the month, with a comment naming the biller who typed it. The Posting desk gets the amounts filled in from your entry.",
    "**Misrouted claims.** A claim sent to Submission by mistake comes back at once into the team lead's Needs attention › Sent back to AR › By Submission.",
-   "**Bucket locked.** On workflow actions the bucket is locked. Paper claims are locked to bucket Client."
+   "**Bucket locked.** On workflow actions the bucket is locked. Paper claims are locked to bucket Client.",
+   "**Submission routing (2.190.0).** A client can give Submission work to different people by payer, or by the Vision or Medical Type. For you nothing changes: pick Need to submit and the claim goes to Submission. The claim history then shows a Submission routing line, and the desk row says Routed and why. A rejected claim still goes to the Rejections person first.",
+   "**Back from EV (2.189.0).** A desk or your team lead can ask EV for help on a claim. When EV picks Done and sends it to the AR biller, it comes first on your list today with EV's note. Read the note, then work the claim."
   ],
   tips:["Since 2.155.0 (15 December 2026) there are 4 more actions. Need to submit works like Need to Resubmit. Client to refile works like a paper claim.","For Need to Post, attach the EOB (With EOB) or type every service line (Without EOB), and write what to post. For Need to submit, write what to resubmit and why.","Some older docs send paper claims to Submission. Since 2.143.0 paper claims belong to the client: no desk, bucket Client."],
   remember:"Need to submit or Resubmit = Submission (Rejections first if rejected). Post = Posting + EOB, or Without EOB typed lines. Paper or Client to refile = stays with you, bucket Client. No notes (8+ characters) = back to AR within the hour.",
@@ -225,7 +231,7 @@ const TRACKS=[
   ],
   remember:"Recheck after the client's recheck time (48 working hours at most): Accepted or Rejected again. Ledger 'Posted - closed' = you check the CPTs and close. Posting desk Completed = closed, notes locked.",
   source:S("docs/rules/04-desks-posting-submission-rejections.md and 09")},
- {id:"bra-stuck",title:"Stuck on a claim: flag, skip or get the status",upd:D,
+ {id:"bra-stuck",title:"Stuck on a claim: flag, skip or get the status",upd:D1,
   keywords:["flag for my team lead","escalate a claim","flagged by billers","skip for now","skip a claim","portal down","stuck on a claim","no portal login","unable to get status","need portal access","need supervisor assistance","claim inquiry sent"],
   line:"Need your team lead's answer? Fill the work form, tick Flag for my team lead (escalate) and save. Blocked for a short time, like a portal that is down? Press Skip for now with a reason. No status and no portal login? Unable to Get Status › Required portal Login › Need Portal Access.",
   flow:{steps:["Can you finish the claim now? Work it and **save**","You need your team lead's decision: fill the form, tick **Flag for my team lead (escalate)**, **save**","Blocked only for a while (portal down): **Skip for now** with a reason","No status and no login: **Unable to Get Status › Required portal Login › Need Portal Access**"],to:"The claim never just sits open in your tab"},
@@ -240,7 +246,7 @@ const TRACKS=[
   source:S("docs/rules/08-inventory-allocation-help.md, 02 and the app help topics escalate and skip")}
 ]},
 {id:"bra-ar-d",short:"Brahmastra quality",title:"Tasks, quality and My stack",blurb:"Team tasks, Audit › My quality, rebuttals and rework, and how your monthly Stack is worked out.",lessons:[
- {id:"bra-tasks-biller",title:"Team tasks from your team lead",upd:D,
+ {id:"bra-tasks-biller",title:"Team tasks from your team lead",upd:D1,
   keywords:["team tasks","my tasks","tasks from your team lead","task status","in progress","completed","need help from team lead","task comment","task files","end of day","missed tasks"],
   line:"Tasks from your team lead show on My day and in My tasks. Update the count done and the status: In progress, Completed, or Need help from team lead. Add a comment and files if needed.",
   body:[
@@ -254,7 +260,7 @@ const TRACKS=[
   ],
   remember:"Update count and status. Need help = comment. Completed with some left = comment. Task items count toward productivity. Allocated claims not worked = missed tasks on RACI.",
   source:S("docs/rules/05-tasks-escalations-digest-wfm.md and 03")},
- {id:"bra-audit-biller",title:"Audit › My quality: scores, rebuttals and rework",upd:D,
+ {id:"bra-audit-biller",title:"Audit › My quality: scores, rebuttals and rework",upd:D1,
   keywords:["my quality","qa score","audit","rebut","rebuttal","48 working hours","accept audit","accept and do the rework","rework","needs fixing","qa rework","supervisor return","fatal error","qa pass mark 98","qa target","outlier"],
   line:"Audit › My quality shows your QA score, audits, errors and QA notes. On an audit with an error you press Rebut (within 48 working hours) or Accept and do the rework. A rebuttal goes straight to the auditor. Every audit with an error needs rework.",
   body:[
@@ -268,7 +274,7 @@ const TRACKS=[
   ],
   remember:"Fatal = 0%. Pass 98%. Rebut within 48 working hours, straight to the auditor (no team lead re-audit), or Accept and do the rework. Rework = first on your list with a Needs fixing list, done when you save an entry.",
   source:S("docs/rules/07 (settings, cloud folders and QA) and 09-biller-day-claim-reports.md")},
- {id:"bra-mystack",title:"My stack: your monthly score",upd:D,
+ {id:"bra-mystack",title:"My stack: your monthly score",upd:D1,
   keywords:["my stack","stack","stack rank","productivity points","quality points","attendance points","time on system","locked month","stack bands","pkt","team player"],
   line:"My stack on My day shows your last locked month (Stack, total and %), a trend of earlier locked months, and how it was worked out. The associate Stack is out of 40.",
   compare:[
@@ -291,7 +297,7 @@ const TRACKS=[
  truth:"Brahmastra itself and its docs are the source of truth. If the screen and this page differ, follow the screen and send Feedback.",
  modules:[
 {id:"bra-sup-a",short:"Brahmastra roles",title:"Roles, the top bar and your team",blurb:"Who is a team lead, what SMEs, AR backups, managers, VPs and admins can do, and the team list.",lessons:[
- {id:"bra-roles",title:"Supervisor roles and their limits",upd:D,
+ {id:"bra-roles",title:"Supervisor roles and their limits",upd:D1,
   keywords:["team lead","sme","sr team lead","ar backup","team lead view","assistant manager","manager","vice president","vp","admin","no access","who can unlock","audit trail","top bar","work claims audit live reports manage","backup has lead access","desk backup 2","reports sub tabs"],
   line:"Shastra SMEs, Team Leads and Sr Team Leads are team leads for their own projects (SMEs with limits). Managers see their projects and those of everyone below them. The VP sees every project. The admin can do everything a team lead can, plus roster, audit trail and admin-only fixes.",
   compare:{title:"Who can do what",head:["Role","Can","Cannot"],rows:[["SME","Team lead screens for own projects; read RACI; log and update escalations; give team tasks; audit where SMEs audit","Share clients; edit RACI; give the 24-hour escalation reason; use the Stack report or upload Extra production"],["Team lead","Clients, RACI rows, upload, allocate, Needs attention, tasks, escalations, team list, coaching, reports, audit","Make team leads; add or delete people; type Stack for another team lead's people; lock or unlock Stack; change own targets; audit own work"],["AR backup (biller)","Team lead view and powers on clients where they are AR person or backup, also on a claim of that client (open and work another biller's claim, edit entries); keeps My day","Team lead powers on another client's claim; keeps the view after being taken off"],["Manager (AM, Manager, Sr Manager)","All team lead work across their span; lock the Stack month; Monday digest of their span","Unlock a Stack month; open the Audit trail"],["VP (and AVP)","Every client; Audit trail; send this week's digest now","Be removed from RACI Informed; unlock Stack months"],["Admin","Roster, Audit trail, server errors, make team leads, start a client fresh, unlock Stack months, SAAG file labels","(Nobody else opens Drishti as Admin)"]]},
@@ -319,7 +325,7 @@ const TRACKS=[
 ]},
 {id:"bra-sup-b",short:"Brahmastra clients",title:"Clients, RACI and sharing",blurb:"What a new client needs, the 12 profile steps, desk TAT and recheck time, RACI and sharing.",lessons:[
  {id:"bra-client-setup",title:"Adding a client and its profile",upd:D,
-  keywords:["add client","new client","client profile","edit profile","12 steps","scope of work","target per scope","tat per scope","recheck time","posting tat","submission tat","locations optional","ev folders optional","start a client fresh","must tag","create client","posting daily target","submission daily target","set target"],
+  keywords:["add client","new client","client profile","edit profile","12 steps","scope of work","target per scope","tat per scope","recheck time","posting tat","submission tat","locations optional","ev folders optional","start a client fresh","must tag","create client","posting daily target","submission daily target","set target","submission routing","who does submission","vision","medical","type column"],
   line:"Since 2.153.0 a new client needs only 4 things: the name, the scope of work, a target (or TAT) per scope, and RACI (who is responsible) per scope. Locations, EV folders and a second EV supervisor are optional.",
   body:[
    "**Who becomes accountable.** The team lead who adds a client becomes its AR accountable person by default.",
@@ -327,6 +333,7 @@ const TRACKS=[
    "**Add client is the same card (page 2.178.0).** It shows steps 1 to 12 from the start. Steps 1, 2, 4 and 6 (Details, Scope, Target and TAT, Accountable team leads) carry a red **Must** tag. Each step shows a tick (done) or ! (still needed). Quality & Audit and AR billers can be filled before Create client. Steps 8, 10, 11 and 12 need the client to exist. After Create client the card stays open as Edit profile.",
    "**Folders made at once.** Every new client gets its QA folders (QA AR and QA EV), this month's Production files and the AR QA tracker.",
    "**Desk daily targets (2.172.0).** A client with Payment posting or Submission in scope has a daily target per person: $ posted a day for Posting, claims a day for Submission. It is not needed to save the client; Set target shows while it is missing. The desk's supervisor on the client, a team lead of the client, or the admin sets it.",
+   "**Submission routing (2.190.0).** On the client card, People and desks, Who does Submission, a team lead or above can route Submission work to different people. The first rule that fits wins: a payer rule (for example one payer to one person), then the Type column (Vision or Medical). If Type is empty and the payer can be either (BCBS), the claim waits for the Submission person to press Vision or Medical. If Type is empty for any other payer, the Vision payer list decides and every other payer is Medical. Off: every claim goes to the Submission person, as before. AR billers are not routed, and a rejected claim still goes to the Rejections person first.",
    "**Desk times.** Posting and Submission TAT are in working hours (24 to start). The Submission recheck time is 1 to 48 working hours; a number above 48 is saved as 48.",
    "**Responsible people.** Set them per scope (AR follow-up, Payment posting, Submission, Rejections, EV), each with up to 2 backups. Backup 2 needs backup 1. Being made responsible gives access at once, a bell line for two weeks and an email.",
    "**Admin only.** Start a client fresh (type the name to confirm; it cannot be undone)."
@@ -347,7 +354,7 @@ const TRACKS=[
   source:S("docs/rules/03-client-profile-search-digest-raci.md")}
 ]},
 {id:"bra-sup-c",short:"Brahmastra allocation",title:"Inventory upload and allocation",blurb:"One smart upload, Assign To Emp ID, the daily limit, the 5 PM run, urgent claims and what you may close or reopen.",lessons:[
- {id:"bra-upload",title:"Uploading inventory: one smart upload",upd:D,
+ {id:"bra-upload",title:"Uploading inventory: one smart upload",upd:D1,
   keywords:["upload inventory","inventory upload","inventory and allocation","upload fresh inventory here","upload worked claims here","upload everything here","past uploads","undo a file","patient details missing","smart upload","fresh claim","worked claim","un touch","assign to emp id","undo upload","credit balance","zero balance","chunks of 250","inventory snapshot","write-off approval","file labels"],
   line:"Inventory & allocation is one page (2.174.0): 1 Upload your claims, 2 Allocate. Pick the client, then Upload fresh inventory here, Upload worked claims here, or Upload everything here. Each claim is still sorted Fresh or Worked by itself. Fresh claims go to the pool. Worked claims get a follow-up date.",
   body:[
@@ -363,7 +370,7 @@ const TRACKS=[
   ],
   remember:"Fresh = no date worked, no follow-up, empty or '-' comment, or Un touch. Paid or zero balance closes. Credit balance excluded. Named claims wait for their biller. Undo once, from Past uploads / undo a file.",
   source:S("docs/rules/08-inventory-allocation-help.md")},
- {id:"bra-allocate",title:"Allocating claims and the daily limit",upd:D,
+ {id:"bra-allocate",title:"Allocating claims and the daily limit",upd:D1,
   keywords:["allocate","allocation","daily limit","target plus 10","target + 10","smart batching","payer batching","patient batching","round robin","balance the dollars","5 pm allocation","auto allocation","urgent allocation","pool","claims to assign a day"],
   line:"Allocate is part 2 of the Inventory & allocation page: pick the client (location optional), filter the pool, choose a strategy, preview, assign. Each biller can get at most their daily target + 10 a day; target 25 gives 35. The server checks it claim by claim.",
   body:[
@@ -378,7 +385,7 @@ const TRACKS=[
   remember:"Limit = target + 10 (25 gives 35). Urgent not counted. 5 PM run Mon to Fri, 17:00/17:10/17:20 IST, top-up only. Never before the follow-up date.",
   source:S("docs/rules/08-inventory-allocation-help.md and 05")},
  {id:"bra-claim-actions",title:"Reassign, close, exclude and reopen",upd:D,
-  keywords:["reassign","return to pool","close claim","exclude claim","reopen claim","posting closed claim","desk has claim","give for review","return to biller","team lead actions","error return","no error return","bulk return to biller","supervisor return"],
+  keywords:["reassign","return to pool","close claim","exclude claim","reopen claim","posting closed claim","desk has claim","give for review","return to biller","team lead actions","error return","no error return","bulk return to biller","supervisor return","apply a review file","review file","add to ar","bulk exclude"],
   line:"A team lead can reassign, return unworked claims to the pool, close, exclude or reopen a claim, but not while a desk still has it, and never a claim Posting closed. Return to biller works any time except on a Posting-closed claim; a claim at a desk waits there and comes to the biller when the desk finishes.",
   body:[
    "**Return to biller (2.158.0).** A team lead or account manager (and up) opens the claim profile, Team lead actions › Return to biller, any number of times. Two notes are needed: why, and what the biller must do now. The claim goes first on the biller's list (reopened if closed, completed or excluded) with a notice. The note shows on top of the claim until the biller saves an entry. Billers and desk people cannot do it.",
@@ -387,9 +394,10 @@ const TRACKS=[
    "**At a desk.** A claim still with Posting, Submission or Rejections stays there and comes to the biller when the desk finishes.",
    "**Posting closed.** Nobody reopens, excludes, re-closes or returns it. It reopens only by a later inventory file that lists it as open, or when the posting supervisor sends its ledger row to AR (2.171.0): then it reopens for the AR team lead as 'Reopened by the Payment Posting supervisor', and older entries stay locked.",
    "**Reassign counts as reviewed.** A sent-back claim given out with Reassign or Urgent counts as reviewed.",
-   "**Biller edits.** A biller's edit never undoes a team lead's Close or Exclude."
+   "**Biller edits.** A biller's edit never undoes a team lead's Close or Exclude.",
+   "**Apply a review file (2.190.0).** On Claims, the admin or the client's team lead picks the client and a team lead's answered review sheet. Each answer becomes Exclude, Add to AR or Skip. A preview comes first, then Apply. Exclude works like Exclude on the Claims list: a claim a desk has now, or one Posting closed, stays as it is. Add to AR adds a claim that is not in Brahmastra as a fresh open claim in the pool (Source Review file), and allocation gives it out."
   ],
-  remember:"Reassign, close, exclude, reopen: not while a desk has it. Never a Posting-closed claim. Return to biller: two notes, Error (score down, rework) or No error (no score change); at a desk it waits for the desk.",
+  remember:"Reassign, close, exclude, reopen: not while a desk has it. Never a Posting-closed claim. Review file: preview, then Apply (Exclude, Add to AR or Skip). Return to biller: two notes, Error (score down, rework) or No error (no score change); at a desk it waits for the desk.",
   source:S("docs/rules/04, 08 and 09-biller-day-claim-reports.md")}
 ]},
 {id:"bra-sup-d",short:"Brahmastra floor",title:"Live, Needs attention, tasks and escalations",blurb:"Floor now, absence and Reallocate equally, the Needs attention lists, team tasks and the Escalation tracker.",lessons:[
@@ -406,11 +414,12 @@ const TRACKS=[
   remember:"Refresh 30 s. Idle = 30 minutes with no entry. Not logged in alert after 1 hour. Half day = 4 hours.",
   source:S("docs/rules/02-dashboard-and-sla.md")},
  {id:"bra-needs",title:"Needs attention and claims sent back to AR",upd:D,
-  keywords:["needs attention","sent back","sent back by posting","sent back by submission","review four notes","give for review","client requests","chase the client","named biller can't take it","tfl under 10 days","3+ follow-ups","from ledger","sent back to ar","by payment posting","by submission","supervisor review","at submission by mistake","can't close yet","past tat","18:30 email","flagged by billers","3+ follow-ups"],
+  keywords:["needs attention","sent back","sent back by posting","sent back by submission","review four notes","give for review","client requests","chase the client","named biller can't take it","tfl under 10 days","3+ follow-ups","from ledger","sent back to ar","by payment posting","by submission","supervisor review","at submission by mistake","can't close yet","past tat","18:30 email","flagged by billers","with ev","send to ev","back to the department","ev answered"],
   line:"Needs attention lists what you must act on: claims flagged by billers, client requests, claims Sent back to AR (By Payment posting, By Submission, From ledger), Named biller can't take it, 3+ follow-ups, Team tasks and more. Review a claim with four notes, then send it to a biller or back to the department.",
   body:[
    "**Flagged by billers.** A biller ticked Flag for my team lead (escalate) and saved. Answer it here. The biller gets a bell line when you answer. It turns red after 48 working hours.",
    "**Review.** Four notes go to the timeline: why it came, what was reviewed, findings, next action. Send it to the sending biller, another biller (first on their list), or back to the department. Or use Give for review in bulk.",
+   "**EV is a department too (2.189.0).** In Review, Back to the department, you can pick EV when the client has an EV person and no desk has the claim. The claim then waits With EV. EV answers with Done and a note: back to you, to the AR biller (first on their list today), to Submission or to Posting. On a desk the claim shows EV answered with EV's note.",
    "**Sent back.** Turns red after 48 working hours. It leaves the list once a biller saves an entry. The count shows only claims still to review. A claim returned to AR 3 times escalates to the AR team lead.",
    "**Client requests.** Send to the client and mark Sent (email, portal, call or fax). Unsent requests turn red after 48 working hours. No answer 3 working days after sending brings the claim back as 'Chase the client'.",
    "**Named biller can't take it.** TFL (DOS + payer TFL days) under 10 days. A pop-up repeats every hour; a bell at 18:00 IST. Use Give or Give all as suggested.",
@@ -420,7 +429,7 @@ const TRACKS=[
    "**3+ follow-ups, still open.** Claims billers worked 3 times or more that are not paid and not waiting on the client. It is a highlight for team leads and backups to review: the claims stay in allocation as they are, and they do not add to the Needs attention number.",
    "**From the file is gone (page 2.201.0).** Write-off approval, bill-patient approval and portal access now get a SAAG line on upload. Every list has Download CSV."
   ],
-  remember:"Review = 4 notes. Sent back red after 48 working hours. 3 returns = escalated. TFL under 10 days = Named biller can't take it. Can't close yet up to 30 days.",
+  remember:"Review = 4 notes, then a biller or back to the department (EV too, when no desk has it). Sent back red after 48 working hours. 3 returns = escalated. TFL under 10 days = Named biller can't take it. Can't close yet up to 30 days.",
   source:S("docs/rules/03, 04, 05 and 08")},
  {id:"bra-tasks-tl",title:"Giving team tasks",upd:D0,
   keywords:["add task","team task","task tat","24 or 72 working hours","task files","task reminder","10:00 ist","remind","close the task","task name 160"],
@@ -447,7 +456,7 @@ const TRACKS=[
   source:S("docs/rules/05-tasks-escalations-digest-wfm.md")}
 ]},
 {id:"bra-sup-e",short:"Brahmastra reports",title:"Stack, SLA, digests and audits",blurb:"The Stack report and its lock, SLA bands, the Monday digest, and running audits.",lessons:[
- {id:"bra-stack",title:"Reports › People - Stack Rank",upd:D,
+ {id:"bra-stack",title:"Reports › People - Stack Rank",upd:D1,
   keywords:["stack report","stack rank","lock stack month","unlock stack","pkt","team player","team handling","client forefront","extra production","team lead stack","stack bands","cut at 2 decimals","compare with","what changed","copy for 1:1s","last month","pick month","custom dates","payment posting stack"],
   line:"The Stack report gives a monthly Stack per associate and team lead. Team leads type PKT %, Team player and fallback values for their own people. Managers tick Team handling and Client forefront, and lock the month from 05:00 IST on the 1st. Only the admin unlocks.",
   body:[
@@ -461,7 +470,7 @@ const TRACKS=[
   compare:{title:"Stack bands",head:["Associate Stack %","Band","Team lead Stack %","Band"],rows:[["92 or more","5","96 or more","5"],["85","4","91","4"],["72","3","86","3"],["70","2","81","2"],["65","1","76","1"]]},
   remember:"Team leads type for their own people only. Managers lock from 05:00 IST on the 1st. Only admin unlocks. Cut at 2 decimals. Compare with lives inside Stack Rank.",
   source:S("docs/rules/02-dashboard-and-sla.md")},
- {id:"bra-sla",title:"SLA, Monday digest, Client 360 and month end",upd:D,
+ {id:"bra-sla",title:"SLA, Monday digest, Client 360 and month end",upd:D1,
   keywords:["sla","sla bands","drishti","sla scorecard","over 90 target","15 percent","monday digest","day summary","client 360","team status","below the mark","email recipients","month-end checklist","turning 90 in 7 days"],
   line:"SLA bands: green 90 and above, amber 80 to 89, red under 80. The over-90-days target is 15%. The Monday digest goes from about 08:30 IST on Mondays: one email per client, To the Accountable desk team lead.",
   body:[
@@ -479,7 +488,7 @@ const TRACKS=[
   source:S("docs/rules/02, 03, 05 and 09")},
  {id:"bra-audit-tl",title:"Running audits on the Audit tab",upd:D,
   keywords:["audit tab","audit claims","suggested sample","past error","my audit set","stage target only","to audit","data audit","call audit","voip","sampling","pip","ojt","observation","outlier","fresher","rebuttal verdict","rework","needs fixing","client quality target","error list"],
-  line:"Team leads and SMEs audit claims on their own clients (on by default), along with the client's QA people. Since 2.180.0 everyone on the client's RACI but R can audit too, AR backups included. Open Audit › Claims, pick a claim (the suggested sample or any other), choose Data Audit or Call Audit (VOIP# needed), and mark each error Yes or No (Yes needs a note).",
+  line:"Team leads and SMEs audit claims on their own clients (on by default), along with the client's QA people. Since 2.180.0 everyone on the client's RACI but R can audit too, AR backups included. Since 2.188.0 every desk team lead (Payment posting, Submission or Rejections) audits every client in their scope too, even when the profile names someone else. Open Audit › Claims, pick a claim (the suggested sample or any other), choose Data Audit or Call Audit (VOIP# needed), and mark each error Yes or No (Yes needs a note).",
   compare:{title:"Sampling by stage",head:["Stage","Share of work audited"],rows:[["PIP / QIP","100%"],["OJT fresher","80 to 100%"],["OJT experienced","60 to 80%"],["Production fresher","40 to 50%"],["Observation","30 to 40%"],["Outlier","20 to 30%"],["Production experienced","5 to 10%"]]},
   body:[
    "**Errors.** 20 errors: 11 fatal, 8 major, 1 non-fatal. Any fatal error = 0%.",
@@ -507,11 +516,11 @@ const TRACKS=[
    "**Your bell.** It rings for that client too: claims sent back to AR (desk returns, a balance left after posting, the admin sending a desk's claims back) and, from 18:00 IST on a working day, Named biller can't take it. Review sent-back claims with the four notes and give them out. Give near-TFL claims with Give or Give all as suggested.",
    "**When the lead is out.** Run the client's morning: check Live, mark people Out today and Rebalance, allocate (Urgent allocation when the client asks), send client requests and Mark sent, answer flagged claims before 48 working hours, and keep team tasks moving. Then go back to your own claims: both are your job.",
    "**Audit (2.180.0).** Everyone on the client's RACI but R can audit on Audit › Claims. Never audit your own work, and give the verdict on rebuttals of your audits.",
-   "**Desk backups.** On Payment posting, Submission or Rejections, the person, backup 1 and backup 2 all see the desk's whole queue for the client, with its count, and may assign, close and open its claims, whoever the hand-off names.",
+   "**Desk backups.** On Payment posting, Submission or Rejections, the person, backup 1 and backup 2 all see the desk's whole queue for the client, with its count, and may assign, close and open its claims, whoever the hand-off names. Since 2.186.0 the Submission person and backups can also act on that client's Rejections claims (assign, Completed, Need assistance, Can't close yet). A rejected claim still goes to the Rejections person first.",
    "**Taken off.** On your next click you are a biller again for that client."
   ],
   remember:"Backup client = lead view and powers, that client only. Other clients = biller. Own claims stay on My day. Bell rings for sent-back and near-TFL claims. Taken off = biller on the next click.",
-  source:S("docs/rules/01-roles-and-roster.md, 03, 07 and 08")}
+  source:S("docs/rules/01-roles-and-roster.md, 03, 04, 07 and 08")}
 ]}
 ]},
 /* ══════════════════════════════ Coming soon ══════════════════════════════ */
@@ -520,7 +529,7 @@ const TRACKS=[
  truth:"Coming soon: this section states only what the Brahmastra docs say today. It has no assessment yet.",
  modules:[
 {id:"bra-post-a",short:"Brahmastra Posting",title:"Posting desk: what is known",blurb:"Coming soon. Hand-offs from AR, desk choices, the amounts check, the Posting ledger and its Supervisor review, the posting audit and the Posting Stack.",lessons:[
- {id:"bra-posting-soon",title:"Coming soon: the Payment posting desk",upd:D,
+ {id:"bra-posting-soon",title:"Coming soon: the Payment posting desk",upd:D1,
   keywords:["posting desk","payment posting brahmastra","posting ledger","would do","allowed paid patient responsibility","desk choices","posting tat","send to supervisor review","supervisor review","without eob posting","posting audit","check-wise audit","posting stack","posting daily target","bulk choices"],
   line:"Coming soon. A Posting person sees only their desk: hand-offs from AR (Need to Post or Posting Correction), with a TAT in working hours set per client (24 to start) and a daily target of $ posted per person. Completing a hand-off closes the AR claim as Payment posted.",
   body:[
@@ -541,7 +550,7 @@ const TRACKS=[
  modules:[
 {id:"bra-sub-a",short:"Brahmastra Submission",title:"Submission and Rejections desks: what is known",blurb:"Coming soon. Need to submit hand-offs, Completed and the recheck, and claims that go back to AR.",lessons:[
  {id:"bra-submission-soon",title:"Coming soon: the Submission and Rejections desks",upd:D,
-  keywords:["submission desk","rejections desk","resubmission","submission ledger","submission tat","submission daily target","claims a day","rejections person","misrouted claims","bulk choices"],
+  keywords:["submission desk","rejections desk","resubmission","submission ledger","submission tat","submission daily target","claims a day","rejections person","misrouted claims","bulk choices","submission routing","upload new submission claims","need assistance from ev","submission runs rejections"],
   line:"Coming soon. The Submission desk gets Need to submit (and Need to Resubmit) hand-offs. A rejected claim goes to the Rejections person first. Completed sends the claim back to the biller with a 15-day follow-up and a recheck within the client's recheck time (48 working hours at most).",
   body:[
    "**Back to AR.** Claims with no AR notes go back every hour. Claims sent by mistake (any action other than Need to submit or Need to Resubmit) move at once to the AR team lead's Sent back to AR › By Submission.",
@@ -549,6 +558,9 @@ const TRACKS=[
    "**Paper claims.** They belong to the client, not to Submission (since 2.143.0).",
    "**TAT.** Rejections and the recheck use the Submission TAT. Submission TAT % counts submissions, resubmissions and Rejections tasks, not rechecks.",
    "**Daily target (2.172.0).** Each Submission person has a target of claims a day, set on the client. Submitters see their production against it on My quality.",
+   "**Submission runs its Rejections too (2.186.0).** The Submission person and backups can act on the client's Rejections claims, as the Rejections person does.",
+   "**Routing and new claims (2.190.0).** A client can route Submission work by payer or by Vision or Medical. Upload new submission claims adds claims that are not in Brahmastra and sends them to the routed person.",
+   "**Need assistance from EV (2.189.0).** Under More, a desk can ask the client's EV person for help. The step waits With EV (the TAT keeps running) and comes back as EV answered.",
    "**Not built yet.** Submission has no QA audit and no Stack yet.",
    "**Ledger.** A new Submission ledger starts in 'Would do' mode until the admin turns it Live."
   ],
@@ -615,6 +627,8 @@ add("ar","Brahmastra My day","bra-followup",[
  {s:"End of day and month",q:"You work the night shift. You save an entry at 01:30 IST. Which day does it count for?",correct:"The day your shift began",wrongs:["The calendar day of the save","The next working day","It does not count"],whyNot:["After midnight it counts for the day the shift began.","It counts for the shift's own day.","It counts, up to 1.5 hours after the shift ends."],ex:"Night shift: an entry after midnight counts for the day the shift began, and its follow-up is that day + 15."}
 ]);
 add("ar","Brahmastra hand-offs","bra-routing",[
+ {s:"Hand-offs",q:"The client routes Submission work by Vision or Medical. Your claim must be sent to the payer again. What do you do?",correct:"Pick Need to submit with clear notes, as always. Brahmastra gives it to the routed Submission person",wrongs:["Find out who does Vision claims and reassign the claim to them","Pick Need to Submit Paper Claim, so the right person gets it","Flag it for your team lead and wait for them to route it"],whyNot:["Billers do not reassign. Brahmastra routes it from the client card.","A paper claim stays with you, bucket Client. It does not go to Submission.","No flag is needed. The team lead set the routing once on the client card."],ex:"Submission routing (2.190.0) never changes the SAAG action. Need to submit still goes to Submission. The claim history shows a Submission routing line, and the desk row says Routed and why."},
+ {s:"Rechecks and returns",q:"A claim is first on your list today with EV's note: 'new plan found, details in the note'. What do you do?",correct:"EV answered a request for help and sent it to you. Read EV's note and work the claim with the new details",wrongs:["Open My quality and rebut it, because it is QA rework","Skip it, because it is EV's claim now","Leave it for your team lead, because Posting sent it back"],whyNot:["QA rework comes with a Needs fixing list, not an EV note.","EV is done with it and sent it to you. The claim is yours now.","Desk returns go to the team lead's Needs attention, and this note is from EV."],ex:"Since 2.189.0 EV can answer with Done and send the claim to the AR biller. It comes first on their list today with EV's note."},
  {s:"Hand-offs",q:"The payer rejected the claim for a wrong member ID. You found the right ID. The client has a Rejections person. What do you do?",correct:"Save the rejection entry with clear notes on what to fix. It goes to the Rejections person first",wrongs:["Resubmit it yourself on the portal and close the claim","Pick Need to Submit Paper Claim","Pick Sent to reprocess"],whyNot:["Resubmitting is the desk's work, and closing it hides the claim.","Paper claims are for payers that take only paper.","Sent to reprocess is when the payer agreed to reprocess. A rejection needs a corrected claim."],ex:"A rejected claim to resubmit goes to the Rejections person first, else Submission."},
  {s:"Hand-offs",q:"You pick Need to Resubmit for a corrected claim. What must RCA / FINDINGS say?",correct:"Clearly what to resubmit and why",wrongs:["Just 'resubmit', because the action says it all","Nothing, because Submission reads the history","Only the claim number"],whyNot:["Notes under 8 characters send the claim back to AR within the hour.","With no AR notes the claim comes back to AR.","Submission needs to know what to fix."],ex:"For Need to submit or Need to Resubmit, write what to resubmit and why. AR notes means findings of 8 characters or more."},
  {s:"Hand-offs",q:"This payer takes only paper claims for this claim. Which action, and where does the claim go?",correct:"Need to Submit Paper Claim. It stays with you, bucket Client, because the client sends paper claims. Keep following up",wrongs:["Need to Resubmit, so Submission mails it","Need to Post, so Posting sends it","Close it, because paper claims are not Purview's work"],whyNot:["Since 2.143.0 paper claims are not sent to Submission.","Posting posts payments. It does not send claims.","The claim stays open with you until it is paid."],ex:"Paper claims are the client's: no desk, Pending-Client Assistance, bucket Client."},
@@ -677,6 +691,8 @@ add("sup","Brahmastra roles","bra-team",[
  {s:"Team and client setup",q:"An SME on your team should become a team lead. Who can make them one?",correct:"The admin only",wrongs:["Any team lead","The manager","The SME themselves"],whyNot:["Team leads cannot.","Only the admin makes team leads.","Nobody changes their own role."],ex:"Only the admin makes someone a team lead."}
 ]);
 add("sup","Brahmastra clients","bra-client-setup",[
+ {s:"Team and client setup",q:"A client wants Vision claims submitted by one person, Medical claims by another, and every claim of one payer by a third. How do you set it?",correct:"On the client card, People and desks, Who does Submission: turn on Submission routing with a payer rule and the Vision and Medical people",wrongs:["Tell billers to pick a different action for Vision claims","Make the three people AR backups of the client","Split the client into three clients"],whyNot:["Routing never changes the SAAG action. Billers still pick Need to submit.","AR backups get lead powers on AR work. They are not Submission routing.","One client, one card. Routing is set on that card."],ex:"Submission routing (2.190.0) is set by a team lead or above. The first rule that fits wins: a payer rule, then the Type column (Vision or Medical)."},
+ {s:"Team and client setup",q:"Submission routing is on. A BCBS claim comes with the Type column empty. What happens?",correct:"It is held for the Submission person to press Vision or Medical, then it goes to that person",wrongs:["It goes to the Medical person, like every payer not on the Vision list","It goes back to the AR biller","It goes to the Rejections person"],whyNot:["BCBS can be either, so Brahmastra does not guess for it.","Routing never sends a claim back to AR.","Rejections gets rejected claims first, not claims with no Type."],ex:"Type empty and the payer can be either (BCBS): held for the Submission person. Type empty for any other payer: the Vision payer list decides and every other payer is Medical."},
  {s:"Team and client setup",q:"A new client signs up today. What must you fill before Brahmastra can work it?",correct:"Name, scope of work, a target (or TAT) per scope, and RACI per scope",wrongs:["All of that plus at least one location","All of that plus EV folders and a second EV supervisor","Only the client name"],whyNot:["Locations are optional since 2.153.0.","EV folders and a second EV supervisor are optional.","Scope, target or TAT, and RACI are also needed."],ex:"2.153.0: only name, scope of work, target (or TAT) per scope, and RACI per scope are needed."},
  {s:"Team and client setup",q:"You add a new client. Who becomes its AR accountable person by default?",correct:"You, the team lead who added it (you can pick someone else)",wrongs:["The VP","The admin","Nobody until RACI is filled"],whyNot:["The VP is in Informed, not accountable.","The admin does not become accountable.","The team lead who adds it is filled in by default."],ex:"The team lead who adds a client becomes its AR accountable person by default."},
  {s:"Team and client setup",q:"The client wants rechecks of resubmitted claims sooner than 48 working hours. What do you do?",correct:"Set a lower Submission recheck time on the client profile (1 to 48 working hours)",wrongs:["Ask billers to recheck before the time on their own","Set the recheck time to 0","Nothing: 48 is fixed for everyone"],whyNot:["The recheck opens after the profile's time. Change the profile.","The range is 1 to 48 working hours.","It can be lower per client."],ex:"Submission recheck time 1 to 48 working hours; above 48 is saved as 48."},
@@ -708,6 +724,8 @@ add("sup","Brahmastra allocation","bra-allocate",[
  {s:"Morning floor",q:"A new joiner's date of joining in Shastra is next Monday. You press Allocate today and they get no claims. Why, and what do you do?",correct:"Allocation skips people not yet joined. Nothing to fix: they get claims from their date of joining",wrongs:["Their claims are lost, so allocate to them by hand","Mark them Out today and allocate again","Set their daily target to 0"],whyNot:["Nothing is lost: the claims went to people who are in.","Out today is for people who are absent today.","The target is not the reason."],ex:"Allocation skips people marked Out today, people not yet joined, leavers, team leads, desk people and admins."}
 ]);
 add("sup","Brahmastra allocation","bra-claim-actions",[
+ {s:"Inventory and allocation",q:"A team lead answered the review sheet for a client. Some claims say 'closed, not in our inventory' and one says 'new, please add'. How do you apply it?",correct:"Claims › Apply a review file: pick the client and the sheet, check the preview (Exclude, Add to AR, Skip), then Apply",wrongs:["Wait for the next inventory file to add the new claim","Close every claim on the sheet, even ones Posting closed","Ask a biller to save a SAAG entry on each claim"],whyNot:["Add to AR adds it now as a fresh open claim in the pool.","A claim a desk has, or one Posting closed, stays as it is.","These claims are not to be worked. Excluding is a team lead action."],ex:"Apply a review file (2.190.0): the admin or the client's team lead. Preview first, then Apply. Added claims get Source Review file and go to the pool."},
+ {s:"Inventory and allocation",q:"Apply a review file marks Exclude for a claim that Posting closed. What happens when you press Apply?",correct:"Nothing for that claim: a claim Posting closed, or one a desk has now, stays as it is",wrongs:["It is reopened and then excluded","It is sent back to the Posting desk","It is excluded and its ledger row is removed"],whyNot:["Nobody reopens a Posting-closed claim this way.","A review file never sends claims to a desk.","A review file does not touch ledgers."],ex:"Exclude in a review file works like Exclude on the Claims list. Desk claims and Posting-closed claims are not touched."},
  {s:"Escalations and returns",q:"The client asks you to close a claim that is with the Posting desk right now. What do you do?",correct:"Leave it. You cannot close a claim while a desk has it. Follow up with the desk",wrongs:["Close it from the Claims page","Exclude it","Return it to the biller so you can close it"],whyNot:["Not while a desk still has the claim.","Exclude has the same rule.","A claim at a desk waits there; Return to biller does not pull it out."],ex:"Reassign, return to pool, close, exclude or reopen: not while a desk still has the claim."},
  {s:"Escalations and returns",q:"Posting closed a claim as Payment posted, but the client says a balance is left. How can it reopen?",correct:"By a later inventory file that lists it as open, or when the posting supervisor sends its ledger row to AR",wrongs:["You reopen it from Team lead actions","The biller reopens it with an entry","You use Return to biller"],whyNot:["Team leads can never reopen a claim Posting closed.","Notes are locked; billers cannot.","A claim Posting closed cannot be returned to a biller."],ex:"2.171.0: the posting supervisor's Send to AR on a ledger row reopens it for the AR team lead, marked Reopened by the Payment Posting supervisor."},
  {s:"Escalations and returns",q:"You excluded a claim. Then the biller edited their latest entry on it. Is the claim back?",correct:"No. A biller's edit never undoes a team lead's Close or Exclude",wrongs:["Yes, the edit reopens it","Yes, if the edit changes the SAAG","Yes, after one hour"],whyNot:["Edits never undo a Close or Exclude.","Changing the SAAG does not undo it.","Time does not change it."],ex:"A biller's edit never undoes a team lead's Close or Exclude."},
@@ -724,6 +742,8 @@ add("sup","Brahmastra floor","bra-live",[
  {s:"Morning floor",q:"You marked a biller Out today at 10:00. They walk in at 11:00. What do you do?",correct:"Press In after all to give them the day back, then give them claims",wrongs:["Leave them marked out for the day","Ask them to sign in with another account","Undo the morning's upload"],whyNot:["They are working. They would get no claims and be counted out.","Never share accounts.","The upload has nothing to do with it."],ex:"Reallocate equally marks people Out today. In after all gives the day back."}
 ]);
 add("sup","Brahmastra floor","bra-needs",[
+ {s:"Needs attention",q:"You review a claim in Needs attention. The patient's coverage must be checked again before AR can go on. The client has an EV person and no desk has the claim. What do you do?",correct:"Back to the department › EV. The claim waits With EV until EV answers with Done and a note",wrongs:["Send it to Submission so they check the coverage","Close the claim until the coverage is known","Give it to another biller and tell them to message EV"],whyNot:["Submission sends claims to the payer. It does not check coverage.","Closing stops the work, and the claim still has money to collect.","Since 2.189.0 EV is one of the departments in Review. No side message is needed."],ex:"Review › Back to the department has EV (2.189.0) when the client has an EV person and no desk has the claim. It waits With EV. EV answers back to you, to the AR biller, to Submission or to Posting."},
+ {s:"Needs attention",q:"In Review you want to send a claim to EV, but EV is not in the list. The Posting desk still has the claim. Why?",correct:"EV shows only when the client has an EV person and no desk has the claim",wrongs:["Only the admin can send a claim to EV","EV takes only claims that billers flagged","A claim can go to EV only once a month"],whyNot:["An AR team lead picks EV in Review.","EV is a department in Review, not a list of flags.","There is no monthly limit. The rule is about who has the claim."],ex:"EV is one more send to (2.189.0), only when the client has an EV person and no desk has the claim. A desk can ask EV itself with More › Need assistance from EV."},
  {s:"Morning floor",q:"The Named biller can't take it pop-up lists 6 claims with TFL under 10 days. Their biller is on leave tomorrow. What do you do?",correct:"Give all as suggested (or Give each one). Each claim goes first on the suggested biller's list",wrongs:["Press Remind me in 1 hour all day","Wait for the biller to come back","Close the claims, because they are near TFL"],whyNot:["The pop-up comes back every hour until each claim is given.","The deadline will not wait.","Near TFL means work them now, not close them."],ex:"Named biller can't take it: TFL (DOS + payer TFL days) under 10 days. Give or Give all as suggested."},
  {s:"Needs attention",q:"A biller flagged a claim: 'payer needs a W9 from the client'. It has waited 30 working hours. What do you do?",correct:"Answer it in Needs attention now, and raise the client request if needed. The biller gets a bell line",wrongs:["Leave it; the biller will skip it","Close the claim","Log it in the Escalation tracker"],whyNot:["A flagged claim waits for your answer. It turns red after 48 working hours.","There is still money to collect.","The tracker is for client escalations, not biller flags."],ex:"Flagged by billers: answer in Needs attention before 48 working hours."},
  {s:"Needs attention",q:"Needs attention › Client requests has 4 requests To send. One is close to 48 working hours. What do you do?",correct:"Send each to the client (email, portal, call or fax) and press Mark sent with how",wrongs:["Ask the biller to send them from their list","Press Mark sent now and send them tomorrow","Leave them; the client will see the claims"],whyNot:["Sending client requests is the team lead's step.","Mark sent must be true. The 3-day chase counts from it.","The client sees nothing until you send it."],ex:"Unsent requests turn red after 48 working hours. No answer 3 working days after sending brings the claim back as Chase the client."},
@@ -759,6 +779,7 @@ add("sup","Brahmastra reports","bra-sla",[
  {s:"Reports and SLA",q:"A client's SLA score is 85. Which colour, and what does it mean?",correct:"Amber: below the 90 green mark, so look at what pulls it down",wrongs:["Green: all is well","Red: under the target","Blue: not scored yet"],whyNot:["Green is 90 and above.","Red is under 80.","There is no blue band."],ex:"SLA bands: green 90 and above, amber 80 to 89, red under 80."}
 ]);
 add("sup","Brahmastra reports","bra-audit-tl",[
+ {s:"Audits",q:"You are the team lead of the Submission desk. A client in your scope names another person as auditor on its profile. Can you audit its claims?",correct:"Yes. Since 2.188.0 every desk team lead audits every client in their scope, like an AR team lead",wrongs:["No, only the person named on the profile can","Only if the admin puts you on the RACI as R","Only on the days the named person is out"],whyNot:["The profile no longer limits a desk team lead in their scope.","R is the one RACI role that cannot audit.","There is no such day rule. Your scope decides."],ex:"Every desk team lead (Payment posting, Submission or Rejections) audits every client in their scope, even when the profile names someone else. Their bar shows Audit as its own top tab."},
  {s:"Audits",q:"You plan today's audits. Which claims do you pick?",correct:"Audit › Claims: the suggested sample (Target by the biller's stage, plus Past error claims), never your own work",wrongs:["The billers' easiest claims, to keep scores high","Only the claims you worked yourself","Random claims from last month only"],whyNot:["The sample must be fair to find real errors.","Never audit your own work.","The default is the last 7 days and today."],ex:"Audit › Claims suggests a sample: Target (the biller's stage share) or Past error (same SAAG or payer as an error in 30 days)."},
  {s:"Audits",q:"You put a biller on PIP this week. On Audit › Claims, how many of their claims do you audit?",correct:"All of them: PIP sampling is 100%",wrongs:["40 to 50%","5 to 10%","20 to 30%"],whyNot:["That is Production fresher.","That is Production experienced.","That is Outlier."],ex:"Sampling: PIP / QIP 100%, Production experienced 5 to 10%."},
  {s:"Audits",q:"A biller scored under 95% two weeks in a row. What does Brahmastra do?",correct:"It sets them to Outlier by itself, so more of their work is sampled",wrongs:["Nothing until you set it","It locks their account","It moves them to PIP by itself"],whyNot:["Outlier is set automatically.","Scores never lock an account.","PIP is set by a team lead with a reason."],ex:"Outlier is set by itself after 2 weeks in a row under 95%. Outlier sampling is 20 to 30%."},
@@ -768,6 +789,7 @@ add("sup","Brahmastra reports","bra-audit-tl",[
  {s:"Audits",q:"A biller rebuts an audit you made, with the payer's call reference as proof. What do you do?",correct:"Give the verdict. Agree takes the errors off at once. Disagree keeps them, and the biller does the rework",wrongs:["Send it to the biller's team lead to re-audit","Leave it waiting, because waiting rebuttals do not matter","Delete the audit"],whyNot:["There is no team lead re-audit step since 2.161.0.","The biller waits on your verdict.","Audits are not deleted."],ex:"A rebuttal goes straight to the auditor who made the audit; a QA person on the client can also give the verdict."}
 ]);
 add("sup","Brahmastra AR backup","bra-backup",[
+ {s:"AR backup",q:"You are Submission backup 1 on a client. A Rejections claim of that client waits, and the Rejections person is out. What can you do?",correct:"Act on it as the Rejections people can: assign it, mark it Completed, ask for assistance or use Can't close yet",wrongs:["Nothing: only the Rejections person and backups can touch it","Move it to the Submission queue first","Ask the admin to change the routing so rejected claims skip Rejections"],whyNot:["Since 2.186.0 Submission people and backups act on the client's Rejections claims too.","No move is needed. Rejections is part of the Submission team.","Routing stays: a rejected claim still goes to the Rejections person first."],ex:"Submission runs its Rejections too (2.186.0). A rejected claim still goes to the Rejections person first."},
  {s:"AR backup",q:"Your label says 'Biller · AR backup (team lead view)'. You are backup on client A, and only a biller on client B. You open Needs attention. What do you see?",correct:"Client A only. Client B stays biller work for you (My day, My work)",wrongs:["Every client you work","Both clients, because a backup is a team lead","Nothing, because backups have no Needs attention"],whyNot:["The view is only for the clients you back up.","On client B you are a biller.","Backups have Needs attention for their backup clients."],ex:"The team lead's view is only for the clients the team lead made you AR person or backup on."},
  {s:"AR backup",q:"You became AR backup on a client. What happens to your own claims?",correct:"Allocation still gives you claims as a biller. Work them on My day, which is first under Work",wrongs:["You get no claims from now on","You must allocate claims to yourself","Your target becomes zero"],whyNot:["Shastra still says biller, so allocation gives you claims.","Allocation gives them to you as usual.","Your target stays."],ex:"An AR backup keeps My day and My work for their own claims."},
  {s:"AR backup",q:"The lead is on leave. A teammate's claim on your backup client shows Posted · pending AR review to close, and the teammate is out. What can you do?",correct:"Open it and do the ledger review yourself. On that client's claims a backup has the lead's access",wrongs:["Nothing; only the lead can touch another biller's claim","Wait for the teammate to come back","Ask Posting to close it"],whyNot:["Since 2.157.0 a backup can open and work another biller's claim of their client.","The claim would wait for no reason.","AR closes it after the review, not Posting."],ex:"2.157.0: a backup has the same access as the lead on a claim of their client: work it, its history, edit entries, the ledger review."},
