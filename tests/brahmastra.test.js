@@ -207,6 +207,56 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(sc.share.find(x => x.id === "ar").runs.join() === "8" && sc.share.find(x => x.id === "sup").runs.join() === "6" && sc.share.every(x => x.practice >= 4), "each certificate test has a fixed share of fresh claim scenarios (8 of 25 for AR user, 6 of 25 for the supervisor), and the practice round has them too", sc.share);
   t.check(sc.differ, "the claim scenarios of two tests are not the same (drawn fresh each time)");
 
+  /* ── 1c. the claim scenarios match Brahmastra's rules, and every paper deals them well (review fixes) ── */
+  const fx = await page.evaluate(() => {
+    const S = BRAHMASTRA_SCEN, out = { bad: [] }, papers = { ar8: [], sup6: [], ar5: [], sup4: [] };
+    for (let i = 0; i < 400; i++) { papers.ar8.push(S.make("ar", 8)); papers.sup6.push(S.make("sup", 6)); papers.ar5.push(S.make("ar", 5)); papers.sup4.push(S.make("sup", 4)); }
+    const KINDS = ["pair", "act", "out", "eob", "fu", "next"];
+    out.kinds = {}; Object.keys(papers).forEach(k => { const seen = new Set(); papers[k].forEach(p => p.forEach(q => seen.add(q.scen))); out.kinds[k] = KINDS.filter(x => !seen.has(x)); });
+    out.mixes = Object.keys(papers).map(k => new Set(papers[k].map(p => p.map(q => q.scen).join())).size);
+    out.repeat = 0; Object.values(papers).forEach(ps => ps.forEach(p => { const st = p.filter(q => q.saag).map(q => q.saag[0] + "|" + q.saag[1]); if (new Set(st).size !== st.length) out.repeat++; }));
+    const all = Object.values(papers).flat(2);
+    const PAYER_ONLY = ["Adjustment / Write-off", "Need Adjustment/Write Off Approval", "Approval to Bill Patient", "Billed Patient", "Need to Appeal", "Appeal Sent", "Recon/Appeal In Process", "Sent to WQ", "Sent to reprocess", "Reissue check", "Need Medical Records", "Need Authorization/Referral", "Need to contact Patient"];
+    all.forEach(q => {
+      const id = q.scen + ": " + q.q.slice(0, 90);
+      if (q.scen === "out") {
+        const o = S.outcome(q.saag[0], q.saag[1], q.saag[2]);
+        const who = { post: "active Posting person", submit: "active Submission person", rej: "active Rejections person" }[o];
+        if (who && q.q.indexOf("(the client has an " + who + ")") < 0) out.bad.push(id + ": desk action without the person set on the client");
+        if (q.saag[0] === "Claim Rejected" && PAYER_ONLY.includes(q.saag[2])) out.bad.push(id + ": a payer-only action on a clearinghouse rejection");
+        if (q.saag[2] === "Need Portal Access" && q.saag[1] !== "Required portal Login") out.bad.push(id + ": Need Portal Access off Required portal Login");
+        if (q.saag[2] === "Need Client Assistance" && q.saag[1] === "CLAIM INQUIRY SENT") out.bad.push(id + ": client assistance on a claim inquiry");
+      }
+      const opts = [q.correct].concat(q.wrongs).join(" ");
+      if (/Rejections[^.]*then Submission/.test(opts + " " + q.ex)) out.bad.push(id + ": Rejections then Submission (the Rejections person resubmits it)");
+      if (q.scen === "eob" && q.c === "sup" && !/^A biller/.test(q.q)) out.bad.push(id + ": a supervisor EOB question written to the biller");
+      if (/Patient Balance/.test(q.correct) && /co-insurance|deductible|co-pay/i.test(q.q)) out.bad.push(id + ": Patient Balance story reads like Applied to Ded/Copay/Coins");
+      if (q.scen === "pair" && /full allowed amount/.test(q.q)) { const m = q.q.match(/billed \$([\d,.]+)\..*paid \$([\d,.]+), the full.*The \$([\d,.]+) left/); const n = x => +x.replace(/,/g, "");
+        if (!m || Math.abs(n(m[1]) - n(m[2]) - n(m[3])) > 0.005) out.bad.push(id + ": contract cut numbers do not add up"); else out.cut = (out.cut || 0) + 1; }
+      if (/is refused: paid \+ patient responsibility is more than allowed/.test(q.correct) && !/DOS and CPT.*adjustment 0\./.test(q.q)) out.bad.push(id + ": Without EOB sum line misses a field checked first");
+      if (q.scen === "pair" && q.correct === "Claim Paid › EOB Available" && !/every line/.test(q.q)) out.bad.push(id + ": EOB Available story does not say every line was paid");
+    });
+    const pb = S.stories.find(x => x.s === "Claim Paid" && x.u === "Patient Balance");
+    if (pb.near.some(p => p[1] === "Applied to Ded/Copay/Coins")) out.bad.push("Patient Balance story offers Applied to Ded/Copay/Coins as a wrong pair");
+    const ed = S.next.find(n => /saw the claim needs to be corrected and sent again/.test(n.q));
+    if (!ed || !/no active Posting person/.test(ed.q) || !/active Submission person/.test(ed.q) || /Waiting leaves it at the wrong desk/.test(ed.whyNot.join())) out.bad.push("the edit next-step case has a claim still with a desk");
+    /* a small bank: the paper is as long as braQCount says */
+    const keep = BRAHMASTRA_QUIZ.slice(); out.small = [];
+    try {
+      for (const n of [5, 12, 30]) {
+        const c = braLive().find(x => x.id === "ar"), rest = keep.filter(x => x.c === "ar" && !x.scen).slice(0, n);
+        BRAHMASTRA_QUIZ.length = 0; keep.filter(x => x.c !== "ar" || x.scen).concat(rest).forEach(x => BRAHMASTRA_QUIZ.push(x));
+        out.small.push([n, braQCount(c), buildBraCert(c).length]);
+      }
+    } finally { BRAHMASTRA_QUIZ.length = 0; keep.forEach(x => BRAHMASTRA_QUIZ.push(x)); }
+    return out;
+  });
+  t.check(!fx.bad.length, "claim scenarios follow Brahmastra: desk actions say who is set on the client, the Rejections person resubmits, entries read like real work, stories fit only their pair and their numbers add up, and an edit re-routes only a claim no desk has", fx.bad.slice(0, 8));
+  t.check(Object.values(fx.kinds).every(x => !x.length) && fx.mixes.every(n => n > 3), "every kind of claim scenario shows up in the certificate and practice papers of both tracks, in more than one mix", { missing: fx.kinds, mixes: fx.mixes });
+  t.check(fx.repeat === 0, "no paper asks two questions on the same claim story (one would give away the other)", fx.repeat);
+  t.check(fx.cut > 0, "the contract cut story was checked", fx.cut);
+  t.check(fx.small.every(([n, want, got]) => want === got), "with a small bank the paper is still as long as braQCount says", fx.small);
+
   /* ── 2. the tab ── */
   await page.click('.navtab[data-panel="braPanel"]'); await page.waitForTimeout(150);
   const tab = await page.evaluate(() => ({

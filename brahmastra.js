@@ -826,7 +826,7 @@ function ctxOf(R){
   let dow=new Date(Date.UTC(2026,ri(1,10),ri(1,28))); while(dow.getUTCDay()===0||dow.getUTCDay()===6) dow=addD(dow,1);
   const dos=addD(dow,-ri(25,150));
   return {R:R,ri:ri,billed:billed,allowed:allowed,pr:pr,paid:paid,adj:Math.round((billed-allowed)*100)/100,dow:dow,dos:dos,
-    amt:money(billed),paidS:money(paid),prS:money(pr),adjS:money(Math.round((billed-allowed)*100)/100),dosS:fmtD(dos),dowS:DAY[dow.getUTCDay()]+" "+fmtD(dow),
+    amt:money(billed),allS:money(allowed),paidS:money(paid),prS:money(pr),adjS:money(Math.round((billed-allowed)*100)/100),dosS:fmtD(dos),dowS:DAY[dow.getUTCDay()]+" "+fmtD(dow),
     fu:fmtD(work(addD(dow,15))),days:ri(95,200),mid:fmtD(addD(dos,ri(10,20)))};
 }
 const fill=(s,c)=>s.replace(/\{(\w+)\}/g,(m,k)=>c[k]!=null?String(c[k]):m);
@@ -900,11 +900,11 @@ function pairWhy(ws,wu,rs,ru){
    Each story starts with "Claim for DOS {dosS}, billed {amt}." so the numbers change every time. */
 const P=(s,u)=>s+"|"+u;
 const ST=[
- ["Claim Paid","EOB Available","The payer paid {paidS}. The EOB is on the portal, and you downloaded it.",[P("Claim Paid","EOB Not Available"),P("Claim Paid","Already Posted"),P("Partially Paid","Recently paid"),P("Claim Paid","Set to Pay")],"Need to Post/Posting Correction",["EOB not Available/Requested EOB","Adjustment / Write-off","Moved To Closed/Non Workable","Need to Resubmit"]],
+ ["Claim Paid","EOB Available","The payer paid every line of the claim, {paidS} in all. The EOB is on the portal, and you downloaded it.",[P("Claim Paid","EOB Not Available"),P("Claim Paid","Already Posted"),P("Partially Paid","Recently paid"),P("Claim Paid","Set to Pay")],"Need to Post/Posting Correction",["EOB not Available/Requested EOB","Adjustment / Write-off","Moved To Closed/Non Workable","Need to Resubmit"]],
  ["Claim Paid","EOB Not Available","The rep says the claim was paid {paidS} by EFT, but no EOB is on the portal yet. You asked for it by fax, and the client has not agreed to post without it.",[P("Claim Paid","EOB Available"),P("Claim Paid","Set to Pay"),P("Claim In Process","Recently processed")],"EOB not Available/Requested EOB",["Need to Post/Posting Correction","Moved To Closed/Non Workable","Need to allow some time"]],
  ["Claim Paid","Applied to Ded/Copay/Coins","The payer allowed {paidS} and paid nothing: all of it went to the patient's deductible. The client must approve before the patient is billed.",[P("Claim Paid","Patient Balance"),P("Claim Paid","Remaining is contractual Adjustment"),P("Claim Denied","Non Covered Service as per Patient's Plan")],"Approval to Bill Patient",["Billed Patient","Adjustment / Write-off","Need to Appeal"]],
- ["Claim Paid","Patient Balance","The payer paid {paidS}, and {prS} is left as patient co-insurance. The client already sent the patient a statement for it.",[P("Claim Paid","Applied to Ded/Copay/Coins"),P("Claim Paid","Remaining is contractual Adjustment"),P("Partially Paid","Under Paid")],"Billed Patient",["Approval to Bill Patient","Adjustment / Write-off","Need to Resubmit"]],
- ["Claim Paid","Remaining is contractual Adjustment","The payer paid {paidS} as per the contract. The {adjS} left is only the contract cut, and the client must approve the write-off.",[P("Claim Paid","Patient Balance"),P("Partially Paid","Under Paid"),P("Claim Paid","Applied to Ded/Copay/Coins")],"Need Adjustment/Write Off Approval",["Adjustment / Write-off","Recon/Appeal In Process","Approval to Bill Patient"]],
+ ["Claim Paid","Patient Balance","The payer paid {paidS}. A balance of {prS} is left for the patient, and the client already sent the patient a statement for it.",[P("Claim Paid","Claim Paid To Patient"),P("Claim Paid","Remaining is contractual Adjustment"),P("Partially Paid","Under Paid")],"Billed Patient",["Approval to Bill Patient","Adjustment / Write-off","Need to Resubmit"]],
+ ["Claim Paid","Remaining is contractual Adjustment","The payer paid {allS}, the full allowed amount as per the contract, with nothing left for the patient. The {adjS} left is only the contract cut, and the client must approve the write-off.",[P("Claim Paid","Patient Balance"),P("Partially Paid","Under Paid"),P("Claim Paid","Applied to Ded/Copay/Coins")],"Need Adjustment/Write Off Approval",["Adjustment / Write-off","Recon/Appeal In Process","Approval to Bill Patient"]],
  ["Claim Paid","Incorrect Posting","The payer paid {paidS}, but the payment was posted to another patient's account in the practice system. You have the EOB.",[P("Claim Paid","Already Posted"),P("Claim Paid","Claim Processed Incorrectly"),P("Claim Paid","EOB Available")],"Need to Post/Posting Correction",["Need Assistance","Moved To Closed/Non Workable","Need to Resubmit"]],
  ["Claim Paid","Recoupment","The payer paid {paidS} on {mid}, then took it all back, saying another insurance was primary. You sent a reconsideration with proof that it is primary.",[P("Claim Denied","Covered By Another payer"),P("Claim Paid","Claim Paid To Patient"),P("Claim Denied","COB Issue")],"Recon/Appeal In Process",["Adjustment / Write-off","Moved To Closed/Non Workable","Need to Resubmit"]],
  ["Claim Paid","Check Send to wrong Address","The payer issued a check of {paidS} on {mid}, but mailed it to the provider's old address. The payer agreed to reissue it.",[P("Claim Paid","Paid more than 30 days, check not cashed"),P("Claim Paid","Claim Paid To Patient"),P("Claim Paid","Check not Issued more than 30 days")],"Reissue check",["Need to Post/Posting Correction","Need to update Payer Information","Need to Resubmit"]],
@@ -967,7 +967,7 @@ function outcome(s,u,a){
 const OUT={
  post:c=>"It goes to the Payment posting desk. Effective AR Closed-Pending Posting, bucket Closed (locked), no follow-up date.",
  submit:c=>"It goes to the Submission desk. Effective Pending-Submission, bucket Purview (locked), no follow-up date while the desk has it.",
- rej:c=>"It goes to the client's Rejections person first, then Submission. Pending-Submission, bucket Purview (locked).",
+ rej:c=>"It goes to the client's Rejections person (Submission only if none is active), who corrects and resubmits it. Pending-Submission, bucket Purview (locked), no follow-up date while they have it.",
  clientlock:c=>"No desk: the client refiles or sends it. Bucket Client (locked), follow-up date "+c.fu+".",
  close:c=>"It closes in AR: bucket Closed, no desk and no follow-up date.",
  payer:c=>"It stays with "+(c.who||"you")+". Bucket Payer (you may change it), follow-up date "+c.fu+".",
@@ -1009,7 +1009,7 @@ const EOBQ=[
    whyNot:["Need to Post is a workflow action: the bucket is locked to Closed and there is no follow-up.","Only Posting closes it as Payment posted, after it posts.","Only Need to submit and Need to Resubmit go to Submission."],
    ex:"With EOB: the claim goes to the client's Posting person with a 24-working-hour TAT, leaves your list, and is added to the Posting ledger as a From AR row."})},
  {s:"Hand-offs",f:c=>{ const A=c.allowed, over=c.ri(1,9)*5, P2=Math.round((A-c.pr+over)*100)/100;
-   return {q:"Claim Paid, Without EOB (the client agreed to post from line details). On one line you type billed {amt}, allowed "+money(A)+", paid "+money(P2)+" and co-insurance {prS}. What happens when you save?",
+   return {q:"Claim Paid, Without EOB (the client agreed to post from line details). On one line, with its DOS and CPT, you type billed {amt}, allowed "+money(A)+", paid "+money(P2)+", co-insurance {prS} and adjustment 0. What happens when you save?",
    correct:"It is refused: paid + patient responsibility is more than allowed",wrongs:["It saves, and Posting fixes the numbers","It saves with the co-insurance cut to fit","It is refused: allowed is more than billed"],
    whyNot:["The sums are checked when you save, never left to Posting.","Brahmastra never changes your numbers.","Allowed "+money(A)+" is not more than billed {amt}. The line fails because paid + co-insurance is more than allowed."],
    ex:"Without EOB checks: allowed is not more than billed; paid + patient responsibility is not more than allowed; paid + patient responsibility + adjustment is not more than billed."}; }},
@@ -1055,7 +1055,7 @@ const NEXT=[
  N("ar","Rechecks and returns","Submission completed your resubmission. Two days later the claim shows on My day under Resubmitted · recheck, and the recheck is open. What is the right next step in Brahmastra?",
   "Check with the payer. If the payer has it, mark Accepted with the accepted date. If it was rejected, mark Rejected with the reason and a note",["Save a new SAAG entry instead of answering the recheck","Mark Accepted without asking the payer","Leave it, because the 15-day follow-up is still ahead"],
   ["The recheck has its own buttons. A new SAAG entry does not answer it.","Accepted needs the payer's acceptance date.","The recheck is due now, before the follow-up date."],
-  "The recheck opens after the client's recheck time (48 working hours or less). Rejected goes back to Rejections, then Submission."),
+  "The recheck opens after the client's recheck time (48 working hours or less). Rejected goes back to the Rejections person (or Submission if none is set)."),
  N("ar","Rechecks and returns","The claim is back on your list today, marked Sent back by Payment posting with the reason Need assistance from AR. What is the right next step?",
   "Read the desk's reason and comment, fix what is missing (for example attach the EOB or correct the amounts), then save a new entry",["Send it back to Posting at once without changes","Leave it, because its follow-up date is next week","Close the claim, because Posting has it now"],
   ["The same claim comes back again, and the third return escalates to your team lead.","A sent-back claim is due today.","Posting sent it back to you. It is your claim to fix."],
@@ -1068,10 +1068,10 @@ const NEXT=[
   "Open it (first on My day, with the Returned badge), read the reason and what to do, fix it before the fix-by time and save a new entry",["Edit your old note instead of saving a new entry","Wait for the next day, because the claim is already worked","Rebut it on My quality before you look at it"],
   ["The return clears only when you save a new entry.","Past the fix-by time it shows red: late.","Read and fix it first. The return is on the claim now."],
   "A returned claim is first on My day. The note shows on top until you save a new entry."),
- N("ar","Saving the entry","You saved Need to Post/Posting Correction, then saw the claim needs to be corrected and sent again instead. Posting has not posted it. What is the right next step?",
+ N("ar","Saving the entry","You saved Need to Post/Posting Correction, then saw the claim needs to be corrected and sent again instead. The client has no active Posting person, so the claim closed for AR with no hand-off, and nobody posted it. The client has an active Submission person. What is the right next step?",
   "Edit your latest entry (or ask your team lead to) into Need to submit or Need to Resubmit. That sends the claim to Submission like a fresh save",["Add a plain note that says resubmit","Wait for Posting to send it back","Save Client to refile"],
-  ["A plain note does not reroute the claim.","Waiting leaves it at the wrong desk.","Client to refile sends it to the client, not to Submission."],
-  "Editing the latest entry into a desk action sends the claim to that desk. It is not possible once Posting closed (posted) the claim."),
+  ["A plain note does not reroute the claim.","Nobody is set for Posting, so nobody will send it back. The claim just stays closed.","Client to refile sends it to the client, not to Submission."],
+  "Editing the latest entry into a desk action sends the claim to that desk, but only when no desk has the claim now. A claim still with a desk stays there: ask the desk to send it back to AR first. It is not possible once Posting closed (posted) the claim."),
  N("ar","Working a claim","You are stuck: no status, voicemail left three times, and you need your team lead's help. What is the right next step?",
   "Unable to Get Status › NO STATUS AVAILABLE/LEFT VOICEMAIL › Need Supervisor Assistance, and tick Flag for my team lead (escalate) before you save",["Need Supervisor Assistance without the Flag tick","Press Skip for now again and again","Leave the claim open all day"],
   ["Without the Flag, nobody is told and the claim just waits 15 days.","Each skip lowers its priority and solves nothing.","Never leave a claim open all day."],
@@ -1185,7 +1185,7 @@ const FIX=["Incorrect Mem ID/DOB/Demo/Eligibility","Invalid Modifier","Invalid D
 const OUT_SUBS={"Need to Post/Posting Correction":["EOB Available","Incorrect Posting","Claim Applied Towards Offset (EOB Available)"],
  "Need to submit":FIX.concat(["Claim available in Clearing House","Primary EOB Required","Policy Active"]),"Need to Resubmit":FIX.concat(["Primary EOB Required"]),
  "Client to refile":FIX,"Need to Submit Paper Claim":FIX,"Sent to reprocess":FIX.concat(["Claim Processed Incorrectly"]),"Resubmission Completed by AR":FIX,
- "Need to allow some time":IP.concat(UTGS),"Need Client Assistance":UTGS,"Need Portal Access":UTGS,"Need Supervisor Assistance":UTGS,
+ "Need to allow some time":IP.concat(UTGS),"Need Client Assistance":UTGS.filter(u=>u!=="CLAIM INQUIRY SENT"),"Need Portal Access":["Required portal Login"],"Need Supervisor Assistance":UTGS,
  "Adjustment / Write-off":["TFL Exceeded/No POTFL","Remaining is contractual Adjustment","Small balance WO"],"Moved To Closed/Non Workable":["Duplicate Claim","Already Posted"],
  "Sent to WQ":["Recoupment","Under Paid","Denied for Auth- referral","Capitation Plan","Medical Records","Duplicate Claim"],"Reissue check":["Check Send to wrong Address","Paid more than 30 days, check not cashed"],
  "Need Adjustment/Write Off Approval":["TFL Exceeded/No POTFL","Remaining is contractual Adjustment"],"Approval to Bill Patient":["Applied to Ded/Copay/Coins","Patient Balance","Non Covered Service as per Patient's Plan"],
@@ -1194,14 +1194,20 @@ const OUT_SUBS={"Need to Post/Posting Correction":["EOB Available","Incorrect Po
  "EOB not Available/Requested EOB":["EOB Not Available","Claim Applied Towards Offset (EOB Not Available)","Primary EOB Required"],"Need Medical Records":["Medical Records","Deemed Experimental/Medical Necessity"],
  "Need Authorization/Referral":["Denied for Auth- referral","Prior Auth Missing"],"Need to contact Patient":["COB Issue","Information Requested From Patient","Claim Paid To Patient"]};
 const OUT_ACTS=Object.keys(OUT_SUBS);
+/* actions that only follow a claim the payer processed: never used on a claim turned back at the clearinghouse (Claim Rejected) */
+const PAYER_ONLY=["Adjustment / Write-off","Need Adjustment/Write Off Approval","Approval to Bill Patient","Billed Patient","Need to Appeal","Appeal Sent",
+ "Recon/Appeal In Process","Sent to WQ","Sent to reprocess","Reissue check","Need Medical Records","Need Authorization/Referral","Need to contact Patient"];
+const outOk=(s,u,a)=>!!eff(s,u,a)&&!(s==="Claim Rejected"&&PAYER_ONLY.indexOf(a)>=0);
+/* who is set on the client decides a desk action: with nobody set the claim stays with the biller (Submission) or closes with no hand-off (Posting) */
+const DESKP={post:" (the client has an active Posting person)",submit:" (the client has an active Submission person)",rej:" (the client has an active Rejections person)"};
 function qOut(track,R){
   const a=pick(R,OUT_ACTS), rows=[];
-  Object.keys(PAIRS).forEach(s=>OUT_SUBS[a].forEach(u=>{ if(eff(s,u,a)) rows.push({s:s,u:u}); }));
+  Object.keys(PAIRS).forEach(s=>OUT_SUBS[a].forEach(u=>{ if(outOk(s,u,a)) rows.push({s:s,u:u}); }));
   const st=pick(R,rows); if(!st) return null;
   const c=Object.assign(ctxOf(R),{who:track==="sup"?"the biller":"you"}), r=outcome(st.s,st.u,a), w=OUTNEAR[r];
   const desk=r==="post"||r==="submit"||r==="rej";
   return {s:desk?SAAG_STEP[track].outDesk:SAAG_STEP[track].out,kind:"out",
-    q:(track==="sup"?"A biller saved ":"On "+c.dowS+" you save ")+st.s+" › "+st.u+" › "+a+(track==="sup"?" on "+c.dowS:"")+", with clear findings and any file it needs"+(r==="rej"?" (the client has an active Rejections person)":"")+". No payer date was given, and there is no holiday on the way. What happens to the claim?",
+    q:(track==="sup"?"A biller saved ":"On "+c.dowS+" you save ")+st.s+" › "+st.u+" › "+a+(track==="sup"?" on "+c.dowS:"")+", with clear findings and any file it needs"+(DESKP[r]||"")+". No payer date was given, and there is no holiday on the way. What happens to the claim?",
     correct:OUT[r](c),wrongs:w.map(k=>OUT[k](c)),whyNot:w.map(k=>outWhy(k,r,st.s,st.u,a)),ex:OUTEX[r==="payer"||r==="client"||r==="purview"?"stay":r],saag:[st.s,st.u,a]};
 }
 function qFu(track,R){
@@ -1217,20 +1223,21 @@ function qFu(track,R){
     correct:right,wrongs:w.map(x=>x[0]),whyNot:w.map(x=>x[1]),ex:"The follow-up is the day worked + 15 days, for every client and status, moved to the next working day when it lands on a weekend or a Shastra holiday.",saag:[st.s,st.u,st.act]};
 }
 function qEob(track,R){ const e=pick(R,EOBQ), c=ctxOf(R), o=e.f(c);
-  return {s:track==="sup"?"Needs attention":e.s,kind:"eob",q:fill(o.q,c),correct:fill(o.correct,c),wrongs:o.wrongs.map(x=>fill(x,c)),whyNot:o.whyNot.map(x=>fill(x,c)),ex:o.ex}; }
+  return {s:track==="sup"?"Needs attention":e.s,kind:"eob",q:(track==="sup"?"A biller on your team asks you for help: ":"")+fill(o.q,c),correct:fill(o.correct,c),wrongs:o.wrongs.map(x=>fill(x,c)),whyNot:o.whyNot.map(x=>fill(x,c)),ex:o.ex}; }
 function qNext(track,R,used){ const list=NEXT.filter(x=>x.c===track&&!(used&&used[x.q])); if(!list.length) return null; const n=pick(R,list);
   return {s:n.s,kind:"next",q:n.q,correct:n.correct,wrongs:n.wrongs.slice(),whyNot:n.whyNot.slice(),ex:n.ex}; }
 const MAKERS={pair:qPair,act:qAct,out:qOut,fu:qFu,eob:qEob,next:qNext};
-/* the mix of kinds, dealt in this order: a test of 25 gets 8 (AR) or 6 (supervisor) of them */
+/* the mix of kinds, dealt in this order from a random start: a test of 25 gets 8 (AR) or 6 (supervisor) of them */
 const MIX={ar:["next","pair","act","out","eob","next","eob","fu","pair","act","out","next"],sup:["next","pair","out","next","eob","act","next","fu","eob","pair","out","next"]};
 const LES={ar:"bra-scen-ar",sup:"bra-scen-sup"}, MOD={ar:"Brahmastra claim scenarios",sup:"Brahmastra lead claim scenarios"};
 function make(track,n,seed){
   if(!M||!MIX[track]) return [];
-  const R=rng(seed), out=[], seen={};
-  for(let i=0,tries=0;out.length<n&&tries<n*40;tries++){
-    const kind=MIX[track][i%MIX[track].length], x=MAKERS[kind](track,R,seen);
-    if(!x||seen[x.q]||new Set([x.correct].concat(x.wrongs).map(o=>o.toLowerCase())).size!==4){ if(tries%8===7) i++; continue; }
-    seen[x.q]=1; i++;
+  const R=rng(seed), out=[], seen={}, mix=MIX[track], off=Math.floor(R()*mix.length);
+  for(let i=off,tries=0;out.length<n&&tries<n*40;tries++){
+    const kind=mix[i%mix.length], x=MAKERS[kind](track,R,seen), story=x&&x.saag?x.saag[0]+"|"+x.saag[1]:"";
+    /* one story (status and sub-status) once a paper: a second question on it would give away the first one's answer */
+    if(!x||seen[x.q]||(story&&seen[story])||new Set([x.correct].concat(x.wrongs).map(o=>o.toLowerCase())).size!==4){ if(tries%8===7) i++; continue; }
+    seen[x.q]=1; if(story) seen[story]=1; i++;
     out.push(Object.assign({c:track,t:MOD[track],l:LES[track],scen:x.kind},x));
   }
   return out;
