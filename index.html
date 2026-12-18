@@ -2680,26 +2680,29 @@ function buildBraCert(c,n){
   const fresh=braScenCount(c,want)?BRAHMASTRA_SCEN.make(c.id,braScenCount(c,want)).filter(x=>steps.includes(x.s)):[];
   const rest=fresh.length?bank.filter(x=>!x.scen):bank, need=Math.min(want-fresh.length,rest.length);
   const picks=[], used=new Set(), has=(k,v)=>picks.some(x=>x[k]===v), free=x=>!used.has(x), add=x=>{ picks.push(x); used.add(x); };
+  /* a skill (comp) not asked yet, a must-know one first (BRAHMASTRA_COMPETENCIES in brahmastra.js) */
+  const must=typeof BRAHMASTRA_MUST==="function"?BRAHMASTRA_MUST:()=>false, nc=x=>!x.comp||!has("comp",x.comp), best=p=>p.find(x=>nc(x)&&must(x))||p.find(nc)||p[0];
   const lessons=c.modules.flatMap(m=>m.lessons.map(l=>l.id)).filter(id=>rest.some(x=>x.l===id));
   for(const s of shuffle(steps)){ if(picks.length>=need) break;
-    const pool=shuffle(rest.filter(x=>x.s===s&&free(x))); if(pool.length) add(pool.find(x=>!has("l",x.l))||pool[0]); }
+    const pool=shuffle(rest.filter(x=>x.s===s&&free(x))); if(pool.length) add(best(pool.filter(x=>!has("l",x.l)))||best(pool)); }
   for(const l of shuffle(lessons)){ if(picks.length>=need) break; if(has("l",l)) continue;
-    const pool=shuffle(rest.filter(x=>x.l===l&&free(x))).sort((a,b)=>picks.filter(x=>x.s===a.s).length-picks.filter(x=>x.s===b.s).length); if(pool.length) add(pool[0]); }
-  if(picks.length<need){ const groups=steps.map(s=>rest.filter(x=>x.s===s&&free(x))).sort((a,b)=>b.length-a.length);
-    spreadPick(groups,need-picks.length).forEach(add); }
+    const pool=shuffle(rest.filter(x=>x.l===l&&free(x))).sort((a,b)=>picks.filter(x=>x.s===a.s).length-picks.filter(x=>x.s===b.s).length); if(pool.length) add(best(pool)); }
+  const nm=x=>nc(x)&&must(x), any=()=>true;
+  for(const f of [nm,nm,nc,nc,nc,any]){ if(picks.length>=need) break; const groups=steps.map(s=>rest.filter(x=>x.s===s&&free(x)&&f(x))).sort((a,b)=>b.length-a.length);
+    spreadPick(groups,need-picks.length).forEach(x=>{ if(picks.length<need&&f(x)) add(x); }); }
   /* a small bank: the fixed claim scenario sample fills the gap, so the paper is as long as braQCount and the about text say */
   if(fresh.length&&picks.length+fresh.length<want){ const fq=new Set(fresh.map(x=>x.q));
     shuffle(bank.filter(x=>x.scen&&free(x)&&!fq.has(x.q))).slice(0,want-fresh.length-picks.length).forEach(add); }
   /* asked in the order of the work day; the order inside a step stays random */
   const ordered=shuffle(picks.concat(fresh)).sort((a,b)=>steps.indexOf(a.s)-steps.indexOf(b.s));
-  return ordered.map(x=>Object.assign(authored(x),{area:x.s,cat:"Step "+(steps.indexOf(x.s)+1)+" of "+steps.length+" · "+x.s},fresh.includes(x)?{gen:c.id,mod:x.t}:{}));
+  return ordered.map(x=>Object.assign(authored(x),{area:x.s,comp:x.comp,cat:"Step "+(steps.indexOf(x.s)+1)+" of "+steps.length+" · "+x.s},fresh.includes(x)?{gen:c.id,mod:x.t}:{}));
 }
 /* the score by work-day step under a Brahmastra result; it never changes the pass mark */
 function braStepsHTML(picks){
   const ar=areaStats(picks||[]); if(!ar.length) return "";
   const weak=ar.filter(a=>a.ok/a.n<0.7);
   return '<div class="areas"><h4>By step of the work day</h4>'+ar.map(a=>{ const ap=Math.round(a.ok/a.n*100); return '<div class="arearow'+(a.ok/a.n<0.7?' weak':'')+'"><span>'+esc(a.area)+'</span><b>'+a.ok+' / '+a.n+' · '+ap+'%</b><span class="abar"><i style="width:'+ap+'%"></i></span></div>'; }).join("")+
-    (weak.length?'<p class="areanote">Read the Brahmastra topics for '+esc(listJoin(weak.map(a=>a.area)))+' again before your next round.</p>':'')+'</div>';
+    (weak.length?'<p class="areanote">Read the Brahmastra topics for '+esc(listJoin(weak.map(a=>a.area)))+' again before your next round.</p>':'')+'</div>'+(typeof BRAHMASTRA_SKILLS_HTML==="function"?BRAHMASTRA_SKILLS_HTML(picks):"");
 }
 /* Final readiness test: one assessment across RCM and AR/denial management, in two sections. No client
    process or specialty content: those have their own certificates. */

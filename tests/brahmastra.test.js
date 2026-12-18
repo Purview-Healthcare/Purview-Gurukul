@@ -58,7 +58,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     const les = id => tracks.flatMap(c => c.modules).flatMap(m => m.lessons).find(l => l.id === id);
     const txt = l => JSON.stringify([l.line, l.body, l.compare, l.tips, l.remember]);
     out.fu = txt(les("bra-followup")); out.route = txt(les("bra-routing"));
-    ["bra-entry", "bra-audit-biller", "bra-audit-tl", "bra-roles", "bra-stack", "bra-needs", "bra-claim-actions", "bra-client-setup", "bra-upload", "bra-biller-role", "bra-myday", "bra-posting-soon", "bra-submission-soon", "bra-backup"].forEach(id => { out["L_" + id] = txt(les(id)); });
+    ["bra-entry", "bra-screens", "bra-priority", "bra-audit-biller", "bra-audit-tl", "bra-roles", "bra-stack", "bra-needs", "bra-claim-actions", "bra-client-setup", "bra-upload", "bra-biller-role", "bra-myday", "bra-posting-soon", "bra-submission-soon", "bra-backup"].forEach(id => { out["L_" + id] = txt(les(id)); });
     const qOf = id => bank.filter(q => q.l === id);
     out.reaudit = bank.filter(q => /team lead re-audit|re-audits/i.test(q.correct + " " + q.ex)).map(q => q.q);
     out.compareTab = bank.filter(q => /Reports › Compare|Third Eye and Compare/.test(q.correct + " " + q.ex)).map(q => q.q);
@@ -169,6 +169,46 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(r.tracks.find(x => x.id === "ar").cert === "Brahmastra: AR user" && r.tracks.find(x => x.id === "sup").cert === "Brahmastra: AR supervisor, account leader and AR backup", "the two certificates have the names asked for (the supervisor one names account leaders and AR backups)");
   t.check(r.version && /^\d+\.\d+\.\d+$/.test(r.version.server) && /^\d{4}-\d{2}-\d{2}$/.test(r.version.date) && r.updates >= 1, "BRAHMASTRA_VERSION names the source version and date, and there is an updates list", r.version);
   t.check(r.defs.length === 2 && r.defs.every(d => d.n === 25), "two Brahmastra assessments, each a round of 25 drawn from its bank", r.defs);
+
+  /* ── 1a. skills: passing the AR user certificate means using Brahmastra in full. Every skill in
+     BRAHMASTRA_COMPETENCIES is taught (its lessons exist in its track) and asked; a must-know skill has 2+ questions ── */
+  const cp = await page.evaluate(() => {
+    const out = { bad: [] }, C = typeof BRAHMASTRA_COMPETENCIES !== "undefined" ? BRAHMASTRA_COMPETENCIES : null;
+    if (!C) return { none: true };
+    const les = {}; BRAHMASTRA_TRACKS.forEach(t => t.modules.forEach(m => m.lessons.forEach(l => { les[l.id] = t.id; })));
+    const fixed = BRAHMASTRA_QUIZ.concat(BRAHMASTRA_SCEN.next.filter(n => !BRAHMASTRA_QUIZ.some(q => q.q === n.q)), BRAHMASTRA_SCEN.eob || []);
+    const ids = new Set(), steps = BRAHMASTRA_STEPS;
+    out.n = C.length; out.critical = C.filter(c => c.critical).length; out.tracks = [...new Set(C.map(c => c.track))];
+    C.forEach(c => {
+      if (!/^[A-Z]+-[A-Z]{3}-\d{2}$/.test(c.id) || ids.has(c.id)) out.bad.push(c.id + ": id must be unique, like AR-SAV-01"); ids.add(c.id);
+      if (!steps[c.track] || !String(c.canDo || "").trim() || !String(c.area || "").trim() || typeof c.critical !== "boolean") out.bad.push(c.id + ": track, area, canDo and critical");
+      if (!c.l || !c.l.length || c.l.some(l => les[l] !== c.track)) out.bad.push(c.id + ": every skill is taught in a lesson of its own track " + JSON.stringify(c.l));
+      const n = fixed.filter(q => q.comp === c.id).length;
+      if (n < 1) out.bad.push(c.id + ": no question");
+      if (c.critical && n < 2) out.bad.push(c.id + ": a must-know skill needs at least 2 questions, has " + n);
+    });
+    /* every AR question names a known skill of its own track, the generated claim scenarios too */
+    const tracked = new Set(C.map(c => c.track));
+    fixed.filter(q => tracked.has(q.c)).forEach(q => { if (!ids.has(q.comp) || !q.comp.startsWith(q.c.toUpperCase() + "-")) out.bad.push("question has no skill of its track: " + String(q.q).slice(0, 60)); });
+    for (let i = 0; i < 30; i++) BRAHMASTRA_SCEN.make("ar", 8).forEach(q => { if (!ids.has(q.comp)) out.bad.push("generated " + q.scen + " has no skill"); });
+    /* a 25-question test asks must-know skills first and no skill twice when it can help it; the result lists missed skills */
+    const arT = braLive().find(c => c.id === "ar"); out.runs = [];
+    for (let i = 0; i < 30; i++) { const qs = buildBraCert(arT), own = qs.filter(q => !q.gen), cs = own.map(q => q.comp).filter(Boolean);
+      out.runs.push({ n: qs.length, comp: qs.every(q => ids.has(q.comp)), dup: cs.length - new Set(cs).size, must: own.filter(q => BRAHMASTRA_MUST(q)).length, own: own.length }); }
+    const one = buildBraCert(arT), picks = one.map((q, i) => ({ q: q, pick: i < 3 ? "a wrong answer" : q.correct }));
+    out.missed = BRAHMASTRA_SKILLS_MISSED(picks).map(c => c.id); out.html = braStepsHTML(picks);
+    out.allRight = BRAHMASTRA_SKILLS_HTML(one.map(q => ({ q: q, pick: q.correct })));
+    out.text = JSON.stringify(C);
+    return out;
+  });
+  t.check(!cp.none, "brahmastra.js lists the skills of a certified user (BRAHMASTRA_COMPETENCIES)");
+  t.check(!cp.none && cp.tracks.includes("ar") && cp.n >= 70 && cp.critical >= 30, "the AR user skills cover the whole biller day (70+ skills, 30+ must-know)", { n: cp.n, critical: cp.critical });
+  t.check(!cp.none && !cp.bad.length, "every skill is taught in a lesson of its track and has a question; every must-know skill has at least 2; every AR question names its skill", (cp.bad || []).slice(0, 10));
+  t.check(!cp.none && cp.runs.every(r => r.n === 25 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own)), "each AR test of 25 names a skill on every question, asks no skill twice and asks must-know skills first", (cp.runs || []).filter(r => !(r.n === 25 && r.comp && r.dup === 0 && r.must >= 10)).slice(0, 3));
+  t.check(!cp.none && cp.missed.length >= 1 && /Skills to practise in Brahmastra/.test(cp.html) && cp.allRight === "", "the result lists the skills behind the missed questions (none when all are right)", { missed: cp.missed });
+  t.check(!cp.none && !/—/.test(cp.text) && !/@|https?:|www\./.test(cp.text), "the skill list has no em dash, email or web address");
+  /* facts the skill review found: billers have no Email section in Settings; nobody deletes their own account; DOW is not a My day filter */
+  t.check(!/Monday digest off or on/.test(r["L_bra-biller-role"]) && /Billers have no Email section/.test(r["L_bra-biller-role"]) && !/state and DOW/.test(r["L_bra-myday"]) && /Continue my open claim/.test(r["L_bra-myday"]) && /call start and end time/.test(r["L_bra-entry"]) && /TFL or AFL deadline/.test(r["L_bra-priority"]), "lessons match the app: no digest switch for billers, the real My day filters, Continue my open claim, call times, and TFL / AFL deadline points");
 
   /* ── 1b. claim scenarios from the SAAG matrix (brahmastra-saag.js) ── */
   const SAAGSRC = fs.readFileSync(path.join(ROOT, "brahmastra-saag.js"), "utf8");
