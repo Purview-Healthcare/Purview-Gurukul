@@ -62,7 +62,8 @@ async function takeTest(page, name, right) {
     const area = document.querySelector(".certpane:not([hidden]) .carea"), qs = window.__qs;
     if (!qs) return { n: 0 };
     const wrong = new Set();
-    if (nc && typeof nc === "object") {
+    if (nc && typeof nc === "object" && nc.wrongLastArea) { const last = qs[qs.length - 1].area; qs.forEach((q, i) => { if (q.area === last) wrong.add(i); }); }
+    else if (nc && typeof nc === "object") {
       const by = {}; qs.forEach((q, i) => { (by[q.area || ""] = by[q.area || ""] || []).push(i); });
       const lists = Object.values(by); let w = Math.max(0, qs.length - nc.spread), k = 0;
       while (w > 0 && lists.some(l => l.length)) { const l = lists[k++ % lists.length]; if (l.length) { wrong.add(l.pop()); w--; } }

@@ -31,6 +31,25 @@ const BRAHMASTRA_STEPS={
  ar:["Start of day","Working a claim","Saving the entry","Hand-offs","Rechecks and returns","Quality","End of day and month"],
  sup:["Morning floor","Inventory and allocation","Needs attention","Escalations and returns","Audits","Reports and SLA","Team and client setup","AR backup"]
 };
+/* What a certified person can do at each step, in a few words. The printed certificate lists these; the result
+   screen lists them with the must-know skills of BRAHMASTRA_COMPETENCIES under each step. */
+const BRAHMASTRA_STEP_CAN={
+ ar:{"Start of day":"sign in and open the right claim",
+  "Working a claim":"read a claim, pick the SAAG and write the note",
+  "Saving the entry":"save with files, dates and the EOB path",
+  "Hand-offs":"hand off to the right desk",
+  "Rechecks and returns":"do rechecks and returns",
+  "Quality":"answer QA and do rework",
+  "End of day and month":"end the day with no claim open"},
+ sup:{"Morning floor":"run the morning floor",
+  "Inventory and allocation":"upload and allocate claims",
+  "Needs attention":"clear Needs attention",
+  "Escalations and returns":"log and close escalations and return claims",
+  "Audits":"do audits and rebuttals",
+  "Reports and SLA":"use Claims, Stack Rank, SLA and Client 360",
+  "Team and client setup":"set up clients, desks and the team",
+  "AR backup":"act as AR backup"}
+};
 /* Which Brahmastra certificate to take, by role. "take" lists the track ids to take, in order;
    "also" lists a track that is recommended first but not needed. The Brahmastra tab and the
    Certification tab show this as a short guide. A track marked first:"ar" shows a reminder too. */
@@ -243,6 +262,9 @@ function BRAHMASTRA_SKILLS_HTML(picks){
 /* a must-know skill (critical): the test asks these before the others */
 function BRAHMASTRA_MUST(x){ const c=x&&x.comp&&BRAHMASTRA_COMPETENCIES.find(k=>k.id===x.comp); return !!(c&&c.critical); }
 const BRAHMASTRA_UPDATES=[
+ {date:"2026-12-18",by:"Gurukul",title:"Brahmastra certificates: 30 questions, every step at 50% or more",
+  summary:"Each Brahmastra certificate test now has 30 questions: at least 2 from every step of the work day, then every topic, then the must-know skills, with 9 claim scenarios (AR user) or 7 (supervisor). To clear it you need 80% or more in total AND 50% or more in every step. A step below 50% means Not yet, and the result names the topics to read again. The result and the printed certificate now say what the certificate shows you can do in Brahmastra. The practice round at the end of each track is built and marked the same way, and saves nothing.",
+  lessons:[]},
  {date:"2026-12-18",by:"Gurukul",title:"Supervisor certificate: every team lead, account leader and AR backup skill is taught and asked",
   summary:"Passing the supervisor certificate now means you can run Brahmastra in full as a team lead, account leader or AR backup. Each skill of the day (103 in all, 65 must-know) is listed, taught in a topic and asked by at least one task question, two for a must-know skill, and every question names its skill. New topics: your day as a team lead (the order, the bell, the red bars, the Live badge), Live › Inventory, the Claims page (filters, Change priority, downloads, claim history) and Ledger rows, the ledger review card and Repeat denials. Lessons now teach where every page is, the full SME limits, the column check, a stopped upload, the patient details report, the short-file pop-up, Allocate automatically, Unassign and Return unworked to pool, Fix by, the Needs attention layout and cards, automatic returns, Extra production checks, Drishti and Save AR Inventory, Client 360 call log and report, audit filters and the dashboard, the setup sheet, deleting a client, locations, ledgers and the backup's limits. The test asks must-know skills first, and the result lists the skills to practise. Brahmastra 2.192.0 to 2.195.0: Return to biller now works on a claim Posting closed and asks Where is the error? (AR, Payment posting or Submission); a desk team lead audits AR only as the client's QA person or RACI A, C or I, and a posting team lead's Audit is the Posting audit; each client email can be turned On or Off on the client card.",
   lessons:["bra-roles","bra-tl-day","bra-team","bra-client-setup","bra-upload","bra-allocate","bra-claim-actions","bra-claims-page","bra-live","bra-live-inventory","bra-needs","bra-ledger","bra-tasks-tl","bra-escalations","bra-stack","bra-sla","bra-audit-tl","bra-backup"]},
@@ -293,7 +315,7 @@ const BRAHMASTRA_UPDATES=[
 const BRAHMASTRA_TRACKS=[];
 const BRAHMASTRA_QUIZ=[];
 /* claim scenario questions made fresh from the SAAG matrix (brahmastra-saag.js); filled at the end of this file */
-const BRAHMASTRA_SCEN={share:{},of:25,make:()=>[],ready:false};
+const BRAHMASTRA_SCEN={share:{},of:30,make:()=>[],ready:false};
 
 (function(){
 const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 18 December 2026.";
@@ -1390,7 +1412,7 @@ Q.forEach(x=>BRAHMASTRA_QUIZ.push(x));
    action, what happens when the entry is saved, the EOB paths to Payment posting, and the next step in Brahmastra.
    Every right SAAG answer is a row of BRAHMASTRA_SAAG; every wrong SAAG option is a real pair or action of the
    matrix that does not fit the story. Amounts and dates are made up each time (no real claim, no patient).
-   BRAHMASTRA_SCEN.make(track, n) gives n fresh questions; the certificate test takes share[track] of every 25 from it.
+   BRAHMASTRA_SCEN.make(track, n) gives n fresh questions; the certificate test takes share[track] of every 30 from it.
    A static sample (made with a fixed seed) sits in BRAHMASTRA_QUIZ for the module assessment. To change the rules,
    change OUT (what happens), the stories (ST), the EOB questions (EOBQ) and the next-step cases (NEXT) below. */
 (function(){
@@ -1837,7 +1859,7 @@ function withComp(track,x){ const k=x.scen||x.kind, kk=k==="out"&&/Payment posti
   const id=track==="ar"?x.comp||KIND_COMP[kk]||"":track==="sup"?(k==="next"&&x.comp)||KIND_COMP_SUP[kk]||"":"";
   if(id) x.comp=id; else delete x.comp; return x; }
 const MAKERS={pair:qPair,act:qAct,out:qOut,fu:qFu,eob:qEob,next:qNext};
-/* the mix of kinds, dealt in this order from a random start: a test of 25 gets 8 (AR) or 6 (supervisor) of them */
+/* the mix of kinds, dealt in this order from a random start: a test of 30 gets 9 (AR) or 7 (supervisor) of them */
 const MIX={ar:["next","pair","act","out","eob","next","eob","fu","pair","act","out","next"],sup:["next","pair","out","next","eob","act","next","fu","eob","pair","out","next"]};
 const LES={ar:"bra-scen-ar",sup:"bra-scen-sup"}, MOD={ar:"Brahmastra claim scenarios",sup:"Brahmastra lead claim scenarios"};
 function make(track,n,seed){
@@ -1905,7 +1927,110 @@ if(M){
     fixed.forEach(x=>BRAHMASTRA_QUIZ.push(x));
   });
 }
-BRAHMASTRA_SCEN.share={ar:8,sup:6}; BRAHMASTRA_SCEN.of=25;
+BRAHMASTRA_SCEN.share={ar:9,sup:7}; BRAHMASTRA_SCEN.of=30;
 BRAHMASTRA_SCEN.make=make; BRAHMASTRA_SCEN.valid=(s,u,a)=>a==null?isPair(s,u):!!eff(s,u,a); BRAHMASTRA_SCEN.effective=eff; BRAHMASTRA_SCEN.outcome=outcome;
 BRAHMASTRA_SCEN.stories=ST; BRAHMASTRA_SCEN.next=NEXT; BRAHMASTRA_SCEN.eob=EOBQ; BRAHMASTRA_SCEN.ready=!!M;
 })();
+
+/* ══════════════ The Brahmastra certificate test (index.html draws it) ══════════════
+   One assessment per live role track. Passing it means the person can use Brahmastra in full:
+   - 30 questions when the track has at least 100 questions of its own (not claim scenarios), else 25;
+   - every step of the work day (BRAHMASTRA_STEPS) has at least 2 questions, then every topic, then must-know skills;
+   - a fixed share of fresh claim scenarios (BRAHMASTRA_SCEN.share: 9 of 30 for AR user, 7 of 30 for supervisor);
+   - cleared only with CERT_PASS (80%) or more in total AND 50% or more in every step.
+   The practice round uses the same build and the same rule, and saves nothing.
+   These functions use helpers of index.html (shuffle, spreadPick, authored, areaStats, esc, listJoin); they run
+   only after the page has loaded. */
+const BRA_Q=30, BRA_Q_SMALL=25, BRA_Q_MIN_BANK=100, BRA_STEP_MIN=2, BRA_STEP_PASS=0.5;
+function braQCount(c){ if(!c||c.soon) return 0; const all=braTrackBank(c), own=all.filter(x=>!x.scen).length; return Math.min(own>=BRA_Q_MIN_BANK?BRA_Q:BRA_Q_SMALL,all.length); }
+function braSteps(c){ const all=typeof BRAHMASTRA_STEPS!=="undefined"&&c?BRAHMASTRA_STEPS[c.id]||[]:[], bank=c?braTrackBank(c):[]; return all.filter(s=>bank.some(x=>x.s===s)); }
+/* how many claim scenarios a round of `want` questions takes: share[track] of every BRAHMASTRA_SCEN.of (9 or 7 of 30) */
+function braScenCount(c,want){ const S=BRAHMASTRA_SCEN.ready?BRAHMASTRA_SCEN:null, k=S&&c?S.share[c.id]||0:0;
+  return k&&want?Math.min(want,Math.max(1,Math.round(want*k/(S.of||BRA_Q)))):0; }
+function buildBraCert(c,n){
+  /* with steps, only questions tagged with a step of this track can be asked (a missing or unknown step is left out) */
+  const steps=braSteps(c), all=braTrackBank(c), bank=steps.length?all.filter(x=>steps.includes(x.s)):all, want=Math.min(n||braQCount(c),bank.length);
+  if(!steps.length){ const mods=shuffle(c.modules).sort((a,b)=>b.lessons.length-a.lessons.length);
+    return shuffle(spreadPick(mods.map(m=>bank.filter(x=>x.t===m.short)),want)).map(x=>Object.assign(authored(x),{tr:c.id})); }
+  /* 0. a fixed share of claim scenarios, made fresh from the SAAG matrix each time; the bank's own fixed scenario
+     sample is for the module assessment, so the rest comes from the other questions */
+  const fresh=braScenCount(c,want)?BRAHMASTRA_SCEN.make(c.id,braScenCount(c,want)).filter(x=>steps.includes(x.s)):[];
+  const rest=fresh.length?bank.filter(x=>!x.scen):bank, need=Math.min(want-fresh.length,rest.length);
+  const picks=[], used=new Set(), has=(k,v)=>picks.some(x=>x[k]===v), free=x=>!used.has(x), add=x=>{ picks.push(x); used.add(x); };
+  /* a skill (comp) not asked yet, a must-know one first */
+  const nc=x=>!x.comp||!has("comp",x.comp), fit=p=>p.find(x=>nc(x)&&BRAHMASTRA_MUST(x))||p.find(nc), best=p=>fit(p)||p[0];
+  const onStep=s=>picks.filter(x=>x.s===s).length+fresh.filter(x=>x.s===s).length;
+  /* 1. at least BRA_STEP_MIN questions in every step (a fresh scenario counts), one round at a time, so a short
+     round still reaches every step; 2. one for every topic not yet asked, from the step asked least;
+     3. the rest dealt by step, must-know skills not yet asked first, the biggest steps first */
+  for(let r=1;r<=BRA_STEP_MIN;r++) for(const s of shuffle(steps)){ if(picks.length>=need) break; if(onStep(s)>=r) continue;
+    const pool=shuffle(rest.filter(x=>x.s===s&&free(x))); if(pool.length) add(fit(pool.filter(x=>!has("l",x.l)))||best(pool)); }
+  const lessons=c.modules.flatMap(m=>m.lessons.map(l=>l.id)).filter(id=>rest.some(x=>x.l===id));
+  for(const l of shuffle(lessons)){ if(picks.length>=need) break; if(has("l",l)) continue;
+    const pool=shuffle(rest.filter(x=>x.l===l&&free(x))).sort((a,b)=>onStep(a.s)-onStep(b.s)); if(pool.length) add(best(pool)); }
+  const nm=x=>nc(x)&&BRAHMASTRA_MUST(x), any=()=>true;
+  for(const f of [nm,nm,nc,nc,nc,any]){ if(picks.length>=need) break; const groups=steps.map(s=>rest.filter(x=>x.s===s&&free(x)&&f(x))).sort((a,b)=>b.length-a.length);
+    spreadPick(groups,need-picks.length).forEach(x=>{ if(picks.length<need&&f(x)) add(x); }); }
+  /* a small bank: the fixed claim scenario sample fills the gap, so the paper is as long as braQCount says */
+  if(fresh.length&&picks.length+fresh.length<want){ const fq=new Set(fresh.map(x=>x.q));
+    shuffle(bank.filter(x=>x.scen&&free(x)&&!fq.has(x.q))).slice(0,want-fresh.length-picks.length).forEach(add); }
+  /* asked in the order of the work day; the order inside a step stays random */
+  const ordered=shuffle(picks.concat(fresh)).sort((a,b)=>steps.indexOf(a.s)-steps.indexOf(b.s));
+  return ordered.map(x=>Object.assign(authored(x),{tr:c.id,area:x.s,comp:x.comp,cat:"Step "+(steps.indexOf(x.s)+1)+" of "+steps.length+" · "+x.s},fresh.includes(x)?{gen:c.id,mod:x.t}:{}));
+}
+/* the steps under 50%: any one of them means "Not yet", whatever the total */
+function braWeakSteps(picks){ return areaStats(picks||[]).filter(a=>a.ok/a.n<BRA_STEP_PASS); }
+function braPassed(picks){ const n=(picks||[]).length, ok=(picks||[]).filter(p=>p.pick===p.q.correct).length; return n>0&&Math.round(ok/n*100)>=CERT_PASS&&!braWeakSteps(picks).length; }
+function braAbout(c){
+  const n=braQCount(c), k=braScenCount(c,n), steps=braSteps(c);
+  if(!n) return "This track has no assessment questions yet.";
+  return n+" scenario questions on Brahmastra for "+c.name+" ("+c.who+")"+(k?", "+k+" of them claim scenarios made fresh each time (which SAAG, what happens next, the EOB paths and the next step)":"")+". "+
+    (steps.length?"They follow the work day, step by step, with at least "+BRA_STEP_MIN+" questions in every step: "+listJoin(steps)+". To clear it you need "+CERT_PASS+"% or more in total AND "+Math.round(BRA_STEP_PASS*100)+"% or more in every step. A step below "+Math.round(BRA_STEP_PASS*100)+"% means Not yet, and the result names the topics to read again.":"They are spread across its "+c.modules.length+" modules.")+
+    " Brahmastra version: "+BRAHMASTRA_VERSION.label+".";
+}
+/* the step each skill belongs to: the step most of its questions are in (ties: the earlier step) */
+const BRA_COMP_STEP={};
+function braCompStep(k){
+  if(k.id in BRA_COMP_STEP) return BRA_COMP_STEP[k.id];
+  const steps=BRAHMASTRA_STEPS[k.track]||[], cnt={}; BRAHMASTRA_QUIZ.forEach(x=>{ if(x.comp===k.id&&x.s) cnt[x.s]=(cnt[x.s]||0)+1; });
+  let best=null; steps.forEach(s=>{ if(cnt[s]&&(!best||cnt[s]>cnt[best])) best=s; });
+  return BRA_COMP_STEP[k.id]=best;
+}
+/* the must-know skills of a track, grouped by step: [{step, can, skills:[canDo]}] */
+function braCanDo(id){
+  const can=BRAHMASTRA_STEP_CAN[id]||{};
+  return (BRAHMASTRA_STEPS[id]||[]).map(s=>({step:s,can:can[s]||"",skills:BRAHMASTRA_COMPETENCIES.filter(k=>k.track===id&&k.critical&&braCompStep(k)===s).map(k=>k.canDo)})).filter(g=>g.can||g.skills.length);
+}
+const BRA_CAN_TITLE="What this certificate shows you can do in Brahmastra";
+/* on screen: every must-know skill under its step */
+function braCanDoHTML(id){
+  const g=braCanDo(id); if(!g.length) return "";
+  return '<details class="braguidebox bracan"><summary>'+BRA_CAN_TITLE+'</summary><p class="muted">The must-know skills of this certificate, by step of the work day. Passing shows you can do each one.</p>'+
+    g.map(x=>'<p><b>'+esc(x.step)+'</b>'+(x.can?': '+esc(x.can):'')+'</p>'+(x.skills.length?'<ul>'+x.skills.map(t=>'<li>'+esc(t)+'</li>').join("")+'</ul>':'')).join("")+'</details>';
+}
+/* on the printed certificate (and its PDF and email): one short line per step, so it stays on one page */
+function braCanDoPrint(id){
+  const g=braCanDo(id).filter(x=>x.can); if(!g.length) return "";
+  return '<p class="certcan">Every step of the work day at '+Math.round(BRA_STEP_PASS*100)+'% or more. <b>Can do in Brahmastra:</b> '+g.map(x=>esc(x.can)).join("; ")+'.</p>';
+}
+/* the topics to read again for a step: those of the questions missed in it first, then the step's other topics */
+function braReviseLessons(picks,step){
+  const ids=[]; const put=id=>{ if(id&&BR_BY_ID[id]&&ids.indexOf(id)<0) ids.push(id); };
+  (picks||[]).forEach(p=>{ if(p.q.area===step&&p.pick!==p.q.correct) put(p.q.l); });
+  const tr=((picks||[])[0]||{q:{}}).q.tr; braBank().forEach(x=>{ if(x.c===tr&&x.s===step) put(x.l); });
+  return ids.slice(0,4).map(id=>BR_BY_ID[id]);
+}
+/* under a Brahmastra result (the certificate and the practice round): the score by step, the verdict with the
+   pass rule, the topics to revise, the skills the certificate shows, and the skills behind the questions missed */
+function braStepsHTML(picks){
+  const ar=areaStats(picks||[]); if(!ar.length) return "";
+  const n=picks.length, ok=picks.filter(p=>p.pick===p.q.correct).length, pct=Math.round(ok/n*100), sp=Math.round(BRA_STEP_PASS*100);
+  const weak=braWeakSteps(picks), low=ar.filter(a=>a.ok/a.n<0.7&&weak.indexOf(a)<0), tr=(picks[0].q||{}).tr, nm=a=>a.area+" ("+Math.round(a.ok/a.n*100)+"%)";
+  const rows=ar.map(a=>{ const ap=Math.round(a.ok/a.n*100); return '<div class="arearow'+(a.ok/a.n<0.7?' weak':'')+'"><span>'+esc(a.area)+'</span><b>'+a.ok+' / '+a.n+' · '+ap+'%</b><span class="abar"><i style="width:'+ap+'%"></i></span></div>'; }).join("");
+  const v=pct>=CERT_PASS&&!weak.length?'<div class="verdict ok"><b>Cleared.</b> '+pct+'% is at or above the '+CERT_PASS+'% pass mark, and every step is at '+sp+'% or more.</div>'
+    :'<div class="verdict no"><b>Not yet.</b> '+(pct>=CERT_PASS?'The total of '+pct+'% passes, but ':pct+'% is below the '+CERT_PASS+'% pass mark. ')+
+      (weak.length?esc(listJoin(weak.map(nm)))+' '+(weak.length===1?'is':'are')+' below '+sp+'%. Every step needs '+sp+'% or more. ':'')+'Revise, then take it again.</div>';
+  const rev=weak.length?'<div class="areas brarevise"><h4>Steps to revise</h4>'+weak.map(a=>'<p class="areanote"><b>'+esc(a.area)+'</b>: '+braReviseLessons(picks,a.area).map(l=>'<button type="button" class="btn ghost" data-les="'+esc(l.id)+'">'+esc(l.title)+'</button>').join(" ")+'</p>').join("")+'</div>':'';
+  return '<div class="areas"><h4>By step of the work day</h4>'+rows+(low.length?'<p class="areanote">Read the Brahmastra topics for '+esc(listJoin(low.map(a=>a.area)))+' again before your next round.</p>':'')+'</div>'+v+rev+
+    (tr?braCanDoHTML(tr):"")+BRAHMASTRA_SKILLS_HTML(picks);
+}
