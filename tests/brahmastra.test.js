@@ -69,9 +69,10 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     /* 2.186.0 to 2.191.0 (18 December 2026) */
     out.q191 = { ev: qOf("bra-needs").filter(q => /EV/.test(q.q + q.correct)).length, evBack: qOf("bra-routing").filter(q => /EV/.test(q.q + q.correct)).length,
       routeAR: qOf("bra-routing").filter(q => /routes Submission/.test(q.q) && /Need to submit/.test(q.correct)).length, routeTL: qOf("bra-client-setup").filter(q => /Submission routing|BCBS/.test(q.q + q.correct)).length,
-      review: qOf("bra-claim-actions").filter(q => /review file/i.test(q.q + q.correct)).length, deskAudit: qOf("bra-audit-tl").filter(q => /desk team lead/.test(q.correct)).length,
+      review: qOf("bra-claim-actions").filter(q => /review file/i.test(q.q + q.correct)).length, deskAudit: qOf("bra-audit-tl").filter(q => /Posting audit/.test(q.correct) && /QA person/.test(q.correct)).length,
       subRej: qOf("bra-backup").filter(q => /Submission backup/.test(q.q) && /Rejections/.test(q.correct)).length };
     out.attnCats = /3\+ follow-ups, still open/.test(txt(les("bra-needs")));
+    out.noReturnPosted = bank.concat(BRAHMASTRA_SCEN.next || []).filter(q => /cannot be returned to a biller|A team lead cannot reopen a posted claim/.test([q.correct].concat(q.whyNot || []).join(" "))).map(q => q.q);
     /* questions follow the work day: every live question names a step of its track, every step has enough questions,
        AR backups have their own module in the supervisor track, and the banks are scenarios, not screen trivia */
     out.steps = typeof BRAHMASTRA_STEPS !== "undefined" ? BRAHMASTRA_STEPS : null;
@@ -129,7 +130,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(/Back to the department/.test(r["L_bra-needs"]) && /With EV/.test(r["L_bra-needs"]) && /no desk has the claim/.test(r["L_bra-needs"]) && /Back from EV/.test(r.route), "EV is one more send to in Review (2.189.0): only when the client has an EV person and no desk has the claim; EV can send it back first on the biller's list");
   t.check(/Submission routing line/.test(r.route) && /Who does Submission/.test(r["L_bra-client-setup"]) && /BCBS/.test(r["L_bra-client-setup"]) && /Rejections person first/.test(r["L_bra-client-setup"]), "Submission routing (2.190.0): set on the client card, BCBS with no Type waits, the biller still picks Need to submit, Rejections first stays");
   t.check(/Apply a review file/.test(r["L_bra-claim-actions"]) && /Add to AR/.test(r["L_bra-claim-actions"]) && /Source Review file/.test(r["L_bra-claim-actions"]), "Apply a review file (2.190.0): Exclude, Add to AR or Skip, with a preview");
-  t.check(/2\.186\.0/.test(r["L_bra-backup"]) && /Rejections claims/.test(r["L_bra-backup"]) && /Submission runs its Rejections too/.test(r["L_bra-submission-soon"]) && /every desk team lead/.test(r["L_bra-audit-tl"]), "Submission people act on Rejections claims (2.186.0); every desk team lead audits the clients in their scope (2.188.0)");
+  t.check(/2\.186\.0/.test(r["L_bra-backup"]) && /Rejections claims/.test(r["L_bra-backup"]) && /Submission runs its Rejections too/.test(r["L_bra-submission-soon"]) && /2\.193\.0/.test(r["L_bra-audit-tl"]) && /Posting audit/.test(r["L_bra-audit-tl"]) && !/every desk team lead/.test(r["L_bra-audit-tl"]), "Submission people act on Rejections claims (2.186.0); since 2.193.0 a desk team lead audits AR only as QA person or RACI A, C or I, and a posting team lead's Audit is the Posting audit");
   t.check(Object.values(r.q191).every(n => n >= 1), "questions test EV in Review, a claim back from EV, Submission routing (AR and team lead), Apply a review file, desk team lead audits and Submission acting on Rejections", r.q191);
   t.check(r.attnCats, "Needs attention still teaches 3+ follow-ups, still open (it is still a Needs attention list in 2.191.0)");
   /* 2.157.0 to 2.175.0 (17 December 2026) */
@@ -140,6 +141,10 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(/Audit › Claims/.test(r["L_bra-audit-tl"]) && /Past error/.test(r["L_bra-audit-tl"]) && !/Pick To audit/.test(r["L_bra-audit-tl"]) && !r.toAudit.length, "the audit lesson uses Audit › Claims and the suggested sample; To audit is gone (2.169.0)", r.toAudit);
   t.check(/Sent back to AR › By Submission/.test(r["L_bra-needs"]) && !/\*\*At Submission by mistake:\*\* Return to AR/.test(r["L_bra-needs"]) && /Supervisor review/.test(r["L_bra-needs"]), "Needs attention: At Submission by mistake moved to Sent back to AR › By Submission; ledger rows come after the posting supervisor's review");
   t.check(/Return to biller/.test(r["L_bra-claim-actions"]) && /No error/.test(r["L_bra-claim-actions"]) && /sends its ledger row to AR/.test(r["L_bra-claim-actions"]), "claim actions teach Return to biller (Error or No error) and the posting supervisor's reopen of a Posting-closed claim");
+  /* 2.192.0 to 2.195.0 (18 December 2026): Return to biller on a claim Posting closed, Where is the error?, client emails on / off */
+  t.check(vnum(r.version.server) >= vnum("2.195.0") && vnum(r.version.page) >= vnum("2.211.0"), "the module follows Brahmastra 2.195.0 (page 2.211.0) or later", r.version);
+  t.check(/Where is the error\?/.test(r["L_bra-claim-actions"]) && /2\.192\.0/.test(r["L_bra-claim-actions"]) && !/Nobody reopens, excludes, re-closes or returns it/.test(r["L_bra-claim-actions"]) && !r.noReturnPosted.length, "Return to biller works on a claim Posting closed since 2.192.0 (Reopen, Close and Exclude stay blocked), and asks Where is the error?", r.noReturnPosted);
+  t.check(/Emails/.test(r["L_bra-client-setup"]) && /On \/ Off/.test(r["L_bra-client-setup"]), "the client card's Emails On / Off is taught (2.194.0)");
   t.check(/same access as the lead on a claim/.test(r["L_bra-roles"]) && /Must/.test(r["L_bra-client-setup"]) && /daily target/.test(r["L_bra-client-setup"]) && /Past uploads \/ undo a file/.test(r["L_bra-upload"]) && /Ask Sarthi/.test(r["L_bra-biller-role"]) && /Earlier work/.test(r["L_bra-myday"]), "AR backup claim powers, the Must tag and desk targets, Past uploads / undo a file, Ask Sarthi and the Earlier work card are taught");
   t.check(!/not started yet/.test(r["L_bra-posting-soon"]) && /Send to supervisor review/.test(r["L_bra-posting-soon"]) && !/not a daily target/.test(r["L_bra-submission-soon"]), "Coming soon text: Posting QA is built, mismatches go to supervisor review; desks now have a daily target");
   t.check(Object.values(r.qNew).every(n => n >= 1), "questions test Without EOB, Return to biller, rebuttal to the auditor, Audit › Claims, AR backup claim powers and Need Portal Access", r.qNew);
@@ -180,7 +185,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     const ids = new Set(), steps = BRAHMASTRA_STEPS;
     out.n = C.length; out.critical = C.filter(c => c.critical).length; out.tracks = [...new Set(C.map(c => c.track))];
     C.forEach(c => {
-      if (!/^[A-Z]+-[A-Z]{3}-\d{2}$/.test(c.id) || ids.has(c.id)) out.bad.push(c.id + ": id must be unique, like AR-SAV-01"); ids.add(c.id);
+      if (!/^[A-Z]+-[A-Z]{2,3}-\d{2}$/.test(c.id) || ids.has(c.id)) out.bad.push(c.id + ": id must be unique, like AR-SAV-01 or SUP-MF-01"); ids.add(c.id);
       if (!steps[c.track] || !String(c.canDo || "").trim() || !String(c.area || "").trim() || typeof c.critical !== "boolean") out.bad.push(c.id + ": track, area, canDo and critical");
       if (!c.l || !c.l.length || c.l.some(l => les[l] !== c.track)) out.bad.push(c.id + ": every skill is taught in a lesson of its own track " + JSON.stringify(c.l));
       const n = fixed.filter(q => q.comp === c.id).length;
@@ -191,6 +196,14 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     const tracked = new Set(C.map(c => c.track));
     fixed.filter(q => tracked.has(q.c)).forEach(q => { if (!ids.has(q.comp) || !q.comp.startsWith(q.c.toUpperCase() + "-")) out.bad.push("question has no skill of its track: " + String(q.q).slice(0, 60)); });
     for (let i = 0; i < 30; i++) BRAHMASTRA_SCEN.make("ar", 8).forEach(q => { if (!ids.has(q.comp)) out.bad.push("generated " + q.scen + " has no skill"); });
+    for (let i = 0; i < 30; i++) BRAHMASTRA_SCEN.make("sup", 6).forEach(q => { if (!ids.has(q.comp) || !q.comp.startsWith("SUP-")) out.bad.push("generated supervisor " + q.scen + " has no supervisor skill"); });
+    /* the supervisor certificate: every critical skill is taught in a lesson and has 2+ questions, every skill 1+ (checked above for
+       both tracks); its tests of 25 work the same way as the AR user's */
+    const S = C.filter(c => c.track === "sup"); out.sup = { n: S.length, critical: S.filter(c => c.critical).length, areas: [...new Set(S.map(c => c.area))], stepsAll: steps.sup.every(st => S.some(c => c.area === st)) };
+    out.sup.weak = S.filter(c => fixed.filter(q => q.comp === c.id).length < (c.critical ? 2 : 1) || !c.l.length).map(c => c.id);
+    const supT = braLive().find(c => c.id === "sup"); out.supRuns = [];
+    for (let i = 0; i < 30; i++) { const qs = buildBraCert(supT), own = qs.filter(q => !q.gen), cs = own.map(q => q.comp).filter(Boolean);
+      out.supRuns.push({ n: qs.length, comp: qs.every(q => ids.has(q.comp) && q.comp.startsWith("SUP-")), dup: cs.length - new Set(cs).size, must: own.filter(q => BRAHMASTRA_MUST(q)).length, own: own.length }); }
     /* a 25-question test asks must-know skills first and no skill twice when it can help it; the result lists missed skills */
     const arT = braLive().find(c => c.id === "ar"); out.runs = [];
     for (let i = 0; i < 30; i++) { const qs = buildBraCert(arT), own = qs.filter(q => !q.gen), cs = own.map(q => q.comp).filter(Boolean);
@@ -207,6 +220,8 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(!cp.none && cp.runs.every(r => r.n === 25 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own)), "each AR test of 25 names a skill on every question, asks no skill twice and asks must-know skills first", (cp.runs || []).filter(r => !(r.n === 25 && r.comp && r.dup === 0 && r.must >= 10)).slice(0, 3));
   t.check(!cp.none && cp.missed.length >= 1 && /Skills to practise in Brahmastra/.test(cp.html) && cp.allRight === "", "the result lists the skills behind the missed questions (none when all are right)", { missed: cp.missed });
   t.check(!cp.none && !/—/.test(cp.text) && !/@|https?:|www\./.test(cp.text), "the skill list has no em dash, email or web address");
+  t.check(!cp.none && cp.tracks.includes("sup") && cp.sup.n >= 90 && cp.sup.critical >= 50 && cp.sup.stepsAll && !cp.sup.weak.length, "the supervisor skills cover the whole team lead, account leader and AR backup day (90+ skills, 50+ must-know, every step); every must-know skill has a lesson and 2+ questions, every skill 1+", cp.sup);
+  t.check(!cp.none && cp.supRuns.every(r => r.n === 25 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own)), "each supervisor test of 25 names a supervisor skill on every question, asks no skill twice and asks must-know skills first", (cp.supRuns || []).filter(r => !(r.n === 25 && r.comp && r.dup === 0 && r.must >= 10)).slice(0, 3));
   /* facts the skill review found: billers have no Email section in Settings; nobody deletes their own account; DOW is not a My day filter */
   t.check(!/Monday digest off or on/.test(r["L_bra-biller-role"]) && /Billers have no Email section/.test(r["L_bra-biller-role"]) && !/state and DOW/.test(r["L_bra-myday"]) && /Continue my open claim/.test(r["L_bra-myday"]) && /call start and end time/.test(r["L_bra-entry"]) && /TFL or AFL deadline/.test(r["L_bra-priority"]), "lessons match the app: no digest switch for billers, the real My day filters, Continue my open claim, call times, and TFL / AFL deadline points");
 
