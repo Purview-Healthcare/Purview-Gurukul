@@ -77,8 +77,22 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     out.scen = {}; ["ar", "sup"].forEach(c => { const b = bank.filter(q => q.c === c); out.scen[c] = [b.filter(q => SCEN.test(q.q)).length, b.length]; });
     const TRIVIA = [/In what order do you pick the SAAG/, /4,200 characters/, /14 months ahead/, /Low value claim/, /What does each skip do to its score/, /productivity points/, /What is the QA pass mark/, /When does your session end anyway/, /signed in with an email code and want to set a new password/,
       /Who can open the Audit trail/, /HR department/, /Where is RACI on the top bar/, /Which sub tabs does Reports have/, /Sync from Purview Shastra one minute ago/, /Which QA target value is allowed/, /type 60 as the Submission recheck time/, /red Must tag/, /fixed first/,
-      /When does the automatic 5 PM allocation run/, /When does the Not logged in pop-up come/, /for a half day/, /When does a row on Floor now turn amber/, /AR past-TAT reminder email/, /How many files can a team task/, /daily task reminder/, /How is the SR number set/, /How long can an escalation description/, /94\.519/, /Which band/, /how long can the range be/, /To line of the Monday digest/, /How many errors are on the audit list/];
+      /When does the automatic 5 PM allocation run/, /When does the Not logged in pop-up come/, /for a half day/, /When does a row on Floor now turn amber/, /AR past-TAT reminder email/, /How many files can a team task/, /daily task reminder/, /How is the SR number set/, /How long can an escalation description/, /94\.519/, /Which band/, /how long can the range be/, /To line of the Monday digest/, /How many errors are on the audit list/,
+      /Which TAT can you give a team task/, /What is the target for the SLA Escalations KPI/, /Who does allocation skip today/, /How much of their work is sampled/, /Do task items you finish count/, /^Which entry closes the claim\?/, /a row is yellow\. What does it mean/, /^Date worked \+ 15 lands/];
     out.trivia = bank.filter(q => TRIVIA.some(re => re.test(q.q))).map(q => q.q);
+    /* scenarios that match the rules: Need to Post asks for a file, so the return case is a wrong file; unworked claims count
+       as missed from the next day; someone Shastra already has out needs no Out today mark before Rebalance */
+    out.rules = { noFile: bank.filter(q => /Need to Post but did not attach/.test(q.q)).length, wrongFile: bank.filter(q => /Need to Post With EOB, but the file attached is the claim form/.test(q.q) && /Return to biller with Error/.test(q.correct)).length,
+      missed: bank.filter(q => /allocated .*not worked/.test(q.q)).map(q => q.correct), outLeave: bank.filter(q => /shows On leave in Shastra/.test(q.q) && /Out today/.test(q.correct)).length };
+    /* a question with no step or an unknown step is never asked, and the paper is still full */
+    const extra = [{ c: "ar", l: "bra-myday", s: "No such step", t: "x", q: "Stray question one?", correct: "a", wrongs: ["b", "c", "d"], whyNot: ["1", "2", "3"] }, { c: "ar", l: "bra-myday", t: "x", q: "Stray question two?", correct: "a", wrongs: ["b", "c", "d"], whyNot: ["1", "2", "3"] }];
+    const arN = bank.filter(q => q.c === "ar").length;
+    extra.forEach(x => BRAHMASTRA_QUIZ.push(x));
+    const arT = braLive().find(c => c.id === "ar"), strayRuns = [];
+    for (let i = 0; i < 40; i++) { const qs = buildBraCert(arT); strayRuns.push({ n: qs.length, stray: qs.filter(q => /Stray question/.test(q.q)).length, bad: qs.filter(q => !q || /^Step 0 /.test(q.cat)).length }); }
+    const full = buildBraCert(arT, 999); strayRuns.push({ n: full.length, want: arN, stray: full.filter(q => /Stray question/.test(q.q)).length, bad: full.filter(q => !q || /^Step 0 /.test(q.cat)).length });
+    extra.forEach(x => BRAHMASTRA_QUIZ.splice(BRAHMASTRA_QUIZ.indexOf(x), 1));
+    out.stray = strayRuns;
     out.fileTL = bank.filter(q => /TL takes care/.test(q.q + q.correct + q.wrongs.join(" "))).map(q => q.q);
     out.built = CERT_DEFS.filter(d => d.k.indexOf("bra:") === 0).map(d => { const qs = d.build(), st = out.steps[d.bra.id];
       const les = d.bra.modules.flatMap(m => m.lessons.map(l => l.id)).filter(id => bank.some(x => x.c === d.bra.id && x.l === id));
@@ -120,6 +134,8 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(r.backupMod && /AR backup/.test(r.backupMod.short) && r.backupQ >= 8, "the supervisor track has an AR backup module with at least 8 backup questions", r.backupQ);
   t.check(Object.values(r.scen).every(([n, all]) => n / all >= 0.7), "each live bank is mostly scenarios (what you do, pick or press), not screen trivia", r.scen);
   t.check(!r.trivia.length, "the dropped trivia questions (bare numbers, menu places, limits) are gone", r.trivia);
+  t.check(!r.rules.noFile && r.rules.wrongFile === 1 && r.rules.missed.length && r.rules.missed.every(c => /^From tomorrow/.test(c)) && !r.rules.outLeave, "scenarios can happen under today's rules: Need to Post with the wrong file, missed tasks from the next day, no Out today for someone Shastra has out", r.rules);
+  t.check(r.stray.every(x => !x.stray && !x.bad) && r.stray.slice(0, -1).every(x => x.n === 25) && r.stray[r.stray.length - 1].n === r.stray[r.stray.length - 1].want, "a question with no step or an unknown step is never asked, and the paper is still full", r.stray.slice(-2));
   t.check(!r.fileTL.length && /From the file: TL takes care is gone/.test(r["L_bra-upload"]) && !/go to Needs attention › From the file/.test(r["L_bra-upload"]) && !/\), From the file,/.test(r["L_bra-needs"]), "From the file: TL takes care is gone (page 2.201.0) in the lessons and the questions", r.fileTL);
   t.check(/Need to allow some time/.test(r["L_bra-entry"]) && /2\.199\.0/.test(r["L_bra-entry"]) && !/It takes only 3 actions/.test(r["L_bra-entry"]), "the entry lesson says Unable to Get Status also takes Need to allow some time (page 2.199.0)");
   t.check(r.built.length === 2 && r.built.every(b => b.n === 25 && b.ordered && b.cat && b.extra && b.steps.length === r.steps[b.k.slice(4)].length && /follow the work day/.test(b.about)), "each Brahmastra assessment takes 25 questions from every step, asks them in the order of the work day (Step n of N), and shows the score by step", r.built.map(b => ({ k: b.k, n: b.n, steps: b.steps.length, ordered: b.ordered })));
@@ -145,12 +161,13 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   const tab = await page.evaluate(() => ({
     ver: document.getElementById("braVer").textContent, upd: document.querySelectorAll("#braUpd .upd").length,
     days: [...document.querySelectorAll("#braTree details.day")].map(d => d.querySelector(".dtitle").textContent),
-    guide: (document.getElementById("braGuide") || {}).textContent || "",
+    guide: (document.getElementById("braGuide") || {}).textContent || "", guideOpen: !!document.querySelector("#braGuide details[open]"),
     soonQuiz: document.querySelectorAll('#braTree details.day.soon .dayquiz').length, liveQuiz: document.querySelectorAll('#braTree details.day:not(.soon) .dayquiz').length
   }));
   t.check(tab.ver.includes(r.version.server) && /17 December 2026/.test(tab.ver), "the module page shows the Brahmastra version and date", tab.ver);
   t.check(tab.upd >= 1, "the module page shows the updates list");
   t.check(/Which Brahmastra certificate do I take\?/.test(tab.guide) && /AR backups: “Brahmastra: AR user”, then “Brahmastra: AR supervisor, account leader and AR backup”/.test(tab.guide) && /Billers and AR callers: “Brahmastra: AR user”/.test(tab.guide) && /account leaders: “Brahmastra: AR supervisor, account leader and AR backup”\. Recommended first: “Brahmastra: AR user”/.test(tab.guide) && /coming soon/.test(tab.guide) && !/—/.test(tab.guide), "the Brahmastra tab says which certificate each role takes", tab.guide);
+  t.check(!tab.guideOpen && !/recommended first, so/i.test(tab.guide) && !/\(coming soon\)”\. Coming soon/.test(tab.guide) && /So you know the biller's day/.test(tab.guide), "the certificate guide starts closed and says each thing once", tab.guide);
   t.check(/^AR users/.test(tab.days[0]) && /^AR supervisors, account leaders and AR backups/.test(tab.days[1]) && /Posting users.*Coming soon/.test(tab.days[2]) && /Submission users.*Coming soon/.test(tab.days[3]), "the tab groups the topics by role, with Posting and Submission marked Coming soon", tab.days);
   t.check(tab.soonQuiz === 0 && tab.liveQuiz >= 11, "Coming soon tracks have no quiz boxes; live tracks have one per module and a practice round", tab);
   await page.evaluate(() => openBra("bra-followup")); await page.waitForTimeout(150);
@@ -209,7 +226,8 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     const st = await p.evaluate(() => ({ row: !document.getElementById("certBraRow").hidden,
       tiles: [...document.querySelectorAll("#certBra .certtile")].map(b => ({ t: b.querySelector("b").textContent, dis: b.disabled, soon: /Coming soon/.test(b.textContent) })),
       pane: document.querySelector(".certpane:not([hidden])").dataset.k, keys: CERT_DEFS.map(d => d.k).filter(k => /^bra:/.test(k)),
-      guide: document.getElementById("certBraGuide").textContent, tile: document.querySelector('#certTiles .certtile[data-t="bra"] .cts').textContent }));
+      guide: document.getElementById("certBraGuide").textContent, guideOpen: !!document.querySelector("#certBraGuide details[open]"), tile: document.querySelector('#certTiles .certtile[data-t="bra"] .cts').textContent }));
+    t.check(!st.guideOpen, "on Certification the guide starts closed, so the track tiles come first", st.guideOpen);
     t.check(/Which Brahmastra certificate do I take\?/.test(st.guide) && /AR backups: “Brahmastra: AR user”, then “Brahmastra: AR supervisor, account leader and AR backup”/.test(st.guide), "the Certification Brahmastra row shows the certificate guide, with AR backups taking both", st.guide);
     t.check(/AR user Not started · AR supervisor Not started/.test(st.tile), "the main Brahmastra tile shows the status of both role tracks", st.tile);
     t.check(st.row && st.pane === "bra:ar", "the Brahmastra tile opens the AR user assessment first, with a row of track tiles", st);
@@ -252,7 +270,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     t.check(await p.evaluate(() => certAccess().used), title + ": the approval is used up (one approval, one assessment)");
     await p.click(".certpane:not([hidden]) .cprint"); await p.waitForTimeout(200);
     const text = await C.sheetText(p);
-    t.check(/Certificate of Training/.test(text) && text.indexOf(title) >= 0 && /Asha Rao/.test(text) && /100% \(25 of 25 questions\)/.test(text) && text.indexOf("Brahmastra " + r.version.server) >= 0 && /By area: /.test(text), title + ": the printout names the certificate, the person, the score, the steps and the Brahmastra version", text.slice(0, 400));
+    t.check(/Certificate of Training/.test(text) && text.indexOf(title) >= 0 && /Asha Rao/.test(text) && /100% \(25 of 25 questions\)/.test(text) && text.indexOf("Brahmastra " + r.version.server) >= 0 && new RegExp("the work day in " + r.steps[id].length + " steps").test(text) && !/By area/.test(text), title + ": the printout names the certificate, the person, the score, the number of steps and the Brahmastra version (the score by step stays on screen)", text.slice(0, 400));
     const old = await p.evaluate(k => { const c = certLoad(); c.train[k].ver = "2.100.0"; certSave(c); certRefresh(); const e = document.querySelector('.certpane[data-k="' + k + '"] .braver2'); return { shown: !e.hidden, text: e.textContent, hint: !!document.querySelector('.certpane[data-k="' + k + '"] .brafirst:not([hidden])') }; }, "bra:" + id);
     t.check(old.shown && /Brahmastra has changed since your certificate/.test(old.text) && /still counts/.test(old.text) && !old.hint, title + ": a certificate from an older Brahmastra shows a note for information only", old);
     const sup = C.dashAccessFor(a.g);
@@ -260,6 +278,34 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     t.check(dg.ok && dg.counts["bra:" + id] && dg.counts["bra:" + id].n === 1 && dg.holders.bra === 1, title + ": the Dashboard data counts it, with its own holders group", { c: dg.counts, h: dg.holders });
     t.check(!a.errors.length, title + ": no page errors", a.errors);
     await a.browser.close();
+  }
+  /* ── 4b. each Brahmastra certificate fits on one page: the printout (A4 landscape) and the PDF picture (inside the border).
+     Served over http so the logo loads, as on the website. ── */
+  {
+    const { serveApp } = require("./helpers"), web = await serveApp();
+    for (const id of ["ar", "sup"]) {
+      const a = await C.openCert({ signedIn: false, url: web.url });
+      const acc = Object.assign(C.accessFor(a.g), { trainee: "Asha Rao", once: true, used: false });
+      const p = a.page;
+      await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); }, acc);
+      await p.evaluate(b => { showPanel("certPanel"); certOpen("bra", b); }, id);
+      await C.takeTest(p, "Asha Rao", "all"); await p.waitForTimeout(800);
+      await p.click(".certpane:not([hidden]) .cprint"); await p.waitForTimeout(300);
+      await p.emulateMedia({ media: "print" });
+      const tall = await p.evaluate(() => document.querySelector("#printSheet .certsheet").getBoundingClientRect().height * 25.4 / 96);
+      const pdf = await p.pdf({ preferCSSPageSize: true });
+      const pages = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
+      await p.emulateMedia({ media: "screen" });
+      t.check(pages === 1 && tall <= 186, "bra:" + id + ": the printed certificate is one A4 landscape page", { pages, mm: Math.round(tall) });
+      const cv = await p.evaluate(async () => { const pane = document.querySelector(".certpane:not([hidden])"), s = certSpec(CERT_BY[pane.dataset.k], pane), mm = n => n * 150 / 25.4, px = n => n * 150 / 96; let lo = 1e9, hi = 0;
+        const of = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (x, X, Y) { lo = Math.min(lo, Y); hi = Math.max(hi, Y); return of.apply(this, arguments); };
+        try { await certCanvas(s); } finally { CanvasRenderingContext2D.prototype.fillText = of; }
+        return { lo: Math.round(lo), hi: Math.round(hi), top: Math.round(mm(12) + px(20)), bottom: Math.round(mm(12) + mm(182) - px(5) - px(10)) }; });
+      t.check(cv.lo > cv.top && cv.hi < cv.bottom, "bra:" + id + ": in the PDF and email picture every line, the footer too, sits inside the double border", cv);
+      t.check(!a.errors.length, "bra:" + id + ": one page check, no page errors", a.errors);
+      await a.browser.close();
+    }
+    await web.close();
   }
   /* ── 5. the Dashboard shows Brahmastra like the other areas ── */
   {
