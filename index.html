@@ -275,6 +275,10 @@ body.nohero .hero{display:none}
 .missrow{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--ink-2);line-height:1.5}
 .missrow:last-child{border-bottom:0}
 .missrow .ans{display:block;color:var(--green);font-weight:700;margin-top:3px}
+.missrow .missmine{display:block;color:var(--ink-2);margin-top:3px}
+.missrow .misswhy{display:block;font-size:13.5px;color:var(--ink-2);margin-top:4px}
+.missrow .missles{display:block;margin-top:6px}
+.misslist .missles button{display:inline-flex;width:auto;border:1.5px solid var(--line-2);border-radius:8px;padding:6px 12px;font-size:13.5px}
 .qmeta{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:800;letter-spacing:.09em;
   text-transform:uppercase;color:var(--ink-3);margin-bottom:12px}
 .qmeta .cat{color:var(--blue)}
@@ -503,6 +507,15 @@ details.day.bra>summary{background:linear-gradient(110deg,#1f3b57,#2f5f86)}
 .soontag{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:#fff6e5;border:1px solid #f3d79b;color:#7a4a00;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;vertical-align:middle}
 .braver{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 16px;margin:0 0 14px;font-size:13.5px;color:var(--ink-2)}
 .braver b{font-family:var(--font-display);color:var(--navy)}
+.braguide{flex:1 1 100%;min-width:0}
+.braguide:empty{display:none}
+.braguidebox{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 16px;margin:0 0 14px;font-size:13.5px;color:var(--ink-2)}
+.braguidebox summary{cursor:pointer;font-family:var(--font-display);font-weight:700;color:var(--navy)}
+.braguidebox ul{margin:8px 0 6px;padding-left:18px;line-height:1.55}
+.braguidebox li{margin:3px 0}
+.braguidebox .muted,.certproc .braguidebox span.muted{color:var(--ink-3);font-size:13px}
+.braguidebox p.muted{margin:4px 0 0}
+.brafirst,.braver2{font-size:13.5px;color:var(--ink-2);background:var(--card);border-left:3px solid var(--line-2);padding:6px 10px;margin:8px 0}
 .bratiles{display:flex;gap:10px;flex-wrap:wrap;flex:1 1 100%}
 .bratiles .certtile{flex:1 1 180px;padding:10px 12px}
 .bratiles .certtile:disabled{cursor:not-allowed;opacity:.65;border-style:dashed}
@@ -1185,6 +1198,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
   <div id="braPanel" class="panel">
     <div class="band"><h2>Brahmastra</h2><p id="braSub"></p></div>
     <div class="braver" id="braVer"></div>
+    <div class="braguide" id="braGuide"></div>
     <div class="searchbar bsearch" role="search">
       <svg class="mag" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input type="text" class="tq" id="yq" placeholder="Search Brahmastra: My day, SAAG, follow-up, allocate…" autocomplete="off" aria-label="Search Brahmastra" aria-controls="braTree">
@@ -1233,7 +1247,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
     <div class="certwho"><label for="certName">Your name</label><input class="fbin" id="certName" placeholder="Full name for your certificates" autocomplete="off"></div>
     <div class="certtiles" id="certTiles"></div>
     <div class="certproc" id="certProcRow" hidden><label for="certProc">Process</label><select id="certProc"></select><span>Each process has its own assessment, built from its playbook.</span></div>
-    <div class="certproc" id="certBraRow" hidden><label>Brahmastra track</label><span>One assessment per role, built from the Brahmastra tab.</span><div class="bratiles" id="certBra"></div></div>
+    <div class="certproc" id="certBraRow" hidden><div class="braguide" id="certBraGuide"></div><label>Brahmastra track</label><span>One assessment per role, built from the Brahmastra tab.</span><div class="bratiles" id="certBra"></div></div>
     <div class="certproc" id="certSpecRow" hidden><label for="certSpec">Specialty</label><select id="certSpec"></select><span>Each specialty track has its own assessment, built from its modules.</span></div>
     <div id="certPanes"></div>
     <p class="certnote">Records live on this device only; there is no backend. The signed printout is the record of certification, so keep it with the trainee’s file. Reset: clear the browser data for this site.</p>
@@ -2183,13 +2197,25 @@ function mountQuiz(area,makeQs,onClose,label,onDone,extra,opts){
     if(onDone){ try{ onDone(score,n,picks); }catch(e){} }
     const v=pct>=90?["Excellent","You own "+label+"."]:pct>=70?["Solid","Reopen the topics behind the ones you missed."]:pct>=50?["Getting there","Read "+label+" again before moving on."]:["Needs work","Go back through "+label+" before the next one."];
     area.innerHTML='<div class="dq"><div class="result"><div class="big">'+score+' / '+n+'</div><div class="pct">'+pct+'% correct</div><h3>'+v[0]+'</h3><p>'+esc(v[1])+'</p></div>'+(extra?extra(picks,score,n):"")+
-      (missed.length?'<div class="misslist"><h4>Review these ('+missed.length+')</h4>'+missed.map(q=>'<div class="missrow">'+q.q+'<b class="ans">'+esc(q.options[q.correct])+'</b></div>').join("")+'</div>':'')+
+      (missed.length?'<div class="misslist"><h4>Review these ('+missed.length+')</h4>'+picks.filter(p=>p.pick!==p.q.correct).map(missRowHTML).join("")+'</div>':'')+
       printRow()+'<div class="qnav"><button class="btn dqagain">New set of questions</button><button class="btn ghost dqclose">Close quiz</button></div></div>';
     wirePrintRow(area,"Quiz: "+label,picks,score);
+    $$r(".misslist [data-les]",area).forEach(b=>b.addEventListener("click",()=>openBra(b.dataset.les)));
     area.querySelector(".dqagain").addEventListener("click",()=>mountQuiz(area,makeQs,onClose,label,onDone,extra,Object.assign({},opts,{resume:null})));
     area.querySelector(".dqclose").addEventListener("click",()=>{ area.innerHTML=""; if(onClose) onClose(); });
   }
   render(); area.scrollIntoView({behavior:"smooth",block:"start"});
+}
+/* one missed question in the review after a quiz: the question, the right answer, the trainee's answer, why the
+   right one is right and why the picked one is wrong, and (for a Brahmastra question) a button to open its topic.
+   It is drawn after the result is saved, so it changes nothing in the score, the lock or the approval. */
+function missRowHTML(p){
+  const q=p.q, pk=q.options[p.pick], why=q.whyNot&&pk!=null?q.whyNot[pk]:"", les=q.l&&BR_BY_ID[q.l]?BR_BY_ID[q.l]:null;
+  return '<div class="missrow">'+q.q+'<b class="ans">'+esc(q.options[q.correct])+'</b>'+
+    (pk!=null?'<span class="missmine">Your answer: '+esc(pk)+'</span>':'')+
+    (why?'<span class="misswhy"><b>Why not your answer:</b> '+esc(why)+'</span>':'')+
+    (q.ex?'<span class="misswhy"><b>Why the right answer:</b> '+esc(q.ex)+'</span>':'')+
+    (les?'<span class="missles"><button type="button" class="btn ghost" data-les="'+esc(les.id)+'">Open the topic: '+esc(les.title)+'</button></span>':'')+'</div>';
 }
 /* ── printable results ──────────────────────────────────────────────────────
    No backend: the browser's print dialog (or Save as PDF) is the record. Every
@@ -2476,6 +2502,17 @@ function openBra(id){
   setTimeout(()=>d.querySelector("summary").scrollIntoView({behavior:"smooth",block:"start"}),30);
 }
 function braPool(short){ return braBank().filter(x=>x.t===short); }
+/* "Which Brahmastra certificate do I take?": by role, from BRAHMASTRA_CERT_GUIDE (brahmastra.js) and the track names */
+function braGuideRows(){ return typeof BRAHMASTRA_CERT_GUIDE!=="undefined"?BRAHMASTRA_CERT_GUIDE:[]; }
+function braGuideHTML(){
+  const rows=braGuideRows(), T=id=>braTracks().find(c=>c.id===id); if(!rows.length) return "";
+  const nm=id=>{ const c=T(id); return c?c.cert+(c.soon?" (coming soon)":""):""; };
+  return '<details class="braguidebox" open><summary>Which Brahmastra certificate do I take?</summary><ul>'+rows.map(r=>{
+    const take=(r.take||[]).filter(T), also=(r.also||[]).filter(T); if(!take.length) return "";
+    const how=take.length>1&&take.every(id=>!T(id).soon)?take.map((id,i)=>(i?"then ":"")+"“"+nm(id)+"”").join(", "):take.map(id=>"“"+nm(id)+"”").join(" or ");
+    return '<li><b>'+esc(r.who)+':</b> '+esc(how)+(also.length?esc(". Recommended first: "+also.map(id=>"“"+nm(id)+"”").join(", ")):"")+'.'+(r.note?' <span class="muted">'+esc(r.note)+'</span>':'')+'</li>'; }).join("")+
+    '</ul><p class="muted">One approval is one assessment. Pass mark '+CERT_PASS+'%. Practise first with the practice round at the end of each track.</p></details>';
+}
 function braTrackBank(c){ return braBank().filter(x=>x.c===c.id); }
 function braUpdPanel(){
   const ups=braUpdates(); if(!ups.length) return "";
@@ -2494,14 +2531,14 @@ function buildBraTree(){
         '<div class="modbody">'+m.lessons.map(l=>'<details class="les" data-id="'+l.id+'"><summary><span class="tick" role="button" tabindex="0" title="Mark read / unread">'+IC.check+'</span><span class="ltitle">'+esc(l.title)+(updIsNew(l.upd)?'<span class="updnew" title="Updated '+esc(updWhen(l.upd))+'">Updated</span>':'')+'</span><em class="hitterm"></em>'+IC.chev+'</summary></details>').join("")+
         (c.soon?'':'<div class="dayquiz" data-ymod="'+esc(m.short)+'"><div class="dq-head">'+IC.spark+'<div><b>Assessment: '+esc(m.title)+'</b><span>'+sopQuizSize(braPool(m.short))+' questions from this module, '+setNote(braPool(m.short).length,sopQuizSize(braPool(m.short)))+'. Print or copy the results at the end.</span></div></div><button class="btn" data-start="1">Start the assessment</button><div class="dqarea"></div></div>')+'</div></details>').join("")+
       (c.soon?'<p class="sopintro soonnote"><b>Coming soon.</b> The '+esc(c.name)+' assessment and certificate are not ready yet. Only what Brahmastra’s docs say today is shown above.</p>':
-      '<div class="dayquiz" data-ytrack="'+esc(c.id)+'"><div class="dq-head">'+IC.spark+'<div><b>'+esc(c.short)+' practice round: every module</b><span>'+Math.min(15,braTrackBank(c).length)+' questions across the whole track, a new set every time. The certificate “'+esc(c.cert)+'” is earned in the Certification tab.</span></div></div><button class="btn" data-start="1">Start the practice round</button> <button class="btn ghost" data-cert="'+esc(c.id)+'">Go to certification</button><div class="dqarea"></div></div>')+'</div></details>'; }).join("");
+      '<div class="dayquiz" data-ytrack="'+esc(c.id)+'"><div class="dq-head">'+IC.spark+'<div><b>'+esc(c.short)+' practice round: every module</b><span>'+Math.min(15,braTrackBank(c).length)+' questions across the whole track, in the order of the work day, a new set every time, with your score for each step. Nothing is saved. The certificate “'+esc(c.cert)+'” is earned in the Certification tab.</span></div></div><button class="btn" data-start="1">Start the practice round</button> <button class="btn ghost" data-cert="'+esc(c.id)+'">Go to certification</button><div class="dqarea"></div></div>')+'</div></details>'; }).join("");
   $$("#braTree details.les").forEach(d=>d.addEventListener("toggle",()=>{ if(d.open){ ensureBody(d); Y_CUR=d.dataset.id; refreshBraCounts(); } }));
   tickWire("#braTree details.les > summary .tick",yToggleRead);
   $$("#braTree [data-cert]").forEach(b=>b.addEventListener("click",()=>certOpen("bra",b.dataset.cert)));
   $$("#braTree .dayquiz").forEach(box=>box.querySelector("[data-start]").addEventListener("click",()=>{ box.querySelector("[data-start]").hidden=true;
     const area=box.querySelector(".dqarea"), done=()=>{ box.querySelector("[data-start]").hidden=false; };
     if(box.dataset.ymod) mountQuiz(area,()=>{ const pool=braPool(box.dataset.ymod); return shuffle(pool).slice(0,sopQuizSize(pool)).map(authored); },done,"the "+box.dataset.ymod+" module");
-    else { const c=braTracks().find(x=>x.id===box.dataset.ytrack); mountQuiz(area,()=>{ const pool=braTrackBank(c); return shuffle(pool).slice(0,Math.min(15,pool.length)).map(authored); },done,"the Brahmastra "+c.short+" track"); } }));
+    else { const c=braTracks().find(x=>x.id===box.dataset.ytrack); mountQuiz(area,()=>buildBraCert(c,Math.min(15,braTrackBank(c).length)),done,"the Brahmastra "+c.short+" track",null,braSteps(c).length?braStepsHTML:null); } }));
   refreshBraCounts();
 }
 $("#yReset").addEventListener("click",yResetRead);
@@ -2622,21 +2659,28 @@ function buildSpecCert(c,n){
 }
 /* Brahmastra: one assessment per role track (not for tracks marked Coming soon). It follows the role's work day:
    questions from every step of BRAHMASTRA_STEPS (brahmastra.js), asked in the order of the day, scored by step */
-function braQCount(c){ return c&&!c.soon?Math.min(CERT_Q,braTrackBank(c).length):0; }
+/* a Brahmastra test is 25 questions when its bank has at least 50 (so every step and every topic fits), else CERT_Q */
+const BRA_Q=25, BRA_Q_MIN_BANK=50;
+function braQCount(c){ if(!c||c.soon) return 0; const n=braTrackBank(c).length; return Math.min(n>=BRA_Q_MIN_BANK?BRA_Q:CERT_Q,n); }
 function braSteps(c){ const all=typeof BRAHMASTRA_STEPS!=="undefined"&&c?BRAHMASTRA_STEPS[c.id]||[]:[], bank=c?braTrackBank(c):[]; return all.filter(s=>bank.some(x=>x.s===s)); }
 function buildBraCert(c,n){
   const bank=braTrackBank(c), steps=braSteps(c), want=n?Math.min(n,bank.length):braQCount(c);
   if(!steps.length){ const mods=shuffle(c.modules).sort((a,b)=>b.lessons.length-a.lessons.length);
     return shuffle(spreadPick(mods.map(m=>bank.filter(x=>x.t===m.short)),want)).map(authored); }
-  const picks=spreadPick(steps.map(s=>bank.filter(x=>x.s===s)),want);
-  /* every module too: a module left out takes the place of a question whose step and module are both asked twice or more */
-  const cnt=(k,v)=>picks.filter(x=>x[k]===v).length;
-  shuffle(c.modules).forEach(m=>{ if(picks.some(x=>x.t===m.short)) return;
-    for(const cand of shuffle(bank.filter(x=>x.t===m.short))){
-      const i=picks.findIndex(x=>(x.s===cand.s||cnt("s",x.s)>1)&&cnt("t",x.t)>1);
-      if(i>=0){ picks[i]=cand; break; } } });
-  picks.sort((a,b)=>steps.indexOf(a.s)-steps.indexOf(b.s));
-  return picks.map(x=>Object.assign(authored(x),{area:x.s,cat:"Step "+(steps.indexOf(x.s)+1)+" · "+x.s}));
+  /* 1. one question for every step, each from a topic not yet asked if it can be; 2. one for every topic (lesson) not yet
+     asked, from the step asked least; 3. the rest dealt by step, the biggest steps first. Every topic is in a module,
+     so every module is asked too. A short round (fewer questions than steps and topics) stops where it is full. */
+  const picks=[], used=new Set(), has=(k,v)=>picks.some(x=>x[k]===v), free=x=>!used.has(x), add=x=>{ picks.push(x); used.add(x); };
+  const lessons=c.modules.flatMap(m=>m.lessons.map(l=>l.id)).filter(id=>bank.some(x=>x.l===id));
+  for(const s of shuffle(steps)){ if(picks.length>=want) break;
+    const pool=shuffle(bank.filter(x=>x.s===s&&free(x))); add(pool.find(x=>!has("l",x.l))||pool[0]); }
+  for(const l of shuffle(lessons)){ if(picks.length>=want) break; if(has("l",l)) continue;
+    const pool=shuffle(bank.filter(x=>x.l===l&&free(x))).sort((a,b)=>picks.filter(x=>x.s===a.s).length-picks.filter(x=>x.s===b.s).length); if(pool.length) add(pool[0]); }
+  if(picks.length<want){ const groups=steps.map(s=>bank.filter(x=>x.s===s&&free(x))).sort((a,b)=>b.length-a.length);
+    spreadPick(groups,want-picks.length).forEach(add); }
+  /* asked in the order of the work day; the order inside a step stays random */
+  const ordered=shuffle(picks).sort((a,b)=>steps.indexOf(a.s)-steps.indexOf(b.s));
+  return ordered.map(x=>Object.assign(authored(x),{area:x.s,cat:"Step "+(steps.indexOf(x.s)+1)+" of "+steps.length+" · "+x.s}));
 }
 /* the score by work-day step under a Brahmastra result; it never changes the pass mark */
 function braStepsHTML(picks){
@@ -2716,6 +2760,15 @@ function certStatus(c,d){
   return {ok:false,cls:"",long:"Not started",short:"Not started"};
 }
 function certReqHTML(reqs){ return reqs.map(r=>'<li class="'+(r[1]?"ok":"")+'">'+(r[1]?IC.check:'<span style="width:15px;display:inline-block"></span>')+esc(r[0])+'</li>').join(""); }
+/* a Brahmastra pane: the certificate to take first (a reminder only, never a gate) and a note when Brahmastra
+   has changed since the certificate was issued */
+function braPaneNotes(p,d,c,st){
+  const f=p.querySelector(".brafirst"), v=p.querySelector(".braver2"), fd=d.bra.first?CERT_BY["bra:"+d.bra.first]:null;
+  if(f){ if(fd&&!st.ok){ const fs=certStatus(c,fd); f.hidden=false; f.innerHTML='Recommended first: <b>'+esc(fd.title)+'</b> (your status: '+esc(fs.long)+'). AR backups take both.'; } else f.hidden=true; }
+  if(v){ const cur=typeof BRAHMASTRA_VERSION!=="undefined"?BRAHMASTRA_VERSION.server:"", had=st.ok&&st.t?st.t.ver:"";
+    const num=x=>String(x).split(".").map(Number).reduce((a,y)=>a*1000+y,0), older=!!(had&&cur&&num(had)<num(cur));
+    v.hidden=!older; v.textContent=older?"Brahmastra has changed since your certificate (it tested "+had+", now "+cur+"). Read the updates in the Brahmastra tab. Your certificate still counts.":""; }
+}
 function certPaneHTML(d){
   const head='<div class="certh"><h3>'+esc(d.title)+'</h3><span class="certstat"></span></div>';
   if(d.kind==="qa") return '<div class="certcard certpane" data-k="'+esc(d.k)+'" hidden>'+head+
@@ -2725,7 +2778,7 @@ function certPaneHTML(d){
     '<div class="certrow"><input class="fbin qaref" placeholder="Claim reference (no patient details)" aria-label="Claim reference"><input class="fbin qadate" type="date" aria-label="Date audited" max="'+localDay()+'"><input class="fbin qascore" type="number" min="0" max="100" step="0.5" placeholder="Score %" aria-label="QA score"><button class="btn ghost qaadd">Add claim</button></div>'+
     '<div class="certrow"><input class="fbin qarev" placeholder="QA reviewer name" aria-label="QA reviewer name"><button class="btn ghost qalogprint">'+IC.print+'Print QA record</button><button class="btn ghost cprint" hidden>'+IC.print+'Print certificate</button><button class="btn ghost cdown" hidden>Download certificate</button><button class="btn ghost cmail" hidden>Email certificate</button></div><p class="cnote" role="status" hidden></p></div></div>';
   const has=d.client?procQCount(d.client)>0:d.track?specQCount(d.track)>0:d.bra?braQCount(d.bra)>0:true;
-  const fin="";
+  const fin=d.bra?'<p class="brafirst" hidden></p><p class="braver2" hidden></p>':"";
   return '<div class="certcard certpane" data-k="'+esc(d.k)+'" hidden>'+head+
     '<p class="fintext">'+esc(d.about())+(has?' Pass mark <b>'+CERT_PASS+'%</b>. One question at a time, a new set every attempt, and you can retry.':'')+'</p>'+fin+
     '<ul class="certreq"></ul><div class="certrow"><button class="btn cstart"'+(has?'':' disabled')+'>Start the assessment</button><button class="btn ghost cprint" hidden>'+IC.print+'Print certificate</button><button class="btn ghost cdown" hidden>Download certificate</button><button class="btn ghost cmail" hidden>Email certificate</button></div><p class="cnote" role="status" hidden></p><div class="carea"></div></div>';
@@ -2735,6 +2788,8 @@ function certRefresh(){
   $$("#certTiles .certtile").forEach(b=>{
     const d=CERT_BY[certKey(b.dataset.t)], st=d?certStatus(c,d):{cls:"",short:"No process yet"}, el=b.querySelector(".cts");
     el.className="cts "+st.cls; el.innerHTML=(st.cls==="ok"?IC.check:"")+esc((d&&d.client?d.client.short+" · ":d&&d.track?d.track.short+" · ":d&&d.bra?d.bra.short+" · ":"")+st.short);
+    if(b.dataset.t==="bra"){ const all=braLive().map(t=>CERT_BY["bra:"+t.id]).filter(Boolean); if(all.length>1){ el.className="cts"+(all.every(x=>certStatus(c,x).ok)?" ok":"");
+      el.innerHTML=all.map(x=>{ const s2=certStatus(c,x); return esc(x.bra.short)+" "+(s2.ok?IC.check:"")+esc(s2.short); }).join(" · "); } }
   });
   $$("#certBra .certtile[data-bra]").forEach(b=>{ const d=CERT_BY["bra:"+b.dataset.bra], el=b.querySelector(".cts"); if(!d) return; const st=certStatus(c,d);
     el.className="cts "+st.cls; el.innerHTML=(st.cls==="ok"?IC.check:"")+esc(st.short); });
@@ -2742,6 +2797,7 @@ function certRefresh(){
     const d=CERT_BY[p.dataset.k], st=certStatus(c,d), pill=p.querySelector(".certstat");
     pill.textContent=st.long; pill.className="certstat "+st.cls;
     p.querySelector(".cprint").hidden=!st.ok; p.querySelector(".cdown").hidden=!st.ok; p.querySelector(".cmail").hidden=!st.ok; if(!st.ok) certNote(p,"");
+    if(d.bra) braPaneNotes(p,d,c,st);
     if(d.kind!=="qa"){ p.querySelector(".certreq").innerHTML=certReqHTML([["Your name entered",!!name],["Assessment cleared at "+CERT_PASS+"% or more",st.ok]]); return; }
     const s=st.s;
     p.querySelector(".certreq").innerHTML=certReqHTML([[d.client.name+" process training cleared",st.trained],["At least "+QA_MIN_CLAIMS+" claims audited ("+s.n+" so far)",s.n>=QA_MIN_CLAIMS],["Overall QA score "+QA_MIN_SCORE+"% or more"+(s.n?" ("+qaPct(s.avg)+" now)":""),s.n>0&&qaMet(s.avg)]]);
@@ -2806,7 +2862,8 @@ function certStart(d,p){
     if(here) c.name=nm; r.last[d.k]={date:certDate(),score:score,n:n,pct:pct};
     const weak=d.k==="final"?finalWeakAreas(picks):[], passed=pct>=CERT_PASS&&!weak.length;   // "Not ready" when an area is under 70%
     const issue=passed&&(!prev||pct>prev.pct);
-    if(issue) r.train[d.k]=Object.assign({name:nm,date:certDate(),started:started,score:score,n:n,pct:pct,id:certId(d.idp)},by.trainer?{trainer:by.trainer,manager:by.manager}:{},d.k==="final"?{covers:finalCovers(),areas:areas}:{});
+    if(issue) r.train[d.k]=Object.assign({name:nm,date:certDate(),started:started,score:score,n:n,pct:pct,id:certId(d.idp)},by.trainer?{trainer:by.trainer,manager:by.manager}:{},d.k==="final"?{covers:finalCovers(),areas:areas}:{},
+      d.bra?{areas:areas}:{},d.bra&&typeof BRAHMASTRA_VERSION!=="undefined"?{ver:BRAHMASTRA_VERSION.server}:{});
     const saved=certSave(c), nosave=saved?"":". This attempt could not be saved on this device: storage is full or blocked";
     /* the certificate is recorded with the email script, which answers with the signature pictures for it;
        then a copy is emailed to the supervisor who approved (with or without the pictures) */
@@ -2861,7 +2918,7 @@ function certSpec(d,p,mailing){
   if(d.kind!=="qa"){ const t=st.t, fin=d.k==="final", by=certPrintBy(t);   // no trainer saved: the supervisor signed in now
     return {kind:fin?"Certificate of Readiness":"Certificate of Training",area:d.client?d.client.name+" process":d.track?d.track.name+" specialty":d.title,name:t.name,
       body:'<p>has cleared the <b>'+esc(fin?"final readiness test":d.label)+'</b>'+(fin?'':' assessment')+' with a score of <b>'+esc(t.pct)+'%</b> ('+esc(t.score)+' of '+esc(t.n)+' questions) on '+esc(t.date)+', covering '+esc(t.covers||d.covers())+'. Pass mark '+CERT_PASS+'%.</p>'+(t.areas?'<p>By area: '+esc(t.areas)+'.</p>':''),
-      idline:'Certificate no. '+esc(t.id),signs:[{l:"Trainer",v:by.trainer,img:by.tsign},{l:"Manager",v:by.manager,img:by.msign},{l:"Date",v:t.started||t.date}],foot:"Issued from Purview Gurukul. Valid with the trainer’s signature.",id:t.id};
+      idline:'Certificate no. '+esc(t.id)+(d.bra&&t.ver?' · Brahmastra '+esc(t.ver):''),signs:[{l:"Trainer",v:by.trainer,img:by.tsign},{l:"Manager",v:by.manager,img:by.msign},{l:"Date",v:t.started||t.date}],foot:"Issued from Purview Gurukul. Valid with the trainer’s signature.",id:t.id};
   }
   const pid=d.client.id, t=c.train["proc:"+pid], q=c.qa[pid], s=st.s, reviewer=p.querySelector(".qarev").value.trim()||q.reviewer||"";
   if(!q.id){ if(qaNeedSup(p)) return null;   // issued only under the supervisor's own sign-in
@@ -3036,6 +3093,7 @@ function certBuild(){
   $("#certBra").innerHTML=braTracks().map(c=>c.soon?'<button class="certtile" disabled aria-disabled="true" data-soon="'+esc(c.id)+'"><span class="ctk">Coming soon</span><b>'+esc(c.cert)+'</b><span class="cts">Not open yet</span></button>':
     '<button class="certtile" data-bra="'+esc(c.id)+'" aria-pressed="false"><span class="ctk">'+esc(c.who)+'</span><b>'+esc(c.cert)+'</b><span class="cts"></span></button>').join("");
   $$("#certBra .certtile[data-bra]").forEach(b=>b.addEventListener("click",()=>{ CERT_BRA=b.dataset.bra; certShow("bra"); }));
+  $("#certBraGuide").innerHTML=$("#braGuide").innerHTML=braGuideHTML();   // here, after CERT_PASS is set
   $("#certProc").innerHTML=sopClients().map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("");
   $("#certSpec").innerHTML=specTracks().map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("");
   $("#certPanes").innerHTML=CERT_DEFS.map(certPaneHTML).join("");
@@ -4098,7 +4156,7 @@ const zipWhy=(wrongs,why)=>why?Object.fromEntries(wrongs.map((w,i)=>[w,why[i]]).
 function authored(a){
   const o=assemble(a.correct,a.wrongs,{});
   return {q:a.q,options:o.options,correct:o.correct,cat:a.t||a.fam,ex:a.ex,whyNot:zipWhy(a.wrongs,a.whyNot),
-    d:a.dn?(DATA.find(x=>x.name===a.dn)||null):null};
+    d:a.dn?(DATA.find(x=>x.name===a.dn)||null):null,l:a.l};
 }
 
 function buildRoundAR(filter){

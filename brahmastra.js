@@ -25,7 +25,20 @@ const BRAHMASTRA_STEPS={
  ar:["Start of day","Working a claim","Saving the entry","Hand-offs","Rechecks and returns","Quality","End of day and month"],
  sup:["Morning floor","Inventory and allocation","Needs attention","Escalations and returns","Audits","Reports and SLA","Team and client setup","AR backup"]
 };
+/* Which Brahmastra certificate to take, by role. "take" lists the track ids to take, in order;
+   "also" lists a track that is recommended first but not needed. The Brahmastra tab and the
+   Certification tab show this as a short guide. A track marked first:"ar" shows a reminder too. */
+const BRAHMASTRA_CERT_GUIDE=[
+ {who:"Billers and AR callers",take:["ar"],note:"You work claims every day."},
+ {who:"AR backups",take:["ar","sup"],note:"Take AR user first, then the supervisor certificate. You still work claims, and you also do the lead's work on your backup clients."},
+ {who:"Team leads, SMEs and account leaders",take:["sup"],also:["ar"],note:"AR user is recommended first, so you know the biller's day."},
+ {who:"Managers and VPs",take:["sup"]},
+ {who:"Posting and Submission people",take:["posting","submission"],note:"Coming soon."}
+];
 const BRAHMASTRA_UPDATES=[
+ {date:"2026-12-18",by:"Gurukul",title:"Which certificate to take, 25-question tests and a full review",
+  summary:"The Brahmastra tab and Certification now say which certificate each role takes. AR backups take AR user first, then the supervisor certificate, now named Brahmastra: AR supervisor, account leader and AR backup. Each test has 25 questions from every step of the work day and every topic, in the order of the day. After the test you see your score for each step and, for each question you missed, your answer, the right answer, why, and a button to open the topic.",
+  lessons:["bra-backup","bra-roles"]},
  {date:"2026-12-17",by:"Brahmastra docs",title:"Questions follow the work day; AR backups; Unable to Get Status and From the file (2.180.0 to 2.185.0, page 2.201.0)",
   summary:"The questions now follow the AR user's and the team lead's work day, step by step, as real claim scenarios: what you see, what you pick, where the claim goes and what you do next. AR backups take the supervisor assessment, with their own module. Since page 2.199.0, Unable to Get Status also takes Need to allow some time. Since page 2.201.0, the Needs attention list From the file: TL takes care is gone. Since 2.182.0 and 2.185.0, a desk, EV or SME person set as AR backup gets the team lead's view too. Since 2.180.0, everyone on a client's RACI but R can audit. Reports has a Client 360 report sub tab (page 2.197.0).",
   lessons:["bra-myday","bra-entry","bra-stuck","bra-tasks-biller","bra-roles","bra-upload","bra-needs","bra-sla","bra-audit-tl","bra-backup"]},
@@ -265,7 +278,7 @@ const TRACKS=[
 ]}
 ]},
 /* ══════════════ AR supervisors, account leaders and AR backups ══════════════ */
-{id:"sup",name:"AR supervisors, account leaders and AR backups",short:"AR supervisor",who:"Team leads, SMEs, AR backups, managers and VPs",cert:"Brahmastra: AR supervisor and account leader",
+{id:"sup",name:"AR supervisors, account leaders and AR backups",short:"AR supervisor",who:"Team leads, SMEs, AR backups, managers and VPs",cert:"Brahmastra: AR supervisor, account leader and AR backup",first:"ar",
  blurb:"For SMEs, team leads, AR backups, managers and VPs. AR backups take this assessment too. It follows the team lead's day: the morning floor, inventory and allocation, Needs attention, escalations and returns, audits, reports and SLA, team and client setup, and what an AR backup does on their own clients.",
  truth:"Brahmastra itself and its docs are the source of truth. If the screen and this page differ, follow the screen and send Feedback.",
  modules:[

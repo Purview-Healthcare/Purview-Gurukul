@@ -49,8 +49,11 @@ const { suite, openApp } = require("./helpers");
         if (mods && !d.bra) { const got = new Set(p.map(q => q.cat)); mods.forEach(m => { if (!got.has(m)) note(d.k, "moduleMissing:" + m); }); }
         /* Brahmastra papers follow the work day: every step (shown as the category) and every module of the track */
         if (d.bra) { const got = new Set(p.map(q => q.cat)), tm = new Set(p.map(q => ((qsrc[q.q] || []).find(e => e.src === "bra") || { x: {} }).x.t));
-          braSteps(d.bra).forEach((s, i) => { if (!got.has("Step " + (i + 1) + " · " + s)) note(d.k, "moduleMissing:step " + s); });
-          mods.forEach(m => { if (!tm.has(m)) note(d.k, "moduleMissing:" + m); }); }
+          const st = braSteps(d.bra), tl = new Set(p.map(q => q.l));
+          st.forEach((s, i) => { if (!got.has("Step " + (i + 1) + " of " + st.length + " · " + s)) note(d.k, "moduleMissing:step " + s); });
+          mods.forEach(m => { if (!tm.has(m)) note(d.k, "moduleMissing:" + m); });
+          /* every topic (lesson) with questions is asked too */
+          d.bra.modules.forEach(m => m.lessons.forEach(l => { if (braTrackBank(d.bra).some(x => x.l === l.id) && !tl.has(l.id)) note(d.k, "moduleMissing:topic " + l.id); })); }
         // client and track separation
         if (d.client) p.forEach(q => { const src = qsrc[q.q]; if (!src || !src.some(e => e.src === "sop" && procBank(d.client).includes(e.x))) note(d.k, "foreignQuestion", q.q.slice(0, 80)); });
         if (d.track) p.forEach(q => { const src = qsrc[q.q]; if (!src || !src.some(e => e.src === "spec" && specTrackBank(d.track).includes(e.x))) note(d.k, "foreignQuestion", q.q.slice(0, 80)); });
@@ -74,11 +77,11 @@ const { suite, openApp } = require("./helpers");
   });
   const P = (k, m) => (papers.p[k] || {})[m];
   const trainKeys = papers.keys.filter(k => !k.startsWith("qa:"));
-  const wantSize = k => k === "final" ? 40 : 20;
+  const wantSize = k => k === "final" ? 40 : k.startsWith("bra:") ? 25 : 20;
   t.check(trainKeys.length === 12 && papers.keys.length === 16, "there are 16 certificate keys: 12 with question papers (2 of them Brahmastra) and 4 QA", papers.keys);
 
   const badSize = trainKeys.filter(k => Object.keys(papers.sizes[k]).join() !== String(wantSize(k)));
-  t.check(!badSize.length, "all 200 papers for every key have the stated size (20, and 40 for the final test)", badSize.map(k => [k, papers.sizes[k]]));
+  t.check(!badSize.length, "all 200 papers for every key have the stated size (20, 25 for Brahmastra, and 40 for the final test)", badSize.map(k => [k, papers.sizes[k]]));
   t.check(!trainKeys.some(k => P(k, "throws")), "no paper build throws an error", trainKeys.filter(k => P(k, "throws")));
   t.check(!trainKeys.some(k => P(k, "dupQuestion")), "no paper repeats the same question with the same options", trainKeys.filter(k => P(k, "dupQuestion")).map(k => [k, P(k, "dupQuestion")]));
   t.check(!trainKeys.some(k => P(k, "not4") || P(k, "badCorrect")), "every question has four options and a correct index from 0 to 3", trainKeys.filter(k => P(k, "not4") || P(k, "badCorrect")));
