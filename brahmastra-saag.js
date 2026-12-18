@@ -1,5 +1,6 @@
 /* Purview Gurukul: a copy of the Brahmastra SAAG matrix (Status / Sub-status / Action / Effective Matrix).
-   Copied from the Brahmastra repo file lib/saag.js at Brahmastra 2.185.0 (page 2.201.0), 18 December 2026.
+   Copied from the Brahmastra repo file lib/saag.js at Brahmastra 2.191.0 (page 2.207.0), 18 December 2026.
+   Checked again at 2.191.0: the rows are the same as at 2.185.0 (5745 rows, last changed at page 2.199.0).
    The claim scenario questions in brahmastra.js use it: every right SAAG answer is a row of this matrix,
    and every wrong SAAG option is a real combination that does not fit the scenario.
 

@@ -58,7 +58,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     const les = id => tracks.flatMap(c => c.modules).flatMap(m => m.lessons).find(l => l.id === id);
     const txt = l => JSON.stringify([l.line, l.body, l.compare, l.tips, l.remember]);
     out.fu = txt(les("bra-followup")); out.route = txt(les("bra-routing"));
-    ["bra-entry", "bra-audit-biller", "bra-audit-tl", "bra-roles", "bra-stack", "bra-needs", "bra-claim-actions", "bra-client-setup", "bra-upload", "bra-biller-role", "bra-myday", "bra-posting-soon", "bra-submission-soon"].forEach(id => { out["L_" + id] = txt(les(id)); });
+    ["bra-entry", "bra-audit-biller", "bra-audit-tl", "bra-roles", "bra-stack", "bra-needs", "bra-claim-actions", "bra-client-setup", "bra-upload", "bra-biller-role", "bra-myday", "bra-posting-soon", "bra-submission-soon", "bra-backup"].forEach(id => { out["L_" + id] = txt(les(id)); });
     const qOf = id => bank.filter(q => q.l === id);
     out.reaudit = bank.filter(q => /team lead re-audit|re-audits/i.test(q.correct + " " + q.ex)).map(q => q.q);
     out.compareTab = bank.filter(q => /Reports › Compare|Third Eye and Compare/.test(q.correct + " " + q.ex)).map(q => q.q);
@@ -66,6 +66,12 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     out.qNew = { eob: qOf("bra-entry").filter(q => /Without EOB/.test(q.q + q.correct)).length, ret: qOf("bra-claim-actions").filter(q => /Return to biller/.test(q.q + q.correct)).length,
       reb: qOf("bra-audit-biller").filter(q => /auditor/.test(q.correct)).length, tl: qOf("bra-audit-tl").filter(q => /Audit › Claims/.test(q.correct)).length,
       backup: qOf("bra-backup").filter(q => /backup/i.test(q.q) && /ledger review|Client A only/.test(q.correct)).length, portal: qOf("bra-stuck").filter(q => /Need Portal Access/.test(q.correct)).length };
+    /* 2.186.0 to 2.191.0 (18 December 2026) */
+    out.q191 = { ev: qOf("bra-needs").filter(q => /EV/.test(q.q + q.correct)).length, evBack: qOf("bra-routing").filter(q => /EV/.test(q.q + q.correct)).length,
+      routeAR: qOf("bra-routing").filter(q => /routes Submission/.test(q.q) && /Need to submit/.test(q.correct)).length, routeTL: qOf("bra-client-setup").filter(q => /Submission routing|BCBS/.test(q.q + q.correct)).length,
+      review: qOf("bra-claim-actions").filter(q => /review file/i.test(q.q + q.correct)).length, deskAudit: qOf("bra-audit-tl").filter(q => /desk team lead/.test(q.correct)).length,
+      subRej: qOf("bra-backup").filter(q => /Submission backup/.test(q.q) && /Rejections/.test(q.correct)).length };
+    out.attnCats = /3\+ follow-ups, still open/.test(txt(les("bra-needs")));
     /* questions follow the work day: every live question names a step of its track, every step has enough questions,
        AR backups have their own module in the supervisor track, and the banks are scenarios, not screen trivia */
     out.steps = typeof BRAHMASTRA_STEPS !== "undefined" ? BRAHMASTRA_STEPS : null;
@@ -118,6 +124,14 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(/one email per client/.test(r.slaLine) && !/one email per person/.test(r.slaLine), "the Monday digest is one email per client (2.137.0), not one per person", r.slaLine);
   const vnum = v => v.split(".").map(Number).reduce((a, n) => a * 1000 + n, 0);
   t.check(vnum(r.version.server) >= vnum("2.185.0") && vnum(r.version.page) >= vnum("2.201.0"), "the module follows Brahmastra 2.185.0 (page 2.201.0) or later", r.version);
+  t.check(vnum(r.version.server) >= vnum("2.191.0") && vnum(r.version.page) >= vnum("2.207.0") && r.version.date >= "2026-12-18", "the module follows Brahmastra 2.191.0 (page 2.207.0) of 18 December 2026 or later", r.version);
+  /* 2.186.0 to 2.191.0 (18 December 2026) */
+  t.check(/Back to the department/.test(r["L_bra-needs"]) && /With EV/.test(r["L_bra-needs"]) && /no desk has the claim/.test(r["L_bra-needs"]) && /Back from EV/.test(r.route), "EV is one more send to in Review (2.189.0): only when the client has an EV person and no desk has the claim; EV can send it back first on the biller's list");
+  t.check(/Submission routing line/.test(r.route) && /Who does Submission/.test(r["L_bra-client-setup"]) && /BCBS/.test(r["L_bra-client-setup"]) && /Rejections person first/.test(r["L_bra-client-setup"]), "Submission routing (2.190.0): set on the client card, BCBS with no Type waits, the biller still picks Need to submit, Rejections first stays");
+  t.check(/Apply a review file/.test(r["L_bra-claim-actions"]) && /Add to AR/.test(r["L_bra-claim-actions"]) && /Source Review file/.test(r["L_bra-claim-actions"]), "Apply a review file (2.190.0): Exclude, Add to AR or Skip, with a preview");
+  t.check(/2\.186\.0/.test(r["L_bra-backup"]) && /Rejections claims/.test(r["L_bra-backup"]) && /Submission runs its Rejections too/.test(r["L_bra-submission-soon"]) && /every desk team lead/.test(r["L_bra-audit-tl"]), "Submission people act on Rejections claims (2.186.0); every desk team lead audits the clients in their scope (2.188.0)");
+  t.check(Object.values(r.q191).every(n => n >= 1), "questions test EV in Review, a claim back from EV, Submission routing (AR and team lead), Apply a review file, desk team lead audits and Submission acting on Rejections", r.q191);
+  t.check(r.attnCats, "Needs attention still teaches 3+ follow-ups, still open (it is still a Needs attention list in 2.191.0)");
   /* 2.157.0 to 2.175.0 (17 December 2026) */
   t.check(/no team lead re-audit/.test(r["L_bra-audit-biller"]) && /no team lead re-audit/.test(r["L_bra-audit-tl"]) && !/The team lead re-audits/.test(r["L_bra-audit-biller"] + r["L_bra-audit-tl"]) && /Accept and do the rework/.test(r["L_bra-audit-biller"]) && /Needs fixing/.test(r["L_bra-audit-biller"]) && /QA rework/.test(r["L_bra-audit-biller"]), "audit lessons: a rebuttal goes straight to the auditor (no team lead re-audit); Accept and do the rework, Needs fixing and the QA rework badge are taught (2.161.0)");
   t.check(!r.reaudit.length, "no question still says the team lead re-audits a rebuttal", r.reaudit);
@@ -265,7 +279,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     guide: (document.getElementById("braGuide") || {}).textContent || "", guideOpen: !!document.querySelector("#braGuide details[open]"),
     soonQuiz: document.querySelectorAll('#braTree details.day.soon .dayquiz').length, liveQuiz: document.querySelectorAll('#braTree details.day:not(.soon) .dayquiz').length
   }));
-  t.check(tab.ver.includes(r.version.server) && /17 December 2026/.test(tab.ver), "the module page shows the Brahmastra version and date", tab.ver);
+  t.check(tab.ver.includes(r.version.server) && /18 December 2026/.test(tab.ver), "the module page shows the Brahmastra version and date", tab.ver);
   t.check(tab.upd >= 1, "the module page shows the updates list");
   t.check(/Which Brahmastra certificate do I take\?/.test(tab.guide) && /AR backups: “Brahmastra: AR user”, then “Brahmastra: AR supervisor, account leader and AR backup”/.test(tab.guide) && /Billers and AR callers: “Brahmastra: AR user”/.test(tab.guide) && /account leaders: “Brahmastra: AR supervisor, account leader and AR backup”\. Recommended first: “Brahmastra: AR user”/.test(tab.guide) && /coming soon/.test(tab.guide) && !/—/.test(tab.guide), "the Brahmastra tab says which certificate each role takes", tab.guide);
   t.check(!tab.guideOpen && !/recommended first, so/i.test(tab.guide) && !/\(coming soon\)”\. Coming soon/.test(tab.guide) && /So you know the biller's day/.test(tab.guide), "the certificate guide starts closed and says each thing once", tab.guide);
