@@ -15,7 +15,10 @@
       certificates are not counted or emailed.
    6. Rules for this file (the repo is public): very simple English, no em dashes, no staff
       names, no email addresses, no web addresses or server names, no client contacts, no PHI.
-   7. Run: node tests/run.js brahmastra content. Then bump VER in sw.js for the release. */
+   7. Run: node tests/run.js brahmastra content. Then bump VER in sw.js for the release.
+   8. Claim scenarios (the section at the end of this file) are made from the SAAG matrix in
+      brahmastra-saag.js. When Brahmastra changes lib/saag.js, copy it there (its top comment says how),
+      then check the stories, the outcomes (OUT) and the next-step cases (NEXT) still match. */
 "use strict";
 const BRAHMASTRA_VERSION={server:"2.185.0",page:"2.201.0",date:"2026-12-17",
   label:"Brahmastra 2.185.0 (page 2.201.0), docs and owner notes of 17 December 2026"};
@@ -36,6 +39,9 @@ const BRAHMASTRA_CERT_GUIDE=[
  {who:"Posting and Submission people",take:["posting","submission"]}
 ];
 const BRAHMASTRA_UPDATES=[
+ {date:"2026-12-18",by:"Gurukul",title:"Claim scenarios in both certificates",
+  summary:"New topic and questions: Claim scenarios: picking SAAG and what happens next. A claim story asks which status and sub-status you pick, which action, what happens when you save (desk, bucket, follow-up date, what comes back to AR), the EOB paths to Payment posting (With EOB and Without EOB) and your next step in Brahmastra. The answers come from the real SAAG matrix, and the amounts and dates are made up fresh every time. Each test of 25 now has 8 claim scenarios (AR user) or 6 (supervisor), and the practice rounds have them too.",
+  lessons:["bra-scen-ar","bra-scen-sup"]},
  {date:"2026-12-18",by:"Gurukul",title:"Which certificate to take, 25-question tests and a full review",
   summary:"The Brahmastra tab and Certification now say which certificate each role takes. AR backups take AR user first, then the supervisor certificate, now named Brahmastra: AR supervisor, account leader and AR backup. Each test has 25 questions from every step of the work day and every topic, in the order of the day. After the test you see your score for each step and, for each question you missed, your answer, the right answer, why, and a button to open the topic.",
   lessons:["bra-backup","bra-roles"]},
@@ -73,6 +79,8 @@ const BRAHMASTRA_UPDATES=[
 
 const BRAHMASTRA_TRACKS=[];
 const BRAHMASTRA_QUIZ=[];
+/* claim scenario questions made fresh from the SAAG matrix (brahmastra-saag.js); filled at the end of this file */
+const BRAHMASTRA_SCEN={share:{},of:25,make:()=>[],ready:false};
 
 (function(){
 const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 17 December 2026.";
@@ -778,4 +786,509 @@ add("sup","Brahmastra AR backup","bra-backup",[
 
 TRACKS.forEach(x=>BRAHMASTRA_TRACKS.push(x));
 Q.forEach(x=>BRAHMASTRA_QUIZ.push(x));
+})();
+
+/* ══════════════ Claim scenarios (SAAG matrix in brahmastra-saag.js) ══════════════
+   Scenario questions built from the real SAAG matrix: a short claim story, then the status and sub-status, the
+   action, what happens when the entry is saved, the EOB paths to Payment posting, and the next step in Brahmastra.
+   Every right SAAG answer is a row of BRAHMASTRA_SAAG; every wrong SAAG option is a real pair or action of the
+   matrix that does not fit the story. Amounts and dates are made up each time (no real claim, no patient).
+   BRAHMASTRA_SCEN.make(track, n) gives n fresh questions; the certificate test takes share[track] of every 25 from it.
+   A static sample (made with a fixed seed) sits in BRAHMASTRA_QUIZ for the module assessment. To change the rules,
+   change OUT (what happens), the stories (ST), the EOB questions (EOBQ) and the next-step cases (NEXT) below. */
+(function(){
+const M=typeof BRAHMASTRA_SAAG!=="undefined"?BRAHMASTRA_SAAG:null;
+const D="2026-12-18";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 18 December 2026.";
+const SRC="Brahmastra repo lib/saag.js, worker.js, app/app.jsx and docs/rules/04, 05, 07, 08 and 09,"+V;
+
+/* ── the matrix: status › sub-status › action gives one Effective value ── */
+const ROW={}, PAIRS={};
+if(M){
+  const put=(s,u,a,e)=>{ ROW[s+"\u0001"+u+"\u0001"+a]=e; (PAIRS[s]=PAIRS[s]||{})[u]=1; };
+  M.rows.forEach(r=>put(M.statuses[r[0]],M.subStatuses[r[1]],M.actions[r[2]],M.effective[r[3]]));
+  (M.add||[]).forEach(x=>{ const like=x[2]; Object.keys(ROW).forEach(k=>{ const p=k.split("\u0001"); if(p[0]===x[0]&&p[1]===like) put(x[0],x[1],p[2],ROW[k]); }); });
+}
+const eff=(s,u,a)=>ROW[s+"\u0001"+u+"\u0001"+a]||null;
+const isPair=(s,u)=>!!(PAIRS[s]&&PAIRS[s][u]);
+const BUCKET={"Pending-Collectible Insurance":"Payer","Pending-Client Assistance":"Client","Pending-Collectible Patient":"Client","Pending-Purview internal review":"Purview","Processing-Closed":"Closed","Payment-Cash In Bank":"Closed"};
+
+/* ── made-up numbers and dates ── */
+function rng(seed){ if(seed==null) return Math.random; let a=seed>>>0; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
+const money=n=>"$"+n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+const DAY=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const fmtD=d=>String(d.getUTCMonth()+1).padStart(2,"0")+"/"+String(d.getUTCDate()).padStart(2,"0")+"/"+d.getUTCFullYear();
+const addD=(d,n)=>new Date(d.getTime()+n*86400000);
+const work=d=>{ const w=d.getUTCDay(); return w===6?addD(d,2):w===0?addD(d,1):d; };
+function ctxOf(R){
+  const ri=(a,b)=>a+Math.floor(R()*(b-a+1));
+  const billed=ri(24,360)*5, allowed=Math.round(billed*ri(50,85))/100, pr=Math.min(ri(2,16)*5,Math.floor(allowed/3)), paid=Math.round((allowed-pr)*100)/100;
+  let dow=new Date(Date.UTC(2026,ri(1,10),ri(1,28))); while(dow.getUTCDay()===0||dow.getUTCDay()===6) dow=addD(dow,1);
+  const dos=addD(dow,-ri(25,150));
+  return {R:R,ri:ri,billed:billed,allowed:allowed,pr:pr,paid:paid,adj:Math.round((billed-allowed)*100)/100,dow:dow,dos:dos,
+    amt:money(billed),paidS:money(paid),prS:money(pr),adjS:money(Math.round((billed-allowed)*100)/100),dosS:fmtD(dos),dowS:DAY[dow.getUTCDay()]+" "+fmtD(dow),
+    fu:fmtD(work(addD(dow,15))),days:ri(95,200),mid:fmtD(addD(dos,ri(10,20)))};
+}
+const fill=(s,c)=>s.replace(/\{(\w+)\}/g,(m,k)=>c[k]!=null?String(c[k]):m);
+const pick=(R,a)=>a[Math.floor(R()*a.length)];
+const shuf=(R,a)=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; };
+
+/* ── what the words mean (used in the why-not lines) ── */
+const STG={"Claim Paid":"the payer processed the claim and paid it, or used the money another way",
+ "Claim Denied":"the payer processed the claim and denied it",
+ "Claim Rejected":"the claim was turned back before the payer processed it, for example at the clearinghouse",
+ "Claim Not On File":"the payer has no record of the claim",
+ "Partially Paid":"the payer paid only part of the claim",
+ "Claim In Process":"the payer has the claim and is still working on it",
+ "Claim Hold":"the claim is held on the practice side and was never sent",
+ "Unable to Get Status":"you could not get any status from the payer"};
+const SUBG={"EOB Available":"a paid claim whose EOB you have","EOB Not Available":"a paid claim whose EOB you cannot get yet",
+ "Applied to Ded/Copay/Coins":"money the payer put on the patient's deductible, co-pay or co-insurance","Patient Balance":"a balance left for the patient to pay",
+ "Remaining is contractual Adjustment":"a balance that is only the contract cut","Incorrect Posting":"a payment posted wrongly in the practice system",
+ "Recoupment":"money the payer took back","Check Send to wrong Address":"a check mailed to the wrong address",
+ "Paid more than 30 days, check not cashed":"a check issued long ago that was never cashed","Claim Paid To Patient":"a payment the payer sent to the patient",
+ "Claim Applied Towards Offset (EOB Available)":"a payment used to offset an older overpayment, with the EOB in hand","Set to Pay":"a claim the payer will pay in its next run",
+ "Already Posted":"a payment already posted in the practice system","TFL Exceeded/No POTFL":"a timely filing denial with no proof of timely filing",
+ "TFL Exceeded/ POTFL Available":"a timely filing denial where proof of timely filing exists","POTF available":"a denial where you hold proof of timely filing",
+ "Incorrect Mem ID/DOB/Demo/Eligibility":"a wrong member ID, date of birth or patient detail on the claim","Policy Inactive on DOS":"coverage that was not active on the DOS",
+ "Covered By Another payer":"another insurance that must pay first","COB Issue":"coordination of benefits details the payer needs from the patient",
+ "Medical Records":"records the payer needs to process the claim","Denied for Auth- referral":"a missing authorization or referral",
+ "Prior Auth Missing":"a prior auth that was never taken","Duplicate Claim":"a claim the payer already has or already paid",
+ "Invalid Modifier":"a wrong or missing modifier","Invalid DX Code":"a diagnosis code that is not valid","Incorrect DOS":"a wrong date of service on the claim",
+ "Denied For Incorrect POS":"a wrong place of service","Non Covered Service as per Patient's Plan":"a service the patient's plan does not cover",
+ "Provider not Credential/OON":"a provider who is not credentialed or is out of network","Max Benefit Reached/Unit Issue":"a benefit limit or unit limit already used",
+ "Deemed Experimental/Medical Necessity":"a service the payer says is not medically necessary","W9 Form Required":"a W-9 form the payer needs",
+ "Information Requested From Patient":"details the payer asked the patient for","Small balance WO":"a tiny balance the client writes off by rule",
+ "Correction, Resubmission & Reprocessing":"a claim that must be corrected, sent again or reprocessed","Primary EOB Required":"a secondary claim that needs the primary payer's EOB",
+ "Incorrect Payer ID/Address":"a wrong payer ID or payer address","Missing Billing Info":"billing details missing on the claim",
+ "Claim available in Clearing House":"a claim the clearinghouse accepted but the payer cannot find","Recently Billed":"a claim sent only a few days ago",
+ "Insurance Missing in PMS":"a patient with no insurance in the practice system","Policy Active":"a claim not on file while the policy is active on the DOS",
+ "Under review":"a claim the payer is reviewing","Pending for Additional Info":"a claim waiting on more information",
+ "Recently processed":"a claim processed in the last few days","Under Paid":"a line paid less than the contract rate",
+ "CPT Missing/Invalid":"a CPT code that is missing or not valid","Recently paid":"a part payment made in the last few days",
+ "Required portal Login":"a payer you can check only on a portal you have no login for","NO STATUS AVAILABLE/LEFT VOICEMAIL":"calls with no answer, where you left a voicemail",
+ "Patient Not found":"a payer that cannot find the patient","CLAIM INQUIRY SENT":"a written claim inquiry you sent",
+ "Never Filed":"a claim held in the practice system and never sent","Code Inclusive/ Bundle":"a code the payer counts as part of another code",
+ "Claim Processed Incorrectly":"a claim the payer processed wrongly","Check not Issued more than 30 days":"a payment whose check was not issued after 30 days",
+ "Taxonomy/NPI/Tax ID/CLIA/NDC invalid/Medicaid id/ETIN missing":"a wrong or missing provider ID such as the NPI or Tax ID"};
+const ACTG={"Need to Post/Posting Correction":"a paid claim the Payment posting desk must post or correct, with the EOB or typed lines",
+ "EOB not Available/Requested EOB":"a paid claim whose EOB you asked for and are waiting on (bucket Payer)",
+ "Need to submit":"a claim the Submission desk must send (or send again)","Need to Resubmit":"a claim the Submission desk must correct and send again",
+ "Client to refile":"a claim the client refiles itself (no desk, bucket Client)","Need to Submit Paper Claim":"a paper claim the client sends (no desk, bucket Client)",
+ "Sent to reprocess":"a claim you already asked the payer to reprocess (bucket Payer)","Resubmission Completed by AR":"a claim you already resubmitted yourself (bucket Payer)",
+ "Need to allow some time":"a claim the payer is still working on, so you wait (bucket Payer)",
+ "Need Client Assistance":"something only the client can give, such as patient details","Need Portal Access":"a portal login the client must give you",
+ "Need Supervisor Assistance":"help from your team lead (tick Flag for my team lead too)",
+ "Adjustment / Write-off":"a balance written off after approval; it closes the claim","Moved To Closed/Non Workable":"a claim with nothing left to work; it closes the claim",
+ "Claim Voided":"a claim that was voided; it closes the claim","Reissue check":"a check the payer reissues; it closes the claim in AR",
+ "Send Check Tracker":"a check tracer; it closes the claim in AR","Need Adjustment/Write Off Approval":"a balance that needs the client's approval before a write-off",
+ "Approval to Bill Patient":"a patient balance the client must approve before the patient is billed","Billed Patient":"a balance already billed to the patient",
+ "Need to Appeal":"an appeal the client must sign or send (letter attached)","Appeal Sent":"an appeal already sent (letter attached)",
+ "Recon/Appeal In Process":"a reconsideration or appeal that is already with the payer (letter attached)",
+ "Need Medical Records":"records the client must send to the payer","Need Authorization/Referral":"an authorization or referral the client must get",
+ "Requested Retro Auth":"a retro auth you already asked the payer for","Need Assistance":"a question only the client can answer",
+ "Need to contact Patient":"details only the patient can give","Need to update Payer Information":"payer details the client must fix in the practice system",
+ "Sent to Coding Review":"a code the coders must check","CREDENTIAL":"a provider credentialing problem for the client","Sent to WQ":"a claim sent to the client's work queue"};
+const actWhy=(a,s,u)=>!eff(s,u,a)?"Brahmastra does not offer "+a+" under "+s+" › "+u+", so you cannot even pick it there.":a+" is for "+(ACTG[a]||"another case")+". That is not this claim.";
+function pairWhy(ws,wu,rs,ru){
+  if(wu===ru) return ws+" means "+STG[ws]+". Here "+STG[rs]+", so the status is "+rs+".";
+  if(ws===rs) return wu+" is for "+(SUBG[wu]||"another case")+". That is not what happened here.";
+  return ws+" › "+wu+" is for "+(SUBG[wu]||"another case")+", when "+STG[ws]+". This claim is "+rs+" › "+ru+".";
+}
+
+/* ── claim stories: [status, sub-status, story, near-miss pairs, right action, near-miss actions] ──
+   Each story starts with "Claim for DOS {dosS}, billed {amt}." so the numbers change every time. */
+const P=(s,u)=>s+"|"+u;
+const ST=[
+ ["Claim Paid","EOB Available","The payer paid {paidS}. The EOB is on the portal, and you downloaded it.",[P("Claim Paid","EOB Not Available"),P("Claim Paid","Already Posted"),P("Partially Paid","Recently paid"),P("Claim Paid","Set to Pay")],"Need to Post/Posting Correction",["EOB not Available/Requested EOB","Adjustment / Write-off","Moved To Closed/Non Workable","Need to Resubmit"]],
+ ["Claim Paid","EOB Not Available","The rep says the claim was paid {paidS} by EFT, but no EOB is on the portal yet. You asked for it by fax, and the client has not agreed to post without it.",[P("Claim Paid","EOB Available"),P("Claim Paid","Set to Pay"),P("Claim In Process","Recently processed")],"EOB not Available/Requested EOB",["Need to Post/Posting Correction","Moved To Closed/Non Workable","Need to allow some time"]],
+ ["Claim Paid","Applied to Ded/Copay/Coins","The payer allowed {paidS} and paid nothing: all of it went to the patient's deductible. The client must approve before the patient is billed.",[P("Claim Paid","Patient Balance"),P("Claim Paid","Remaining is contractual Adjustment"),P("Claim Denied","Non Covered Service as per Patient's Plan")],"Approval to Bill Patient",["Billed Patient","Adjustment / Write-off","Need to Appeal"]],
+ ["Claim Paid","Patient Balance","The payer paid {paidS}, and {prS} is left as patient co-insurance. The client already sent the patient a statement for it.",[P("Claim Paid","Applied to Ded/Copay/Coins"),P("Claim Paid","Remaining is contractual Adjustment"),P("Partially Paid","Under Paid")],"Billed Patient",["Approval to Bill Patient","Adjustment / Write-off","Need to Resubmit"]],
+ ["Claim Paid","Remaining is contractual Adjustment","The payer paid {paidS} as per the contract. The {adjS} left is only the contract cut, and the client must approve the write-off.",[P("Claim Paid","Patient Balance"),P("Partially Paid","Under Paid"),P("Claim Paid","Applied to Ded/Copay/Coins")],"Need Adjustment/Write Off Approval",["Adjustment / Write-off","Recon/Appeal In Process","Approval to Bill Patient"]],
+ ["Claim Paid","Incorrect Posting","The payer paid {paidS}, but the payment was posted to another patient's account in the practice system. You have the EOB.",[P("Claim Paid","Already Posted"),P("Claim Paid","Claim Processed Incorrectly"),P("Claim Paid","EOB Available")],"Need to Post/Posting Correction",["Need Assistance","Moved To Closed/Non Workable","Need to Resubmit"]],
+ ["Claim Paid","Recoupment","The payer paid {paidS} on {mid}, then took it all back, saying another insurance was primary. You sent a reconsideration with proof that it is primary.",[P("Claim Denied","Covered By Another payer"),P("Claim Paid","Claim Paid To Patient"),P("Claim Denied","COB Issue")],"Recon/Appeal In Process",["Adjustment / Write-off","Moved To Closed/Non Workable","Need to Resubmit"]],
+ ["Claim Paid","Check Send to wrong Address","The payer issued a check of {paidS} on {mid}, but mailed it to the provider's old address. The payer agreed to reissue it.",[P("Claim Paid","Paid more than 30 days, check not cashed"),P("Claim Paid","Claim Paid To Patient"),P("Claim Paid","Check not Issued more than 30 days")],"Reissue check",["Need to Post/Posting Correction","Need to update Payer Information","Need to Resubmit"]],
+ ["Claim Paid","Paid more than 30 days, check not cashed","The payer issued a check of {paidS} on {mid}. It was never cashed, and the client says it never came.",[P("Claim Paid","Check Send to wrong Address"),P("Claim Paid","Check not Issued more than 30 days"),P("Claim Paid","Set to Pay")]],
+ ["Claim Paid","Claim Paid To Patient","The payer paid {paidS} straight to the patient, not to the provider.",[P("Claim Paid","Recoupment"),P("Claim Paid","Check Send to wrong Address"),P("Claim Paid","Patient Balance")],"Need to contact Patient",["Need to Post/Posting Correction","Need to Resubmit","Adjustment / Write-off"]],
+ ["Claim Paid","Claim Applied Towards Offset (EOB Available)","The payer did not send money: it used the {paidS} to offset an older overpayment. The EOB shows the offset, and you have it.",[P("Claim Paid","Recoupment"),P("Claim Paid","Claim Applied Towards Offset (EOB Not Available)"),P("Claim Paid","EOB Available")],"Need to Post/Posting Correction",["Need to Resubmit","Moved To Closed/Non Workable","EOB not Available/Requested EOB"]],
+ ["Claim Paid","Set to Pay","The rep says the claim was processed today and is set to pay {paidS} in the next check run.",[P("Claim Paid","EOB Available"),P("Claim Paid","Check not Issued more than 30 days"),P("Claim Paid","Claim Paid To Patient")]],
+ ["Claim Denied","TFL Exceeded/No POTFL","Denied for timely filing. The claim was first sent {days} days after the DOS, and there is no proof of timely filing.",[P("Claim Denied","TFL Exceeded/ POTFL Available"),P("Claim Denied","POTF available"),P("Claim Rejected","TFL Exceeded/No POTFL")],"Need Adjustment/Write Off Approval",["Adjustment / Write-off","Need to Appeal","Need to Resubmit"]],
+ ["Claim Denied","TFL Exceeded/ POTFL Available","Denied for timely filing, but the clearinghouse report shows the claim was accepted on {mid}, on time.",[P("Claim Denied","TFL Exceeded/No POTFL"),P("Claim Denied","Duplicate Claim"),P("Claim Rejected","TFL Exceeded/ POTFL Available")],"Need to Appeal",["Need Adjustment/Write Off Approval","Adjustment / Write-off","Need to Resubmit"]],
+ ["Claim Denied","Incorrect Mem ID/DOB/Demo/Eligibility","Denied: patient not found. The member ID on the claim has a wrong digit, and you found the right ID on the portal.",[P("Claim Denied","Policy Inactive on DOS"),P("Claim Rejected","Incorrect Mem ID/DOB/Demo/Eligibility"),P("Claim Denied","Covered By Another payer")],"Need to Resubmit",["Need to Submit Paper Claim","Client to refile","Adjustment / Write-off"]],
+ ["Claim Denied","Policy Inactive on DOS","Denied: the patient's coverage ended a month before the DOS. You need the client to check for new insurance.",[P("Claim Denied","Incorrect Mem ID/DOB/Demo/Eligibility"),P("Claim Denied","Covered By Another payer"),P("Claim Rejected","Policy Inactive on DOS")],"Need Assistance",["Need to Resubmit","Adjustment / Write-off","Need to allow some time"]],
+ ["Claim Denied","Covered By Another payer","Denied because the patient's other insurance must pay first. The claim was never sent to that primary payer.",[P("Claim Denied","COB Issue"),P("Claim Denied","Primary EOB Required"),P("Claim Rejected","Covered By Another payer")]],
+ ["Claim Denied","COB Issue","Denied: the payer needs the patient to update the coordination of benefits form.",[P("Claim Denied","Covered By Another payer"),P("Claim Denied","Information Requested From Patient"),P("Claim Rejected","COB Issue")],"Need to contact Patient",["Need to Resubmit","Need Medical Records","Adjustment / Write-off"]],
+ ["Claim Denied","Medical Records","Denied: the payer needs the office notes for this DOS before it can pay. The client has them.",[P("Claim Denied","Information Requested From Patient"),P("Claim In Process","Pending for Additional Info"),P("Claim Rejected","Medical Records")],"Need Medical Records",["Need to Resubmit","Need to allow some time","Need to Appeal"]],
+ ["Claim Denied","Denied for Auth- referral","Denied: there is no referral on file for this specialist visit.",[P("Claim Denied","Prior Auth Missing"),P("Claim Denied","Provider not Credential/OON"),P("Claim Rejected","Prior Auth Missing")],"Need Authorization/Referral",["Need to Resubmit","Adjustment / Write-off","Need Medical Records"]],
+ ["Claim Denied","Prior Auth Missing","Denied: the scan needed a prior auth that was never taken. The payer lets you ask for a retro auth, and you asked for it on the call.",[P("Claim Denied","Denied for Auth- referral"),P("Claim Rejected","Prior Auth Missing"),P("Claim Denied","Deemed Experimental/Medical Necessity")],"Requested Retro Auth",["Need Authorization/Referral","Need to Resubmit","Adjustment / Write-off"]],
+ ["Claim Denied","Duplicate Claim","Denied as a duplicate: the same DOS and CPT were paid on an earlier claim on {mid}.",[P("Claim Rejected","Duplicate Claim"),P("Claim Denied","Claim Processed Incorrectly"),P("Claim Paid","Already Posted")],"Moved To Closed/Non Workable",["Need to Resubmit","Need to Appeal","Need Adjustment/Write Off Approval"]],
+ ["Claim Denied","Invalid Modifier","Denied: modifier 25 is missing on the visit line. The coder confirmed the right modifier.",[P("Claim Denied","Invalid DX Code"),P("Claim Denied","Code Inclusive/ Bundle"),P("Claim Rejected","Invalid Modifier")],"Need to Resubmit",["Need to Appeal","Adjustment / Write-off","Client to refile"]],
+ ["Claim Denied","Invalid DX Code","Denied: the diagnosis code on the claim is missing its last character. The right code is in the notes.",[P("Claim Denied","Invalid Modifier"),P("Claim Denied","CPT Missing/Invalid"),P("Claim Rejected","Invalid DX Code")],"Need to Resubmit",["Need Medical Records","Adjustment / Write-off","Need to Appeal"]],
+ ["Claim Denied","Incorrect DOS","Denied: the DOS on the claim is a day after the patient's discharge. The right DOS is in the notes.",[P("Claim Denied","Duplicate Claim"),P("Claim Rejected","Incorrect DOS"),P("Claim Denied","Denied For Incorrect POS")],"Need to Resubmit",["Need to Appeal","Need to allow some time","Moved To Closed/Non Workable"]],
+ ["Claim Denied","Denied For Incorrect POS","Denied: the claim says place of service 11, but the visit was by video.",[P("Claim Denied","Incorrect DOS"),P("Claim Denied","Invalid Modifier"),P("Claim Rejected","Denied For Incorrect POS")]],
+ ["Claim Denied","Non Covered Service as per Patient's Plan","Denied: the patient's plan does not cover this service. The client wants to bill the patient.",[P("Claim Denied","Non Covered Service as per Provider Contract"),P("Claim Denied","Max Benefit Reached/Unit Issue"),P("Claim Paid","Applied to Ded/Copay/Coins")],"Approval to Bill Patient",["Need to Resubmit","Need to Appeal","Need to allow some time"]],
+ ["Claim Denied","Provider not Credential/OON","Denied: the provider who saw the patient is not credentialed with this payer.",[P("Claim Denied","Taxonomy/NPI/Tax ID/CLIA/NDC invalid/Medicaid id/ETIN missing"),P("Claim Denied","Denied for Auth- referral"),P("Claim Rejected","Provider not Credential/OON")],"CREDENTIAL",["Need to Resubmit","Adjustment / Write-off","Need to allow some time"]],
+ ["Claim Denied","Max Benefit Reached/Unit Issue","Denied: the patient already used all 20 therapy visits the plan allows this year.",[P("Claim Denied","Non Covered Service as per Patient's Plan"),P("Claim Denied","Duplicate Claim"),P("Claim Rejected","Max Benefit Reached/Unit Issue")]],
+ ["Claim Denied","Deemed Experimental/Medical Necessity","Denied as not medically necessary. The provider's notes support the service.",[P("Claim Denied","Medical Records"),P("Claim Denied","Non Covered Service as per Patient's Plan"),P("Claim Rejected","Deemed Experimental/Medical Necessity")],"Need to Appeal",["Need to Resubmit","Adjustment / Write-off","Need to allow some time"]],
+ ["Claim Denied","W9 Form Required","Denied: the payer needs a current W-9 form from the provider before it pays.",[P("Claim Denied","Taxonomy/NPI/Tax ID/CLIA/NDC invalid/Medicaid id/ETIN missing"),P("Claim Denied","Medical Records"),P("Claim Rejected","W9 Form Required")],"Need Assistance",["Need to Resubmit","Need Medical Records","Adjustment / Write-off"]],
+ ["Claim Denied","Taxonomy/NPI/Tax ID/CLIA/NDC invalid/Medicaid id/ETIN missing","Denied: the billing NPI on the claim is not linked to the group's Tax ID with this payer.",[P("Claim Denied","Provider not Credential/OON"),P("Claim Denied","W9 Form Required"),P("Claim Rejected","Taxonomy/NPI/Tax ID/CLIA/NDC invalid/Medicaid id/ETIN missing")]],
+ ["Claim Denied","Information Requested From Patient","Denied: the payer sent the patient an accident form, and the patient never sent it back.",[P("Claim Denied","COB Issue"),P("Claim Denied","Medical Records"),P("Claim Rejected","Information Requested From Patient")],"Need to contact Patient",["Need to Resubmit","Need Medical Records","Adjustment / Write-off"]],
+ ["Claim Denied","Correction, Resubmission & Reprocessing","Denied in error. On the call the rep agreed and sent the claim back for reprocessing.",[P("Claim Denied","Claim Processed Incorrectly"),P("Claim Rejected","Correction, Resubmission & Reprocessing"),P("Claim In Process","Under review")],"Sent to reprocess",["Need to Resubmit","Need to submit","Client to refile"]],
+ ["Claim Denied","Primary EOB Required","Denied: this payer is secondary and needs the primary payer's EOB. You now have the primary EOB, and the claim must be sent again with it.",[P("Claim Denied","Covered By Another payer"),P("Claim Denied","COB Issue"),P("Claim Rejected","Primary EOB Required")],"Need to submit",["EOB not Available/Requested EOB","Client to refile","Need Assistance"]],
+ ["Claim Denied","Code Inclusive/ Bundle","Denied: the payer says this CPT is part of the main procedure billed on the same day.",[P("Claim Denied","Invalid Modifier"),P("Claim Denied","Duplicate Claim"),P("Claim Rejected","Code Inclusive/ Bundle")]],
+ ["Claim Rejected","Incorrect Payer ID/Address","Rejected at the clearinghouse: invalid payer ID. The claim never reached the payer. The fix is ours.",[P("Claim Denied","Incorrect Payer ID/Address"),P("Claim Not On File","Claim available in Clearing House"),P("Claim Rejected","Missing Billing Info")],"Need to submit",["Need to update Payer Information","Client to refile","Need to Submit Paper Claim"]],
+ ["Claim Rejected","Incorrect Mem ID/DOB/Demo/Eligibility","Rejected at the clearinghouse: the patient's date of birth does not match the payer's record. You found the right date of birth.",[P("Claim Denied","Incorrect Mem ID/DOB/Demo/Eligibility"),P("Claim Rejected","Policy Inactive on DOS"),P("Claim Rejected","Missing Billing Info")],"Need to Resubmit",["Need to allow some time","Adjustment / Write-off","Need to Submit Paper Claim"]],
+ ["Claim Rejected","Missing Billing Info","Rejected at the clearinghouse: the billing provider address has no ZIP+4.",[P("Claim Denied","Missing Billing Info"),P("Claim Rejected","Incorrect Payer ID/Address"),P("Claim Rejected","Provider Details Missing")]],
+ ["Claim Not On File","Claim available in Clearing House","You called the payer: no claim on file. The clearinghouse shows it was accepted on {mid}.",[P("Claim Not On File","Recently Billed"),P("Claim In Process","Recently Billed"),P("Claim Rejected","Incorrect Payer ID/Address")],"Need to submit",["Need to allow some time","Client to refile","Need to Submit Paper Claim"]],
+ ["Claim Not On File","Recently Billed","The payer has no claim on file, but it was sent only 3 days ago.",[P("Claim In Process","Recently Billed"),P("Claim Not On File","Claim available in Clearing House"),P("Claim Not On File","Insurance Missing in PMS")]],
+ ["Claim Not On File","Insurance Missing in PMS","The payer has no claim. The practice system has no insurance for the patient, so the claim never went out.",[P("Claim Hold","Never Filed"),P("Claim Not On File","Claim available in Clearing House"),P("Claim Denied","Insurance Missing in PMS")],"Need Assistance",["Need to submit","Need to allow some time","Moved To Closed/Non Workable"]],
+ ["Claim Not On File","Policy Active","The payer has no claim on file. The policy is active on the DOS, and the clearinghouse has no record that it was sent.",[P("Claim Denied","Policy Inactive on DOS"),P("Claim Not On File","Claim available in Clearing House"),P("Claim Not On File","Recently Billed")],"Need to submit",["Need to allow some time","Client to refile","Moved To Closed/Non Workable"]],
+ ["Claim In Process","Recently Billed","The claim was billed 5 days ago, and the payer says it is still in process.",[P("Claim Not On File","Recently Billed"),P("Claim In Process","Under review"),P("Claim In Process","Recently processed")],"Need to allow some time",["Need to Resubmit","Need to submit","Need Supervisor Assistance"]],
+ ["Claim In Process","Under review","The payer says the claim is with its medical team for review, with a decision in 30 days.",[P("Claim In Process","Recently Billed"),P("Claim Denied","Medical Records"),P("Claim In Process","Pending for Additional Info")],"Need to allow some time",["Need Medical Records","Need to Resubmit","Need to Appeal"]],
+ ["Claim In Process","Recently processed","The payer processed the claim yesterday. The EOB is not out yet, and the rep cannot say if it is paid.",[P("Claim Paid","EOB Not Available"),P("Claim In Process","Recently Billed"),P("Claim Paid","Set to Pay")],"Need to allow some time",["Adjustment / Write-off","Need to Post/Posting Correction","Need to Resubmit"]],
+ ["Claim In Process","Pending for Additional Info","The payer has the claim and is waiting on an itemized bill it asked for. The claim is not denied.",[P("Claim Denied","Pending for Additional Info"),P("Claim Denied","Medical Records"),P("Claim In Process","Under review")]],
+ ["Partially Paid","Under Paid","The payer paid {paidS}, but the contract pays more for this CPT. You sent the payer a reconsideration with the contract rate.",[P("Claim Paid","Remaining is contractual Adjustment"),P("Partially Paid","Recently paid"),P("Claim Paid","Patient Balance")],"Recon/Appeal In Process",["Adjustment / Write-off","Need Adjustment/Write Off Approval","Billed Patient"]],
+ ["Partially Paid","CPT Missing/Invalid","Two lines were billed. One was paid {paidS}; the payer denied the other because its CPT is not valid.",[P("Claim Denied","CPT Missing/Invalid"),P("Partially Paid","Under Paid"),P("Partially Paid","Recently paid")]],
+ ["Partially Paid","Recently paid","The payer paid part of the claim, {paidS}, two days ago. The other line is still being processed.",[P("Partially Paid","Under Paid"),P("Claim Paid","EOB Available"),P("Claim In Process","Recently processed")]],
+ ["Unable to Get Status","Required portal Login","No portal login. The IVR does not find the claim, and the payer gives status only on its portal.",[P("Unable to Get Status","Patient Not found"),P("Unable to Get Status","NO STATUS AVAILABLE/LEFT VOICEMAIL"),P("Claim Not On File","Recently Billed")],"Need Portal Access",["Need Supervisor Assistance","Need to allow some time","Web Portal Request"]],
+ ["Unable to Get Status","NO STATUS AVAILABLE/LEFT VOICEMAIL","You called three times. Nobody answered, and you left a voicemail each time. You need your team lead's help.",[P("Unable to Get Status","Required portal Login"),P("Unable to Get Status","CLAIM INQUIRY SENT"),P("Claim In Process","Under review")],"Need Supervisor Assistance",["Need Client Assistance","Need Assistance","Need Portal Access"]],
+ ["Unable to Get Status","Patient Not found","The portal and the IVR cannot find the patient by ID, name or date of birth. You need the patient's details from the client.",[P("Claim Denied","Incorrect Mem ID/DOB/Demo/Eligibility"),P("Unable to Get Status","Required portal Login"),P("Claim Not On File","Insurance Missing in PMS")],"Need Client Assistance",["Need to Resubmit","Need Portal Access","Need Assistance"]],
+ ["Unable to Get Status","CLAIM INQUIRY SENT","No status anywhere, so you sent the payer a written claim inquiry on {mid}. The payer answers in about 30 days.",[P("Unable to Get Status","NO STATUS AVAILABLE/LEFT VOICEMAIL"),P("Claim In Process","Under review"),P("Unable to Get Status","Required portal Login")],"Need to allow some time",["Need Supervisor Assistance","Need Portal Access","Need to submit"]],
+ ["Claim Hold","Never Filed","The claim was never sent. It is held in the practice system, waiting for a charge review.",[P("Claim Not On File","Insurance Missing in PMS"),P("Claim Not On File","Recently Billed"),P("Claim In Process","Recently Billed")]]
+].map(r=>({s:r[0],u:r[1],story:r[2],near:r[3].map(x=>x.split("|")),act:r[4]||null,bad:r[5]||[]}));
+
+/* ── what happens on save, by action and Effective (worker.js ROUTED_EFFECTIVE, queue.complete) ── */
+function outcome(s,u,a){
+  if(a==="Need to Post/Posting Correction") return "post";
+  if(a==="Need to submit"||a==="Need to Resubmit") return s==="Claim Rejected"?"rej":"submit";
+  if(a==="Client to refile"||a==="Need to Submit Paper Claim") return "clientlock";
+  const b=BUCKET[eff(s,u,a)]; return b==="Closed"?"close":b==="Payer"?"payer":b==="Purview"?"purview":"client";
+}
+const OUT={
+ post:c=>"It goes to the Payment posting desk. Effective AR Closed-Pending Posting, bucket Closed (locked), no follow-up date.",
+ submit:c=>"It goes to the Submission desk. Effective Pending-Submission, bucket Purview (locked), no follow-up date while the desk has it.",
+ rej:c=>"It goes to the client's Rejections person first, then Submission. Pending-Submission, bucket Purview (locked).",
+ clientlock:c=>"No desk: the client refiles or sends it. Bucket Client (locked), follow-up date "+c.fu+".",
+ close:c=>"It closes in AR: bucket Closed, no desk and no follow-up date.",
+ payer:c=>"It stays with "+(c.who||"you")+". Bucket Payer (you may change it), follow-up date "+c.fu+".",
+ client:c=>"It stays with "+(c.who||"you")+". Bucket Client (you may change it), follow-up date "+c.fu+".",
+ purview:c=>"It stays with "+(c.who||"you")+". Bucket Purview (you may change it), follow-up date "+c.fu+"."};
+const OUTNEAR={post:["submit","close","payer"],submit:["post","clientlock","payer"],rej:["submit","clientlock","close"],clientlock:["submit","payer","close"],
+ close:["payer","client","post"],payer:["client","close","submit"],client:["payer","close","purview"],purview:["client","payer","close"]};
+const BK={payer:"Payer",client:"Client",purview:"Purview"};
+function outWhy(w,r,s,u,a){
+  const e=eff(s,u,a);
+  if(w==="post") return "Only Need to Post/Posting Correction goes to the Payment posting desk.";
+  if(w==="submit") return r==="rej"?"For a Claim Rejected status the claim goes to the Rejections person first, when the client has an active one.":"Only Need to submit and Need to Resubmit go to the Submission desk.";
+  if(w==="rej") return "Only Need to submit or Need to Resubmit on a Claim Rejected status goes to the Rejections person.";
+  if(w==="clientlock") return "Only Client to refile and Need to Submit Paper Claim lock the bucket to Client with no desk.";
+  if(w==="close") return r==="post"?"The bucket is Closed, but the claim is not simply closed: it goes to the Payment posting desk to be posted.":"This is not a closing entry: the matrix gives "+e+" for this row.";
+  if(r==="post"||r==="submit"||r==="rej"||r==="clientlock") return "A workflow action locks the bucket. The claim does not stay on bucket "+BK[w]+".";
+  if(r==="close") return a+" is a closing action on this row: the matrix gives "+e+", so the bucket is Closed.";
+  return "The matrix gives "+e+" for this row, so the bucket is "+BK[r]+", not "+BK[w]+".";
+}
+const OUTEX={post:"Need to Post/Posting Correction goes to the client's Posting person (else backup 1, else backup 2). It is In process for AR, also added to the Posting ledger as a From AR row, and comes back only if Posting sends it back (for example Need assistance from AR, or EOB or notes missing).",
+ submit:"Need to submit and Need to Resubmit go to Submission. When Submission completes, the claim comes back to you as Pending-Collectible Insurance, bucket Payer, with a 15-day follow-up, and a recheck opens after 48 working hours or less.",
+ rej:"For a Claim Rejected status, Need to submit and Need to Resubmit go to the client's Rejections person first (Submission if none is active). Pending-Submission, bucket Purview, locked.",
+ clientlock:"Client to refile and Need to Submit Paper Claim have no desk: the client does it. The bucket is locked to Client, and the follow-up is the day worked + 15, moved to the next working day.",
+ close:"Bucket Closed, Processing-Closed or Payment-Cash In Bank closes the claim: no follow-up, and the row turns green on My day.",
+ stay:"Every other action stays with you. The bucket comes from the Effective Matrix (Collectible Insurance = Payer, Client Assistance or Collectible Patient = Client, Purview internal review = Purview), and the follow-up is the day worked + 15, moved to the next working day."};
+
+/* ── the EOB paths (Claim Paid With EOB or Without EOB, and what Posting does) ── */
+const EOBQ=[
+ {s:"Hand-offs",f:c=>({q:"Claim for DOS {dosS}, billed {amt}: the payer paid {paidS}, and you downloaded the EOB. You pick Claim Paid › EOB Available › Need to Post/Posting Correction and With EOB, but you have not attached the EOB yet. What happens when you press Save?",
+   correct:"The save is refused. Attach the EOB first: a file added since the last work entry is a must",wrongs:["It saves, and Posting asks you for the EOB later","It saves as Without EOB","It saves, and the claim closes as paid"],
+   whyNot:["Brahmastra checks the file when you save. Need to Post and EOB Available both need a file.","Brahmastra never switches With EOB to Without EOB for you.","Need to Post never closes the claim as paid. Only Posting does that, after it posts."],
+   ex:"Need to Post/Posting Correction, the sub-status EOB Available and Claim Paid With EOB all need a file attached since the last work entry, or the save is refused."})},
+ {s:"Hand-offs",f:c=>({q:"Claim for DOS {dosS}, billed {amt}: the payer paid {paidS} and the EOB is on the portal. You pick Claim Paid › EOB Available and then Without EOB, to save time. What happens?",
+   correct:"It is refused: EOB Available says the EOB is there, so pick With EOB and attach it",wrongs:["It saves, and you type the service lines","It saves, and the EOB is fetched by itself","It saves, but only with a team lead's approval"],
+   whyNot:["Without EOB is refused on EOB Available and on Offset (EOB Available).","Brahmastra does not fetch EOBs from the payer.","There is no approval for this. The save is refused."],
+   ex:"Without EOB is refused on the two EOB-available sub-statuses: pick With EOB and attach it."})},
+ {s:"Hand-offs",f:c=>({q:"You save Claim Paid › EOB Available › Need to Post/Posting Correction With EOB on {dowS}, with the EOB attached and clear findings. What happens to the claim?",
+   correct:"It goes to the Payment posting desk, In process for AR, bucket Closed (locked), no follow-up date. It is also added to the Posting ledger as a From AR row",wrongs:["It stays with you, bucket Payer, follow-up date "+c.fu,"It closes as Payment posted at once","It goes to the Submission desk"],
+   whyNot:["Need to Post is a workflow action: the bucket is locked to Closed and there is no follow-up.","Only Posting closes it as Payment posted, after it posts.","Only Need to submit and Need to Resubmit go to Submission."],
+   ex:"With EOB: the claim goes to the client's Posting person with a 24-working-hour TAT, leaves your list, and is added to the Posting ledger as a From AR row."})},
+ {s:"Hand-offs",f:c=>{ const A=c.allowed, over=c.ri(1,9)*5, P2=Math.round((A-c.pr+over)*100)/100;
+   return {q:"Claim Paid, Without EOB (the client agreed to post from line details). On one line you type billed {amt}, allowed "+money(A)+", paid "+money(P2)+" and co-insurance {prS}. What happens when you save?",
+   correct:"It is refused: paid + patient responsibility is more than allowed",wrongs:["It saves, and Posting fixes the numbers","It saves with the co-insurance cut to fit","It is refused: allowed is more than billed"],
+   whyNot:["The sums are checked when you save, never left to Posting.","Brahmastra never changes your numbers.","Allowed "+money(A)+" is not more than billed {amt}. The line fails because paid + co-insurance is more than allowed."],
+   ex:"Without EOB checks: allowed is not more than billed; paid + patient responsibility is not more than allowed; paid + patient responsibility + adjustment is not more than billed."}; }},
+ {s:"Hand-offs",f:c=>({q:"Claim Paid, Without EOB. One line reads billed {amt}, allowed "+money(c.allowed)+", paid {paidS}, co-insurance {prS} and adjustment {adjS}. The payer paid by EFT. What else must you fill before you save?",
+   correct:"The EFT number, its date (not in the future), and single or bulk",wrongs:["Nothing else: the lines are enough","Only the payer's phone number","An EOB file, because something was paid"],
+   whyNot:["When anything was paid, the check or EFT number, the date, and single or bulk are a must.","The phone number is not part of the remittance.","Without EOB needs no file: the typed lines take its place."],
+   ex:"Pick Check or EFT. When anything was paid, the number, the date (not in the future) and single or bulk are needed. A bulk amount must be at least the paid total."})},
+ {s:"Hand-offs",f:c=>({q:"One EFT of "+money(Math.round(c.paid*3*100)/100)+" paid three open claims of the same patient. The payer gives no EOB, and the client agreed to post from line details. How do you save it?",
+   correct:"Save a Without EOB entry on each claim, with that claim's own service lines",wrongs:["Save it on the first claim and apply it to the other two","Type all the lines of the three claims on the first claim","Put the whole amount on one claim and close the other two"],
+   whyNot:["Without EOB can never be applied to the patient's other claims.","Each claim is saved with its own lines.","Closing claims with no posting leaves the money unposted."],
+   ex:"With EOB can be applied to the patient's other claims (the EOB file is copied to each). Without EOB cannot: each claim is saved with its own lines."})},
+ {s:"Hand-offs",f:c=>({q:"Claim for DOS {dosS}: the payer paid {paidS} but the EOB is not out yet, and the client has NOT agreed to post without it. What do you save?",
+   correct:"Claim Paid › EOB Not Available › EOB not Available/Requested EOB, and ask for the EOB. Bucket Payer, follow-up date "+c.fu+" (saved on {dowS})",wrongs:["Claim Paid › EOB Not Available › Need to Post/Posting Correction with no file and no typed lines","Claim Paid › EOB Available › Need to Post/Posting Correction With EOB","Claim Paid › EOB Not Available › Moved To Closed/Non Workable"],
+   whyNot:["Need to Post with no file and no typed remittance is refused, or comes back by itself as EOB missing.","EOB Available says you have the EOB. You do not.","A closing action leaves the payment unposted."],
+   ex:"Do not send it to posting. Save EOB not Available/Requested EOB (Pending-Collectible Insurance, bucket Payer, 15-day follow-up). When the EOB comes, save Claim Paid › EOB Available › Need to Post with the EOB attached."})},
+ {s:"Hand-offs",f:c=>{ const A=c.allowed, R=c.pr, Pd=Math.round((A-R)*100)/100;
+   return {q:"Posting works your Need to Post claim (DOS {dosS}, billed {amt}). The EOB shows allowed "+money(A)+", paid "+money(Pd)+", co-insurance "+money(R)+", and nothing is left to collect. The poster marks Completed. What happens?",
+   correct:"It closes as Payment posted (Posting Closed, bucket Closed), and its notes are locked",wrongs:["It reopens for you as Posted: pending AR review to close","It goes to the posting supervisor for review","It goes to the AR team lead's Needs attention with a balance left"],
+   whyNot:["That is the ledger route, when a ledger row says Posted - closed. Here the desk marked Completed.","Supervisor review is for amounts that do not add up. Here allowed = paid + co-insurance.","Nothing is left, so there is no balance to send back."],
+   ex:"Completed with $0 left closes the claim as Payment posted. Its notes are locked for everyone, and only a later inventory file can reopen it."}; }},
+ {s:"Hand-offs",f:c=>{ const A=c.allowed, R=c.pr, Pd=Math.max(5,Math.round((A-R-c.ri(2,9)*5)*100)/100);
+   return {q:"Posting tries to complete your claim (DOS {dosS}). The amounts read allowed "+money(A)+", paid "+money(Pd)+" and co-insurance "+money(R)+". They do not add up. What happens?",
+   correct:"It goes to the posting supervisor, who checks the EOB, ticks I checked the amounts and comments before it is posted",wrongs:["It closes as Payment posted anyway","It is back on your list today as Need assistance from AR","It is written off for the difference"],
+   whyNot:["Allowed is not equal to paid + patient responsibility, so it cannot close as is.","That happens only when the poster picks Need assistance from AR.","Nothing is written off by the desk."],
+   ex:"When allowed is not equal to paid + patient responsibility, the completion goes to the posting supervisor for review."}; }},
+ {s:"Rechecks and returns",f:c=>({q:"Posting marks your claim (DOS {dosS}, billed {amt}) Completed, but {prS} is still owed on a second line. The poster gives the reason and the next action. What happens?",
+   correct:"It does not close. It goes to the AR team lead's Needs attention › Sent back by Posting, and the team lead gives it to a biller with Review",wrongs:["It closes as Payment posted","It goes to the posting supervisor for review","It stays at Posting until the payer pays"],
+   whyNot:["A balance left never closes the claim.","Supervisor review is for amounts that do not add up.","Posting does not keep it. It goes back to AR."],
+   ex:"Completed with a balance left needs a reason and a next action. The claim goes to the AR team lead's Needs attention, held off the pool."})},
+ {s:"Rechecks and returns",f:c=>({q:"A Posting ledger row for your claim (DOS {dosS}) is marked Posted - closed: the check number and date and the posted date are filled, and billed - paid - adjustment - write-off - patient responsibility = 0. What happens to the claim?",
+   correct:"It reopens for you as Posted: pending AR review to close. You check every CPT, then Close claim: all CPTs paid, or Not all paid: keep open",wrongs:["It closes by itself from the ledger","It goes to the posting supervisor","Nothing happens until the next inventory file"],
+   whyNot:["The ledger never closes an AR claim by itself.","Only rows that need help (Need AR or client assistance, Denial, balance left, credit) wait for the supervisor.","It comes back to you at once."],
+   ex:"A Posted - closed ledger row marks the claim Posted: pending AR review to close. The AR biller confirms all CPTs are paid."})},
+ {s:"Hand-offs",f:c=>({q:"On {dowS} you save Claim Paid › EOB Available › Need to Post/Posting Correction With EOB, but the client has no active Posting person (and no backups). What happens?",
+   correct:"It still closes for AR (AR Closed-Pending Posting), with no hand-off. The history says nobody does posting for this client; ask your team lead to set one",wrongs:["It stays on your list with follow-up date "+c.fu,"It goes to the Submission desk instead","The save is refused"],
+   whyNot:["Need to Post has no follow-up even with nobody to post it.","Posting work never goes to Submission.","The save is allowed. Only the hand-off is missing."],
+   ex:"With no Posting person, Need to Post still closes the claim for AR. The team lead must set a Posting person on the client profile, or the payment is never posted."})}
+];
+
+/* ── the next step in Brahmastra (owner's map: nextStepCases) ── */
+const N=(c,s,q,correct,wrongs,whyNot,ex)=>({c:c,s:s,q:q,correct:correct,wrongs:wrongs,whyNot:whyNot,ex:ex});
+const NEXT=[
+ N("ar","Rechecks and returns","Submission completed your resubmission. Two days later the claim shows on My day under Resubmitted · recheck, and the recheck is open. What is the right next step in Brahmastra?",
+  "Check with the payer. If the payer has it, mark Accepted with the accepted date. If it was rejected, mark Rejected with the reason and a note",["Save a new SAAG entry instead of answering the recheck","Mark Accepted without asking the payer","Leave it, because the 15-day follow-up is still ahead"],
+  ["The recheck has its own buttons. A new SAAG entry does not answer it.","Accepted needs the payer's acceptance date.","The recheck is due now, before the follow-up date."],
+  "The recheck opens after the client's recheck time (48 working hours or less). Rejected goes back to Rejections, then Submission."),
+ N("ar","Rechecks and returns","The claim is back on your list today, marked Sent back by Payment posting with the reason Need assistance from AR. What is the right next step?",
+  "Read the desk's reason and comment, fix what is missing (for example attach the EOB or correct the amounts), then save a new entry",["Send it back to Posting at once without changes","Leave it, because its follow-up date is next week","Close the claim, because Posting has it now"],
+  ["The same claim comes back again, and the third return escalates to your team lead.","A sent-back claim is due today.","Posting sent it back to you. It is your claim to fix."],
+  "Need assistance from AR puts the claim back on your list today with the reason. The third return escalates to the AR team lead."),
+ N("ar","Rechecks and returns","Your claim came back with the line Back to AR by itself: AR notes and EOB missing. What is the right next step?",
+  "Attach the EOB (or use Without EOB when it applies), write proper findings of 8 or more characters, then save Need to Post again",["Ask Posting why they rejected it","Save the same entry again with no change","Change the action to Moved To Closed/Non Workable"],
+  ["Posting did not reject it. The hourly check returned it because something was missing.","Nothing changed, so it comes back again.","Closing it leaves the payment unposted."],
+  "Every hour, a Posting hand-off with no AR notes, or no EOB and no typed remittance, goes back to AR by itself."),
+ N("ar","Rechecks and returns","Your team lead used Return to biller on a claim, marked as an error, with a fix-by time. What is the right next step?",
+  "Open it (first on My day, with the Returned badge), read the reason and what to do, fix it before the fix-by time and save a new entry",["Edit your old note instead of saving a new entry","Wait for the next day, because the claim is already worked","Rebut it on My quality before you look at it"],
+  ["The return clears only when you save a new entry.","Past the fix-by time it shows red: late.","Read and fix it first. The return is on the claim now."],
+  "A returned claim is first on My day. The note shows on top until you save a new entry."),
+ N("ar","Saving the entry","You saved Need to Post/Posting Correction, then saw the claim needs to be corrected and sent again instead. Posting has not posted it. What is the right next step?",
+  "Edit your latest entry (or ask your team lead to) into Need to submit or Need to Resubmit. That sends the claim to Submission like a fresh save",["Add a plain note that says resubmit","Wait for Posting to send it back","Save Client to refile"],
+  ["A plain note does not reroute the claim.","Waiting leaves it at the wrong desk.","Client to refile sends it to the client, not to Submission."],
+  "Editing the latest entry into a desk action sends the claim to that desk. It is not possible once Posting closed (posted) the claim."),
+ N("ar","Working a claim","You are stuck: no status, voicemail left three times, and you need your team lead's help. What is the right next step?",
+  "Unable to Get Status › NO STATUS AVAILABLE/LEFT VOICEMAIL › Need Supervisor Assistance, and tick Flag for my team lead (escalate) before you save",["Need Supervisor Assistance without the Flag tick","Press Skip for now again and again","Leave the claim open all day"],
+  ["Without the Flag, nobody is told and the claim just waits 15 days.","Each skip lowers its priority and solves nothing.","Never leave a claim open all day."],
+  "The action alone notifies nobody. The Flag puts the claim in your team lead's Needs attention › Escalations."),
+ N("ar","Working a claim","You cannot get a status: there is no portal login and the IVR does not find the claim. What is the right next step?",
+  "Unable to Get Status › Required portal Login › Need Portal Access (bucket Client, 15-day follow-up)",["Look for Web Portal Request under Unable to Get Status","Leave the claim unworked until a login comes","Unable to Get Status › Required portal Login › Need to Resubmit"],
+  ["Web Portal Request is not offered there. Only 4 actions are.","Save the entry so the client is asked for the login.","Brahmastra does not offer Need to Resubmit under Unable to Get Status."],
+  "Unable to Get Status offers only Need Client Assistance, Need Supervisor Assistance, Need Portal Access and Need to allow some time."),
+ N("ar","Saving the entry","The denial is for timely filing, there is no proof, and the balance must be written off. What is the right next step?",
+  "First save Claim Denied › TFL Exceeded/No POTFL › Need Adjustment/Write Off Approval. Once the client approves, save Adjustment / Write-off",["Save Adjustment / Write-off straight away","Save Need Adjustment/Write Off Approval and expect it to close the claim","Claim Denied › TFL Exceeded/ POTFL Available › Need to Appeal"],
+  ["A write-off needs the client's approval first.","Need Adjustment/Write Off Approval stays open (bucket Client, 15 days).","There is no proof of timely filing, so POTFL Available is wrong."],
+  "Need Adjustment/Write Off Approval is Pending-Client Assistance with a 15-day follow-up. Adjustment / Write-off closes the claim."),
+ N("ar","Saving the entry","The denial is for timely filing, and you have proof of timely filing (POTF). What is the right next step?",
+  "Claim Denied › POTF available (or TFL Exceeded/ POTFL Available) › Need to Appeal or Appeal Sent, with the POTF or appeal letter attached",["Save the appeal with no file","Write the claim off","Need to allow some time"],
+  ["POTF available and every appeal action need the document. The save is refused without it.","There is proof, so it should be appealed, not written off.","Need to allow some time is not offered under Claim Denied."],
+  "POTF available always needs the document. Appeal actions need the letter attached since the last entry."),
+ N("ar","Saving the entry","The EOB shows the balance left is the patient's deductible, and the client must approve before the patient is billed. What is the right next step?",
+  "Claim Paid › Applied to Ded/Copay/Coins › Approval to Bill Patient, and pick With EOB or Without EOB",["The same entry without the With EOB or Without EOB choice","Adjustment / Write-off for the patient balance","Need to Resubmit so the payer pays the deductible"],
+  ["Every Claim Paid entry must say With EOB or Without EOB, or it is not saved.","A patient balance is billed to the patient, not written off.","The payer applied it to the deductible on purpose. Resubmitting changes nothing."],
+  "Approval to Bill Patient is Pending-Client Assistance (bucket Client). Once billed, the entry is Billed Patient (Pending-Collectible Patient)."),
+ N("ar","Hand-offs","The payment was posted to the wrong patient in the practice system. You have the EOB. What is the right next step?",
+  "Claim Paid › Incorrect Posting › Need to Post/Posting Correction, with the EOB attached and a note saying what to correct",["Claim Paid › Incorrect Posting › Need Assistance","Claim Paid › Incorrect Posting › Need to Post/Posting Correction with no file","Claim Paid › Incorrect Posting › Moved To Closed/Non Workable"],
+  ["Need Assistance asks the client. A posting correction is work for our Posting desk.","Need to Post always needs the document attached.","Closing it leaves the wrong posting as it is."],
+  "Posting Correction goes to the Payment posting desk, with the EOB attached."),
+ N("ar","Saving the entry","A part payment came, and one CPT was paid less than the contract rate. What is the right next step?",
+  "Partially Paid › Under Paid › Recon/Appeal In Process or Need to Appeal, with the letter attached. Send the paid part to posting as a separate step",["Close the claim after posting, with the balance still owed","Save the appeal action with no letter","Partially Paid › Under Paid › Adjustment / Write-off"],
+  ["A balance still owed must be worked, not closed.","Every appeal action needs its letter attached.","An underpayment is appealed, not written off."],
+  "Under Paid is one of the 8 special sub-statuses: Recon/Appeal In Process gives bucket Payer there."),
+ N("ar","Working a claim","You called the payer: no claim on file. The clearinghouse shows the claim was accepted. What is the right next step?",
+  "Claim Not On File › Claim available in Clearing House, with Need to submit if it must be sent again. Source Call, with the REF and the call start and end times",["Save the call with no REF","Claim In Process › Recently Billed › Need to allow some time","Claim Not On File › Claim available in Clearing House › Client to refile"],
+  ["A call needs the REF and the call times, or the save is refused.","The payer said it has no claim, so it is not in process.","Our Submission desk sends it again. The client does not refile."],
+  "A call source needs the REF plus the call start and end times."),
+ N("ar","Hand-offs","The claim is with the client to refile on paper. What is the right next step?",
+  "Save the matching status › Client to refile (or Need to Submit Paper Claim): bucket Client (locked), 15-day follow-up. On the follow-up date, check whether the client refiled",["Need to submit, so Submission files the paper claim","Wait for a desk to pick it up","Moved To Closed/Non Workable"],
+  ["Submission does not file paper claims. Need to submit sends it to them.","There is no desk for these two actions.","The claim is not closed. The client still has to refile it."],
+  "Client to refile and Need to Submit Paper Claim have no desk. The claim stays with you, bucket Client, 15-day follow-up."),
+ N("ar","Hand-offs","The claim was rejected at the clearinghouse for an invalid payer ID, and the client has an active Rejections person. You save Claim Rejected › Incorrect Payer ID/Address › Need to submit. Where does it go?",
+  "To the client's Rejections person first, at the top of their list",["Straight to the Submission desk","To the client, bucket Client","It stays with you, bucket Payer"],
+  ["Submission gets it only when no Rejections person is set.","Need to update Payer Information or Client to refile would go to the client. The fix is ours.","Need to submit is a desk action."],
+  "For a Claim Rejected status, Need to submit and Need to Resubmit go to the Rejections person first."),
+ N("ar","Hand-offs","A payer needs medical records to process the claim. What is the right next step?",
+  "Claim Denied › Medical Records › Need Medical Records (bucket Client, 15-day follow-up)",["Need to Resubmit before the records are in","Need to allow some time under Claim Denied","Need to submit, so Submission gets the records"],
+  ["Resubmitting before the records are in does not help, and Submission works only from the note.","Need to allow some time is not offered under Claim Denied.","Submission does not collect records. The client sends them."],
+  "Need Medical Records is Pending-Client Assistance, bucket Client, with a 15-day follow-up."),
+ N("sup","Needs attention","Needs attention › Sent back by Posting: a claim posted with a balance left (reason Underpayment, action Need AR assistance). What is the right next step?",
+  "Press Review and write the four notes (why it came, what was reviewed, findings, next action). Then give it to a biller or back to the department that sent it",["Close it yourself while the balance is owed","Leave it for a few days","Send it to the posting supervisor"],
+  ["A balance owed must be worked, not closed.","Past 48 working hours it turns red.","It already came to you from Posting."],
+  "Review needs the four notes. The claim goes first on the biller's list with a notice."),
+ N("sup","Needs attention","The Posting ledger Supervisor review has a row the poster marked Need AR assistance. What is the right next step?",
+  "On the Ledger board pick As the poster said, Send to AR, Send to client, or Close: no help needed, write the comment, and press Do each row's action",["Type the decision in the cloud sheet","Pick Close with no comment","Wait for the biller to find it"],
+  ["The supervisor columns in the sheet are locked. Only Brahmastra decides.","A comment is always needed.","Ledger rows reach AR only after the supervisor's review."],
+  "Send to AR lands the claim in Needs attention › Sent back to AR › From ledger."),
+ N("sup","Needs attention","As posting supervisor you get a completion whose amounts do not add up: allowed is not equal to paid + patient responsibility. What is the right next step?",
+  "Check the EOB. If the amounts are right (for example a payer cut), tick I checked the amounts, comment and post it. If not, send it back to the poster",["Post it without the tick and comment","Close the claim in AR","Send it to the Submission desk"],
+  ["Posting without the tick and comment is refused.","It is a posting question, not an AR close.","Submission has nothing to do with posting amounts."],
+  "The posting supervisor reviews amounts that do not add up before they are posted."),
+ N("sup","Escalations and returns","A biller saved Need to Post/Posting Correction with no reason in the findings. You want it fixed and counted as their error. What is the right next step?",
+  "Return to biller with Error, pick the error categories, write the reason and what to do (8 or more characters each) and set Fix by",["Return to biller with No error / new update","Fix the entry yourself and say nothing","Write a reason of 3 words like fix it"],
+  ["No error does not change their QA score. This was an error.","The biller learns nothing, and the error is not counted.","The reason and the to-do need 8 or more characters each and must be clear."],
+  "Return to biller: Error (saved as a QA audit, the score goes down) or No error / new update. Fix by: today 6 PM by default, in 2 hours, tomorrow 6 PM, or none."),
+ N("sup","Escalations and returns","A biller ticked Flag for my team lead on Unable to Get Status › Need Supervisor Assistance. Where do you find it and what do you do?",
+  "Needs attention › Escalations: press Review, write the four notes and give it back with your direction (for example, get the portal login or ask the client)",["Wait: the action alone tells you","Look for it in Sent back by Submission","Close it, because no status can be found"],
+  ["The action alone notifies nobody. Only the Flag does.","Escalations is where flagged claims go.","No status is not a reason to close a claim."],
+  "Flag for my team lead (escalate) puts the claim in Needs attention › Escalations."),
+ N("sup","Team and client setup","Billers keep saving Need to Post for one client, but nothing reaches Posting and the claims close in AR. What is the right next step?",
+  "The client has no active Posting person. Set the Posting person, backups and TAT on the client profile, then re-send the claims",["Tell the billers to stop using Need to Post","Ask Posting why they ignore the claims","Reopen the claims and save them as Need to submit"],
+  ["Need to Post is right. The client profile is wrong.","Posting never got them. Nobody was set.","Submission does not post payments."],
+  "With no Posting person, Need to Post closes the claim for AR, and its history says nobody does posting for this client."),
+ N("sup","Needs attention","Needs attention › Client requests: Posting asked for Need EOB / ERA from the client. What is the right next step?",
+  "Send the request to the client and mark it Sent (email, client portal, call, fax or other)",["Leave it unsent until the client asks","Mark it Sent before you send it","Send it back to Posting"],
+  ["It counts in the badge and turns red after 48 working hours.","Mark it Sent only after you send it. After 3 working days with no answer, it comes back as Chase the client.","Posting asked you to get it from the client."],
+  "After 3 working days without an answer, the claim comes back to the desk's Open list as Chase the client."),
+ N("sup","AR backup","You are the AR backup while the team lead is on leave, and Sent back by Submission has 6 claims of your backup client. What is the right next step?",
+  "Use the team lead's menus: filter, tick the claims and press Give for review with one person and a note, or Review each one",["Leave them, because a backup cannot act on Needs attention","Give them to someone who is not an AR person on that client","Work only your own My day"],
+  ["An AR backup has the team lead's menus for that client.","They are skipped: only AR people on that client can get them.","Needs attention for your backup client is your work too."],
+  "An AR backup has Needs attention, Review and Give for review for that client, as well as their own My day."),
+ N("sup","AR backup","A recheck was marked Rejected, and your bell says nobody active is set for Rejections or Submission on your backup client. What is the right next step?",
+  "Open the client profile from the bell and set an active Submission (and Rejections) person. Meanwhile the claim is back on its biller's list today",["Ignore the bell","Mark the recheck Accepted","Send the claim to Posting"],
+  ["Every later rejected recheck comes back the same way.","The payer rejected it. Accepted is not true.","Posting does not resubmit claims."],
+  "With nobody set, a rejected recheck goes back to the biller's list today."),
+ N("sup","Needs attention","A claim at Submission has the action Need Medical Records, and it has just shown up in Sent back by Submission. What is the right next step?",
+  "It was sent to Submission by mistake, and the hourly check returned it. Review it and give it to a biller to save the right entry",["Send it back to Submission unchanged","Close the claim","Change the client's Submission person"],
+  ["Only Need to submit and Need to Resubmit belong at Submission. It comes back again.","Medical records are still needed. The claim is open.","The person is not the problem. The action was."],
+  "Every hour, a Submission hand-off whose action is not Need to submit or Need to Resubmit goes back to AR."),
+ N("sup","Escalations and returns","Posting already closed a claim, and later the payer took the money back. What is the right next step?",
+  "A team lead cannot reopen a posted claim. It reopens only from a later inventory file or the posting supervisor's ledger decision; then give it to a biller to save Claim Paid › Recoupment",["Press Reopen on the posted claim","Edit the locked old notes","Exclude the claim"],
+  ["Reopen is blocked on a claim Posting closed.","Notes of a posted claim are locked for everyone.","Exclude is blocked on a posted claim too."],
+  "After Posting closes a claim, only an upload ('Reopened by upload') or the posting supervisor's ledger decision reopens it.")
+];
+
+/* ── one question of each kind ── */
+const SAAG_STEP={ar:{pair:"Working a claim",act:"Saving the entry",out:"Saving the entry",outDesk:"Hand-offs",fu:"Saving the entry"},sup:{pair:"Audits",act:"Audits",out:"Needs attention",outDesk:"Needs attention",fu:"Audits"}};
+const head=(track,c)=>track==="sup"?"You audit a biller's claim (DOS "+c.dosS+", billed "+c.amt+"). Their findings say: ":"Claim for DOS "+c.dosS+", billed "+c.amt+". ";
+function qPair(track,R){
+  const st=pick(R,ST), c=ctxOf(R), near=shuf(R,st.near.filter(p=>isPair(p[0],p[1])&&!(p[0]===st.s&&p[1]===st.u))).slice(0,3);
+  if(near.length<3) return null;
+  return {s:SAAG_STEP[track].pair,kind:"pair",q:head(track,c)+fill(st.story,c)+(track==="sup"?" Which status and sub-status should the entry have?":" Which SAAG status and sub-status do you pick?"),
+    correct:st.s+" › "+st.u,wrongs:near.map(p=>p[0]+" › "+p[1]),whyNot:near.map(p=>pairWhy(p[0],p[1],st.s,st.u)),
+    ex:st.s+" is for "+STG[st.s]+". "+st.u+" is for "+(SUBG[st.u]||"this case")+".",saag:[st.s,st.u]};
+}
+function qAct(track,R){
+  const list=ST.filter(x=>x.act&&x.bad.length>=3), st=pick(R,list), c=ctxOf(R);
+  const wr=shuf(R,st.bad.filter(a=>a!==st.act)).slice(0,3);
+  if(wr.length<3) return null;
+  return {s:SAAG_STEP[track].act,kind:"act",q:head(track,c)+fill(st.story,c)+" The status and sub-status are "+st.s+" › "+st.u+". Which action "+(track==="sup"?"should the biller have picked?":"do you pick?"),
+    correct:st.act,wrongs:wr,whyNot:wr.map(a=>actWhy(a,st.s,st.u)),ex:st.act+" is for "+(ACTG[st.act]||"this case")+".",saag:[st.s,st.u,st.act]};
+}
+/* the sub-statuses where each action makes sense, so the saved entry reads like real work */
+const IP=["Recently Billed","Recently processed","Under review","Pending for Additional Info"], UTGS=["Required portal Login","NO STATUS AVAILABLE/LEFT VOICEMAIL","Patient Not found","CLAIM INQUIRY SENT","TPA","Labour Fund"];
+const FIX=["Incorrect Mem ID/DOB/Demo/Eligibility","Invalid Modifier","Invalid DX Code","Incorrect DOS","Incorrect Payer ID/Address","Missing Billing Info","Correction, Resubmission & Reprocessing"];
+const OUT_SUBS={"Need to Post/Posting Correction":["EOB Available","Incorrect Posting","Claim Applied Towards Offset (EOB Available)"],
+ "Need to submit":FIX.concat(["Claim available in Clearing House","Primary EOB Required","Policy Active"]),"Need to Resubmit":FIX.concat(["Primary EOB Required"]),
+ "Client to refile":FIX,"Need to Submit Paper Claim":FIX,"Sent to reprocess":FIX.concat(["Claim Processed Incorrectly"]),"Resubmission Completed by AR":FIX,
+ "Need to allow some time":IP.concat(UTGS),"Need Client Assistance":UTGS,"Need Portal Access":UTGS,"Need Supervisor Assistance":UTGS,
+ "Adjustment / Write-off":["TFL Exceeded/No POTFL","Remaining is contractual Adjustment","Small balance WO"],"Moved To Closed/Non Workable":["Duplicate Claim","Already Posted"],
+ "Sent to WQ":["Recoupment","Under Paid","Denied for Auth- referral","Capitation Plan","Medical Records","Duplicate Claim"],"Reissue check":["Check Send to wrong Address","Paid more than 30 days, check not cashed"],
+ "Need Adjustment/Write Off Approval":["TFL Exceeded/No POTFL","Remaining is contractual Adjustment"],"Approval to Bill Patient":["Applied to Ded/Copay/Coins","Patient Balance","Non Covered Service as per Patient's Plan"],
+ "Billed Patient":["Applied to Ded/Copay/Coins","Patient Balance"],"Need to Appeal":["TFL Exceeded/ POTFL Available","Deemed Experimental/Medical Necessity","Under Paid","Recoupment"],
+ "Appeal Sent":["TFL Exceeded/ POTFL Available","Deemed Experimental/Medical Necessity","Under Paid"],"Recon/Appeal In Process":["Under Paid","Recoupment","Deemed Experimental/Medical Necessity","Code Inclusive/ Bundle"],
+ "EOB not Available/Requested EOB":["EOB Not Available","Claim Applied Towards Offset (EOB Not Available)","Primary EOB Required"],"Need Medical Records":["Medical Records","Deemed Experimental/Medical Necessity"],
+ "Need Authorization/Referral":["Denied for Auth- referral","Prior Auth Missing"],"Need to contact Patient":["COB Issue","Information Requested From Patient","Claim Paid To Patient"]};
+const OUT_ACTS=Object.keys(OUT_SUBS);
+function qOut(track,R){
+  const a=pick(R,OUT_ACTS), rows=[];
+  Object.keys(PAIRS).forEach(s=>OUT_SUBS[a].forEach(u=>{ if(eff(s,u,a)) rows.push({s:s,u:u}); }));
+  const st=pick(R,rows); if(!st) return null;
+  const c=Object.assign(ctxOf(R),{who:track==="sup"?"the biller":"you"}), r=outcome(st.s,st.u,a), w=OUTNEAR[r];
+  const desk=r==="post"||r==="submit"||r==="rej";
+  return {s:desk?SAAG_STEP[track].outDesk:SAAG_STEP[track].out,kind:"out",
+    q:(track==="sup"?"A biller saved ":"On "+c.dowS+" you save ")+st.s+" › "+st.u+" › "+a+(track==="sup"?" on "+c.dowS:"")+", with clear findings and any file it needs"+(r==="rej"?" (the client has an active Rejections person)":"")+". No payer date was given, and there is no holiday on the way. What happens to the claim?",
+    correct:OUT[r](c),wrongs:w.map(k=>OUT[k](c)),whyNot:w.map(k=>outWhy(k,r,st.s,st.u,a)),ex:OUTEX[r==="payer"||r==="client"||r==="purview"?"stay":r],saag:[st.s,st.u,a]};
+}
+function qFu(track,R){
+  const st=pick(R,ST.filter(x=>x.act&&["payer","client","purview"].indexOf(outcome(x.s,x.u,x.act))>=0)), c=ctxOf(R);
+  const d15=addD(c.dow,15), right=fmtD(work(d15)), cand=[];
+  if(right!==fmtD(d15)) cand.push([fmtD(d15),"That day is a "+DAY[d15.getUTCDay()]+": the date moves to the next working day."]);
+  cand.push([fmtD(work(addD(c.dow,14))),"14 days was an old rule for client assistance. The rule today is the day worked + 15 for every status."]);
+  cand.push([fmtD(work(addD(c.dow,7))),"7 days was an old rule for Purview review. The rule today is the day worked + 15."]);
+  cand.push([fmtD(work(addD(c.dow,30))),"30 days was an old rule for payer statuses. The rule today is the day worked + 15."]);
+  const w=[], seen={}; seen[right]=1; cand.forEach(x=>{ if(!seen[x[0]]&&w.length<3){ seen[x[0]]=1; w.push(x); } });
+  if(w.length<3) return null;
+  return {s:SAAG_STEP[track].fu,kind:"fu",q:(track==="sup"?"A biller saves ":"You save ")+st.s+" › "+st.u+" › "+st.act+" on "+c.dowS+". No payer date was given, and there is no holiday on the way. What follow-up date does Brahmastra set?",
+    correct:right,wrongs:w.map(x=>x[0]),whyNot:w.map(x=>x[1]),ex:"The follow-up is the day worked + 15 days, for every client and status, moved to the next working day when it lands on a weekend or a Shastra holiday.",saag:[st.s,st.u,st.act]};
+}
+function qEob(track,R){ const e=pick(R,EOBQ), c=ctxOf(R), o=e.f(c);
+  return {s:track==="sup"?"Needs attention":e.s,kind:"eob",q:fill(o.q,c),correct:fill(o.correct,c),wrongs:o.wrongs.map(x=>fill(x,c)),whyNot:o.whyNot.map(x=>fill(x,c)),ex:o.ex}; }
+function qNext(track,R,used){ const list=NEXT.filter(x=>x.c===track&&!(used&&used[x.q])); if(!list.length) return null; const n=pick(R,list);
+  return {s:n.s,kind:"next",q:n.q,correct:n.correct,wrongs:n.wrongs.slice(),whyNot:n.whyNot.slice(),ex:n.ex}; }
+const MAKERS={pair:qPair,act:qAct,out:qOut,fu:qFu,eob:qEob,next:qNext};
+/* the mix of kinds, dealt in this order: a test of 25 gets 8 (AR) or 6 (supervisor) of them */
+const MIX={ar:["next","pair","act","out","eob","next","eob","fu","pair","act","out","next"],sup:["next","pair","out","next","eob","act","next","fu","eob","pair","out","next"]};
+const LES={ar:"bra-scen-ar",sup:"bra-scen-sup"}, MOD={ar:"Brahmastra claim scenarios",sup:"Brahmastra lead claim scenarios"};
+function make(track,n,seed){
+  if(!M||!MIX[track]) return [];
+  const R=rng(seed), out=[], seen={};
+  for(let i=0,tries=0;out.length<n&&tries<n*40;tries++){
+    const kind=MIX[track][i%MIX[track].length], x=MAKERS[kind](track,R,seen);
+    if(!x||seen[x.q]||new Set([x.correct].concat(x.wrongs).map(o=>o.toLowerCase())).size!==4){ if(tries%8===7) i++; continue; }
+    seen[x.q]=1; i++;
+    out.push(Object.assign({c:track,t:MOD[track],l:LES[track],scen:x.kind},x));
+  }
+  return out;
+}
+
+/* ── the lessons ── */
+const L_AR={id:"bra-scen-ar",title:"Claim scenarios: picking SAAG and what happens next",upd:D,
+ keywords:["claim scenario","claim scenarios","saag scenario","which saag","which status","which sub-status","which action","what happens next","what happens when i save","saag matrix","effective matrix","status sub-status action","next step in brahmastra","eob path","posting with eob","posting without eob"],
+ line:"Read the claim story, then pick the Status (what the payer did), the Sub-status (why), and the Action (what you do next). The action decides where the claim goes: a desk, the client, closed, or back to you on its follow-up date.",
+ flow:{steps:["**Status**: what the payer did (paid, denied, rejected, not on file, in process...)","**Sub-status**: the reason (EOB Available, Medical Records, Incorrect Payer ID/Address...)","**Action**: what happens next. Only actions the matrix allows for that pair are offered","**Bucket and Effective**: from the matrix, or locked by a workflow action","**Findings** (8 or more characters, two words), the REF and call times for a call, and any file it needs","**Save**"],to:"A desk, a closed claim, or a follow-up date"},
+ body:[
+  "**Status first.** Claim Paid: the payer paid or used the money. Claim Denied: processed and denied. Claim Rejected: turned back before the payer processed it (for example at the clearinghouse). Claim Not On File: the payer has no record. Partially Paid: only part paid. Claim In Process: the payer is still working on it. Claim Hold: held on the practice side, never sent. Unable to Get Status: no status at all.",
+  "**Only real combinations.** The form shows only the sub-statuses of the status you picked, then only the actions the SAAG matrix lists for that pair. Need to allow some time exists only under Claim In Process and Unable to Get Status. Unable to Get Status takes only 4 actions.",
+  "**Workflow actions lock the bucket.** Need to Post/Posting Correction: Payment posting desk, AR Closed-Pending Posting, bucket Closed, no follow-up. Need to submit and Need to Resubmit: Submission desk (the Rejections person first for a Claim Rejected status), Pending-Submission, bucket Purview. Client to refile and Need to Submit Paper Claim: no desk, bucket Client, 15-day follow-up.",
+  "**Every other action stays with you.** The bucket comes from the Effective Matrix: Pending-Collectible Insurance gives Payer, Pending-Client Assistance and Pending-Collectible Patient give Client, Pending-Purview internal review gives Purview, Processing-Closed and Payment-Cash In Bank give Closed (the claim closes). The follow-up is the day worked + 15, moved to the next working day.",
+  "**Files.** A document attached since the last entry is a must for EOB Available, Offset (EOB Available) and POTF available, for Need to Post, for every appeal action, and for Claim Paid With EOB.",
+  "**With EOB.** Attach the EOB, pick Claim Paid › EOB Available › Need to Post/Posting Correction and With EOB, write what to post, save. The claim goes to the Posting person and onto the Posting ledger as a From AR row.",
+  "**Without EOB.** Only when the payer gives no EOB and the client agreed to post from line details. Pick the reason, type every service line (DOS, CPT, units, billed, allowed, co-pay, deductible, co-insurance, paid, adjustment), then Check or EFT with the number, the date and single or bulk. Never on EOB Available, and never applied to the patient's other claims.",
+  "**No EOB and no agreement.** Do not send it to posting. Save Claim Paid › EOB Not Available › EOB not Available/Requested EOB (bucket Payer, 15 days). When the EOB comes, save Need to Post with it attached.",
+  "**What Posting does.** Completed with $0 left: closed as Payment posted, notes locked. Completed with a balance left: to the AR team lead's Needs attention. Amounts that do not add up: posting supervisor review. Need assistance from AR: back on your list today (the third return escalates). A ledger row Posted - closed: back to you as Posted: pending AR review to close.",
+  "**Comes back by itself.** Every hour, a Posting hand-off with no AR notes or no EOB (and no typed lines), or a Submission hand-off with no AR notes or a wrong action, goes back to AR."
+ ],
+ compare:[{title:"Action and what happens",head:["Action","Goes to","Bucket","Follow-up"],rows:[
+  ["Need to Post/Posting Correction","Payment posting desk (EOB attached, or Without EOB lines)","Closed (locked), AR Closed-Pending Posting","None"],
+  ["Need to submit / Need to Resubmit","Submission (Rejections first on Claim Rejected)","Purview (locked), Pending-Submission","None while the desk has it; 15 days after Submission completes"],
+  ["Client to refile / Need to Submit Paper Claim","No desk: the client does it","Client (locked)","15 days"],
+  ["Adjustment / Write-off, Claim Voided, Moved To Closed/Non Workable, Reissue check","Closes in AR","Closed","None"],
+  ["Sent to reprocess, Resubmission Completed by AR, Need to allow some time, Appeal Sent, EOB not Available/Requested EOB","Stays with you","Payer","15 days, or a payer date"],
+  ["Need Client Assistance, Need Portal Access, Need Medical Records, Need Adjustment/Write Off Approval, Approval to Bill Patient","Stays with you, waiting on the client","Client","15 days"],
+  ["Need Supervisor Assistance","Stays with you (tick Flag for my team lead to tell them)","Purview","15 days"]]}],
+ tips:["Older docs say paper claims go to Submission. Since 2.143.0 Need to Submit Paper Claim stays with you, bucket Client, with no desk.","On 8 special sub-statuses (for example Claim Paid › Recoupment and Partially Paid › Under Paid) some actions give another bucket: Recon/Appeal In Process gives Payer and Sent to WQ gives Client."],
+ remember:"Status = what the payer did. Sub-status = why. Action = where it goes. Post = Posting + EOB (or typed lines). Submit or Resubmit = Submission. Refile or paper = client. Closing actions close. Everything else: you, matrix bucket, day worked + 15.",
+ source:SRC};
+const L_SUP=Object.assign({},L_AR,{id:"bra-scen-sup",title:"Claim scenarios: picking SAAG and what happens next",
+ keywords:["lead claim scenarios","audit a saag entry","which saag should the biller pick","sent back by posting next step","ledger supervisor review next step","claim scenario team lead","what happens next team lead"],
+ line:"As a team lead, AR backup or account leader you check that the biller's SAAG fits the claim story, know where each action sends the claim, and know your next step when a claim comes back in Needs attention.",
+ body:L_AR.body.concat([
+  "**Your side of it.** Sent back by Posting (a balance left): Review with the four notes, then give it to a biller. Posting ledger Supervisor review: As the poster said, Send to AR, Send to client, or Close: no help needed, always with a comment. Escalations: only claims with Flag for my team lead. Client requests: send them and mark Sent.",
+  "**Return to biller.** Error (counted as a QA audit) or No error / new update, with a reason and a to-do of 8 or more characters each and a Fix by time.",
+  "**Client set-up.** Need to Post with no active Posting person closes the claim for AR with nobody to post it. A rejected recheck with nobody for Rejections or Submission goes back to the biller's list. Set the desk people on the client profile."]),
+ remember:"Check the SAAG against the story. Know where the action sends the claim. Needs attention: Review with four notes, then give it on. Ledger review: always a comment. Set desk people on every client.",
+ source:SRC});
+
+/* ── into the tracks and the bank ── */
+if(M){
+  const ar=BRAHMASTRA_TRACKS.find(x=>x.id==="ar"), sup=BRAHMASTRA_TRACKS.find(x=>x.id==="sup");
+  if(ar) ar.modules.push({id:"bra-ar-e",short:MOD.ar,title:"Claim scenarios",blurb:"A claim story: which status, sub-status and action you pick, what happens when you save, the EOB paths to Payment posting, and your next step in Brahmastra.",lessons:[L_AR]});
+  if(sup) sup.modules.push({id:"bra-sup-h",short:MOD.sup,title:"Claim scenarios for leads",blurb:"Check a biller's SAAG against the claim story, know where each action sends the claim, and your next step when it comes back.",lessons:[L_SUP]});
+  /* a fixed sample for the module assessment: every next-step case, and a few of each other kind */
+  ["ar","sup"].forEach((tr,k)=>{
+    const fixed=NEXT.filter(x=>x.c===tr).map(n=>Object.assign({c:tr,t:MOD[tr],l:LES[tr],scen:"next"},{s:n.s,q:n.q,correct:n.correct,wrongs:n.wrongs.slice(),whyNot:n.whyNot.slice(),ex:n.ex}));
+    const seen={}; fixed.forEach(x=>{ seen[x.q]=1; });
+    const R=rng(20261218+k);
+    ["pair","act","out","eob","fu"].forEach(kind=>{ for(let i=0,got=0;got<(tr==="ar"?3:2)&&i<60;i++){ const x=MAKERS[kind](tr,R,seen); if(!x||seen[x.q]) continue; seen[x.q]=1; got++; fixed.push(Object.assign({c:tr,t:MOD[tr],l:LES[tr],scen:x.kind},x)); } });
+    fixed.forEach(x=>BRAHMASTRA_QUIZ.push(x));
+  });
+}
+BRAHMASTRA_SCEN.share={ar:8,sup:6}; BRAHMASTRA_SCEN.of=25;
+BRAHMASTRA_SCEN.make=make; BRAHMASTRA_SCEN.valid=(s,u,a)=>a==null?isPair(s,u):!!eff(s,u,a); BRAHMASTRA_SCEN.effective=eff; BRAHMASTRA_SCEN.outcome=outcome;
+BRAHMASTRA_SCEN.stories=ST; BRAHMASTRA_SCEN.next=NEXT; BRAHMASTRA_SCEN.ready=!!M;
 })();

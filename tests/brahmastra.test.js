@@ -97,7 +97,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     out.built = CERT_DEFS.filter(d => d.k.indexOf("bra:") === 0).map(d => { const qs = d.build(), st = out.steps[d.bra.id];
       const les = d.bra.modules.flatMap(m => m.lessons.map(l => l.id)).filter(id => bank.some(x => x.c === d.bra.id && x.l === id));
       return { k: d.k, n: qs.length, steps: [...new Set(qs.map(q => q.area))], ordered: qs.every((q, i) => !i || st.indexOf(qs[i - 1].area) <= st.indexOf(q.area)), cat: qs.every(q => new RegExp("^Step \\d+ of " + st.length + " · ").test(q.cat)), about: d.about(), extra: typeof d.extra === "function",
-        lessonsMissing: les.filter(id => !qs.some(q => q.l === id)), modsMissing: d.bra.modules.filter(m => !qs.some(q => bank.find(x => x.q === q.q && x.t === m.short))).map(m => m.short), dup: new Set(qs.map(q => q.q)).size !== qs.length }; });
+        lessonsMissing: les.filter(id => !qs.some(q => q.l === id)), modsMissing: d.bra.modules.filter(m => !qs.some(q => (q.gen ? q.mod === m.short : bank.find(x => x.q === q.q && x.t === m.short)))).map(m => m.short), dup: new Set(qs.map(q => q.q)).size !== qs.length }; });
     /* a short round (the practice round of 15) still has every step, in the order of the day */
     out.short = braLive().map(c => { const qs = buildBraCert(c, 15), st = out.steps[c.id]; return { n: qs.length, steps: new Set(qs.map(q => q.area)).size === st.length, ordered: qs.every((q, i) => !i || st.indexOf(qs[i - 1].area) <= st.indexOf(q.area)) }; });
     /* 25 questions only when the bank has at least 50; a smaller bank keeps CERT_Q */
@@ -155,6 +155,57 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(r.tracks.find(x => x.id === "ar").cert === "Brahmastra: AR user" && r.tracks.find(x => x.id === "sup").cert === "Brahmastra: AR supervisor, account leader and AR backup", "the two certificates have the names asked for (the supervisor one names account leaders and AR backups)");
   t.check(r.version && /^\d+\.\d+\.\d+$/.test(r.version.server) && /^\d{4}-\d{2}-\d{2}$/.test(r.version.date) && r.updates >= 1, "BRAHMASTRA_VERSION names the source version and date, and there is an updates list", r.version);
   t.check(r.defs.length === 2 && r.defs.every(d => d.n === 25), "two Brahmastra assessments, each a round of 25 drawn from its bank", r.defs);
+
+  /* ── 1b. claim scenarios from the SAAG matrix (brahmastra-saag.js) ── */
+  const SAAGSRC = fs.readFileSync(path.join(ROOT, "brahmastra-saag.js"), "utf8");
+  t.check(/lib\/saag\.js/.test(SAAGSRC.slice(0, 1500)) && /Brahmastra 2\.\d+\.\d+/.test(SAAGSRC.slice(0, 1500)) && /HOW TO REFRESH/.test(SAAGSRC.slice(0, 1500)) && !/—/.test(SAAGSRC) && !/https?:\/\/|www\.|@[a-z0-9-]+\./i.test(SAAGSRC),
+    "brahmastra-saag.js starts with the Brahmastra version it came from and how to refresh it, and has no em dash, web or email address");
+  t.check(/"\.\/brahmastra-saag\.js"/.test(sw) && /<script src="brahmastra-saag\.js"><\/script>\s*<script src="brahmastra\.js"><\/script>/.test(html), "the SAAG matrix is cached for offline use and loaded just before brahmastra.js");
+  const sc = await page.evaluate(() => {
+    const S = BRAHMASTRA_SCEN, M = BRAHMASTRA_SAAG, out = { bad: [], kinds: {}, amounts: [], ready: S.ready };
+    const rowOk = (s, u, a) => { const si = M.statuses.indexOf(s), ui = M.subStatuses.indexOf(u), ai = M.actions.indexOf(a); return M.rows.some(r => r[0] === si && r[1] === ui && (a == null || r[2] === ai)) || (M.add || []).some(x => x[0] === s && x[1] === u && rowOk(s, x[2], a)); };
+    out.rows = M.rows.length; out.counts = [M.statuses.length, M.subStatuses.length, M.actions.length, M.effective.length];
+    out.pairs = new Set(S.stories.map(x => x.s + "|" + x.u)).size;
+    S.stories.forEach(x => { if (!rowOk(x.s, x.u)) out.bad.push("story pair " + x.s + " › " + x.u); if (x.act && !rowOk(x.s, x.u, x.act)) out.bad.push("story action " + x.act); x.near.forEach(p => { if (!rowOk(p[0], p[1])) out.bad.push("near pair " + p.join(" › ")); }); });
+    const all = [], steps = BRAHMASTRA_STEPS;
+    for (const tr of ["ar", "sup"]) for (let i = 0; i < 150; i++) S.make(tr, 8).forEach(q => all.push(q));
+    all.forEach(q => {
+      const id = q.scen + ": " + q.q.slice(0, 70); out.kinds[q.c + " " + q.scen] = (out.kinds[q.c + " " + q.scen] || 0) + 1;
+      const opts = [q.correct].concat(q.wrongs);
+      if (opts.length !== 4 || new Set(opts.map(o => o.toLowerCase())).size !== 4 || q.whyNot.length !== 3 || q.whyNot.some(w => !w)) out.bad.push(id + ": 4 options, a why-not for each wrong one");
+      if (!q.ex || !q.l || q.l !== "bra-scen-" + q.c || !(steps[q.c] || []).includes(q.s)) out.bad.push(id + ": explanation, lesson link and work-day step");
+      if (/—|undefined|NaN|\$-/.test(JSON.stringify(q))) out.bad.push(id + ": em dash or broken text");
+      if (q.saag && !rowOk(q.saag[0], q.saag[1], q.saag[2])) out.bad.push(id + ": right SAAG is not a matrix row");
+      if (q.scen === "pair") { if (q.correct !== q.saag[0] + " › " + q.saag[1]) out.bad.push(id + ": right pair"); q.wrongs.forEach(w => { const p = w.split(" › "); if (!rowOk(p[0], p[1]) || w === q.correct) out.bad.push(id + ": wrong pair " + w + " is not a real other pair"); }); }
+      if (q.scen === "act") { if (q.correct !== q.saag[2]) out.bad.push(id + ": right action"); q.wrongs.forEach((w, j) => { if (w === q.correct || (!rowOk(q.saag[0], q.saag[1], w) && !/does not offer/.test(q.whyNot[j]))) out.bad.push(id + ": wrong action " + w); if (rowOk(q.saag[0], q.saag[1], w) && S.outcome(q.saag[0], q.saag[1], w) === S.outcome(q.saag[0], q.saag[1], q.correct) && ["post", "submit", "rej"].includes(S.outcome(q.saag[0], q.saag[1], w))) out.bad.push(id + ": wrong action " + w + " does the same as the right one"); }); }
+      if (q.scen === "out") { const o = S.outcome(q.saag[0], q.saag[1], q.saag[2]); const want = { post: /Payment posting/, submit: /Submission desk/, rej: /Rejections person/, clientlock: /client refiles/, close: /closes in AR/, payer: /Bucket Payer/, client: /Bucket Client \(you may/, purview: /Bucket Purview/ }[o]; if (!want.test(q.correct) || q.wrongs.some(w => want.test(w))) out.bad.push(id + ": outcome " + o); }
+      (q.q + " " + q.correct + " " + q.wrongs.join(" ")).replace(/\$([\d,]+\.\d\d)/g, (m, n) => { out.amounts.push(+n.replace(/,/g, "")); return m; });
+    });
+    /* the same seed gives the same set; another seed gives new amounts and dates (made up each time) */
+    const a1 = JSON.stringify(S.make("ar", 8, 7)), a2 = JSON.stringify(S.make("ar", 8, 7)), a3 = JSON.stringify(S.make("ar", 8, 8));
+    out.seeded = a1 === a2 && a1 !== a3;
+    const nums = s => (s.match(/\$[\d,]+\.\d\d|\d\d\/\d\d\/2026/g) || []).join();
+    const p1 = S.make("ar", 30).filter(q => /\$|\/2026/.test(q.q)).map(q => nums(q.q)), p2 = S.make("ar", 30).filter(q => /\$|\/2026/.test(q.q)).map(q => nums(q.q));
+    out.fresh = p1.filter(x => p2.includes(x)).length < p1.length / 2;
+    out.static = ["ar", "sup"].map(tr => BRAHMASTRA_QUIZ.filter(q => q.c === tr && q.scen).length);
+    /* every next-step case of both tracks is in the bank, with the lesson of its track */
+    out.next = S.next.length; out.nextIn = S.next.every(n => BRAHMASTRA_QUIZ.some(q => q.q === n.q && q.c === n.c && q.l === "bra-scen-" + n.c));
+    out.lessons = ["ar", "sup"].map(tr => { const c = BRAHMASTRA_TRACKS.find(x => x.id === tr), l = c.modules.flatMap(m => m.lessons).find(x => x.id === "bra-scen-" + tr); return l ? l.title : ""; });
+    /* the certificate test and the practice round take a fixed share, made fresh each time */
+    out.share = braLive().map(c => { const runs = []; for (let i = 0; i < 60; i++) { const qs = buildBraCert(c); runs.push(qs.filter(q => q.gen === c.id).length); } const p = buildBraCert(c, 15).filter(q => q.gen === c.id).length; return { id: c.id, runs: [...new Set(runs)], practice: p }; });
+    const two = braLive().map(c => [buildBraCert(c), buildBraCert(c)].map(qs => qs.filter(q => q.gen).map(q => q.q).join("|")));
+    out.differ = two.every(([x, y]) => x !== y);
+    return out;
+  });
+  t.check(sc.ready && sc.rows > 5000 && sc.counts.join() === "8,93,57,6", "the SAAG matrix copy has its 8 statuses, 93 sub-statuses, 57 actions, 6 Effective values and every row", { rows: sc.rows, counts: sc.counts });
+  t.check(sc.pairs >= 40, "at least 40 status and sub-status pairs have a claim story", sc.pairs);
+  t.check(!sc.bad.length, "every claim scenario: 4 options, one right, a why-not for each wrong one, a lesson link and a step; every right SAAG is a matrix row; wrong pairs are other real pairs; wrong actions are near misses that do not fit; the outcome matches the action", sc.bad.slice(0, 8));
+  t.check(["pair", "act", "out", "eob", "fu", "next"].every(k => sc.kinds["ar " + k] && sc.kinds["sup " + k]), "both tracks get every kind of claim scenario (SAAG pair, action, what happens, EOB path, follow-up date, next step)", sc.kinds);
+  t.check(sc.amounts.length > 100 && sc.amounts.every(n => n > 0 && n < 6000) && new Set(sc.amounts).size > 50 && sc.seeded && sc.fresh, "amounts and dates are made up: positive, varied, new each time (the same only with the same seed)", { n: sc.amounts.length, kinds: new Set(sc.amounts).size, seeded: sc.seeded, fresh: sc.fresh });
+  t.check(sc.static[0] >= 20 && sc.static[1] >= 15 && sc.nextIn, "the bank holds a fixed sample of claim scenarios for the module assessment, with every next-step case", { static: sc.static, next: sc.next });
+  t.check(sc.lessons.every(x => x === "Claim scenarios: picking SAAG and what happens next"), "each track has the topic Claim scenarios: picking SAAG and what happens next", sc.lessons);
+  t.check(sc.share.find(x => x.id === "ar").runs.join() === "8" && sc.share.find(x => x.id === "sup").runs.join() === "6" && sc.share.every(x => x.practice >= 4), "each certificate test has a fixed share of fresh claim scenarios (8 of 25 for AR user, 6 of 25 for the supervisor), and the practice round has them too", sc.share);
+  t.check(sc.differ, "the claim scenarios of two tests are not the same (drawn fresh each time)");
 
   /* ── 2. the tab ── */
   await page.click('.navtab[data-panel="braPanel"]'); await page.waitForTimeout(150);
@@ -262,6 +313,8 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     await p.evaluate(b => { showPanel("certPanel"); certOpen("bra", b); }, id);
     const res = await C.takeTest(p, "Asha Rao", "all"); await p.waitForTimeout(800);
     const tr = await p.evaluate(k => certLoad().train[k], "bra:" + id);
+    const gen = await p.evaluate(b => (window.__qs || []).filter(q => q.gen === b).length, id);
+    t.check(gen === (id === "ar" ? 8 : 6), title + ": the paper taken to the certificate has " + (id === "ar" ? 8 : 6) + " fresh claim scenarios", gen);
     t.check(res.n === 25 && tr && tr.pct === 100 && /^GK-B-[A-Z0-9]+-[A-Z0-9]{6}$/.test(tr.id) && tr.ver === r.version.server && /\d+\/\d+/.test(tr.areas || ""), title + ": 25 of 25 issues a certificate with a number, the Brahmastra version and the score by step", tr);
     const logs = a.calls.filter(c => c.action === "cert-log"), mails = a.calls.filter(c => c.action === "cert-mail");
     t.check(logs.length === 1 && logs[0].k === "bra:" + id && JSON.parse(a.g.props.get("CERTS_bra:" + id) || "{}").n === 1, title + ": the certificate is counted by the email script under its key", logs.map(l => l.k));

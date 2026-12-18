@@ -1358,6 +1358,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
 <script src="spec-vision.js"></script>
 <script src="spec-dental.js"></script>
 <script src="spec-bh.js"></script>
+<script src="brahmastra-saag.js"></script>
 <script src="brahmastra.js"></script>
 <script>
 "use strict";
@@ -2663,6 +2664,9 @@ function buildSpecCert(c,n){
 const BRA_Q=25, BRA_Q_MIN_BANK=50;
 function braQCount(c){ if(!c||c.soon) return 0; const n=braTrackBank(c).length; return Math.min(n>=BRA_Q_MIN_BANK?BRA_Q:CERT_Q,n); }
 function braSteps(c){ const all=typeof BRAHMASTRA_STEPS!=="undefined"&&c?BRAHMASTRA_STEPS[c.id]||[]:[], bank=c?braTrackBank(c):[]; return all.filter(s=>bank.some(x=>x.s===s)); }
+/* how many claim scenarios a Brahmastra round of `want` questions takes: share[track] of every BRAHMASTRA_SCEN.of (8 or 6 of 25) */
+function braScenCount(c,want){ const S=typeof BRAHMASTRA_SCEN!=="undefined"&&BRAHMASTRA_SCEN.ready?BRAHMASTRA_SCEN:null, k=S&&c?S.share[c.id]||0:0;
+  return k&&want?Math.min(want,Math.max(1,Math.round(want*k/(S.of||BRA_Q)))):0; }
 function buildBraCert(c,n){
   /* with steps, only questions tagged with a step of this track can be asked (a missing or unknown step is left out) */
   const steps=braSteps(c), all=braTrackBank(c), bank=steps.length?all.filter(x=>steps.includes(x.s)):all, want=Math.min(n||braQCount(c),bank.length);
@@ -2671,17 +2675,21 @@ function buildBraCert(c,n){
   /* 1. one question for every step, each from a topic not yet asked if it can be; 2. one for every topic (lesson) not yet
      asked, from the step asked least; 3. the rest dealt by step, the biggest steps first. Every topic is in a module,
      so every module is asked too. A short round (fewer questions than steps and topics) stops where it is full. */
+  /* 0. a fixed share of claim scenarios (BRAHMASTRA_SCEN in brahmastra.js), made fresh from the SAAG matrix each time;
+     the bank's own fixed scenario sample is for the module assessment, so the rest comes from the other questions */
+  const fresh=braScenCount(c,want)?BRAHMASTRA_SCEN.make(c.id,braScenCount(c,want)).filter(x=>steps.includes(x.s)):[];
+  const rest=fresh.length?bank.filter(x=>!x.scen):bank, need=Math.min(want-fresh.length,rest.length);
   const picks=[], used=new Set(), has=(k,v)=>picks.some(x=>x[k]===v), free=x=>!used.has(x), add=x=>{ picks.push(x); used.add(x); };
-  const lessons=c.modules.flatMap(m=>m.lessons.map(l=>l.id)).filter(id=>bank.some(x=>x.l===id));
-  for(const s of shuffle(steps)){ if(picks.length>=want) break;
-    const pool=shuffle(bank.filter(x=>x.s===s&&free(x))); add(pool.find(x=>!has("l",x.l))||pool[0]); }
-  for(const l of shuffle(lessons)){ if(picks.length>=want) break; if(has("l",l)) continue;
-    const pool=shuffle(bank.filter(x=>x.l===l&&free(x))).sort((a,b)=>picks.filter(x=>x.s===a.s).length-picks.filter(x=>x.s===b.s).length); if(pool.length) add(pool[0]); }
-  if(picks.length<want){ const groups=steps.map(s=>bank.filter(x=>x.s===s&&free(x))).sort((a,b)=>b.length-a.length);
-    spreadPick(groups,want-picks.length).forEach(add); }
+  const lessons=c.modules.flatMap(m=>m.lessons.map(l=>l.id)).filter(id=>rest.some(x=>x.l===id));
+  for(const s of shuffle(steps)){ if(picks.length>=need) break;
+    const pool=shuffle(rest.filter(x=>x.s===s&&free(x))); if(pool.length) add(pool.find(x=>!has("l",x.l))||pool[0]); }
+  for(const l of shuffle(lessons)){ if(picks.length>=need) break; if(has("l",l)) continue;
+    const pool=shuffle(rest.filter(x=>x.l===l&&free(x))).sort((a,b)=>picks.filter(x=>x.s===a.s).length-picks.filter(x=>x.s===b.s).length); if(pool.length) add(pool[0]); }
+  if(picks.length<need){ const groups=steps.map(s=>rest.filter(x=>x.s===s&&free(x))).sort((a,b)=>b.length-a.length);
+    spreadPick(groups,need-picks.length).forEach(add); }
   /* asked in the order of the work day; the order inside a step stays random */
-  const ordered=shuffle(picks).sort((a,b)=>steps.indexOf(a.s)-steps.indexOf(b.s));
-  return ordered.map(x=>Object.assign(authored(x),{area:x.s,cat:"Step "+(steps.indexOf(x.s)+1)+" of "+steps.length+" · "+x.s}));
+  const ordered=shuffle(picks.concat(fresh)).sort((a,b)=>steps.indexOf(a.s)-steps.indexOf(b.s));
+  return ordered.map(x=>Object.assign(authored(x),{area:x.s,cat:"Step "+(steps.indexOf(x.s)+1)+" of "+steps.length+" · "+x.s},fresh.includes(x)?{gen:c.id,mod:x.t}:{}));
 }
 /* the score by work-day step under a Brahmastra result; it never changes the pass mark */
 function braStepsHTML(picks){
@@ -2734,7 +2742,7 @@ specTracks().forEach(c=>{
 braLive().forEach(c=>{
   const mods=listJoin(c.modules.map(m=>m.title)), steps=braSteps(c);
   CERT_DEFS.push({k:"bra:"+c.id,kind:"train",bra:c,title:c.cert,label:c.cert,idp:"B-"+c.id.toUpperCase().replace(/[^A-Z0-9]+/g,""),build:()=>buildBraCert(c),
-    about:()=>braQCount(c)?braQCount(c)+" scenario questions on Brahmastra for "+c.name+" ("+c.who+"). "+(steps.length?"They follow the work day, step by step: "+listJoin(steps)+". The result shows your score for each step.":"They are spread across its "+c.modules.length+" modules: "+mods+".")+" Brahmastra version: "+(typeof BRAHMASTRA_VERSION!=="undefined"?BRAHMASTRA_VERSION.label:"")+".":"This track has no assessment questions yet.",
+    about:()=>braQCount(c)?braQCount(c)+" scenario questions on Brahmastra for "+c.name+" ("+c.who+")"+(braScenCount(c,braQCount(c))?", "+braScenCount(c,braQCount(c))+" of them claim scenarios made fresh each time (which SAAG, what happens next, the EOB paths and the next step)":"")+". "+(steps.length?"They follow the work day, step by step: "+listJoin(steps)+". The result shows your score for each step.":"They are spread across its "+c.modules.length+" modules: "+mods+".")+" Brahmastra version: "+(typeof BRAHMASTRA_VERSION!=="undefined"?BRAHMASTRA_VERSION.label:"")+".":"This track has no assessment questions yet.",
     covers:()=>"Brahmastra for "+c.name+": "+(steps.length?"the work day in "+steps.length+" steps":mods),extra:steps.length?braStepsHTML:null});
 });
 CERT_DEFS.push({k:"final",kind:"train",title:"Final readiness test",label:"final readiness test",quizLabel:"the final readiness test",idp:"F",build:buildFinalCert,about:finalAbout,covers:finalCovers,extra:finalAreasHTML});

@@ -3,7 +3,7 @@
 const PRE = "purview-gurukul-";
 const VER = PRE + "v77";
 const RT  = VER + "-rt";
-const APP = ["./", "./index.html", "./basics.js", "./scenarios.js", "./calls.js", "./sources.js", "./sops.js", "./sops-abw.js", "./sops-hagion.js", "./sops-titan.js", "./sops-vec.js", "./specialties.js", "./spec-vision.js", "./spec-dental.js", "./spec-bh.js", "./brahmastra.js", "./manifest.webmanifest", "./purview-logo.png",
+const APP = ["./", "./index.html", "./basics.js", "./scenarios.js", "./calls.js", "./sources.js", "./sops.js", "./sops-abw.js", "./sops-hagion.js", "./sops-titan.js", "./sops-vec.js", "./specialties.js", "./spec-vision.js", "./spec-dental.js", "./spec-bh.js", "./brahmastra-saag.js", "./brahmastra.js", "./manifest.webmanifest", "./purview-logo.png",
              "./icon-192.png?v=2", "./icon-512.png?v=2", "./icon-maskable-512.png?v=2",
              "./icon-180.png?v=2", "./favicon-32.png?v=2", "./favicon-16.png?v=2"];
 
