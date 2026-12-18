@@ -835,11 +835,11 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
   #printSheet .certbrand{font-size:10.5pt;letter-spacing:.22em;text-transform:uppercase;color:#1f3b57}
   #printSheet .certsheet h1{font-size:30pt;margin:8px 0 2px;color:#0b8f84}
   #printSheet .certarea{font-size:13pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#1f3b57;margin:2px 0 0}
-  #printSheet .certof{font-size:12pt;color:#444;margin:12px 0 4px}
+  #printSheet .certof{font-size:12pt;color:#444;margin:8px 0 4px}
   #printSheet .certname{font-size:26pt;font-weight:700;margin:0 0 12px;border-bottom:1px solid #999;padding:0 30px 4px}
   #printSheet .certsheet p:not([class]){font-size:12.5pt;line-height:1.6;max-width:640px;margin:6px auto}
-  #printSheet .certsheet p.certcan{font-size:9.5pt;line-height:1.45;color:#333;margin:8px auto 0}
-  #printSheet .certid{font-size:10pt;color:#666;margin-top:12px}
+  #printSheet .certsheet p.certcan{font-size:9.5pt;line-height:1.35;color:#333;margin:4px auto 0}
+  #printSheet .certid{font-size:10pt;color:#666;margin-top:8px}
   #printSheet .certsign{display:flex;justify-content:space-around;gap:30px;margin-top:34px;align-self:stretch}
   #printSheet .certsign>div{display:flex;flex-direction:column;align-items:center;min-width:190px;font-size:10.5pt;color:#333}
   #printSheet .certsign .sgv{display:block;align-self:stretch;height:22px;line-height:22px;border-bottom:1px solid #333;margin-bottom:6px;padding-bottom:3px;font-size:12pt;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -847,7 +847,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
   #printSheet .certsign>div{position:relative}
   #printSheet .certsign .sgimg{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% - 1.2mm);height:10.4mm;width:auto;max-width:75mm;object-fit:contain;object-position:50% 100%;mix-blend-mode:multiply}
   #printSheet .certsign .sgv{position:relative}
-  #printSheet .certfoot{font-size:9.5pt;color:#666;margin-top:16px}
+  #printSheet .certfoot{font-size:9.5pt;color:#666;margin-top:12px}
   #printSheet .qasheet table{width:100%;border-collapse:collapse;font-size:11pt;margin:12px 0}
   #printSheet .qasheet th,#printSheet .qasheet td{border:1px solid #999;padding:6px 8px;text-align:left}}
 
@@ -2197,7 +2197,7 @@ function mountQuiz(area,makeQs,onClose,label,onDone,extra,opts){
     if(opts.owns&&!opts.owns()) return gone();
     const n=qs.length, pct=Math.round(score/n*100);
     if(onDone){ try{ onDone(score,n,picks); }catch(e){} }
-    const v=pct>=90?["Excellent","You own "+label+"."]:pct>=70?["Solid","Reopen the topics behind the ones you missed."]:pct>=50?["Getting there","Read "+label+" again before moving on."]:["Needs work","Go back through "+label+" before the next one."];
+    const v=(opts.verdict&&opts.verdict(picks))||(pct>=90?["Excellent","You own "+label+"."]:pct>=70?["Solid","Reopen the topics behind the ones you missed."]:pct>=50?["Getting there","Read "+label+" again before moving on."]:["Needs work","Go back through "+label+" before the next one."]);
     area.innerHTML='<div class="dq"><div class="result"><div class="big">'+score+' / '+n+'</div><div class="pct">'+pct+'% correct</div><h3>'+v[0]+'</h3><p>'+esc(v[1])+'</p></div>'+(extra?extra(picks,score,n):"")+
       (missed.length?'<div class="misslist"><h4>Review these ('+missed.length+')</h4>'+picks.filter(p=>p.pick!==p.q.correct).map(missRowHTML).join("")+'</div>':'')+
       printRow()+'<div class="qnav"><button class="btn dqagain">New set of questions</button><button class="btn ghost dqclose">Close quiz</button></div></div>';
@@ -2540,7 +2540,7 @@ function buildBraTree(){
   $$("#braTree .dayquiz").forEach(box=>box.querySelector("[data-start]").addEventListener("click",()=>{ box.querySelector("[data-start]").hidden=true;
     const area=box.querySelector(".dqarea"), done=()=>{ box.querySelector("[data-start]").hidden=false; };
     if(box.dataset.ymod) mountQuiz(area,()=>{ const pool=braPool(box.dataset.ymod); return shuffle(pool).slice(0,sopQuizSize(pool)).map(authored); },done,"the "+box.dataset.ymod+" module");
-    else { const c=braTracks().find(x=>x.id===box.dataset.ytrack); mountQuiz(area,()=>buildBraCert(c),done,"the Brahmastra "+c.short+" track",null,braSteps(c).length?braStepsHTML:null); } }));
+    else { const c=braTracks().find(x=>x.id===box.dataset.ytrack); mountQuiz(area,()=>buildBraCert(c),done,"the Brahmastra "+c.short+" track",null,braSteps(c).length?braStepsHTML:null,{verdict:braSteps(c).length?braVerdict:null}); } }));
   refreshBraCounts();
 }
 $("#yReset").addEventListener("click",yResetRead);
@@ -2704,7 +2704,7 @@ specTracks().forEach(c=>{
 braLive().forEach(c=>{
   const mods=listJoin(c.modules.map(m=>m.title)), steps=braSteps(c);
   CERT_DEFS.push({k:"bra:"+c.id,kind:"train",bra:c,title:c.cert,label:c.cert,idp:"B-"+c.id.toUpperCase().replace(/[^A-Z0-9]+/g,""),build:()=>buildBraCert(c),
-    about:()=>braAbout(c),covers:()=>"Brahmastra for "+c.name+": "+(steps.length?"the work day in "+steps.length+" steps":mods),extra:steps.length?braStepsHTML:null,weak:braWeakSteps,weakPct:Math.round(BRA_STEP_PASS*100)});
+    about:()=>braAbout(c),covers:()=>"Brahmastra for "+c.name+": "+(steps.length?"the work day in "+steps.length+" steps":mods),extra:steps.length?braStepsHTML:null,weak:braWeakSteps,verdict:steps.length?braVerdict:null,weakPct:Math.round(BRA_STEP_PASS*100)});
 });
 CERT_DEFS.push({k:"final",kind:"train",title:"Final readiness test",label:"final readiness test",quizLabel:"the final readiness test",idp:"F",build:buildFinalCert,about:finalAbout,covers:finalCovers,extra:finalAreasHTML,weak:finalWeakAreas,weakPct:70});
 const CERT_BY={}; CERT_DEFS.forEach(d=>{ CERT_BY[d.k]=d; });
@@ -2833,7 +2833,7 @@ function certStart(d,p){
     const weak=d.weak?d.weak(picks):[], passed=pct>=CERT_PASS&&!weak.length;   // "Not ready" when an area (final: 70%) or a Brahmastra step (50%) is under its minimum
     const issue=passed&&(!prev||pct>prev.pct);
     if(issue) r.train[d.k]=Object.assign({name:nm,date:certDate(),started:started,score:score,n:n,pct:pct,id:certId(d.idp)},by.trainer?{trainer:by.trainer,manager:by.manager}:{},d.k==="final"?{covers:finalCovers(),areas:areas}:{},
-      d.bra?{areas:areas}:{},d.bra&&typeof BRAHMASTRA_VERSION!=="undefined"?{ver:BRAHMASTRA_VERSION.server}:{});
+      d.bra?{areas:areas,stepRule:BRA_STEP_PASS}:{},d.bra&&typeof BRAHMASTRA_VERSION!=="undefined"?{ver:BRAHMASTRA_VERSION.server}:{});
     const saved=certSave(c), nosave=saved?"":". This attempt could not be saved on this device: storage is full or blocked";
     /* the certificate is recorded with the email script, which answers with the signature pictures for it;
        then a copy is emailed to the supervisor who approved (with or without the pictures) */
@@ -2851,7 +2851,7 @@ function certStart(d,p){
     certRefresh();
     /* a new set of questions is a new attempt: with an approval by OTP it needs a new OTP */
     if(acc.once) setTimeout(()=>{ certLockRefresh(); const ag=p.querySelector(".carea .dqagain"); if(!ag) return; const nb=ag.cloneNode(false); nb.className="btn dqnewotp"; nb.textContent="Get a new OTP for another attempt"; nb.addEventListener("click",certNewOtp); ag.replaceWith(nb); },0);
-  },d.extra,{noStop:true,resume:run?run.picks:null,onPick:pk=>{ if(id) certRunSave(id,pk); },owns:()=>!id||certRunOwned(id)});
+  },d.extra,{noStop:true,verdict:d.verdict||null,resume:run?run.picks:null,onPick:pk=>{ if(id) certRunSave(id,pk); },owns:()=>!id||certRunOwned(id)});
   if(acc.once) certLockRefresh();   // the bar now sees the assessment on screen
 }
 function printHTML(html,page){
@@ -2887,7 +2887,7 @@ function certSpec(d,p,mailing){
   const c=certLoad(), st=certStatus(c,d); if(!st.ok) return null;
   if(d.kind!=="qa"){ const t=st.t, fin=d.k==="final", by=certPrintBy(t);   // no trainer saved: the supervisor signed in now
     return {kind:fin?"Certificate of Readiness":"Certificate of Training",area:d.client?d.client.name+" process":d.track?d.track.name+" specialty":d.title,name:t.name,
-      body:'<p>has cleared the <b>'+esc(fin?"final readiness test":d.label)+'</b>'+(fin?'':' assessment')+' with a score of <b>'+esc(t.pct)+'%</b> ('+esc(t.score)+' of '+esc(t.n)+' questions) on '+esc(t.date)+', covering '+esc(t.covers||d.covers())+'. Pass mark '+CERT_PASS+'%.</p>'+(t.areas&&!d.bra?'<p>By area: '+esc(t.areas)+'.</p>':'')+(d.bra?braCanDoPrint(d.bra.id):''),   // Brahmastra: its skills, one short line per step (the score by step stays on screen), so it stays on one page
+      body:'<p>has cleared the <b>'+esc(fin?"final readiness test":d.label)+'</b>'+(fin?'':' assessment')+' with a score of <b>'+esc(t.pct)+'%</b> ('+esc(t.score)+' of '+esc(t.n)+' questions) on '+esc(t.date)+', covering '+esc(t.covers||d.covers())+'. Pass mark '+CERT_PASS+'%.</p>'+(t.areas&&!d.bra?'<p>By area: '+esc(t.areas)+'.</p>':'')+(d.bra?braCanDoPrint(d.bra.id,t):''),   // Brahmastra: its skills, one short line per step (the score by step stays on screen), so it stays on one page
       idline:'Certificate no. '+esc(t.id)+(d.bra&&t.ver?' · Brahmastra '+esc(t.ver):''),signs:[{l:"Trainer",v:by.trainer,img:by.tsign},{l:"Manager",v:by.manager,img:by.msign},{l:"Date",v:t.started||t.date}],foot:"Issued from Purview Gurukul. Valid with the trainer’s signature.",id:t.id};
   }
   const pid=d.client.id, t=c.train["proc:"+pid], q=c.qa[pid], s=st.s, reviewer=p.querySelector(".qarev").value.trim()||q.reviewer||"";
@@ -2938,7 +2938,7 @@ async function certCanvas(s){
     const ch=Array.from(text), ws=ch.map(c=>g.measureText(c).width), tot=ws.reduce((a,b)=>a+b,0)+ls*(ch.length-1); let x=cx-tot/2; ch.forEach((c,i)=>{ g.fillText(c,x,y); x+=ws[i]+ls; }); };
   /* the paragraphs: words with their weight, wrapped to the print width */
   const box=document.createElement("div"); box.innerHTML=s.body;
-  const paras=Array.from(box.children).map(p=>{ const words=[], sm=p.className==="certcan", P=pt(sm?9.5:12.5), LH=P*(sm?1.45:1.6), maxw=sm?inner:Math.min(px(640),inner);
+  const paras=Array.from(box.children).map(p=>{ const words=[], sm=p.className==="certcan", P=pt(sm?9.5:12.5), LH=P*(sm?1.35:1.6), maxw=sm?inner:Math.min(px(640),inner);
     p.childNodes.forEach(n=>{ const b=n.nodeType===1&&/^(B|STRONG)$/.test(n.tagName); (n.textContent||"").split(/(\s+)/).forEach(w=>{ if(w) words.push({t:/^\s+$/.test(w)?" ":w,b:b}); }); });
     const lines=[]; let cur=[], w=0;
     words.forEach(o=>{ font(P,o.b?700:400); o.w=g.measureText(o.t).width; });

@@ -135,6 +135,13 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(/Apply a review file/.test(r["L_bra-claim-actions"]) && /Add to AR/.test(r["L_bra-claim-actions"]) && /Source Review file/.test(r["L_bra-claim-actions"]), "Apply a review file (2.190.0): Exclude, Add to AR or Skip, with a preview");
   t.check(/2\.186\.0/.test(r["L_bra-backup"]) && /Rejections claims/.test(r["L_bra-backup"]) && /Submission runs its Rejections too/.test(r["L_bra-submission-soon"]) && /2\.193\.0/.test(r["L_bra-audit-tl"]) && /Posting audit/.test(r["L_bra-audit-tl"]) && !/every desk team lead/.test(r["L_bra-audit-tl"]), "Submission people act on Rejections claims (2.186.0); since 2.193.0 a desk team lead audits AR only as QA person or RACI A, C or I, and a posting team lead's Audit is the Posting audit");
   t.check(Object.values(r.q191).every(n => n >= 1), "questions test EV in Review, a claim back from EV, Submission routing (AR and team lead), Apply a review file, desk team lead audits and Submission acting on Rejections", r.q191);
+  /* review of the certificates (18 December 2026): a biller picked as QA person, Audit › Dental EV, the Posting audit score */
+  t.check(/picked as a QA person/.test(r["L_bra-audit-biller"]) && /Claims, Dashboard, Rebuttals, Rework and Error list/.test(r["L_bra-audit-biller"]) && /Never audit your own work/.test(r["L_bra-audit-biller"]) && /AR-QUA-06/.test(SRC) && (SRC.match(/comp:"AR-QUA-06"/g) || []).length >= 2,
+    "a biller picked as a client's QA person learns the auditor sub tabs, never auditing their own work, and rebuttal verdicts (AR-QUA-06, 2 questions)");
+  t.check(!/Billers never judge audits/.test(SRC) && /Another biller does so only if picked as that client's QA person/.test(SRC), "no question says billers never judge audits: a biller picked as QA person can give the verdict");
+  t.check(/Dental EV/.test(r["L_bra-audit-tl"]) && /95%/.test(r["L_bra-audit-tl"]) && /QA not done/.test(r["L_bra-audit-tl"]) && /Download shown \(CSV\)/.test(r["L_bra-audit-tl"]) && /Dental EV/.test(r["L_bra-roles"]) && /Eligibility Verification/.test(r["L_bra-roles"]) && /comp:"SUP-AU-11"/.test(SRC) && /Audit \(with Dental EV\)/.test(SRC),
+    "team leads learn Audit › Dental EV (red row = no audit, pass 95%, Download shown) and the EV tab, with a skill and a question");
+  t.check(!/clean lines \/ audited lines/.test(r["L_bra-posting-soon"]) && /average line score/.test(r["L_bra-posting-soon"]) && /type \(Fatal, Major or Non-fatal\) and a weight/.test(r["L_bra-posting-soon"]), "the Posting audit is scored like AR: type and weight per error, 0% with a fatal, Quality = average line score");
   t.check(r.attnCats, "Needs attention still teaches 3+ follow-ups, still open (it is still a Needs attention list in 2.191.0)");
   /* 2.157.0 to 2.175.0 (17 December 2026) */
   t.check(/no team lead re-audit/.test(r["L_bra-audit-biller"]) && /no team lead re-audit/.test(r["L_bra-audit-tl"]) && !/The team lead re-audits/.test(r["L_bra-audit-biller"] + r["L_bra-audit-tl"]) && /Accept and do the rework/.test(r["L_bra-audit-biller"]) && /Needs fixing/.test(r["L_bra-audit-biller"]) && /QA rework/.test(r["L_bra-audit-biller"]), "audit lessons: a rebuttal goes straight to the auditor (no team lead re-audit); Accept and do the rework, Needs fixing and the QA rework badge are taught (2.161.0)");
@@ -206,12 +213,15 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     const S = C.filter(c => c.track === "sup"); out.sup = { n: S.length, critical: S.filter(c => c.critical).length, areas: [...new Set(S.map(c => c.area))], stepsAll: steps.sup.every(st => S.some(c => c.area === st)) };
     out.sup.weak = S.filter(c => fixed.filter(q => q.comp === c.id).length < (c.critical ? 2 : 1) || !c.l.length).map(c => c.id);
     const supT = braLive().find(c => c.id === "sup"); out.supRuns = [];
-    for (let i = 0; i < 30; i++) { const qs = buildBraCert(supT), own = qs.filter(q => !q.gen), cs = own.map(q => q.comp).filter(Boolean);
-      out.supRuns.push({ n: qs.length, comp: qs.every(q => ids.has(q.comp) && q.comp.startsWith("SUP-")), dup: cs.length - new Set(cs).size, must: own.filter(q => BRAHMASTRA_MUST(q)).length, own: own.length }); }
+    /* dup: a hand-written question that asks a skill already asked, by another hand-written question or by a fresh claim
+       scenario of the same paper (two fresh scenarios may share a skill: they are made from the SAAG matrix, not picked) */
+    const dupOf = (qs, cs) => { const fc = new Set(qs.filter(q => q.gen).map(q => q.comp)); return cs.length - new Set(cs).size + cs.filter(c => fc.has(c)).length; };
+    for (let i = 0; i < 100; i++) { const qs = buildBraCert(supT), own = qs.filter(q => !q.gen), cs = own.map(q => q.comp).filter(Boolean);
+      out.supRuns.push({ n: qs.length, comp: qs.every(q => ids.has(q.comp) && q.comp.startsWith("SUP-")), dup: dupOf(qs, cs), must: own.filter(q => BRAHMASTRA_MUST(q)).length, own: own.length }); }
     /* a 30-question test asks must-know skills first and no skill twice when it can help it; the result lists missed skills */
     const arT = braLive().find(c => c.id === "ar"); out.runs = [];
-    for (let i = 0; i < 30; i++) { const qs = buildBraCert(arT), own = qs.filter(q => !q.gen), cs = own.map(q => q.comp).filter(Boolean);
-      out.runs.push({ n: qs.length, comp: qs.every(q => ids.has(q.comp)), dup: cs.length - new Set(cs).size, must: own.filter(q => BRAHMASTRA_MUST(q)).length, own: own.length }); }
+    for (let i = 0; i < 100; i++) { const qs = buildBraCert(arT), own = qs.filter(q => !q.gen), cs = own.map(q => q.comp).filter(Boolean);
+      out.runs.push({ n: qs.length, comp: qs.every(q => ids.has(q.comp)), dup: dupOf(qs, cs), must: own.filter(q => BRAHMASTRA_MUST(q)).length, own: own.length }); }
     const one = buildBraCert(arT), picks = one.map((q, i) => ({ q: q, pick: i < 3 ? "a wrong answer" : q.correct }));
     out.missed = BRAHMASTRA_SKILLS_MISSED(picks).map(c => c.id); out.html = braStepsHTML(picks);
     out.allRight = BRAHMASTRA_SKILLS_HTML(one.map(q => ({ q: q, pick: q.correct })));
@@ -221,11 +231,11 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(!cp.none, "brahmastra.js lists the skills of a certified user (BRAHMASTRA_COMPETENCIES)");
   t.check(!cp.none && cp.tracks.includes("ar") && cp.n >= 70 && cp.critical >= 30, "the AR user skills cover the whole biller day (70+ skills, 30+ must-know)", { n: cp.n, critical: cp.critical });
   t.check(!cp.none && !cp.bad.length, "every skill is taught in a lesson of its track and has a question; every must-know skill has at least 2; every AR question names its skill", (cp.bad || []).slice(0, 10));
-  t.check(!cp.none && cp.runs.every(r => r.n === 30 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own)), "each AR test of 30 names a skill on every question, asks no skill twice and asks must-know skills first", (cp.runs || []).filter(r => !(r.n === 30 && r.comp && r.dup === 0 && r.must >= 10)).slice(0, 3));
+  t.check(!cp.none && cp.runs.every(r => r.n === 30 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own)), "each AR test of 30 names a skill on every question, asks no skill twice (a fresh claim scenario counts) and asks must-know skills first", (cp.runs || []).filter(r => !(r.n === 30 && r.comp && r.dup === 0 && r.must >= 10)).slice(0, 3));
   t.check(!cp.none && cp.missed.length >= 1 && /Skills to practise in Brahmastra/.test(cp.html) && cp.allRight === "", "the result lists the skills behind the missed questions (none when all are right)", { missed: cp.missed });
   t.check(!cp.none && !/—/.test(cp.text) && !/@|https?:|www\./.test(cp.text), "the skill list has no em dash, email or web address");
   t.check(!cp.none && cp.tracks.includes("sup") && cp.sup.n >= 90 && cp.sup.critical >= 50 && cp.sup.stepsAll && !cp.sup.weak.length, "the supervisor skills cover the whole team lead, account leader and AR backup day (90+ skills, 50+ must-know, every step); every must-know skill has a lesson and 2+ questions, every skill 1+", cp.sup);
-  t.check(!cp.none && cp.supRuns.every(r => r.n === 30 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own)), "each supervisor test of 30 names a supervisor skill on every question, asks no skill twice and asks must-know skills first", (cp.supRuns || []).filter(r => !(r.n === 30 && r.comp && r.dup === 0 && r.must >= 10)).slice(0, 3));
+  t.check(!cp.none && cp.supRuns.every(r => r.n === 30 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own)), "each supervisor test of 30 names a supervisor skill on every question, asks no skill twice (a fresh claim scenario counts) and asks must-know skills first", (cp.supRuns || []).filter(r => !(r.n === 30 && r.comp && r.dup === 0 && r.must >= 10)).slice(0, 3));
   /* facts the skill review found: billers have no Email section in Settings; nobody deletes their own account; DOW is not a My day filter */
   t.check(!/Monday digest off or on/.test(r["L_bra-biller-role"]) && /Billers have no Email section/.test(r["L_bra-biller-role"]) && !/state and DOW/.test(r["L_bra-myday"]) && /Continue my open claim/.test(r["L_bra-myday"]) && /call start and end time/.test(r["L_bra-entry"]) && /TFL or AFL deadline/.test(r["L_bra-priority"]), "lessons match the app: no digest switch for billers, the real My day filters, Continue my open claim, call times, and TFL / AFL deadline points");
 
@@ -364,9 +374,10 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     return { n: cats.length, stepCats: cats.every(c => /^Step \d+ of \d+ · /.test(c)), steps: !!area.querySelector(".areas h4"), rows: rows.length, miss: +((area.querySelector(".misslist h4") || {}).textContent || "").replace(/\D/g, "") || 0,
       full: rows.every(r => r.querySelector(".ans") && /Your answer:/.test(r.textContent) && /Why the right answer:/.test(r.textContent) && r.querySelector("[data-les]")),
       whyNot: rows.some(r => /Why not your answer:/.test(r.textContent)), les: rows.length ? rows[0].querySelector("[data-les]").dataset.les : "",
-      built, rule, notYet: /Not yet\./.test((area.querySelector(".verdict.no") || {}).textContent || "") };
+      built, rule, notYet: /Not yet\./.test((area.querySelector(".verdict.no") || {}).textContent || ""),
+      stepLow: /below 50%/.test((area.querySelector(".verdict.no") || {}).textContent || ""), head: (area.querySelector(".result h3") || {}).textContent || "" };
   });
-  t.check(prac.n === 30 && prac.stepCats && prac.steps && prac.built === 1 && prac.notYet && prac.rule, "the practice round uses the certificate's build and rule: 30 questions by step of the day, the score by step and the same Cleared / Not yet verdict", prac);
+  t.check(prac.n === 30 && prac.stepCats && prac.steps && prac.built === 1 && prac.notYet && prac.rule && (!prac.stepLow || prac.head === "Not yet"), "the practice round uses the certificate's build and rule: 30 questions by step of the day, the score by step and the same Cleared / Not yet verdict (a step under 50% makes the headline Not yet too)", prac);
   t.check(prac.rows > 0 && prac.rows === prac.miss && prac.full && prac.whyNot, "after a Brahmastra round, each missed question shows your answer, the right answer, why, and a button to open its topic", prac);
   await page.click('#braTree .dayquiz[data-ytrack="ar"] .missrow [data-les]'); await page.waitForTimeout(150);
   const opened = await page.evaluate(id => { const d = document.querySelector('#braTree details.les[data-id="' + id + '"]'); return !!(d && d.open) && document.querySelector(".panel.on").id === "braPanel"; }, prac.les);
@@ -457,6 +468,12 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     t.check(scr.box && scr.title === "What this certificate shows you can do in Brahmastra" && scr.li === scr.crit && scr.all && scr.steps && scr.ok, title + ": the result says Cleared and lists every must-know skill the certificate shows, grouped by step", scr);
     const old = await p.evaluate(k => { const c = certLoad(); c.train[k].ver = "2.100.0"; certSave(c); certRefresh(); const e = document.querySelector('.certpane[data-k="' + k + '"] .braver2'); return { shown: !e.hidden, text: e.textContent, hint: !!document.querySelector('.certpane[data-k="' + k + '"] .brafirst:not([hidden])') }; }, "bra:" + id);
     t.check(old.shown && /Brahmastra has changed since your certificate/.test(old.text) && /still counts/.test(old.text) && !old.hint, title + ": a certificate from an older Brahmastra shows a note for information only", old);
+    /* a certificate issued before the step rule (no stepRule on its record) never met it: the print makes no such claim */
+    t.check(tr.stepRule === 0.5, title + ": the certificate record says it was earned under the 50% step rule", tr.stepRule);
+    await p.evaluate(k => { const c = certLoad(); delete c.train[k].stepRule; certSave(c); certRefresh(); }, "bra:" + id);
+    await p.click(".certpane:not([hidden]) .cprint"); await p.waitForTimeout(200);
+    const oldText = await C.sheetText(p);
+    t.check(/Certificate of Training/.test(oldText) && /100% \(30 of 30 questions\)/.test(oldText) && !/Every step of the work day/.test(oldText) && !/Can do in Brahmastra/.test(oldText), title + ": an older certificate (before the step rule) prints without the step and can-do claims", oldText.slice(0, 300));
     const sup = C.dashAccessFor(a.g);
     const dg = a.g.post({ action: "dash-get", token: sup.token });
     t.check(dg.ok && dg.counts["bra:" + id] && dg.counts["bra:" + id].n === 1 && dg.holders.bra === 1, title + ": the Dashboard data counts it, with its own holders group", { c: dg.counts, h: dg.holders });
@@ -480,7 +497,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
       const pdf = await p.pdf({ preferCSSPageSize: true });
       const pages = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
       await p.emulateMedia({ media: "screen" });
-      t.check(pages === 1 && tall <= 186, "bra:" + id + ": the printed certificate is one A4 landscape page", { pages, mm: Math.round(tall) });
+      t.check(pages === 1 && tall <= 184, "bra:" + id + ": the printed certificate is one A4 landscape page, with room to spare (184 mm or less)", { pages, mm: Math.round(tall * 10) / 10 });
       const cv = await p.evaluate(async () => { const pane = document.querySelector(".certpane:not([hidden])"), s = certSpec(CERT_BY[pane.dataset.k], pane), mm = n => n * 150 / 25.4, px = n => n * 150 / 96; let lo = 1e9, hi = 0;
         const of = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (x, X, Y) { lo = Math.min(lo, Y); hi = Math.max(hi, Y); return of.apply(this, arguments); };
         try { await certCanvas(s); } finally { CanvasRenderingContext2D.prototype.fillText = of; }
@@ -506,14 +523,19 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
       const step = Object.keys(by).sort((x, y) => by[x] - by[y])[0], picks = qs.map(q => ({ q: q, pick: q.area === step ? (q.correct + 1) % 4 : q.correct }));
       const ok = picks.filter(x => x.pick === x.q.correct).length, html = braStepsHTML(picks), right = qs.map(q => ({ q: q, pick: q.correct }));
       return { n: qs.length, step, k: by[step], pct: Math.round(ok / qs.length * 100), passed: braPassed(picks), weak: braWeakSteps(picks).map(a => a.area), notYet: /Not yet\./.test(html) && html.indexOf(step + " (0%)") >= 0, revise: /Steps to revise/.test(html) && /data-les=/.test(html.slice(html.indexOf("Steps to revise"))),
-        cleared: braPassed(right) && /Cleared\./.test(braStepsHTML(right)), minStep: Math.min(...Object.values(by)) };
+        cleared: braPassed(right) && /Cleared\./.test(braStepsHTML(right)), minStep: Math.min(...Object.values(by)),
+        /* a step under 50% is named once, under Steps to revise, not also in the "read again" line */
+        twice: ((html.match(/Read the Brahmastra topics for ([^<]*) again/) || [])[1] || "").indexOf(step) >= 0,
+        verdict: (braVerdict(picks) || [])[0] || "", verdictRight: braVerdict(right),
+        /* a paper saved before questions carried tr (resumed after the update) still finds its track */
+        oldTrack: braPicksTrack(picks.map(x => ({ q: Object.assign({}, x.q, { tr: undefined }), pick: x.pick }))), oldCan: /bracan/.test(braStepsHTML(picks.map(x => ({ q: Object.assign({}, x.q, { tr: undefined }), pick: x.pick })))) };
     });
-    t.check(u.n === 30 && u.pct >= 85 && !u.passed && u.weak.join() === u.step && u.notYet && u.revise && u.cleared && u.minStep >= 2, "step minimum: a paper of " + u.n + " at " + u.pct + "% with one step at 0% is Not yet, names the step and its topics to revise; all right is Cleared", u);
+    t.check(u.n === 30 && u.pct >= 85 && !u.passed && u.weak.join() === u.step && u.notYet && u.revise && u.cleared && u.minStep >= 2 && !u.twice && u.verdict === "Not yet" && u.verdictRight === null && u.oldTrack === "ar" && u.oldCan, "step minimum: a paper of " + u.n + " at " + u.pct + "% with one step at 0% is Not yet (headline too), names the step once and its topics to revise; all right is Cleared; an old paper without tr still finds its track", u);
     /* the real flow: every question of the last step wrong, the rest right: no certificate, nothing counted */
     const res = await C.takeTest(p, "Asha Rao", { wrongLastArea: true }); await p.waitForTimeout(500);
     const st = await p.evaluate(() => ({ train: certLoad().train["bra:ar"] || null, last: certLoad().last["bra:ar"], v: (document.querySelector(".certpane:not([hidden]) .verdict.no") || {}).textContent || "",
-      revise: document.querySelectorAll(".certpane:not([hidden]) .brarevise [data-les]").length, used: certAccess() && certAccess().used }));
-    t.check(res.n === 30 && st.last && st.last.pct >= 80 && !st.train && /Not yet\./.test(st.v) && /below 50%/.test(st.v) && st.revise > 0 && !a.calls.some(c => c.action === "cert-log") && st.used, "a real attempt at " + (st.last || {}).pct + "% with the last step all wrong gives no certificate, says Not yet with the step and its topics, logs nothing, and uses the approval", st);
+      revise: document.querySelectorAll(".certpane:not([hidden]) .brarevise [data-les]").length, used: certAccess() && certAccess().used, head: (document.querySelector(".certpane:not([hidden]) .result h3") || {}).textContent || "" }));
+    t.check(res.n === 30 && st.last && st.last.pct >= 80 && !st.train && /Not yet\./.test(st.v) && /below 50%/.test(st.v) && st.head === "Not yet" && st.revise > 0 && !a.calls.some(c => c.action === "cert-log") && st.used, "a real attempt at " + (st.last || {}).pct + "% with the last step all wrong gives no certificate, says Not yet (in the headline too, never Excellent) with the step and its topics, logs nothing, and uses the approval", st);
     t.check(!a.errors.length, "step rule: no page errors", a.errors);
     await a.browser.close();
   }
