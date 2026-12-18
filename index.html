@@ -524,6 +524,7 @@ details.day.bra>summary{background:linear-gradient(110deg,#1f3b57,#2f5f86)}
 .arearow .abar{grid-column:1/-1;height:6px;border-radius:999px;background:var(--line);overflow:hidden}
 .arearow .abar i{display:block;height:100%;background:var(--green)}
 .arearow.weak .abar i{background:#e4572e}
+.areanote{margin:8px 0 0;font-size:13px;color:var(--ink-3)}
 .verdict{margin:14px 0 0;padding:12px 14px;border-radius:var(--r);background:#e8f2f1;font-size:14.5px;line-height:1.5;color:var(--ink);text-align:left}
 .verdict.ok{background:#e3f6ec;color:#135c38}
 .verdict.no{background:#fde8e8;color:#8a1d12}
@@ -2619,11 +2620,30 @@ function buildSpecCert(c,n){
   const bank=specTrackBank(c), mods=shuffle(c.modules).sort((a,b)=>b.lessons.length-a.lessons.length);
   return shuffle(spreadPick(mods.map(m=>bank.filter(x=>x.t===m.short)),n?Math.min(n,bank.length):specQCount(c))).map(authored);
 }
-/* Brahmastra: one assessment per role track (not for tracks marked Coming soon), spread over its modules */
+/* Brahmastra: one assessment per role track (not for tracks marked Coming soon). It follows the role's work day:
+   questions from every step of BRAHMASTRA_STEPS (brahmastra.js), asked in the order of the day, scored by step */
 function braQCount(c){ return c&&!c.soon?Math.min(CERT_Q,braTrackBank(c).length):0; }
+function braSteps(c){ const all=typeof BRAHMASTRA_STEPS!=="undefined"&&c?BRAHMASTRA_STEPS[c.id]||[]:[], bank=c?braTrackBank(c):[]; return all.filter(s=>bank.some(x=>x.s===s)); }
 function buildBraCert(c,n){
-  const bank=braTrackBank(c), mods=shuffle(c.modules).sort((a,b)=>b.lessons.length-a.lessons.length);
-  return shuffle(spreadPick(mods.map(m=>bank.filter(x=>x.t===m.short)),n?Math.min(n,bank.length):braQCount(c))).map(authored);
+  const bank=braTrackBank(c), steps=braSteps(c), want=n?Math.min(n,bank.length):braQCount(c);
+  if(!steps.length){ const mods=shuffle(c.modules).sort((a,b)=>b.lessons.length-a.lessons.length);
+    return shuffle(spreadPick(mods.map(m=>bank.filter(x=>x.t===m.short)),want)).map(authored); }
+  const picks=spreadPick(steps.map(s=>bank.filter(x=>x.s===s)),want);
+  /* every module too: a module left out takes the place of a question whose step and module are both asked twice or more */
+  const cnt=(k,v)=>picks.filter(x=>x[k]===v).length;
+  shuffle(c.modules).forEach(m=>{ if(picks.some(x=>x.t===m.short)) return;
+    for(const cand of shuffle(bank.filter(x=>x.t===m.short))){
+      const i=picks.findIndex(x=>(x.s===cand.s||cnt("s",x.s)>1)&&cnt("t",x.t)>1);
+      if(i>=0){ picks[i]=cand; break; } } });
+  picks.sort((a,b)=>steps.indexOf(a.s)-steps.indexOf(b.s));
+  return picks.map(x=>Object.assign(authored(x),{area:x.s,cat:"Step "+(steps.indexOf(x.s)+1)+" · "+x.s}));
+}
+/* the score by work-day step under a Brahmastra result; it never changes the pass mark */
+function braStepsHTML(picks){
+  const ar=areaStats(picks||[]); if(!ar.length) return "";
+  const weak=ar.filter(a=>a.ok/a.n<0.7);
+  return '<div class="areas"><h4>By step of the work day</h4>'+ar.map(a=>{ const ap=Math.round(a.ok/a.n*100); return '<div class="arearow'+(a.ok/a.n<0.7?' weak':'')+'"><span>'+esc(a.area)+'</span><b>'+a.ok+' / '+a.n+' · '+ap+'%</b><span class="abar"><i style="width:'+ap+'%"></i></span></div>'; }).join("")+
+    (weak.length?'<p class="areanote">Read the Brahmastra topics for '+esc(listJoin(weak.map(a=>a.area)))+' again before your next round.</p>':'')+'</div>';
 }
 /* Final readiness test: one assessment across RCM and AR/denial management, in two sections. No client
    process or specialty content: those have their own certificates. */
@@ -2667,10 +2687,10 @@ specTracks().forEach(c=>{
     covers:()=>"the "+c.name+" specialty track: "+mods});
 });
 braLive().forEach(c=>{
-  const mods=listJoin(c.modules.map(m=>m.title));
+  const mods=listJoin(c.modules.map(m=>m.title)), steps=braSteps(c);
   CERT_DEFS.push({k:"bra:"+c.id,kind:"train",bra:c,title:c.cert,label:c.cert,idp:"B-"+c.id.toUpperCase().replace(/[^A-Z0-9]+/g,""),build:()=>buildBraCert(c),
-    about:()=>braQCount(c)?braQCount(c)+" questions on Brahmastra for "+c.name+" ("+c.who+"), spread across its "+c.modules.length+" modules: "+mods+". Brahmastra version: "+(typeof BRAHMASTRA_VERSION!=="undefined"?BRAHMASTRA_VERSION.label:"")+".":"This track has no assessment questions yet.",
-    covers:()=>"Brahmastra for "+c.name+": "+mods});
+    about:()=>braQCount(c)?braQCount(c)+" scenario questions on Brahmastra for "+c.name+" ("+c.who+"). "+(steps.length?"They follow the work day, step by step: "+listJoin(steps)+". The result shows your score for each step.":"They are spread across its "+c.modules.length+" modules: "+mods+".")+" Brahmastra version: "+(typeof BRAHMASTRA_VERSION!=="undefined"?BRAHMASTRA_VERSION.label:"")+".":"This track has no assessment questions yet.",
+    covers:()=>"Brahmastra for "+c.name+": "+(steps.length?"the work day, "+listJoin(steps):mods),extra:steps.length?braStepsHTML:null});
 });
 CERT_DEFS.push({k:"final",kind:"train",title:"Final readiness test",label:"final readiness test",quizLabel:"the final readiness test",idp:"F",build:buildFinalCert,about:finalAbout,covers:finalCovers,extra:finalAreasHTML});
 const CERT_BY={}; CERT_DEFS.forEach(d=>{ CERT_BY[d.k]=d; });

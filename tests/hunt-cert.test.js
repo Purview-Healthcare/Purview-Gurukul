@@ -46,7 +46,11 @@ const { suite, openApp } = require("./helpers");
           if (qsrc[q.q] && !s) note(d.k, "correctNotFromSource", q.q.slice(0, 80));
           if (s && s.x.wrongs && s.x.whyNot) s.x.wrongs.forEach((w, j) => { if (q.whyNot && q.whyNot[w] !== s.x.whyNot[j]) note(d.k, "whyNotMisaligned", q.q.slice(0, 80)); });
         });
-        if (mods) { const got = new Set(p.map(q => q.cat)); mods.forEach(m => { if (!got.has(m)) note(d.k, "moduleMissing:" + m); }); }
+        if (mods && !d.bra) { const got = new Set(p.map(q => q.cat)); mods.forEach(m => { if (!got.has(m)) note(d.k, "moduleMissing:" + m); }); }
+        /* Brahmastra papers follow the work day: every step (shown as the category) and every module of the track */
+        if (d.bra) { const got = new Set(p.map(q => q.cat)), tm = new Set(p.map(q => ((qsrc[q.q] || []).find(e => e.src === "bra") || { x: {} }).x.t));
+          braSteps(d.bra).forEach((s, i) => { if (!got.has("Step " + (i + 1) + " · " + s)) note(d.k, "moduleMissing:step " + s); });
+          mods.forEach(m => { if (!tm.has(m)) note(d.k, "moduleMissing:" + m); }); }
         // client and track separation
         if (d.client) p.forEach(q => { const src = qsrc[q.q]; if (!src || !src.some(e => e.src === "sop" && procBank(d.client).includes(e.x))) note(d.k, "foreignQuestion", q.q.slice(0, 80)); });
         if (d.track) p.forEach(q => { const src = qsrc[q.q]; if (!src || !src.some(e => e.src === "spec" && specTrackBank(d.track).includes(e.x))) note(d.k, "foreignQuestion", q.q.slice(0, 80)); });
