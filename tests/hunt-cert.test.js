@@ -50,7 +50,7 @@ const { suite, openApp } = require("./helpers");
         /* Brahmastra papers follow the work day: every step (shown as the category) and every module of the track */
         /* claim scenarios made fresh from the SAAG matrix (q.gen) are not in the bank: they carry their track and module */
         if (d.bra) { const got = new Set(p.map(q => q.cat)), tm = new Set(p.map(q => q.gen ? q.mod : ((qsrc[q.q] || []).find(e => e.src === "bra") || { x: {} }).x.t));
-          const gen = p.filter(q => q.gen).length; if (gen !== ({ ar: 8, sup: 6 })[d.bra.id]) note(d.k, "scenarioShare", String(gen));
+          const gen = p.filter(q => q.gen).length; if (gen !== ({ ar: 9, sup: 7 })[d.bra.id]) note(d.k, "scenarioShare", String(gen)); if (BRAHMASTRA_STEPS[d.bra.id].some(st => p.filter(q => q.area === st).length < 2)) note(d.k, "stepUnder2");
           const st = braSteps(d.bra), tl = new Set(p.map(q => q.l));
           st.forEach((s, i) => { if (!got.has("Step " + (i + 1) + " of " + st.length + " · " + s)) note(d.k, "moduleMissing:step " + s); });
           mods.forEach(m => { if (!tm.has(m)) note(d.k, "moduleMissing:" + m); });
@@ -79,11 +79,11 @@ const { suite, openApp } = require("./helpers");
   });
   const P = (k, m) => (papers.p[k] || {})[m];
   const trainKeys = papers.keys.filter(k => !k.startsWith("qa:"));
-  const wantSize = k => k === "final" ? 40 : k.startsWith("bra:") ? 25 : 20;
+  const wantSize = k => k === "final" ? 40 : k.startsWith("bra:") ? 30 : 20;
   t.check(trainKeys.length === 12 && papers.keys.length === 16, "there are 16 certificate keys: 12 with question papers (2 of them Brahmastra) and 4 QA", papers.keys);
 
   const badSize = trainKeys.filter(k => Object.keys(papers.sizes[k]).join() !== String(wantSize(k)));
-  t.check(!badSize.length, "all 200 papers for every key have the stated size (20, 25 for Brahmastra, and 40 for the final test)", badSize.map(k => [k, papers.sizes[k]]));
+  t.check(!badSize.length, "all 200 papers for every key have the stated size (20, 30 for Brahmastra, and 40 for the final test)", badSize.map(k => [k, papers.sizes[k]]));
   t.check(!trainKeys.some(k => P(k, "throws")), "no paper build throws an error", trainKeys.filter(k => P(k, "throws")));
   t.check(!trainKeys.some(k => P(k, "dupQuestion")), "no paper repeats the same question with the same options", trainKeys.filter(k => P(k, "dupQuestion")).map(k => [k, P(k, "dupQuestion")]));
   t.check(!trainKeys.some(k => P(k, "not4") || P(k, "badCorrect")), "every question has four options and a correct index from 0 to 3", trainKeys.filter(k => P(k, "not4") || P(k, "badCorrect")));
@@ -96,7 +96,8 @@ const { suite, openApp } = require("./helpers");
   const procs = trainKeys.filter(k => k.startsWith("proc:") || k.startsWith("spec:") || k.startsWith("bra:"));
   t.check(!procs.some(k => P(k, "foreignQuestion")), "process, specialty and Brahmastra papers draw only from their own client or track bank", procs.filter(k => P(k, "foreignQuestion")).map(k => [k, P(k, "foreignQuestion")]));
   t.check(!P("rcm", "scenarioCount"), "the RCM Basics paper always has exactly 4 payment scenarios", P("rcm", "scenarioCount"));
-  t.check(!P("bra:ar", "scenarioShare") && !P("bra:sup", "scenarioShare"), "every Brahmastra paper has its fixed share of fresh claim scenarios (8 for AR user, 6 for the supervisor)", [P("bra:ar", "scenarioShare"), P("bra:sup", "scenarioShare")]);
+  t.check(!P("bra:ar", "stepUnder2") && !P("bra:sup", "stepUnder2"), "every Brahmastra paper has at least 2 questions in every step of the work day", [P("bra:ar", "stepUnder2"), P("bra:sup", "stepUnder2")]);
+  t.check(!P("bra:ar", "scenarioShare") && !P("bra:sup", "scenarioShare"), "every Brahmastra paper has its fixed share of fresh claim scenarios (9 for AR user, 7 for the supervisor)", [P("bra:ar", "scenarioShare"), P("bra:sup", "scenarioShare")]);
   t.check(!P("final", "areaSplit") && !P("final", "areaCatMismatch"), "the final test is 20 RCM Basics plus 20 AR and denial management, each tagged to the right area", P("final", "areaSplit"));
   t.check(!P("final", "processOrSpecialtyQuestionInFinal") && !P("final", "rcmAreaHasNonRcmQuestion"), "the final test holds no client process or specialty question", P("final", "processOrSpecialtyQuestionInFinal"));
   t.check(!P("final", "finalRepeatsQuestion"), "the 40 final questions are all different", P("final", "finalRepeatsQuestion"));
