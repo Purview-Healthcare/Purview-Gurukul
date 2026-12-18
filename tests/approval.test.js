@@ -294,13 +294,18 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     t.check(await p.evaluate(() => !localStorage.getItem("gk_cert_run_tab")), "a beat does not mark an attempt that is no longer saved");
     await p.evaluate(() => certLockNow());
 
+    /* freeze a tab. Headless pages stay visible, and there Chromium keeps running the timers of a "frozen" page, so
+       its heartbeat would still mark the attempt as open in that tab. Pausing its scripts too stops every timer, as a
+       real frozen page does, until it is made active again. */
+    const freeze = async cdp => { await cdp.send("Debugger.enable"); await cdp.send("Debugger.pause"); await cdp.send("Page.setWebLifecycleState", { state: "frozen" }); };
+    const thaw = async cdp => { await cdp.send("Page.setWebLifecycleState", { state: "active" }); await cdp.send("Debugger.resume"); await cdp.send("Debugger.disable"); };
     /* a tab back from the back/forward cache, after another tab resumed and finished the attempt, records nothing */
     {
       await approve("Ravi Kumar"); await hook(p);
       await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cstart"); await answer(p, 2);
       const cdp = await a.context.newCDPSession(p);
       await p.evaluate(() => dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
-      await cdp.send("Page.setWebLifecycleState", { state: "frozen" });
+      await freeze(cdp);
       const before = a.calls.length;
       const q2 = await a.context.newPage(); q2.setDefaultTimeout(6000); await q2.goto(p.url()); await q2.waitForTimeout(400); await hook(q2);
       await q2.evaluate(() => showPanel("certPanel")); await q2.click("#certResume"); await q2.waitForTimeout(150);
@@ -308,7 +313,7 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
         for (let k = 0; k < 18; k++) { const m = area.querySelector(".qmeta span"); if (!m) break; const i = +/\d+/.exec(m.textContent)[0] - 1; area.querySelectorAll(".opt")[(qs[i].correct + 1) % qs[i].options.length].click(); const nx = area.querySelector(".dqnext"); if (!nx) break; nx.click(); } });
       await q2.waitForTimeout(500);
       const b1 = await q2.evaluate(() => ({ pct: (document.querySelector('.certpane[data-k="rcm"] .pct') || {}).textContent, run: localStorage.getItem("gk_cert_run"), last: certLoad().last.rcm.score }));
-      await cdp.send("Page.setWebLifecycleState", { state: "active" }); await p.bringToFront();
+      await thaw(cdp); await p.bringToFront();
       await p.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }))); await p.waitForTimeout(100);
       await answer(p, 18); await p.waitForTimeout(800);
       const b2 = await p.evaluate(() => ({ text: document.querySelector('.certpane[data-k="rcm"] .carea').textContent.slice(0, 80), last: certLoad().last.rcm.score, tabkey: localStorage.getItem("gk_cert_run_tab") }));
@@ -322,7 +327,7 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     {
       await approve("Ravi Kumar"); await hook(p);
       await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cstart"); await answer(p, 2);
-      const cdp = await a.context.newCDPSession(p); await cdp.send("Page.setWebLifecycleState", { state: "frozen" });
+      const cdp = await a.context.newCDPSession(p); await freeze(cdp);
       const q2 = await a.context.newPage(); q2.setDefaultTimeout(6000); await q2.goto(p.url()); await q2.waitForTimeout(400); await hook(q2);
       await q2.evaluate(() => { const t = JSON.parse(localStorage.getItem("gk_cert_run_tab")); t.beat = Date.now() - 80000; localStorage.setItem("gk_cert_run_tab", JSON.stringify(t)); showPanel("certPanel"); });
       await q2.click("#certResume"); await q2.waitForTimeout(150);
@@ -330,7 +335,7 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
       await answer(q2, 18); await q2.waitForTimeout(800);
       const c1 = await q2.evaluate(() => ({ pct: (document.querySelector('.certpane[data-k="rcm"] .pct') || {}).textContent, text: document.querySelector('.certpane[data-k="rcm"] .carea').textContent.slice(0, 80), run: localStorage.getItem("gk_cert_run"), last: certLoad().last.rcm.score }));
       t.check(at === "Question 3 of 20" && c1.pct === "100% correct" && !/another tab/.test(c1.text) && !c1.run && c1.last === 20, "after the first tab stopped without letting go, Resume in a new tab goes on to the end and is recorded", { at, c1 });
-      await cdp.send("Page.setWebLifecycleState", { state: "active" }); await p.bringToFront(); await answer(p, 1); await p.waitForTimeout(300);
+      await thaw(cdp); await p.bringToFront(); await answer(p, 1); await p.waitForTimeout(300);
       await p.evaluate(() => { const nx = document.querySelector('.certpane[data-k="rcm"] .dqnext'); if (nx) nx.click(); }); await answer(p, 17); await p.waitForTimeout(300);
       const w = await p.evaluate(() => ({ gone: /now open in another tab/.test(document.querySelector('.certpane[data-k="rcm"] .carea').textContent), last: certLoad().last.rcm.score, tabkey: localStorage.getItem("gk_cert_run_tab") }));
       t.check(w.gone && w.last === 20 && !w.tabkey, "the first tab, when it wakes up, cannot answer on and records nothing", w);
