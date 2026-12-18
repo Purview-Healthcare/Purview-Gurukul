@@ -46,11 +46,20 @@ const { suite, openApp } = require("./helpers");
           if (qsrc[q.q] && !s) note(d.k, "correctNotFromSource", q.q.slice(0, 80));
           if (s && s.x.wrongs && s.x.whyNot) s.x.wrongs.forEach((w, j) => { if (q.whyNot && q.whyNot[w] !== s.x.whyNot[j]) note(d.k, "whyNotMisaligned", q.q.slice(0, 80)); });
         });
-        if (mods) { const got = new Set(p.map(q => q.cat)); mods.forEach(m => { if (!got.has(m)) note(d.k, "moduleMissing:" + m); }); }
+        if (mods && !d.bra) { const got = new Set(p.map(q => q.cat)); mods.forEach(m => { if (!got.has(m)) note(d.k, "moduleMissing:" + m); }); }
+        /* Brahmastra papers follow the work day: every step (shown as the category) and every module of the track */
+        /* claim scenarios made fresh from the SAAG matrix (q.gen) are not in the bank: they carry their track and module */
+        if (d.bra) { const got = new Set(p.map(q => q.cat)), tm = new Set(p.map(q => q.gen ? q.mod : ((qsrc[q.q] || []).find(e => e.src === "bra") || { x: {} }).x.t));
+          const gen = p.filter(q => q.gen).length; if (gen !== ({ ar: 8, sup: 6 })[d.bra.id]) note(d.k, "scenarioShare", String(gen));
+          const st = braSteps(d.bra), tl = new Set(p.map(q => q.l));
+          st.forEach((s, i) => { if (!got.has("Step " + (i + 1) + " of " + st.length + " · " + s)) note(d.k, "moduleMissing:step " + s); });
+          mods.forEach(m => { if (!tm.has(m)) note(d.k, "moduleMissing:" + m); });
+          /* every topic (lesson) with questions is asked too */
+          d.bra.modules.forEach(m => m.lessons.forEach(l => { if (braTrackBank(d.bra).some(x => x.l === l.id) && !tl.has(l.id)) note(d.k, "moduleMissing:topic " + l.id); })); }
         // client and track separation
         if (d.client) p.forEach(q => { const src = qsrc[q.q]; if (!src || !src.some(e => e.src === "sop" && procBank(d.client).includes(e.x))) note(d.k, "foreignQuestion", q.q.slice(0, 80)); });
         if (d.track) p.forEach(q => { const src = qsrc[q.q]; if (!src || !src.some(e => e.src === "spec" && specTrackBank(d.track).includes(e.x))) note(d.k, "foreignQuestion", q.q.slice(0, 80)); });
-        if (d.bra) p.forEach(q => { const src = qsrc[q.q]; if (!src || !src.some(e => e.src === "bra" && e.x.c === d.bra.id)) note(d.k, "foreignQuestion", q.q.slice(0, 80)); });
+        if (d.bra) p.forEach(q => { const src = qsrc[q.q]; if (q.gen ? q.gen !== d.bra.id || q.l !== "bra-scen-" + d.bra.id : !src || !src.some(e => e.src === "bra" && e.x.c === d.bra.id)) note(d.k, "foreignQuestion", q.q.slice(0, 80)); });
         if (d.k === "final") {
           const c = {}; p.forEach(q => { c[q.area] = (c[q.area] || 0) + 1; });
           if (c["RCM Basics"] !== 20 || c["AR and denial management"] !== 20 || Object.keys(c).length !== 2) note(d.k, "areaSplit", JSON.stringify(c));
@@ -70,11 +79,11 @@ const { suite, openApp } = require("./helpers");
   });
   const P = (k, m) => (papers.p[k] || {})[m];
   const trainKeys = papers.keys.filter(k => !k.startsWith("qa:"));
-  const wantSize = k => k === "final" ? 40 : 20;
+  const wantSize = k => k === "final" ? 40 : k.startsWith("bra:") ? 25 : 20;
   t.check(trainKeys.length === 12 && papers.keys.length === 16, "there are 16 certificate keys: 12 with question papers (2 of them Brahmastra) and 4 QA", papers.keys);
 
   const badSize = trainKeys.filter(k => Object.keys(papers.sizes[k]).join() !== String(wantSize(k)));
-  t.check(!badSize.length, "all 200 papers for every key have the stated size (20, and 40 for the final test)", badSize.map(k => [k, papers.sizes[k]]));
+  t.check(!badSize.length, "all 200 papers for every key have the stated size (20, 25 for Brahmastra, and 40 for the final test)", badSize.map(k => [k, papers.sizes[k]]));
   t.check(!trainKeys.some(k => P(k, "throws")), "no paper build throws an error", trainKeys.filter(k => P(k, "throws")));
   t.check(!trainKeys.some(k => P(k, "dupQuestion")), "no paper repeats the same question with the same options", trainKeys.filter(k => P(k, "dupQuestion")).map(k => [k, P(k, "dupQuestion")]));
   t.check(!trainKeys.some(k => P(k, "not4") || P(k, "badCorrect")), "every question has four options and a correct index from 0 to 3", trainKeys.filter(k => P(k, "not4") || P(k, "badCorrect")));
@@ -87,6 +96,7 @@ const { suite, openApp } = require("./helpers");
   const procs = trainKeys.filter(k => k.startsWith("proc:") || k.startsWith("spec:") || k.startsWith("bra:"));
   t.check(!procs.some(k => P(k, "foreignQuestion")), "process, specialty and Brahmastra papers draw only from their own client or track bank", procs.filter(k => P(k, "foreignQuestion")).map(k => [k, P(k, "foreignQuestion")]));
   t.check(!P("rcm", "scenarioCount"), "the RCM Basics paper always has exactly 4 payment scenarios", P("rcm", "scenarioCount"));
+  t.check(!P("bra:ar", "scenarioShare") && !P("bra:sup", "scenarioShare"), "every Brahmastra paper has its fixed share of fresh claim scenarios (8 for AR user, 6 for the supervisor)", [P("bra:ar", "scenarioShare"), P("bra:sup", "scenarioShare")]);
   t.check(!P("final", "areaSplit") && !P("final", "areaCatMismatch"), "the final test is 20 RCM Basics plus 20 AR and denial management, each tagged to the right area", P("final", "areaSplit"));
   t.check(!P("final", "processOrSpecialtyQuestionInFinal") && !P("final", "rcmAreaHasNonRcmQuestion"), "the final test holds no client process or specialty question", P("final", "processOrSpecialtyQuestionInFinal"));
   t.check(!P("final", "finalRepeatsQuestion"), "the 40 final questions are all different", P("final", "finalRepeatsQuestion"));
