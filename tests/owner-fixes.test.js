@@ -41,6 +41,20 @@ const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
     t.check(lastOut.error === "too-many" && g.post({ action: "otp-verify", email: OUT, code: "123456", rid: outList.rid }).error === "expired", "N4: tries run out the same way for an email not on the list", lastOut);
     t.check(g.post({ action: "otp-send", email: OUT }).error === "wait" && g.post({ action: "otp-send", email: A }).error === "wait", "N4: the wait between requests is the same for both");
     t.check(!("approved" in g.get()) && !/\b2\b/.test(JSON.stringify(g.get())), "N4: the public GET no longer shows how many are approved", g.get());
+    /* the same limits for both: 60 an hour per supervisor, 6 per team member, 6 Dashboard sign-ins; no mail for the unlisted one */
+    const runLimits = (email) => {
+      const x = load({ sleepMoves: true }); x.setList(A); const out = {}; let r;
+      for (let i = 0; i < 7; i++) { r = x.post({ action: "otp-send", email, name: "Ravi Kumar" }); x.clock.now += 61000; }
+      out.person = Object.assign({}, r);
+      for (let i = 0; i < 54; i++) { r = x.post({ action: "otp-send", email, name: "Trainee " + "ABCDEFGHIJ"[Math.floor(i / 10)] + "ABCDEFGHIJ"[i % 10] }); x.clock.now += 20000; }
+      out.last = r.ok; out.batch = Object.assign({}, x.post({ action: "otp-send", email, name: "Trainee Zz" }));
+      for (let i = 0; i < 7; i++) { r = x.post({ action: "otp-send", email, purpose: "self" }); x.clock.now += 61000; }
+      out.self = Object.assign({}, r);
+      out.padded = x.slept.length === 66 && x.slept.every(ms => ms >= 2500 && ms < 3000);
+      return { out, mails: x.sent.length };
+    };
+    const inL = runLimits(A), outL = runLimits(OUT);
+    t.check(JSON.stringify(inL.out) === JSON.stringify(outL.out) && inL.out.person.error === "limit-person" && inL.out.last === true && inL.out.batch.error === "limit" && inL.out.self.error === "limit" && inL.out.padded && outL.out.padded && inL.mails === 66 && outL.mails === 0, "N4: an email not on the list meets the same limits (limit-person, 60 per supervisor, 6 Dashboard sign-ins) with the same replies and padding, and no mail", { inL, outL });
     const gs = read("tools/gurukul-email.gs");
     t.check(!/error: "not-allowed"/.test(gs), "N4: the script never answers not-allowed");
   }
@@ -52,16 +66,23 @@ const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
     t.check(m1.subject === "Purview Gurukul OTP for Ravi Kumar" && !/\d/.test(m1.subject) && m1.body.indexOf(c1) > 0 && m1.htmlBody.indexOf(c1) > 0, "N5: the assessment OTP is in the body, never in the subject", m1.subject);
     t.check(m2.subject === "Purview Gurukul Dashboard OTP" && !/\d/.test(m2.subject) && m2.body.indexOf(c2) > 0, "N5: the Dashboard OTP is in the body, never in the subject", m2.subject);
   }
-  /* N6: at most 6 OTP emails per email ID per hour, 20 per 10 minutes overall, and the wait stays */
+  /* N6: at most 60 assessment OTP emails per supervisor per hour, 6 per team member per supervisor per hour,
+     6 Dashboard sign-in OTPs per email ID per hour, 40 per 10 minutes overall, and the wait stays */
   {
     const gs = read("tools/gurukul-email.gs");
-    t.check(/const OTP_PER_HOUR = 6;/.test(gs) && /const OTP_BURST = 20;/.test(gs) && /const OTP_GAP = 60;/.test(gs), "N6: the limits are named constants: 6 an hour per email ID, 20 in 10 minutes overall, 60 seconds between requests");
+    t.check(/const OTP_PER_HOUR = 6;/.test(gs) && /const OTP_PER_SUPERVISOR = 60;/.test(gs) && /const OTP_BURST = 40;/.test(gs) && /const OTP_GAP = 60;/.test(gs), "N6: the limits are named constants: 60 an hour per supervisor, 6 an hour per team member and per Dashboard sign-in, 40 in 10 minutes overall, 60 seconds between requests");
     const g = load(); g.setList(A); const r = [];
-    for (let i = 0; i < 7; i++) { r.push(g.post({ action: "otp-send", email: A, name: "Trainee " + "ABCDEFG"[i] })); g.clock.now += 1000; }
-    t.check(r.slice(0, 6).every(x => x.ok) && r[6].error === "limit" && g.sent.length === 6, "N6: the 7th OTP email to one email ID in an hour is refused", r.map(x => x.ok || x.error));
-    const h = load(); const many = []; for (let i = 0; i < 21; i++) many.push("p" + i + "@example.com"); h.setList(many.join(","));
+    for (let i = 0; i < 61; i++) { r.push(g.post({ action: "otp-send", email: A, name: "Trainee " + "ABCDEFGHIJ"[Math.floor(i / 10)] + "ABCDEFGHIJ"[i % 10] })); g.clock.now += 20000; }
+    t.check(r.slice(0, 60).every(x => x.ok) && r[60].error === "limit" && g.sent.length === 60, "N6: the 61st assessment OTP email to one supervisor in an hour is refused", r.map(x => x.ok || x.error).slice(58));
+    const p = load(); p.setList(A); const pr = [];
+    for (let i = 0; i < 7; i++) { pr.push(p.post({ action: "otp-send", email: A, name: "Ravi Kumar" })); p.clock.now += 61000; }
+    t.check(pr.slice(0, 6).every(x => x.ok) && pr[6].error === "limit-person" && p.sent.length === 6, "N6: the 7th OTP email for one team member to one supervisor in an hour is refused (limit-person)", pr.map(x => x.ok || x.error));
+    const s = load(); s.setList(A); const sr = [];
+    for (let i = 0; i < 7; i++) { sr.push(s.post({ action: "otp-send", email: A, purpose: "self" })); s.clock.now += 61000; }
+    t.check(sr.slice(0, 6).every(x => x.ok) && sr[6].error === "limit" && s.sent.length === 6, "N6: the 7th Dashboard sign-in OTP email to one email ID in an hour is refused", sr.map(x => x.ok || x.error));
+    const h = load(); const many = []; for (let i = 0; i < 41; i++) many.push("p" + i + "@example.com"); h.setList(many.join(","));
     const out = many.map(e => h.post({ action: "otp-send", email: e }));
-    t.check(out.slice(0, 20).every(x => x.ok) && out[20].error === "busy" && h.sent.length === 20, "N6: the 21st OTP email in 10 minutes for everyone is refused", out.map(x => x.ok || x.error).slice(18));
+    t.check(out.slice(0, 40).every(x => x.ok) && out[40].error === "busy" && h.sent.length === 40, "N6: the 41st OTP email in 10 minutes for everyone is refused", out.map(x => x.ok || x.error).slice(38));
     const k = load(); k.setList(A); k.post({ action: "otp-send", email: A, name: "Ravi Kumar" });
     t.check(k.post({ action: "otp-send", email: A, name: "Ravi Kumar" }).error === "wait", "N6: the wait between two requests from the same person is kept");
   }
