@@ -302,6 +302,17 @@ function seed(g, map) { Object.keys(map).forEach(k => g.props.set("CERTS_" + k, 
   t.check(over.error === "limit" && !h.cacheMap.has("otpperson:" + A + "|ravi kumar") && !h.cacheMap.has("otpburst") && !h.cacheMap.has("otpgap:" + A + "|ravi kumar") && JSON.parse(h.cacheMap.get("otpcount:" + A).v).n === 60 && h.sent.length === 0, "a limit refusal leaves no team member count, burst count or wait, and the supervisor count stays at 60", over);
 }
 {
+  /* the team member count is kept by the cleaned name: case, extra spaces and stray marks do not give a fresh 6 */
+  const g = fresh(); const t0 = g.clock.now;
+  const spellings = ["Ravi Kumar", "RAVI KUMAR", "  ravi   kumar ", "Ravi Kumar!!", "ravi\tkumar", "Ravi <Kumar>", "Ravi Kumar?"];
+  const r = spellings.map((n, i) => { g.clock.now = t0 + sec(i * 61); return g.post({ action: "otp-send", email: A, name: n }); });
+  t.check(r.slice(0, 6).every(x => x.ok) && r[6].error === "limit-person" && JSON.parse(g.cacheMap.get("otpperson:" + A + "|ravi kumar").v).n === 6, "the team member count uses the cleaned name, so other spellings of one name share one count of 6", r.map(x => x.ok || x.error));
+  t.check([...g.cacheMap.keys()].filter(k => k.indexOf("otpperson:") === 0).length === 1, "only one team member key was made for all the spellings", [...g.cacheMap.keys()]);
+  /* the Dashboard sign-in makes no team member count */
+  const s = fresh(); s.post({ action: "otp-send", email: A, purpose: "self" });
+  t.check(![...s.cacheMap.keys()].some(k => k.indexOf("otpperson:") === 0), "a Dashboard sign-in OTP makes no team member count", [...s.cacheMap.keys()]);
+}
+{
   const g = fresh(); const t0 = g.clock.now; let last;
   for (let i = 0; i < 7; i++) { g.clock.now = t0 + sec(i * 61); last = g.post({ action: "otp-send", email: A, purpose: "self" }); }
   t.check(last.error === "limit", "the Dashboard sign-in has its own limit of 6 an hour", last);
