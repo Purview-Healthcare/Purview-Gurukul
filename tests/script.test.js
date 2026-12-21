@@ -148,7 +148,8 @@ const sec = n => n * 1000;
   t.check(g.post({ action: "otp-send", email: A }).ok === true, "otp-send: after 61 seconds another OTP can be sent");
   for (let i = 0; i < 4; i++) { g.clock.now += sec(61); g.post({ action: "otp-send", email: A }); }
   g.clock.now += sec(61);
-  t.check(g.post({ action: "otp-send", email: A }).error === "limit" && g.sent.length === 6, "otp-send: the 7th OTP to one email ID within an hour is refused", g.sent.length);
+  t.check(g.post({ action: "otp-send", email: A }).error === "limit-person" && g.sent.length === 6, "otp-send: the 7th OTP for one team member to one email ID within an hour is refused (limit-person)", g.sent.length);
+  t.check(g.post({ action: "otp-send", email: A, name: "Other Person" }).ok === true && g.sent.length === 7, "otp-send: another team member can still ask the same email ID", g.sent.length);
   g.clock.now += sec(3600);
   t.check(g.post({ action: "otp-send", email: A }).ok === true, "otp-send: an hour later the limit is clear");
 }
@@ -157,19 +158,19 @@ const sec = n => n * 1000;
   const g = fresh(); let refusedAt = -1;
   for (let i = 0; i < 12; i++) { const r = g.post({ action: "otp-send", email: A }); if (!r.ok && refusedAt < 0) refusedAt = i; g.clock.now += sec(15 * 60); }
   t.check(refusedAt < 0, "otp-send: one OTP every 15 minutes for 3 hours is never refused (the 5 per hour count starts again each hour)", "refused at OTP " + refusedAt);
-  const s = load(); const ms = []; for (let i = 0; i < 40; i++) ms.push("w" + i + "@example.com"); s.setList(ms.join(","));
+  const s = load(); const ms = []; for (let i = 0; i < 80; i++) ms.push("w" + i + "@example.com"); s.setList(ms.join(","));
   let busyAt = -1;
-  for (let i = 0; i < 40; i++) { const r = s.post({ action: "otp-send", email: ms[i] }); if (!r.ok && busyAt < 0) busyAt = i; s.clock.now += sec(30); }
-  t.check(busyAt < 0, "otp-send: one OTP every 30 seconds for everyone (20 in any 10 minutes) is never refused as busy", "busy at OTP " + busyAt);
+  for (let i = 0; i < 80; i++) { const r = s.post({ action: "otp-send", email: ms[i] }); if (!r.ok && busyAt < 0) busyAt = i; s.clock.now += sec(15); }
+  t.check(busyAt < 0, "otp-send: one OTP every 15 seconds for everyone (40 in any 10 minutes) is never refused as busy", "busy at OTP " + busyAt);
 }
 {
-  const g = load(); const many = []; for (let i = 0; i < 40; i++) many.push("u" + i + "@example.com"); g.setList(many.join(","));
+  const g = load(); const many = []; for (let i = 0; i < 50; i++) many.push("u" + i + "@example.com"); g.setList(many.join(","));
   let blocked = -1;
-  for (let i = 0; i < 40; i++) { const r = g.post({ action: "otp-send", email: many[i] }); if (!r.ok) { blocked = i; t.check(r.error === "busy", "otp-send: the global burst error is busy"); break; } }
-  t.check(blocked === 20 && g.sent.length === 20, "otp-send: after 20 OTPs in 10 minutes for everyone, the next is refused", blocked);
-  t.check(g.sent.every((m, i) => m.to === many[i]), "otp-send: each of the 20 mails went to its own address only");
+  for (let i = 0; i < 50; i++) { const r = g.post({ action: "otp-send", email: many[i] }); if (!r.ok) { blocked = i; t.check(r.error === "busy", "otp-send: the global burst error is busy"); break; } }
+  t.check(blocked === 40 && g.sent.length === 40, "otp-send: after 40 OTPs in 10 minutes for everyone, the next is refused", blocked);
+  t.check(g.sent.every((m, i) => m.to === many[i]), "otp-send: each of the 40 mails went to its own address only");
   g.clock.now += sec(601);
-  t.check(g.post({ action: "otp-send", email: many[35] }).ok === true, "otp-send: the global burst clears after 10 minutes");
+  t.check(g.post({ action: "otp-send", email: many[45] }).ok === true, "otp-send: the global burst clears after 10 minutes");
   const h = load(); h.setList(many.join(","));
   t.check(h.sent.length === 0 && (() => { const r = h.post({ action: "otp-send", email: many[0] }); return r.ok && h.sent.length === 1; })(), "otp-send: mail quota is counted only for sent mails");
 }

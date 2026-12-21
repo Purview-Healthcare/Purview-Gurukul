@@ -94,8 +94,9 @@ const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
 const OTP_MINUTES = 10;        // an OTP works this long
 const OTP_TRIES = 5;           // wrong guesses before it is cancelled
 const OTP_GAP = 60;            // seconds before the same person can ask the same supervisor again
-const OTP_PER_HOUR = 6;        // OTP requests to one email ID per hour, counted apart for assessments and for the Dashboard sign-in
-const OTP_BURST = 20;          // OTP requests for everyone together in any 10 minutes (listed or not, so "busy" never tells who is approved)
+const OTP_PER_HOUR = 6;        // per hour: Dashboard sign-in OTPs to one email ID, and assessment OTPs for one team member to one supervisor
+const OTP_PER_SUPERVISOR = 60; // assessment OTPs to one supervisor per hour, all team members together (a training batch asks at once)
+const OTP_BURST = 40;          // OTP requests for everyone together in any 10 minutes (listed or not, so "busy" never tells who is approved)
 const OTP_REPLY_MS = 2500;     // every accepted OTP request answers after at least this long (plus a little at random), mail or no mail
 const OTP_REPLY_JITTER = 500;  // ...up to this much more, at random
 const ACCESS_HOURS = 12;       // how long a supervisor's own Dashboard sign-in lasts
@@ -247,7 +248,11 @@ function otpSend_(d) {
      other people (or made-up names) can never stop a supervisor signing in to the Dashboard */
   const countKey = "otpcount:" + email + (self ? "#self" : "");
   const count = window_(cache, countKey, 3600);
-  if (count.n >= OTP_PER_HOUR) return { ok: false, error: "limit" };
+  if (count.n >= (self ? OTP_PER_HOUR : OTP_PER_SUPERVISOR)) return { ok: false, error: "limit" };
+  /* one team member can ask one supervisor only OTP_PER_HOUR times an hour, so one person cannot use up the supervisor's count */
+  const personKey = self ? "" : "otpperson:" + email + "|" + name.toLowerCase();
+  const person = self ? null : window_(cache, personKey, 3600);
+  if (person && person.n >= OTP_PER_HOUR) return { ok: false, error: "limit-person" };
   const burst = window_(cache, "otpburst", 600);
   if (burst.n >= OTP_BURST) return { ok: false, error: "busy" };
 
@@ -289,6 +294,7 @@ function otpSend_(d) {
   cache.put("otp:" + email + ":" + rid, JSON.stringify({ s: salt, h: h, t: 0, x: until, n: name, p: self ? "self" : "assess" }), OTP_MINUTES * 60);
   cache.put(gapKey, "1", OTP_GAP);
   windowAdd_(cache, countKey, 3600, count);
+  if (person) windowAdd_(cache, personKey, 3600, person);
   windowAdd_(cache, "otpburst", 600, burst);   // every accepted request counts, listed or not: "busy" never tells who is approved
   /* the same wait with or without a mail: how long the answer takes never tells who is approved */
   const pad = OTP_REPLY_MS + Math.floor(Math.random() * OTP_REPLY_JITTER) - (Date.now() - started);
