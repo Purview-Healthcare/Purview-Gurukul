@@ -515,6 +515,7 @@ details.day.bra>summary{background:linear-gradient(110deg,#1f3b57,#2f5f86)}
 .braguidebox li{margin:3px 0}
 .braguidebox .muted,.certproc .braguidebox span.muted{color:var(--ink-3);font-size:13px}
 .braguidebox p.muted{margin:4px 0 0}
+#certBraPick{color:var(--ink-3);font-size:13.5px;margin:10px 0 0}
 .brafirst,.braver2{font-size:13.5px;color:var(--ink-2);background:var(--card);border-left:3px solid var(--line-2);padding:6px 10px;margin:8px 0}
 .bratiles{display:flex;gap:10px;flex-wrap:wrap;flex:1 1 100%}
 .bratiles .certtile{flex:1 1 180px;padding:10px 12px}
@@ -1248,7 +1249,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
     <div class="certwho"><label for="certName">Your name</label><input class="fbin" id="certName" placeholder="Full name for your certificates" autocomplete="off"></div>
     <div class="certtiles" id="certTiles"></div>
     <div class="certproc" id="certProcRow" hidden><label for="certProc">Process</label><select id="certProc"></select><span>Each process has its own assessment, built from its playbook.</span></div>
-    <div class="certproc" id="certBraRow" hidden><div class="braguide" id="certBraGuide"></div><label>Brahmastra track</label><span>One assessment per role, built from the Brahmastra tab.</span><div class="bratiles" id="certBra"></div></div>
+    <div class="certproc" id="certBraRow" hidden><div class="braguide" id="certBraGuide"></div><label>Which certificate do you want to start?</label><span>Pick one: AR user, AR supervisor, Posting user or Posting supervisor.</span><div class="bratiles" id="certBra"></div><p class="muted" id="certBraPick">Pick a certificate above to see its test.</p></div>
     <div class="certproc" id="certSpecRow" hidden><label for="certSpec">Specialty</label><select id="certSpec"></select><span>Each specialty track has its own assessment, built from its modules.</span></div>
     <div id="certPanes"></div>
     <p class="certnote">Records live on this device only; there is no backend. The signed printout is the record of certification, so keep it with the trainee’s file. Reset: clear the browser data for this site.</p>
@@ -2710,7 +2711,7 @@ braLive().forEach(c=>{
 CERT_DEFS.push({k:"final",kind:"train",title:"Final readiness test",label:"final readiness test",quizLabel:"the final readiness test",idp:"F",build:buildFinalCert,about:finalAbout,covers:finalCovers,extra:finalAreasHTML,weak:finalWeakAreas,weakPct:70});
 const CERT_BY={}; CERT_DEFS.forEach(d=>{ CERT_BY[d.k]=d; });
 const CERT_TILES=[["rcm","Step 1 · Training","RCM Basics"],["denials","Step 2 · Training","Denial management"],["proc","Step 3 · Each process","Process training"],["qa","Step 4 · Each process","QA certification"],["spec","Add-on · Each specialty","Specialty training"],["bra","Add-on · Brahmastra","Brahmastra"],["final","Step 5 · Core training","Final readiness test"]];
-let CERT_TILE="rcm", CERT_PROC=(sopClients()[0]||{}).id||"", CERT_SPEC=(specTracks()[0]||{}).id||"", CERT_BRA=(braLive()[0]||{}).id||"";
+let CERT_TILE="rcm", CERT_PROC=(sopClients()[0]||{}).id||"", CERT_SPEC=(specTracks()[0]||{}).id||"", CERT_BRA="";
 function certKey(tile){ return tile==="proc"||tile==="qa"?tile+":"+CERT_PROC:tile==="spec"?"spec:"+CERT_SPEC:tile==="bra"?"bra:"+CERT_BRA:tile; }
 function certCurrent(){ return CERT_BY[certKey(CERT_TILE)]||null; }
 function qaStats(c,pid){ const q=c.qa[pid]||{}, rows=q.rows||[], n=rows.length; return {q:q,rows:rows,n:n,avg:n?rows.reduce((a,r)=>a+Number(r.score),0)/n:0}; }
@@ -2787,6 +2788,7 @@ function certShow(tile){
   $("#certSpecRow").hidden=tile!=="spec";
   $("#certBraRow").hidden=tile!=="bra";
   $$("#certBra .certtile[data-bra]").forEach(b=>{ const on=b.dataset.bra===CERT_BRA; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on?"true":"false"); });
+  $("#certBraPick").hidden=!!CERT_BRA;
   if(CERT_PROC) $("#certProc").value=CERT_PROC;
   if(CERT_SPEC) $("#certSpec").value=CERT_SPEC;
   const k=certKey(tile);
@@ -3061,8 +3063,8 @@ function certBuild(){
   $("#certTiles").innerHTML=tiles.map(t=>'<button class="certtile" data-t="'+t[0]+'" aria-pressed="false"><span class="ctk">'+esc(t[1])+'</span><b>'+esc(t[2])+'</b><span class="cts"></span></button>').join("");
   $("#certTiles").classList.toggle("five",tiles.length===5); $("#certTiles").classList.toggle("six",tiles.length===6); $("#certTiles").classList.toggle("seven",tiles.length===7);
   /* Brahmastra: one tile per role track; a track marked Coming soon is shown but cannot be started */
-  $("#certBra").innerHTML=braTracks().map(c=>c.soon?'<button class="certtile" disabled aria-disabled="true" data-soon="'+esc(c.id)+'"><span class="ctk">Coming soon</span><b>'+esc(c.cert)+'</b><span class="cts">Not open yet</span></button>':
-    '<button class="certtile" data-bra="'+esc(c.id)+'" aria-pressed="false"><span class="ctk">'+esc(c.who)+'</span><b>'+esc(c.cert)+'</b><span class="cts"></span></button>').join("");
+  $("#certBra").innerHTML=braTracks().map(c=>c.soon?'<button class="certtile" disabled aria-disabled="true" data-soon="'+esc(c.id)+'"><b>'+esc(c.short)+'</b><span class="ctk">Coming soon</span><span class="cts">Not open yet</span></button>':
+    '<button class="certtile" data-bra="'+esc(c.id)+'" aria-pressed="false" title="'+esc(c.cert)+'"><b>'+esc(c.short)+'</b><span class="ctk">'+esc(c.who)+'</span><span class="cts"></span></button>').join("");
   $$("#certBra .certtile[data-bra]").forEach(b=>b.addEventListener("click",()=>{ CERT_BRA=b.dataset.bra; certShow("bra"); }));
   $("#certBraGuide").innerHTML=$("#braGuide").innerHTML=braGuideHTML();   // here, after CERT_PASS is set
   $$(".brarule").forEach(e=>{ e.textContent=CERT_PASS+"% or more in total and "+Math.round(BRA_STEP_PASS*100)+"% or more in every step"; });

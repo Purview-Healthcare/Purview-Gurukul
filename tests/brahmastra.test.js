@@ -501,12 +501,15 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     await p.click('#certTiles .certtile[data-t="bra"]'); await p.waitForTimeout(100);
     const st = await p.evaluate(() => ({ row: !document.getElementById("certBraRow").hidden,
       tiles: [...document.querySelectorAll("#certBra .certtile")].map(b => ({ t: b.querySelector("b").textContent, dis: b.disabled, soon: /Coming soon/.test(b.textContent) })),
-      pane: document.querySelector(".certpane:not([hidden])").dataset.k, keys: CERT_DEFS.map(d => d.k).filter(k => /^bra:/.test(k)),
+      pane: (document.querySelector(".certpane:not([hidden])") || { dataset: {} }).dataset.k || null, pick: !document.getElementById("certBraPick").hidden, ask: document.querySelector("#certBraRow > label").textContent, keys: CERT_DEFS.map(d => d.k).filter(k => /^bra:/.test(k)),
       guide: document.getElementById("certBraGuide").textContent, guideOpen: !!document.querySelector("#certBraGuide details[open]"), tile: document.querySelector('#certTiles .certtile[data-t="bra"] .cts').textContent }));
     t.check(!st.guideOpen, "on Certification the guide starts closed, so the track tiles come first", st.guideOpen);
     t.check(/Which Brahmastra certificate do I take\?/.test(st.guide) && /AR backups: “Brahmastra: AR user”, then “Brahmastra: AR supervisor, account leader and AR backup”/.test(st.guide), "the Certification Brahmastra row shows the certificate guide, with AR backups taking both", st.guide);
     t.check(/AR user Not started · AR supervisor Not started/.test(st.tile), "the main Brahmastra tile shows the status of both role tracks", st.tile);
-    t.check(st.row && st.pane === "bra:ar", "the Brahmastra tile opens the AR user assessment first, with a row of track tiles", st);
+    t.check(st.row && st.pane === null && st.pick && /Which certificate do you want to start\?/.test(st.ask), "the Brahmastra tile asks which certificate to start and opens none until one is picked", st);
+    t.check(st.tiles.filter(x => !x.soon).map(x => x.t).join() === "AR user,AR supervisor,Posting user,Posting supervisor", "the four choices are AR user, AR supervisor, Posting user and Posting supervisor", st.tiles);
+    await p.click('#certBra .certtile[data-bra="ar"]'); await p.waitForTimeout(80);
+    t.check(await p.evaluate(() => document.querySelector(".certpane:not([hidden])").dataset.k === "bra:ar" && document.getElementById("certBraPick").hidden), "picking AR user shows its test and hides the pick hint");
     const soon = st.tiles.filter(x => x.soon);
     t.check(soon.length === 1 && soon.every(x => x.dis) && /Submission/.test(soon[0].t) && st.tiles.some(x => /Posting user/.test(x.t) && !x.soon && !x.dis), "Submission shows as a Coming soon tile that is disabled; Posting user is a live tile", st.tiles);
     t.check(st.keys.join() === "bra:ar,bra:sup,bra:posting,bra:postsup", "Coming soon tracks have no assessment to start; Posting user has one", st.keys);
