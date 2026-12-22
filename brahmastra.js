@@ -349,6 +349,9 @@ function BRAHMASTRA_SKILLS_HTML(picks){
 /* a must-know skill (critical): the test asks these before the others */
 function BRAHMASTRA_MUST(x){ const c=x&&x.comp&&BRAHMASTRA_COMPETENCIES.find(k=>k.id===x.comp); return !!(c&&c.critical); }
 const BRAHMASTRA_UPDATES=[
+ {date:"2026-12-22",by:"Gurukul",title:"EOB scenarios in both Posting certificates",
+  summary:"Each Posting certificate test of 30 now has 6 EOB scenarios made fresh every time, with made-up amounts: allowed, paid, patient responsibility and the adjustment. Posters say what they pick and what happens next: the amounts check, Completed and Payment posted, a balance left, a credit, Post it again, a refusal, the ledger Next step (Posted - closed, Posted - balance left, Denial) and the More choices. Posting leads clear an amounts review, check a poster's posting and decide Supervisor review rows. The practice rounds have them too.",
+  lessons:["bra-post-complete","bra-post-choices","bra-post-ledger","bra-ps-handoffs","bra-ps-ledger","bra-ps-review"]},
  {date:"2026-12-22",by:"Brahmastra docs",title:"The Posting supervisor and team lead certificate is open",
   summary:"Posting desk supervisors, team leads and posting backups now have their own track and certificate, Brahmastra: Posting supervisor and team lead (it lives in brahmastra-postsup.js). Ten topics follow the posting lead's day: your bar and the morning desk check, Floor now, Share out, assigning, holds and backups, Supervisor review: amounts and the desk choices, claims from AR and Return to biller to Payment posting, the Ledger board, closing checks, Test mode and the EOB folder, deciding Supervisor review rows, giving rows to fix and Return to poster, the check-wise audit, rework and rebuttals, Team status, targets, the Posting Stack and SLA, team tasks, escalations, Files and Note templates, the client card, RACI and your limits. Each skill (42, 28 must-know) is taught and asked by task questions; the test has 30 questions, at least 2 in every step, and needs 80% in total and 50% in every step. Posting backups take Posting user first, then this one.",
   lessons:["bra-ps-day","bra-ps-floor","bra-ps-handoffs","bra-ps-ledger","bra-ps-review","bra-ps-rows","bra-ps-audit","bra-ps-reports","bra-ps-team","bra-ps-setup"]},
@@ -2643,7 +2646,8 @@ BRAHMASTRA_SCEN.stories=ST; BRAHMASTRA_SCEN.next=NEXT; BRAHMASTRA_SCEN.eob=EOBQ;
    One assessment per live role track. Passing it means the person can use Brahmastra in full:
    - 30 questions when the track has at least 100 questions of its own (not claim scenarios), else 25;
    - every step of the work day (BRAHMASTRA_STEPS) has at least 2 questions, then every topic, then must-know skills;
-   - a fixed share of fresh claim scenarios (BRAHMASTRA_SCEN.share: 9 of 30 for AR user, 7 of 30 for supervisor);
+   - a fixed share of fresh claim scenarios (BRAHMASTRA_SCEN.share: 9 of 30 for AR user, 7 of 30 for supervisor,
+     6 of 30 EOB scenarios for each Posting certificate, made in brahmastra-postsup.js);
    - cleared only with CERT_PASS (80%) or more in total AND 50% or more in every step.
    The practice round uses the same build and the same rule, and saves nothing.
    These functions use helpers of index.html (shuffle, spreadPick, authored, areaStats, esc, listJoin); they run
@@ -2669,12 +2673,12 @@ function buildBraCert(c,n){
   const nc=x=>!x.comp||(!has("comp",x.comp)&&!freshComp.has(x.comp)), fit=p=>p.find(x=>nc(x)&&BRAHMASTRA_MUST(x))||p.find(nc), best=p=>fit(p)||p[0];
   const onStep=s=>picks.filter(x=>x.s===s).length+fresh.filter(x=>x.s===s).length;
   /* 1. at least BRA_STEP_MIN questions in every step (a fresh scenario counts), one round at a time, so a short
-     round still reaches every step; 2. one for every topic not yet asked, from the step asked least;
+     round still reaches every step; 2. one for every topic not yet asked (a fresh scenario on it counts), from the step asked least;
      3. the rest dealt by step, must-know skills not yet asked first, the biggest steps first */
   for(let r=1;r<=BRA_STEP_MIN;r++) for(const s of shuffle(steps)){ if(picks.length>=need) break; if(onStep(s)>=r) continue;
     const pool=shuffle(rest.filter(x=>x.s===s&&free(x))); if(pool.length) add(fit(pool.filter(x=>!has("l",x.l)))||best(pool)); }
   const lessons=c.modules.flatMap(m=>m.lessons.map(l=>l.id)).filter(id=>rest.some(x=>x.l===id));
-  for(const l of shuffle(lessons)){ if(picks.length>=need) break; if(has("l",l)) continue;
+  for(const l of shuffle(lessons)){ if(picks.length>=need) break; if(has("l",l)||fresh.some(x=>x.l===l)) continue;
     const pool=shuffle(rest.filter(x=>x.l===l&&free(x))).sort((a,b)=>onStep(a.s)-onStep(b.s)); if(pool.length) add(best(pool)); }
   const nm=x=>nc(x)&&BRAHMASTRA_MUST(x), any=()=>true;
   for(const f of [nm,nm,nc,nc,nc,any]){ if(picks.length>=need) break; const groups=steps.map(s=>rest.filter(x=>x.s===s&&free(x)&&f(x))).sort((a,b)=>b.length-a.length);
@@ -2697,7 +2701,7 @@ function braPassed(picks){ const n=(picks||[]).length, ok=(picks||[]).filter(p=>
 function braAbout(c){
   const n=braQCount(c), k=braScenCount(c,n), steps=braSteps(c);
   if(!n) return "This track has no assessment questions yet.";
-  return n+" scenario questions on Brahmastra for "+c.name+" ("+c.who+")"+(k?", "+k+" of them claim scenarios made fresh each time (which SAAG, what happens next, the EOB paths and the next step)":"")+". "+
+  return n+" scenario questions on Brahmastra for "+c.name+" ("+c.who+")"+(k?", "+k+" of them "+((BRAHMASTRA_SCEN.what||{})[c.id]||"claim scenarios made fresh each time (which SAAG, what happens next, the EOB paths and the next step)"):"")+". "+
     (steps.length?"They follow the work day, step by step, with at least "+BRA_STEP_MIN+" questions in every step: "+listJoin(steps)+". To clear it you need "+CERT_PASS+"% or more in total AND "+Math.round(BRA_STEP_PASS*100)+"% or more in every step. A step below "+Math.round(BRA_STEP_PASS*100)+"% means Not yet, and the result names the topics to read again.":"They are spread across its "+c.modules.length+" modules.")+
     " Brahmastra version: "+BRAHMASTRA_VERSION.label+".";
 }

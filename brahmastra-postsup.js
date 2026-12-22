@@ -2,6 +2,8 @@
    It lives in its own file only because brahmastra.js is near the 600 KB limit a single file may have (tests/speed.test.js).
    It loads right after brahmastra.js and adds to the same lists: BRAHMASTRA_STEPS, BRAHMASTRA_STEP_CAN,
    BRAHMASTRA_COMPETENCIES, BRAHMASTRA_TRACKS (before the Coming soon tracks) and BRAHMASTRA_QUIZ.
+   At its end it also holds the Posting EOB scenarios of both Posting certificates (posting and postsup), made fresh
+   for each test through BRAHMASTRA_SCEN.make, 6 of every 30 questions.
    Update it the same way as brahmastra.js (its top comment): change the lessons, then the questions that test them,
    then the skills. Same rules: very simple English, no em dashes, no staff names, no email or web addresses, no
    client contacts, no PHI, made-up amounts and dates only. */
@@ -197,7 +199,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   body:[
    "**Team tasks.** + Add task: the client, received from (Client, Manager or Internal), the scope (Payment posting), the task and a description, the TAT (24 or 72 working hours, other hours, or a date), the count and who does it (split evenly; each share can change, but the shares must add up to the count), and files. Cards: Open, Due in the next 4 hours, Past TAT, Done · 7 days. On a task: Remind, Can't close yet, Edit or reassign, Close the task. People Update with the count done, the status and a comment.",
    "**Escalation tracker.** Work › Escalation tracker: one register per client. Every field is needed to log one (type, department, client, location, received date, raised by, reported to, responding person, channels, the email subject or a short title, the description, a comment). Open over 24 hours, the row turns red and the team lead gives the reason and the expected close date. To close: Error (Y/N), review date, rework completed, root cause, corrective and preventive action and the close date. Save stays off until everything is there. It counts on the SLA Escalations KPI.",
-   "**Files.** Work › Files: a folder per client per month with Inventory and Production (one file per team: AR, Posting, Submission, Rejections), each row with Source: Brahmastra or Manual. The client card's Files table has the Posting ledger, Posting QA and EOB folder lines, each with Open, Sync now or Copy path; Edit (the admin or the client's team lead) to create a new ledger or select one from OneDrive.",
+   "**Files.** Work › Files: a folder per client per month with Inventory and Production (one file per team: AR, Posting, Submission, Rejections), each row with Source: Brahmastra or Manual. The client card's Files table has the Posting ledger, Posting QA and EOB folder lines, each with Open, Sync now or Copy path; Edit (the admin or the client's team lead) to create a new ledger or select one from the cloud.",
    "**Note templates.** Manage › Note templates, For: AR billers / Posters / Submission. A posting team lead writes and changes only their own desk's (For: Posters). Posters use Insert a template under the desk comment box."
   ],
   remember:"Team task: client, scope Payment posting, TAT, count split that adds up, people. Escalation: every field; over 24 hours the team lead gives reason and date; close with Error (Y/N), root cause, corrective and preventive. Files: month folders. Templates For: Posters.",
@@ -393,7 +395,7 @@ add(M3,"bra-ps-ledger",[
   ["Team · compare counts desk work.","The bell holds notices.","SLA is not the posting total."],
   "Every box and bar of the console is a filter too."],
  [3,10,"You want to see everything that happened to one ledger line: decisions, rows given to fix, returns and audits. What do you open?",
-  "History under the row number on the Ledger board (Operations and Audit tabs)",["The claim page in AR only","The OneDrive file's version history","Manage › Team"],
+  "History under the row number on the Ledger board (Operations and Audit tabs)",["The claim page in AR only","The sheet's own version history in the cloud","Manage › Team"],
   ["A line may have no AR claim; History works anyway.","The sheet history does not show Brahmastra's steps.","Team lists people."],
   "Operations: reads, decisions, given to fix, done, came back, returned, sent to AR. Audit: audits, fixes, rebuttals."],
  [3,11,"You open the Ledger board and no tick boxes show. A line explains why. What is one real reason?",
@@ -714,3 +716,184 @@ add(M5,"bra-ps-setup",[
   "A new ledger starts in Test mode."]
 ]);
 })();
+
+/* ══════════════ Posting claim scenarios (made fresh, for the Posting certificates) ══════════════
+   An EOB with made-up amounts: allowed, paid, patient responsibility (deductible, co-insurance or co-pay) and the
+   adjustment. The poster says what they pick and what happens next: Completed (closed as Payment posted), a balance
+   left, a credit, a refusal, supervisor review, the ledger Next step (Posted - closed, Posted - balance left, Denial,
+   Credit / overpayment) and the More choices. The posting lead checks a posting, clears an amounts review and decides
+   Supervisor review rows. BRAHMASTRA_SCEN.make("posting" or "postsup", n) gives them; share: 6 of every 30.
+   Every fact here is in the lessons they link to (bra-post-complete, -choices, -ledger; bra-ps-handoffs, -ledger, -review). */
+(function(){
+if(typeof BRAHMASTRA_SCEN==="undefined") return;
+function rng(seed){ if(seed==null) return Math.random; let a=seed>>>0; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
+const $=n=>"$"+n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,","), r2=n=>Math.round(n*100)/100;
+const fd=d=>String(d.getUTCMonth()+1).padStart(2,"0")+"/"+String(d.getUTCDate()).padStart(2,"0")+"/"+d.getUTCFullYear();
+const pick=(R,a)=>a[Math.floor(R()*a.length)];
+/* an EOB: billed B = paid + adjustment + patient responsibility, so it balances to $0.00 */
+function eob(R){ const ri=(a,b)=>a+Math.floor(R()*(b-a+1));
+  const B=ri(24,360)*5, A=r2(B*ri(50,85)/100), PR=Math.min(ri(2,16)*5,Math.floor(A/3)), P=r2(A-PR), dos=new Date(Date.UTC(2026,ri(0,9),ri(1,28)));
+  return {ri:ri,B:B,A:A,PR:PR,P:P,adj:r2(B-A),pr:pick(R,["co-insurance","deductible","co-pay"]),dos:fd(dos),chk:String(ri(100000,999999)),
+    head:"Claim for DOS "+fd(dos)+", billed "+$(B)+". "}; }
+const amt=e=>"allowed "+$(e.A)+", paid "+$(e.P)+", "+e.pr+" "+$(e.PR)+" and adjustment "+$(e.adj)+" (CO-45)";
+const cid=(tr,n)=>{ const k=BRAHMASTRA_COMPETENCIES.find(c=>c.track===tr&&c.id.endsWith("-"+String(n).padStart(2,"0"))); return k?k.id:""; };
+const Q=(v,s,l,n,q,correct,wrongs,whyNot,ex)=>({v:v,s:s,l:l,n:n,q:q,correct:correct,wrongs:wrongs,whyNot:whyNot,ex:ex});
+const CS="Posting a hand-off", NO="Cannot post yet", LR="Ledger rows", SR="Sync and review", HC="bra-post-complete", HM="bra-post-choices", HL="bra-post-ledger";
+
+/* the Completed form: the amounts check and what happens when you save */
+const DONE=[
+ R=>{ const e=eob(R); return Q("pass",CS,HC,14,e.head+"You open Completed on a With EOB hand-off. The EOB says "+amt(e)+". Do the amounts pass the check, and what do you do?",
+  "They pass: Allowed = Paid + Patient responsibility. Fill the Posted date and the Check / EFT number, then save Completed",
+  ["They fail: the adjustment must be added in, so send it to supervisor review","They fail: Paid must equal Billed, so pick Need assistance from AR","They pass only after you move the adjustment into Write-off"],
+  ["The adjustment is not part of the check. Here "+$(e.A)+" = "+$(e.P)+" + "+$(e.PR)+".","Paid is never checked against Billed on the desk.","Nothing needs moving. The adjustment stays the adjustment, with its reason (CO-45)."],
+  "The amounts check is Allowed = Paid + Patient responsibility (deductible + co-insurance + co-pay), to the cent. The adjustment is not part of it."); },
+ R=>{ const e=eob(R), cut=Math.min(e.ri(2,8)*5,Math.floor(e.P/4)), P2=r2(e.P-cut); return Q("cut",CS,HC,15,e.head+"The EOB says allowed "+$(e.A)+", paid "+$(P2)+" and "+e.pr+" "+$(e.PR)+": the payer cut "+$(cut)+" as a late filing penalty. You recheck the EOB and it really says so. What do you do?",
+  "Write why and press Send to supervisor review: the hand-off stays open with the posting supervisor, not posted",
+  ["Type paid "+$(e.P)+" so it adds up, then save Completed","Add the "+$(cut)+" to the adjustment so it adds up","Pick Need assistance from AR with the reason Amount mismatch"],
+  ["Post what the EOB says. A changed paid amount posts money that never came.","The adjustment is not part of the check, so it cannot make it add up.","AR did nothing wrong: the EOB itself shows these amounts. Amounts that do not add up go to supervisor review."],
+  "When Allowed is not Paid + Patient responsibility and the EOB really says so, write why and press Send to supervisor review. It is not posted and not blocked."); },
+ R=>{ const e=eob(R); return Q("zero",CS,HC,16,e.head+"You post the EOB: "+amt(e)+". The check passes and Balance after posting shows $0.00. What happens when you save Completed?",
+  "The claim closes as Payment posted (Posting Closed), and its notes lock for everyone",
+  ["It goes to the AR team lead with a balance left","It waits in the posting supervisor's review","It reopens for the AR biller as Posted: pending AR review to close"],
+  ["Nothing is left, so there is no balance to send.","Supervisor review is for amounts that do not add up. These add up.","That is the ledger route. The desk's Completed closes the claim itself."],
+  "Paid in full: Balance after posting $0, no reason or action. The claim closes as Payment posted and its notes lock."); },
+ R=>{ const e=eob(R), L2=e.ri(8,40)*5; return Q("left",CS,HC,17,"Claim for DOS "+e.dos+", two lines, billed "+$(e.B+L2)+". The EOB pays line 1 ("+amt(e)+") and denies line 2 for a missing authorization, so Balance after posting shows "+$(L2)+". How do you finish it?",
+  "Pick a Reason (Authorization issue) and a Next action (Need AR assistance), then save Completed: it is posted and goes to the client's AR team lead with the balance left",
+  ["Pick No action needed, so the claim closes","Save Completed with no reason: it closes as Payment posted","Leave it In process until the payer pays line 2"],
+  ["No action needed is only for Claim already posted, with the confirm tick.","A balance left needs a Reason and a Next action. It never closes as posted.","In process posts nothing and keeps the TAT running. Post the payment and send the balance on."],
+  "A balance left: pick a Reason and a Next action. The payment is posted and the claim goes to the client's AR team lead with the balance left."); },
+ R=>{ const e=eob(R), bal=r2(e.P*e.ri(40,85)/100); return Q("credit",CS,HC,19,e.head+"The balance on the claim is "+$(bal)+", but the EOB pays "+$(e.P)+". Completed is refused: paid is more than the balance. What do you do?",
+  "Tick This is a credit / overpayment and write a comment: it goes to the AR team lead for review",
+  ["Type paid "+$(bal)+" so it saves","Tick Post it again (this is a second payment)","Pick Need assistance from EV"],
+  ["Post what the EOB says. The extra money must be seen, not hidden.","Post it again is for a second payment with the same Check / EFT number.","EV checks coverage and eligibility, not money."],
+  "Paid more than the balance is refused unless you tick This is a credit / overpayment and write a comment. It goes to the AR team lead for review."); },
+ R=>{ const e=eob(R); return Q("posted",CS,HC,18,e.head+"The EOB pays "+$(e.P)+" on check # "+e.chk+", but the practice system shows this payment was already posted from that check. What do you do?",
+  "Pick the reason Claim already posted and No action needed, tick I confirm it was already posted (check # "+e.chk+"), and save: it closes as posted",
+  ["Tick Post it again and post it a second time","Send it to supervisor review","Write the whole "+$(e.P)+" off on the form"],
+  ["Post it again is for a true second payment. This money is already posted.","Supervisor review is for amounts that do not add up.","Nothing is written off: the payment is already in the books."],
+  "No action needed is only for the reason Claim already posted, with the tick I confirm it was already posted. Then the claim closes as posted."); },
+ R=>{ const e=eob(R), b=r2(e.ri(4,20)*5); return Q("again",CS,HC,20,e.head+"You posted "+$(e.P)+" for line 1 from EFT # "+e.chk+" last week. The same EFT now pays "+$(b)+" more for line 2, a true second payment. Completed is refused: same claim, same EFT number. What do you do?",
+  "Tick Post it again (this is a second payment), then save Completed",
+  ["Change one digit of the EFT number so it saves","Pick Claim already posted and No action needed","Tick This is a credit / overpayment"],
+  ["Never change the Check / EFT number. It must match the EOB.","This money was not posted before. Claim already posted would leave it unposted.","It is not more than the balance. It is a second payment."],
+  "The same claim with the same Check / EFT number is refused until you tick Post it again (this is a second payment)."); },
+ R=>{ const e=eob(R); return Q("neg",CS,HC,20,e.head+"The payer took back "+$(e.P)+" it paid earlier. You type a negative paid amount (minus "+$(e.P)+") on Completed. What happens?",
+  "It is refused: a negative payment is not posted here. Reversals are done in the practice system",
+  ["It saves and lowers the posted total","It saves as a credit / overpayment","It goes to supervisor review"],
+  ["A negative payment or write-off is refused on the form.","A credit is money paid over the balance, not money taken back.","Supervisor review is for amounts that do not add up. A negative amount is refused first."],
+  "A negative payment or write-off is refused. Reversals are done in the practice system."); }
+];
+/* the ledger row: which Next step, and what Brahmastra does with it */
+const LEDGER=[
+ R=>{ const e=eob(R); return Q("lclosed",LR,HL,34,e.head+"You type a Posting ledger row from the EOB: "+amt(e)+", write-off $0.00, the Check / EFT # and dates filled. Which Next step do you pick?",
+  "Posted - closed",["Posted - balance left","Poster to check","Credit / overpayment"],
+  ["Billed - Paid - Adjustment - Write-off - Patient resp = $0.00. Nothing is left.","Poster to check is for a row the supervisor must look at. Nothing is unclear here.","Paid is not more than allowed. There is no credit."],
+  "Posted - closed must balance: Billed - Paid - Adjustment - Write-off - Patient resp = $0.00, and Patient resp = Deductible + Co-insurance + Co-pay."); },
+ R=>{ const e=eob(R); return Q("lsync",SR,HL,36,e.head+"Your Posted - closed row ("+amt(e)+") is read on a Live ledger and passes every closing check. What happens to the claim in AR?",
+  "It is marked Posted · pending AR review to close: the AR biller checks every CPT and closes it",
+  ["It closes in AR at once","It waits in Supervisor review","Nothing, until the next inventory file"],
+  ["The ledger never closes an AR claim by itself.","A passing Posted - closed row does not need the supervisor.","It is marked at the next read (every 2 minutes, or Sync now)."],
+  "The ledger never closes an AR claim. A passing Posted - closed row marks it Posted · pending AR review to close, and the AR biller closes it. The desk's Completed does close the claim."); },
+ R=>{ const e=eob(R); return Q("lopen",SR,HL,35,e.head+"You pick Posted - closed for a row ("+amt(e)+") but leave the Check / EFT date empty. What does Brahmastra do at the next read, and what do you do?",
+  "It is Kept open with the problem in the row: fill the Check / EFT date in the sheet, then Sync now",
+  ["It closes anyway, because the money balances","It waits in Supervisor review for the date","Type the date in the purple Brahmastra columns"],
+  ["Check / EFT #, Check / EFT date and Posted date are closing checks. A missing one keeps the row open.","Only a row whose only problems are the sums goes to Supervisor review.","Never type in the purple Brahmastra columns."],
+  "A failed closing check is Kept open with the problem in the row. Fix the sheet, then Sync now."); },
+ R=>{ const e=eob(R); return Q("ldenial",LR,HL,31,e.head+"The EOB pays $0.00: the claim is denied with code CO-197 (no authorization). How do you put it on the ledger?",
+  "Next step Denial with the Denial code, and save the EOB in the client's EOB folder with the Claim # in the file name",
+  ["Posted - closed, because nothing was paid","Denial, and upload the EOB into Brahmastra on the claim","Denial, and keep the EOB on your own computer"],
+  ["Posted - closed must balance to $0.00. A denial leaves the whole "+$(e.B)+".","Nothing is uploaded into Brahmastra. The EOB goes in the client's EOB folder.","Until the file is in the EOB folder the row says EOB missing, and the supervisor's action on it is skipped."],
+  "A Denial row needs the Denial code, and its EOB in the client's EOB folder (Production › Payment posting › EOB) with the Claim # in the file name."); },
+ R=>{ const e=eob(R); return Q("lback",LR,HL,38,"The payer takes back "+$(e.P)+" on a claim you posted last month (a charge back). You type the paid amount below 0 on a Posted - closed row. What does Brahmastra say?",
+  "A charge back leaves a balance: pick Posted - balance left",
+  ["Nothing: the row closes the claim again","It turns the row into Credit / overpayment","It deletes last month's row"],
+  ["Paid must be 0 or more on Posted - closed. A charge back cannot close.","A credit is money paid over the balance, not money taken back.","Nothing deletes rows. Last month's row stays as it is."],
+  "Paid below 0 on Posted - closed says: A charge back leaves a balance: pick Posted - balance left."); },
+ R=>{ const e=eob(R), L2=e.ri(8,40)*5; return Q("lleft",SR,HL,37,"Claim for DOS "+e.dos+", billed "+$(e.B+L2)+". Line 1 is paid ("+amt(e)+"). Line 2 is still being processed, so "+$(L2)+" is left. Which Next step, and where does the row go?",
+  "Posted - balance left with a Reason; once its checks pass it waits in Supervisor review",
+  ["Posted - closed: AR will see the balance anyway","Posted - balance left: it goes straight to the AR biller","Poster to check: it goes to AR the same day"],
+  ["Posted - closed must balance to $0.00. "+$(L2)+" is left.","Rows sent on do not go straight to AR. They wait in Supervisor review.","Poster to check goes to the desk's To check list. Nothing changes in AR."],
+  "Posted - balance left needs a Reason. Need AR or client assistance, Denial, Posted - balance left and Credit / overpayment rows wait in Supervisor review once their checks pass."); }
+];
+/* More ▾: when you cannot post yet */
+const MORE=[
+ R=>{ const e=eob(R); return Q("wrongeob",NO,HM,24,e.head+"A With EOB hand-off has an EOB attached, but it is for another patient and another DOS. What do you pick?",
+  "More ▾ › Need assistance from AR, reason Wrong EOB or wrong information from AR, with a comment saying exactly what AR must fix",
+  ["Need assistance from client, reason Need EOB / ERA from the client","Pending, until the right EOB shows up","Completed, with the amounts from the attached EOB"],
+  ["AR attached the wrong file, so AR fixes it. The claim goes back first on the biller's list today.","Pending posts nothing and nobody is asked to fix the file.","Never post from an EOB of another patient."],
+  "Need assistance from AR takes a reason and a comment. The claim goes back first on the biller's list today, and to the AR team leads' Needs attention › Sent back by Posting."); },
+ R=>{ const e=eob(R); return Q("deposit",NO,HM,26,e.head+"The ERA shows "+$(e.P)+" paid, but the deposit cannot be found. You need the deposit details from the client. What do you pick, and what happens?",
+  "Need assistance from client, reason Need payment / deposit details: it waits under Waiting on client with the TAT running; press Client answered when they reply",
+  ["Need assistance from client: the TAT stops until they answer","Can't close yet with a date, until the client answers","Need assistance from AR, reason Amount mismatch"],
+  ["Waiting on client keeps the TAT running.","Only a supervisor can hold a hand-off with Can't close yet.","The amounts are fine. The client has the deposit details, not AR."],
+  "Need assistance from client stays with you under Waiting on client. The TAT keeps running; when the client answers, Client answered puts it back in Open."); },
+ R=>{ const e=eob(R); return Q("ev",NO,HM,27,e.head+"The EOB says the coverage was not active on the DOS, and you want that checked before you post. What do you pick?",
+  "Need assistance from EV, with a comment on what to check: it stays on your desk as With EV and comes back as EV answered",
+  ["Need assistance from EV: it leaves your desk until EV closes it","Wrong department, to move it to EV","Need assistance from client, reason Need patient or account details"],
+  ["It stays on your desk as With EV, with the TAT running.","Wrong department is for a claim that needs another team, such as a resubmission. EV has its own choice.","Coverage on the DOS is what EV checks."],
+  "Need assistance from EV: a comment on what to check. It stays on your desk as With EV, cannot go to EV twice, and comes back as EV answered."); },
+ R=>{ const e=eob(R); return Q("dept",NO,HM,25,e.head+"AR sent it with Need to Post, but the EOB shows a denial for a wrong modifier: it needs a corrected claim, not a posting. What do you do?",
+  "Need assistance from AR with the reason Wrong department, saying it needs a resubmission",
+  ["Move it to the Submission desk yourself","Save Completed with $0.00 paid","Need assistance from client"],
+  ["A poster cannot move a claim to Submission.","Completed posts it. Nothing here is to post.","The client is not who corrects and resubmits the claim."],
+  "When the claim needs another team (a resubmission, not a posting), pick Wrong department and say where it should go. A poster cannot move it to Submission."); }
+];
+/* the posting lead: an amounts review and Supervisor review rows */
+const LH="Hand-offs that need you", LB="Ledger board", LS="Supervisor review", PH="bra-ps-handoffs", PL="bra-ps-ledger", PV="bra-ps-review";
+const LEAD=[
+ R=>{ const e=eob(R), cut=Math.min(e.ri(2,8)*5,Math.floor(e.P/4)), P2=r2(e.P-cut); return Q("amtrev",LH,PH,7,e.head+"A poster sends you a hand-off: Supervisor review: amounts. Allowed "+$(e.A)+", paid "+$(P2)+", "+e.pr+" "+$(e.PR)+"; the comment says the payer cut "+$(cut)+" as a penalty. The EOB shows the same. What do you do?",
+  "Tick I checked the amounts, write why, and mark it Completed (the balance-left rule still applies)",
+  ["Type paid "+$(e.P)+" so it adds up, then complete it","Use Return to poster with Error","Leave it: it posts by itself after the TAT"],
+  ["Post what the EOB says. A changed paid amount posts money that never came.","The poster was right to send it: the EOB really says so.","It stays open with you, not posted, until you act."],
+  "Supervisor review: amounts stays open with you. Check the EOB, tick I checked the amounts, write a comment, then complete it or send it for assistance."); },
+ R=>{ const e=eob(R), d=e.ri(1,9)*5; return Q("sums",LB,PL,12,e.head+"A Posted - closed row reads "+amt(e)+", but the poster typed the adjustment "+$(r2(e.adj+d))+": Billed - Paid - Adjustment - Write-off - Patient resp is not $0.00. Every other check passes. Where does the row go?",
+  "To Supervisor review, because its only problem is the sums",
+  ["Kept open with the problem in the row","Straight to AR as Posted · pending AR review to close","Nowhere: the sheet refuses the number"],
+  ["Kept open is for other failed checks. A row whose only problems are the sums goes to Supervisor review.","A row that does not balance never passes as Posted - closed.","The sheet takes it. Brahmastra checks it at the next read."],
+  "A failed closing check is Kept open with the problem in the row. A row whose only problems are the sums goes to Supervisor review instead."); },
+ R=>{ const e=eob(R); return Q("denial",LS,PV,18,e.head+"A Denial row (paid $0.00, CO-197) says Supervisor review: denial, EOB in the folder. The biller must work the denial. Which action do you pick?",
+  "Send to AR, with a comment: the claim goes to the AR team lead with the poster's reason and note and your comment",
+  ["As the poster said","Close: no help needed","Type Send to AR in the Supervisor column of the sheet"],
+  ["As the poster said needs a row the poster sent to AR or the client. This is a Denial row, so it is skipped.","Close means no help is needed: the AR biller only reviews and closes. A denial needs work.","You decide only on the Ledger board, never in the sheet."],
+  "Send to AR keeps the poster's reason and note and adds your comment. The claim shows Denial · pending biller review until the biller acts."); },
+ R=>{ const e=eob(R); return Q("poster",LS,PV,17,e.head+"A row has Next step Need AR assistance, reason Underpayment: the EOB pays "+$(e.P)+" and the contract pays more. You agree with the poster. What do you do?",
+  "Pick As the poster said, write a comment, and press Do each row's action: it goes to the AR team lead with the poster's note and your comment",
+  ["Pick As the poster said with no comment","Pick Close: no help needed","Ask the poster to change the Next step in the sheet to Send to AR"],
+  ["A comment is always needed. A row with no comment is on the skipped list.","Close means no help is needed. An underpayment needs AR to work it.","Send to AR is your decision on the board, not a Next step in the sheet."],
+  "Pick an Action and write a comment on each row, then Do each row's action (or tick rows and use one button). Read the skipped list after."); },
+ R=>{ const e=eob(R); return Q("missing",LB,PL,14,e.head+"A Denial row says EOB missing. You pick Send to AR and press Do each row's action. What happens, and what is the fix?",
+  "It is skipped: EOB missing. The EOB goes in the client's EOB folder with the Claim # in the file name, then Sync now",
+  ["It goes to AR without the EOB","It goes to AR, and AR uploads the EOB","The row is deleted"],
+  ["Your action on an EOB missing row is skipped.","Nothing is uploaded into Brahmastra. The EOB goes in the client's EOB folder.","Nothing deletes a row."],
+  "Until a file with the Claim # in its name is in the EOB folder, the row says EOB missing and your action on it is skipped."); },
+ R=>{ const e=eob(R); return Q("test",LB,PL,16,e.head+"A new client's ledger shows a Posted - balance left row in Supervisor review. You pick Send to AR, but the board's badge says Test mode. What happens?",
+  "It is refused: this ledger is in Test mode, so nothing changes in AR until the admin turns it Live",
+  ["It goes to AR as usual","It waits and goes to AR when the ledger turns Live","You turn the ledger Live, then it goes"],
+  ["In Test mode each row only shows what Brahmastra would do.","Your action is refused, not kept for later.","Only the admin turns a ledger Live, with a note."],
+  "Test mode: each row shows what Brahmastra would do and nothing changes in AR. Your actions are refused until the admin turns it Live."); }
+];
+/* a posting lead also checks a poster's posting: the Completed questions, asked for the poster */
+const KINDS={done:DONE,ledger:LEDGER,more:MORE,lead:LEAD};
+const MIX={posting:["done","ledger","more","done","ledger","done"],postsup:["lead","done","lead","lead","done","lead"]};
+const MOD={posting:{"bra-post-complete":"Brahmastra Posting hand-offs","bra-post-choices":"Brahmastra Posting hand-offs","bra-post-ledger":"Brahmastra Posting ledger"},
+ postsup:{"bra-ps-handoffs":"Brahmastra Posting lead hand-offs","bra-ps-ledger":"Brahmastra Posting lead ledger","bra-ps-review":"Brahmastra Posting lead ledger"}};
+function makePost(track,n,seed){
+  const R=rng(seed), out=[], seen={}, mix=MIX[track], off=Math.floor(R()*mix.length);
+  for(let i=off,tries=0;out.length<n&&tries<n*40;tries++){
+    const kind=mix[i%mix.length], x=pick(R,KINDS[kind])(R);
+    if(seen[x.v]||new Set([x.correct].concat(x.wrongs).map(o=>o.toLowerCase())).size!==4) continue;
+    seen[x.v]=1; i++;
+    const lead=track==="postsup"&&kind==="done";
+    out.push({c:track,scen:"post",kind:kind,s:lead?LH:x.s,l:lead?PH:x.l,t:MOD[track][lead?PH:x.l],comp:cid(track,lead?6:x.n),
+      q:(lead?"A poster on your desk asks you: ":"")+x.q,correct:x.correct,wrongs:x.wrongs,whyNot:x.whyNot,ex:x.ex});
+  }
+  return out;
+}
+const base=BRAHMASTRA_SCEN.make;
+BRAHMASTRA_SCEN.make=(track,n,seed)=>MIX[track]?makePost(track,n,seed):base(track,n,seed);
+BRAHMASTRA_SCEN.share.posting=6; BRAHMASTRA_SCEN.share.postsup=6;
+BRAHMASTRA_SCEN.post={done:DONE,ledger:LEDGER,more:MORE,lead:LEAD};
+BRAHMASTRA_SCEN.what={posting:"EOB scenarios made fresh each time (the amounts check, Completed, a balance left, a credit, the ledger Next step and the More choices)",
+ postsup:"EOB scenarios made fresh each time (an amounts review, a poster's posting, and Supervisor review rows)"};
+})();
+
