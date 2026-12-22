@@ -15,7 +15,9 @@
    5. A track marked soon:true ("Coming soon") has lessons but no questions and no certificate.
       To open it: write at least 5 questions per module, then remove soon:true. Then add its id to
       CERT_KEY_RE in tools/gurukul-email.gs (bra:(?:ar|sup|posting|postsup) today) and redeploy the script, or its
-      certificates are not counted or emailed.
+      certificates are not counted or emailed. Redeploy the script FIRST, before the sw.js VER bump or the release that
+      makes the track live: a pass under a key the live script does not know uses the trainee's one approval, but is
+      not counted on the Dashboard and its email is refused.
    6. Rules for this file (the repo is public): very simple English, no em dashes, no staff
       names, no email addresses, no web addresses or server names, no client contacts, no PHI.
    7. Run: node tests/run.js brahmastra content. Then bump VER in sw.js for the release.
@@ -271,7 +273,7 @@ const K=["NAV","DSK","HND","CMP","CHO","SND","HLD","EOB","LED","BRD","QUA","PRF"
 const L={a:"bra-post-access",q:"bra-post-queue",h:"bra-post-handoff",c:"bra-post-complete",m:"bra-post-choices",g:"bra-post-ledger",b:"bra-post-board",u:"bra-post-quality",p:"bra-post-perf"};
 [[1,0,1,"a","Name the menus a poster has and find each page: Payment posting, My performance, My tasks, My work, My quality, My clients, Files (Claims and AR audit only when given)."],
 [2,0,1,"a","Know what a poster cannot open or do: no SAAG work, inventory, allocation, Needs attention, Escalation tracker or team pages; no ledger decisions, audits, holds or targets."],
-[3,0,1,"aq","Know what the client's Payment posting person and backups 1 and 2 add: the whole client queue, assign and close any of its hand-offs, and the amounts tick."],
+[3,0,1,"aq","Know what the client's Payment posting person and backups 1 and 2 add: the whole client queue, assign and close any of its hand-offs; the person and backup 1 also get the amounts tick."],
 [4,1,1,"q","Read the desk cards (Open, Past TAT, On hold, Done · 30 days, Within TAT, Waiting on client) and click one to filter the list."],
 [5,1,1,"q","Read the TAT tag (working hours, amber 'under 4 hours left', red past) and work Past TAT first."],
 [6,1,0,"q","Filter the desk list: client, Sent to the desk dates, payer, provider, patient, claim #, assigned to, and More filters."],
@@ -332,7 +334,7 @@ const L={a:"bra-post-access",q:"bra-post-queue",h:"bra-post-handoff",c:"bra-post
 [61,15,0,"a","Use Files, My work, My clients and read-only Claims."],
 [62,16,0,"m","Know what happens to a claim Posting closed and what can open it again."],
 [63,17,0,"q","As a backup, give hand-offs to a person of the desk who works the client."],
-[64,17,0,"c","As a backup, do the amounts check with the tick 'I checked the amounts'."]
+[64,17,0,"c","As the person or backup 1, do the amounts check with the tick 'I checked the amounts'; know that backup 2 with a poster's role sends it to supervisor review."]
 ].forEach(x=>BRAHMASTRA_COMPETENCIES.push({id:"POSTING-"+K[x[1]]+"-"+String(x[0]).padStart(2,"0"),track:"posting",area:A[x[1]],critical:!!x[2],l:x[3].split("").map(k=>L[k]),canDo:x[4]}));
 })();
 /* the skills behind the questions a person missed, must-know first; shown on the Brahmastra result */
@@ -1024,11 +1026,11 @@ const TRACKS=[
    "**Start of day.** Sign in and open the bell: new hand-offs, rows given to you, returned ledger lines, rework lines and task notices. Ctrl+K finds a page or a claim of yours.",
    "**What a poster cannot open.** No SAAG work entry, inventory, allocation or Needs attention (the server refuses them for desk people). No Escalation tracker, RACI, SLA, Third Eye or Dashboard team pages, no Team or Note templates management and no client setup.",
    "**What a poster cannot do.** Decide ledger rows (Supervisor review), audit posting, put a hand-off on hold (Can't close yet), set targets or see coaching cards. Those belong to the posting supervisor, a team lead or the admin.",
-   "**The client's Payment posting person and backups 1 and 2.** They see the client's whole posting queue and its count, may give a hand-off to a person of the desk who works the client, and may close any of its hand-offs. On amounts that do not add up they get the tick 'I checked the amounts' instead of Send to supervisor review. A backup who is not a supervisor still cannot decide ledger rows, audit or hold.",
+   "**The client's Payment posting person and backups 1 and 2.** They see the client's whole posting queue and its count, may give a hand-off to a person of the desk who works the client, and may close any of its hand-offs. On amounts that do not add up, the person and backup 1 get the tick 'I checked the amounts' instead of Send to supervisor review. Backup 2 may see the tick too, but with a poster's role Brahmastra still sends the hand-off to supervisor review. A backup who is not a supervisor still cannot decide ledger rows, audit or hold.",
    "**Escalations.** A client escalation about your posting is logged by your team lead or SME (you cannot open the Escalation tracker). Escalations show on Team status and My performance.",
    "**Files, My work, My clients, Claims.** Files: the clients you post for, by month, with only your own team's Production file (Source: Brahmastra or Manual). My work: the hand-offs you closed and their history. My clients: who does each desk. Claims (when you are responsible for a client): read only."
   ],
-  remember:"Your bar: Payment posting, My performance, My tasks, My work, My quality, My clients, Files. No SAAG, no Needs attention, no Escalation tracker, no ledger decisions, no audit, no hold. Person and backups 1 and 2: whole queue, assign, close, amounts tick.",
+  remember:"Your bar: Payment posting, My performance, My tasks, My work, My quality, My clients, Files. No SAAG, no Needs attention, no Escalation tracker, no ledger decisions, no audit, no hold. Person and backups 1 and 2: whole queue, assign, close. Amounts tick: person and backup 1.",
   source:S("app/app.jsx (navFor), worker.js (DESK_NOT, can_hold, ledgerSupervisorOk) and docs/rules/01, 04 and 05")},
  {id:"bra-post-queue",title:"The desk list: cards, TAT, filters and holds",upd:D,
   keywords:["desk list","open card","past tat","on hold","done 30 days","within tat","waiting on client","tat tag","under 4 hours left","assigned to me","assistance from ar","desk filters","sent to the desk","download csv desk","bulk choices","assign all to","can't close yet","08:30 reminder"],
@@ -1064,7 +1066,7 @@ const TRACKS=[
   body:[
    "**The form.** Posted date and Check / EFT number (needed); Check / EFT date and Payment type (EFT, Check, VCC, Patient payment); Allowed, Paid, Adjustment and its reason (for example CO-45), Write-off, Deductible, Co-insurance, Co-pay. Patient responsibility and Balance after posting work themselves out.",
    "**The amounts check.** Allowed = Paid + Patient responsibility (deductible + co-insurance + co-pay). The adjustment is not part of it. With no amount entered (a posting correction with no payment) there is nothing to check.",
-   "**Amounts that do not add up.** Recheck the EOB. If it really says so (a payer cut, an underpayment), write why and press Send to supervisor review. The hand-off stays open with the client's posting supervisor ('Supervisor review: amounts'). It is not posted and not blocked. The client's Payment posting person and backups instead see the tick 'I checked the amounts against the EOB: post it as it is', with a yellow box showing a poster's comment; they write why and mark it completed.",
+   "**Amounts that do not add up.** Recheck the EOB. If it really says so (a payer cut, an underpayment), write why and press Send to supervisor review. The hand-off stays open with the client's posting supervisor ('Supervisor review: amounts'). It is not posted and not blocked. The client's Payment posting person and backup 1 instead see the tick 'I checked the amounts against the EOB: post it as it is', with a yellow box showing a poster's comment; they write why and mark it completed.",
    "**Paid in full.** Balance after posting $0: no reason or action. The claim closes as Payment posted (Posting Closed). Its notes lock for everyone; others on the client can read it as 'posted · closed'.",
    "**A balance left.** Pick a Reason (Claim already posted, Claim denied, Partial payment received, Payment pending, Underpayment, Authorization issue, Eligibility issue and more) and a Next action (Need AR assistance, Need client assistance, Need AR and client assistance, Other, No action needed). Other needs a comment. The payment is posted and the claim goes to the client's AR team lead with the balance left.",
    "**No action needed.** Only with the reason Claim already posted and the tick 'I confirm it was already posted' (the check number given is the earlier one). Then the claim closes as posted.",
@@ -1084,9 +1086,9 @@ const TRACKS=[
    "**Need assistance from client.** A reason (Need EOB / ERA from the client, Need payment / deposit details, Need patient or account details, Other) and a comment. It stays with you under Waiting on client; the TAT keeps running and 'Chase the client' shows when it is time. When they answer, press Client answered: it is back in Open.",
    "**Need assistance from EV.** A comment on what to check (for example coverage on the DOS). The client's EV person gets it; the step stays on your desk as With EV (TAT running), cannot go to EV twice, and comes back as EV answered with EV's note.",
    "**Given to AR, gone from the desk.** Once the AR team lead gives a sent-back claim to an AR person, the desks no longer see it (lists, counts, search) until it is sent to the desk again.",
-   "**A claim Posting closed.** Its notes are locked and no note can be added (files can). A team lead cannot reopen it from Claims. Only a later inventory listing it open ('Reopened by upload'), a Return to biller with Where is the error? = Payment posting (a new posting step on your desk), or a posting supervisor's ledger decision opens it again."
+   "**A claim Posting closed.** Its notes are locked and no note can be added (files can). A team lead cannot reopen it from Claims. Only a later inventory listing it open ('Reopened by upload'), a Return to biller by an AR team lead or account manager, or a posting supervisor's ledger decision opens it again. A Return to biller with Where is the error? = Payment posting comes back to your desk as a new posting step. With AR or Submission it opens again for the biller, and Posting's record stays."
   ],
-  remember:"Every More choice keeps the TAT running. AR: reason + clear comment, first on the biller's list. Client: Waiting on client, then Client answered. EV: once, With EV. Wrong department: say where. A posted claim reopens only by upload, Return to biller (Payment posting) or the supervisor's ledger decision.",
+  remember:"Every More choice keeps the TAT running. AR: reason + clear comment, first on the biller's list. Client: Waiting on client, then Client answered. EV: once, With EV. Wrong department: say where. A posted claim opens again only by upload, a Return to biller (to your desk when the error is Payment posting) or the supervisor's ledger decision.",
   source:S("docs/rules/04 (Desk choices, Sent back to AR, EV, After Posting closes a claim) and 09, app/app.jsx (AR_REASONS_UI, CLIENT_REASONS_UI)")}
 ]},
 {id:"bra-post-c",short:"Brahmastra Posting ledger",title:"The Posting ledger",blurb:"Typing the month's ledger, the Next step, the closing checks, the EOB folder, Test mode, Supervisor review and rows given to you.",lessons:[
@@ -1113,7 +1115,7 @@ const TRACKS=[
    "**Sync.** Sync now works at most every 20 seconds; a sync already running says busy. Last month's ledger is still read for the first 5 days. A paid row whose claim is not in Brahmastra is Recorded only.",
    "**Test mode or Live.** A new ledger is in Test mode: each row says what Brahmastra would do ('Test mode: …') and nothing changes in AR until the admin turns it Live. Live acts on 150 rows a sync. The badge on the board says which.",
    "**Supervisor review.** Need AR assistance, Need client assistance, Denial, Posted - balance left and Credit / overpayment rows do not go straight to AR: once their checks pass they wait in Supervisor review. A Posted - closed row whose only problems are sums also goes there. The posting supervisor (or a team lead or the admin) picks As the poster said, Send to AR, Send to client or Close: no help needed. A poster has no Action box or tick boxes.",
-   "**EOB missing.** A Denial row with no matching file says 'Supervisor review: denial EOB missing' with a red EOB missing tag, and the supervisor's action is skipped. With the file it says 'Supervisor review: denial, EOB in the folder'.",
+   "**EOB missing.** A Denial row with no matching file says 'Supervisor review: EOB missing (save it in the EOB folder, Claim # in the file name)' with a red EOB missing tag, and the supervisor's action is skipped. With the file it says 'Supervisor review: denial, EOB in the folder'.",
    "**Poster to check.** It goes to the desk's To check list for the supervisor. Nothing changes in AR.",
    "**After the decision.** Send to AR or client: the AR team lead gets it in Needs attention › Sent back to AR (By Payment posting, From ledger) with your reason and note and the supervisor's comment. The AR / TL answer column shows AR's reply. Close: no help needed: the claim waits for the AR biller to close it.",
    "**Assigned to me.** Rows the supervisor gives you (To check, Needs fixing, On hold) come with a note, a fix-by time and a bell. Fix the sheet, then press Done with what you fixed. If the problem is still there after the next read, the row comes back (up to 3 times). A late row tells the supervisor.",
@@ -1663,7 +1665,7 @@ addP("Brahmastra Posting desk","bra-post-access",[
  [0,3,"You are Payment posting backup 1 on a client. The client's posting person is out, and 6 of their hand-offs are open. What can you do?",
   "See the client's whole queue, give the hand-offs to a person of the desk who works the client, or close them yourself",["Only post the ones already given to you","Decide their ledger rows in Supervisor review","Put them all on hold until the person is back"],
   ["The person and backups 1 and 2 see and act on the whole client queue.","Ledger decisions need a posting supervisor (a supervisor role), not a backup.","Holds are for supervisors only."],
-  "The client's posting person and backups 1 and 2: whole queue, assign, close, and the amounts tick."],
+  "The client's posting person and backups 1 and 2: whole queue, assign, close. The person and backup 1 also get the amounts tick."],
  [0,3,"You are backup 2 on a client, with the role of a poster. A ledger row waits in Supervisor review. What is true?",
   "You cannot decide it: only the posting supervisor, a team lead or the admin can",["You can, because backups have the lead's access","You can, once backup 1 says yes","You can, if the row is in Test mode"],
   ["A backup gets desk powers on the hand-offs, not ledger decisions.","Backup 1 cannot give that power.","Test mode does not change who decides."],
@@ -1833,7 +1835,11 @@ addP("Brahmastra Posting hand-offs","bra-post-complete",[
  [2,64,"You are backup 1. A poster sent a hand-off for supervisor review (yellow box with their comment). The EOB shows the amounts are right. What do you do?",
   "Tick 'I checked the amounts against the EOB', write why, and Mark completed (the balance-left rule still applies)",["Press Mark completed with no tick","Send it back to the poster","Wait for the team lead"],
   ["The tick and a comment are needed.","There is no send to poster choice on the desk.","The person and backups can act on it."],
-  "If the amounts are wrong, send it for assistance instead."]
+  "If the amounts are wrong, send it for assistance instead."],
+ [2,64,"You are backup 2 on a client, with the role of a poster. A hand-off's amounts do not add up, and the EOB really says so. You tick 'I checked the amounts', write why and press Mark completed. What happens?",
+  "It is not posted: it goes to supervisor review, like any poster's. The tick posts it only for the person, backup 1 or a posting supervisor",["It posts as it is, like it does for backup 1","It is refused and stays open with you","It goes to the AR team lead with a balance left"],
+  ["Brahmastra lets the person and backup 1 post with the tick, not backup 2.","It is not refused: your comment sends it to review.","Amounts that do not add up go to the posting supervisor, not to AR."],
+  "Backup 2 sees the whole queue and may assign and close, but the amounts tick is for the person, backup 1 and posting supervisors."]
 ]);
 addP("Brahmastra Posting hand-offs","bra-post-choices",[
  [3,23,"You posted 2 of 3 lines and wait for the batch to close before the last one. What do you pick?",
@@ -1965,7 +1971,7 @@ addP("Brahmastra Posting ledger","bra-post-board",[
   ["There is no upload.","It is still a denial.","Fix it, then sync."],
   "With the file: 'Supervisor review: denial, EOB in the folder'."],
  [5,32,"What happens to a Denial row while its EOB is missing?",
-  "It waits as 'Supervisor review: denial EOB missing', and the supervisor's action on it is skipped",["It goes to AR anyway","It closes","It is deleted"],
+  "It waits as 'Supervisor review: EOB missing (save it in the EOB folder, Claim # in the file name)', and the supervisor's action on it is skipped",["It goes to AR anyway","It closes","It is deleted"],
   ["The action is skipped until the EOB is there.","Denials do not close.","Nothing is deleted."],
   "Only Denial rows need the EOB file."],
  [5,37,"A row with Next step Need AR assistance never reached the biller. What is the likely reason?",
@@ -2358,7 +2364,7 @@ const EOBQ=[
    return {q:"Posting works your Need to Post claim (DOS {dosS}, billed {amt}). The EOB shows allowed "+money(A)+", paid "+money(Pd)+", co-insurance "+money(R)+", and nothing is left to collect. The poster marks Completed. What happens?",
    correct:"It closes as Payment posted (Posting Closed, bucket Closed), and its notes are locked",wrongs:["It reopens for you as Posted: pending AR review to close","It goes to the posting supervisor for review","It goes to the AR team lead's Needs attention with a balance left"],
    whyNot:["That is the ledger route, when a ledger row says Posted - closed. Here the desk marked Completed.","Supervisor review is for amounts that do not add up. Here allowed = paid + co-insurance.","Nothing is left, so there is no balance to send back."],
-   ex:"Completed with $0 left closes the claim as Payment posted. Its notes are locked for everyone, and only a later inventory file can reopen it."}; }},
+   ex:"Completed with $0 left closes the claim as Payment posted. Its notes are locked for everyone. A later inventory file or a Return to biller by a team lead can open it again."}; }},
  {comp:"AR-HND-09",s:"Hand-offs",f:c=>{ const A=c.allowed, R=c.pr, Pd=Math.max(5,Math.round((A-R-c.ri(2,9)*5)*100)/100);
    return {q:"Posting tries to complete your claim (DOS {dosS}). The amounts read allowed "+money(A)+", paid "+money(Pd)+" and co-insurance "+money(R)+". They do not add up. What happens?",
    correct:"It goes to the posting supervisor, who checks the EOB, ticks I checked the amounts and comments before it is posted",wrongs:["It closes as Payment posted anyway","It is back on your list today as Need assistance from AR","It is written off for the difference"],

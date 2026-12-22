@@ -343,6 +343,41 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(["posting done", "posting ledger", "posting more", "postsup lead", "postsup done"].every(k => ps.kinds[k]) && Object.keys(ps.variants).filter(k => k.startsWith("posting ")).length >= 16 && Object.keys(ps.variants).filter(k => k.startsWith("postsup ")).length >= 12, "Posting EOB scenarios cover Completed, the ledger Next step and the More choices for posters, and amounts reviews and Supervisor review rows for posting leads", { kinds: ps.kinds, n: Object.keys(ps.variants).length });
   t.check(ps.amounts.length > 100 && ps.amounts.every(x => x >= 0 && x < 6000) && new Set(ps.amounts).size > 50 && ps.seeded, "Posting EOB amounts are made up, varied and new each time (the same only with the same seed)", { n: ps.amounts.length, seeded: ps.seeded });
   t.check(ps.about.length === 2 && ps.about.every(x => /6 of them EOB scenarios made fresh each time/.test(x)), "the Posting certificate panes say 6 of the 30 are EOB scenarios made fresh each time", ps.about);
+  /* ── 1b3. Posting facts checked against Brahmastra (worker.js ledgerJudge / ledgerSupAct, handoffs.close, LEDGER_EOB_MISSING,
+     docs/rules/09 Return to biller, app.jsx PLEAD_TABS and navFor) ── */
+  const pf = await page.evaluate(() => {
+    const S = BRAHMASTRA_SCEN, out = { repeat: [], voice: [], poster: [], text: {} };
+    for (const tr of ["posting", "postsup"]) for (let i = 0; i < 300; i++) { const qs = S.make(tr, 6, 1000 + i), comps = qs.map(q => q.comp);
+      if (new Set(comps).size !== comps.length) out.repeat.push(tr + " " + i + ": " + comps.join(","));
+      qs.forEach(q => {
+        /* the posting lead is asked about a poster's posting: the poster acts, so no "you" in the question */
+        if (tr === "postsup" && q.kind === "done") { const body = q.q.replace(/^A poster on your desk asks you to check their posting\. /, ""); if (body === q.q || /\byou\b/i.test(body)) out.voice.push(q.q.slice(0, 120)); }
+        /* As the poster said on a row the poster sent to AR (Denial, Need AR assistance, balance left, credit) does what Send to AR does: never a wrong answer */
+        if (/Denial row|Need AR assistance|balance left row|Credit \/ overpayment row/.test(q.q) && q.wrongs.some(w => /^As the poster said/.test(w))) out.poster.push(q.q.slice(0, 120));
+      }); }
+    const all = []; BRAHMASTRA_TRACKS.forEach(t => (t.modules || []).forEach(m => m.lessons.forEach(l => all.push({ id: l.id, t: [l.line, l.remember].concat(l.body || []).join(" ") }))));
+    BRAHMASTRA_QUIZ.forEach(q => all.push({ id: "quiz " + q.comp, t: [q.q, q.correct].concat(q.wrongs, q.whyNot || [], q.ex || "").join(" ") }));
+    BRAHMASTRA_COMPETENCIES.forEach(c => all.push({ id: c.id, t: c.canDo }));
+    const txt = all.map(x => x.t).join(" "), les = id => (all.find(x => x.id === id) || {}).t || "";
+    /* the amounts tick posts only for the person, backup 1 (h.lead_id, h.backup_id) or a posting supervisor, not for backup 2 */
+    out.text.tick = all.filter(x => x.t.split(/[.;]/).some(s => /(backups 1 and 2|both backups|and backups\b)[^.;]*(amounts tick|the tick|I checked the amounts)/.test(s))).map(x => x.id);
+    out.text.backup2 = /backup 2[^.]*supervisor review/i.test(les("bra-post-access")) && /backup 2[^.]*supervisor review/i.test(les("bra-ps-floor"));
+    /* the EOB missing result is quoted as worker.js LEDGER_EOB_MISSING says it */
+    out.text.eob = !/denial EOB missing/.test(txt) && /Supervisor review: EOB missing \(save it in the EOB folder, Claim # in the file name\)/.test(les("bra-post-board"));
+    /* any Return to biller opens a Posting-closed claim again (docs/rules/09), not only Where is the error? = Payment posting */
+    out.text.reopen = !/reopens only by upload, Return to biller \(Payment posting\)/.test(txt) && !/only a later inventory file can reopen it/.test(txt) && /With AR or Submission it opens again for the biller/.test(les("bra-post-choices"));
+    /* the posting lead's Desk dashboard and Claims tab are taught and asked */
+    const psq = BRAHMASTRA_QUIZ.filter(q => q.c === "postsup");
+    out.text.desk = /\*\*Desk dashboard\.\*\*/.test(les("bra-ps-floor")) && psq.some(q => /Desk dashboard/.test(q.q + q.correct) && /-27$/.test(q.comp));
+    out.text.claims = /\*\*Claims\.\*\*/.test(les("bra-ps-day")) && psq.some(q => /^Claims on your bar/.test(q.correct) && /-41$/.test(q.comp));
+    return out;
+  });
+  t.check(!pf.repeat.length, "no fresh Posting EOB scenario in one paper asks a skill another fresh one already asks", pf.repeat.slice(0, 5));
+  t.check(!pf.voice.length, "a poster's posting asked of the posting lead speaks of what the poster does, not 'you'", pf.voice.slice(0, 3));
+  t.check(!pf.poster.length, "As the poster said is never a wrong answer on a row the poster sent to AR (it does what Send to AR does)", pf.poster.slice(0, 3));
+  t.check(!pf.text.tick.length && pf.text.backup2, "the amounts tick is taught for the person and backup 1, and backup 2 with a poster's role goes to supervisor review", pf.text);
+  t.check(pf.text.eob && pf.text.reopen, "the EOB missing text is quoted as Brahmastra shows it, and any Return to biller opens a Posting-closed claim again", pf.text);
+  t.check(pf.text.desk && pf.text.claims, "the posting lead's Dashboard › Desk dashboard and the Claims tab each have a lesson paragraph and a question on their skill", pf.text);
 
   /* ── 1c. the claim scenarios match Brahmastra's rules, and every paper deals them well (review fixes) ── */
   const fx = await page.evaluate(() => {
@@ -542,7 +577,8 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
      Served over http so the logo loads, as on the website. ── */
   {
     const { serveApp } = require("./helpers"), web = await serveApp();
-    for (const id of ["ar", "sup"]) {
+    /* every live track, the Posting ones too */
+    for (const id of ["ar", "sup", "posting", "postsup"]) {
       const a = await C.openCert({ signedIn: false, url: web.url });
       const acc = Object.assign(C.accessFor(a.g), { trainee: "Asha Rao", once: true, used: false });
       const p = a.page;

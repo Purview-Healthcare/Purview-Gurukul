@@ -16,15 +16,16 @@ const D="2026-12-22";
 
 /* the posting lead's work day, in order; every question names one of these steps in "s" */
 BRAHMASTRA_STEPS.postsup=["Morning desk check","Floor and assigning","Hand-offs that need you","Ledger board","Supervisor review","Rows and returns","Posting audit","Reports and Stack","Team and client setup"];
-BRAHMASTRA_STEP_CAN.postsup={"Morning desk check":"read the desk queue, its TAT and its reminders",
- "Floor and assigning":"run the floor, share out and assign within the desk",
- "Hand-offs that need you":"clear amounts reviews and claims from AR",
- "Ledger board":"read the Posting ledger, its checks, Test mode and EOBs",
+/* one short line per step: the printed certificate must stay 184 mm or less (tests/brahmastra.test.js 4b) */
+BRAHMASTRA_STEP_CAN.postsup={"Morning desk check":"read the desk queue and its TAT",
+ "Floor and assigning":"run the floor and assign",
+ "Hand-offs that need you":"clear amounts reviews",
+ "Ledger board":"read the Posting ledger and its checks",
  "Supervisor review":"decide Supervisor review rows",
- "Rows and returns":"give rows to fix and return lines to posters",
+ "Rows and returns":"give rows and return lines",
  "Posting audit":"audit checks and answer rebuttals",
- "Reports and Stack":"use Team status, targets, the Posting Stack and SLA",
- "Team and client setup":"run tasks, escalations, RACI and client setup within your limits"};
+ "Reports and Stack":"use Team status and the Stack",
+ "Team and client setup":"run tasks, escalations and setup"};
 
 /* the skills (POSTSUP-AREA-nn), one per line: [n, area, critical (1) or not (0), lessons, canDo].
    Lesson letters: d day, f floor, h hand-offs, g ledger, r review, w rows, u audit, p reports, t team, s setup. */
@@ -82,7 +83,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
  modules:[
 {id:"bra-ps-a",short:"Brahmastra Posting lead desk",title:"Your bar, the morning check and the floor",blurb:"The pages a posting lead has, the desk cards and TAT, the morning emails, Floor now, Share out, assigning, holds and backups.",lessons:[
  {id:"bra-ps-day",title:"Your bar and your morning desk check",upd:D,
-  keywords:["posting team lead","posting supervisor","posting lead menus","raci","sla","third eye","dashboard","payment posting tab","audit posting","team tasks","escalation tracker","files","note templates","clients & locations","08:30 email","10:00 reminder","past tat","hide claims waiting on the client","desk filters","download csv"],
+  keywords:["posting team lead","posting supervisor","posting lead menus","raci","sla","third eye","dashboard","payment posting tab","audit posting","team tasks","escalation tracker","files","note templates","clients & locations","claims tab","08:30 email","10:00 reminder","past tat","hide claims waiting on the client","desk filters","download csv"],
   line:"A posting lead's bar: RACI, SLA, Sasha's Third Eye, Dashboard, Payment posting, My tasks (when given one), Claims, Audit (the Posting audit), then Work (Team tasks, Escalation tracker, Files; AR audit only when you are an AR QA person) and Manage (Team, Note templates, Clients & locations).",
   body:[
    "**Your bar.** RACI first, then SLA, Sasha's Third Eye, Dashboard, Payment posting (the desk tab), Claims and Audit. Audit on a posting lead's bar opens the Posting audit, not AR's. AR audit shows under Work only when you are picked as a client's AR QA person or saved as A, C or I on the RACI tab. You have no Needs attention, no Inventory & allocation and no Live: those are AR pages.",
@@ -90,19 +91,21 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
    "**The desk cards.** Payment posting › Desk list shows every hand-off of the clients you lead or back up. Cards: Open, Past TAT, On hold, Done, Within TAT and Waiting on client. A card filters the list. The client filter and the Sent to the desk dates (All time, Today, This week, This month, Custom: the day the biller saved the entry) narrow the cards too. The list comes 500 rows a page with Prev and Next, and the counts on top always count every row.",
    "**Past TAT.** Each hand-off has the client's Payment posting TAT in working hours (24 to start; Saturday and Sunday not counted). Past TAT rows are on top in red. A row on hold goes after the rest and is not counted or shown red as past the TAT. **Hide claims waiting on the client** takes those out of Open and of the Past TAT count, so you see the real late ones.",
    "**Filters and CSV.** Payer, Provider, Patient, Claim # / account, Assigned to (or nobody); More filters: Location, AR status (SAAG), AR action, Sent by, Balance from / to. The counts, pages and Download CSV follow them. The CSV has the production file's columns, then Desk status, Sent by (AR), Sent at (IST), TAT, TAT due, Within TAT, AR SAAG and AR note.",
-   "**No claim-count target.** Only AR has a claim-count target. Posting hand-offs work to the TAT, and each poster works to a $ posted a day target."
+   "**No claim-count target.** Only AR has a claim-count target. Posting hand-offs work to the TAT, and each poster works to a $ posted a day target.",
+   "**Claims.** The Claims tab lists the claims that were ever sent to the Payment posting desk, and every claim of a client you are responsible for. Search and filter it, and open a claim to read its details and history. A claim the AR team lead gave to an AR person is hidden until it comes to the desk again. Claims is for reading: you cannot exclude, reprioritise, reopen or Return to biller there. To act on a hand-off, use Payment posting."
   ],
   remember:"Bar: RACI, SLA, Third Eye, Dashboard, Payment posting, Claims, Audit; Work and Manage menus. 08:30 IST past-TAT email, 10:00 IST reminder. Cards follow the filters; counts count every row. Hide claims waiting on the client shows the real late ones. TAT in working hours.",
   source:S("app/app.jsx (navFor) and docs/rules/04-desks-posting-submission-rejections.md (Past TAT inside the tabs, Filters, Download CSV), 05 (Daily task reminder) and 07 (who audits)")},
  {id:"bra-ps-floor",title:"Floor now, assigning, holds and backups",upd:D,
-  keywords:["floor now","out today","share out","working idle out not started","coaching card","team status","assign","assign all to","someone was just given it","can't close yet","clear hold","30 days","backup 1","backup 2","posting person","whole queue"],
+  keywords:["floor now","out today","share out","working idle out not started","coaching card","team status","assign","assign all to","someone was just given it","can't close yet","clear hold","30 days","desk dashboard","needs you now","backup 1","backup 2","posting person","whole queue"],
   line:"Your Dashboard has Team status, Floor now, People - Stack Rank and Desk dashboard. On Floor now you see who is working, idle, out or not started, mark someone Out today, and Share out their open desk claims.",
   body:[
    "**Floor now.** Each poster is working, idle, out or not started, with their open desk claims and past due, and the claims nobody has been given yet. **Out today** takes a reason. **Share out** gives an absent poster's open desk claims to the client's posters who are in today, the same number each, the oldest due first; each claim's history and each receiver get a line.",
    "**Coaching card.** Click a name on Floor now, or Coaching card on Team status: the last 30 days ($ posted a day against the target, quality, returns, desk work, attendance) and 1:1 notes (1:1, praise, concern, goal). It is never shown to the poster.",
+   "**Desk dashboard.** The fourth Dashboard tab, for the dates and client you pick. Cards: Received (sent to Payment posting), Posted (with the $ balance posted and how many went back to AR), Within TAT (and the average working hours to complete) and Open now (past TAT and needed assistance). Then By day, By person, By client, **Needs you now** (past the TAT, under a few hours left, the client not answered in 3 working days, returned many times), why claims needed AR's help and from which biller. Done work stays counted here even after a client is started fresh.",
    "**Assigning.** The lead or a backup gives a hand-off to a person of the Payment posting desk who works that client. The list offers only those people and the server refuses anyone else. Tick claims and use **Assign all to** for many: it offers only the people every ticked claim can go to. If two people give the same hand-off at once, the second is told who was just given it.",
    "**Can't close yet.** On a row past its TAT, a team lead with edit access to the client gives why and an expected close date (up to 30 days). No reminders until that date; then it is back, marked past the expected date. **Clear hold** undoes it. A poster cannot hold a claim.",
-   "**Backups 1 and 2.** On the client card each desk has a person and up to two backups; backup 2 needs a backup 1. A hand-off goes to the person, else backup 1, else backup 2 (whoever is active first). The person and both backups see the client's whole queue and its count, and may assign, close and open its claims, and they get the bells for rows done and late rows. A backup with a poster's role still cannot decide ledger rows or audit: that needs a posting supervisor."
+   "**Backups 1 and 2.** On the client card each desk has a person and up to two backups; backup 2 needs a backup 1. A hand-off goes to the person, else backup 1, else backup 2 (whoever is active first). The person and both backups see the client's whole queue and its count, and may assign, close and open its claims, and they get the bells for rows done and late rows. On amounts that do not add up, the person and backup 1 may tick I checked the amounts and post; backup 2 with a poster's role sends the hand-off to supervisor review instead. A backup with a poster's role still cannot decide ledger rows or audit: that needs a posting supervisor."
   ],
   remember:"Floor now: Out today with a reason, then Share out (even split, oldest due first). Coaching card: never shown to the poster. Assign only to posters of that client. Can't close yet: why + date up to 30 days. Person, else backup 1, else backup 2.",
   source:S("docs/rules/04 (Posting team performance, Assigning within the desk, Past TAT) and 01 and 03 (backups), app/app.jsx (PLEAD_TABS)")}
@@ -228,6 +231,10 @@ const add=(t,l,list)=>list.forEach(a=>BRAHMASTRA_QUIZ.push({c:"postsup",t:t,l:l,
 const M1="Brahmastra Posting lead desk", M2="Brahmastra Posting lead hand-offs", M3="Brahmastra Posting lead ledger", M4="Brahmastra Posting lead quality", M5="Brahmastra Posting lead setup";
 
 add(M1,"bra-ps-day",[
+ [0,41,"A poster asks you about a claim from last month. It is not on the desk list now. Where can you read it, and what can you do there?",
+  "Claims on your bar: find and open it to read its details and history. You cannot exclude, reopen or Return to biller there",["Claims: open it and press Reopen","Needs attention › Sent back by Posting","Nowhere: a claim off the desk list is gone"],
+  ["Reopen is for AR team leads and up, never a desk lead.","Needs attention is an AR team lead page.","Claims lists the claims ever sent to your desk, and every claim of a client you are responsible for."],
+  "A claim the AR team lead gave to an AR person is hidden until it comes to the desk again."],
  [0,41,"It is your first day as a posting team lead. Where do you find the claims AR sent to your desk?",
   "The Payment posting tab on your bar (Desk list)",["Work › Needs attention","Live › Floor now","My day"],
   ["Needs attention is an AR team lead page; a posting lead does not have it.","A posting lead has no Live tab; Floor now is on your Dashboard.","My day is the AR biller's list."],
@@ -278,6 +285,14 @@ add(M1,"bra-ps-day",[
   "The 08:30 IST past-TAT email and the 10:00 IST reminder start a posting lead's day."]
 ]);
 add(M1,"bra-ps-floor",[
+ [1,27,"Your manager asks how many hand-offs your desk got this month, how many were posted, and what share was within the TAT. Where do you look?",
+  "Dashboard › Desk dashboard, with this month's dates: the Received, Posted and Within TAT cards, and By client and By person below",["Dashboard › Floor now","Payment posting › Desk list, counting by hand","Sasha's Third Eye"],
+  ["Floor now shows each poster right now, not the month.","The desk list shows hand-offs, but the Desk dashboard already counts them.","Third Eye shows quality, not what came in and went out."],
+  "The Desk dashboard also shows Open now, Needs you now, and why claims needed AR's help and from which biller."],
+ [1,27,"On the Desk dashboard, which hand-offs are listed under Needs you now?",
+  "Past the TAT, with only a few hours left, the client not answered in 3 working days, or returned many times",["Every open hand-off","Only hand-offs nobody has been given","Only rows in Supervisor review"],
+  ["Only the urgent ones are listed.","Given or not, an urgent hand-off is listed.","Supervisor review rows are on the Ledger board."],
+  "Answer the past-TAT ones first; the rest are on the desk list."],
  [1,27,"A poster is absent today with 12 open desk claims on two clients. What do you do?",
   "Dashboard › Floor now: mark them Out today with a reason, then Share out: the claims go evenly to each client's posters who are in, oldest due first",["Leave the claims until they are back","Give all 12 by hand to one poster","Ask the AR team lead to allocate them"],
   ["The claims would breach the TAT.","Share out splits them evenly and keeps the oldest due first.","AR allocation does not hand out desk claims."],
@@ -846,16 +861,16 @@ const LEAD=[
   ["Type paid "+$(e.P)+" so it adds up, then complete it","Use Return to poster with Error","Leave it: it posts by itself after the TAT"],
   ["Post what the EOB says. A changed paid amount posts money that never came.","The poster was right to send it: the EOB really says so.","It stays open with you, not posted, until you act."],
   "Supervisor review: amounts stays open with you. Check the EOB, tick I checked the amounts, write a comment, then complete it or send it for assistance."); },
- R=>{ const e=eob(R), d=e.ri(1,9)*5; return Q("sums",LB,PL,12,e.head+"A Posted - closed row reads "+amt(e)+", but the poster typed the adjustment "+$(r2(e.adj+d))+": Billed - Paid - Adjustment - Write-off - Patient resp is not $0.00. Every other check passes. Where does the row go?",
+ R=>{ const e=eob(R), d=e.ri(1,9)*5; return Q("sums",LB,PL,12,e.head+"A Posted - closed row reads allowed "+$(e.A)+", paid "+$(e.P)+", "+e.pr+" "+$(e.PR)+" and adjustment "+$(r2(e.adj+d))+" (the poster typed the adjustment wrong): Billed - Paid - Adjustment - Write-off - Patient resp is not $0.00. Every other check passes. Where does the row go?",
   "To Supervisor review, because its only problem is the sums",
   ["Kept open with the problem in the row","Straight to AR as Posted · pending AR review to close","Nowhere: the sheet refuses the number"],
   ["Kept open is for other failed checks. A row whose only problems are the sums goes to Supervisor review.","A row that does not balance never passes as Posted - closed.","The sheet takes it. Brahmastra checks it at the next read."],
   "A failed closing check is Kept open with the problem in the row. A row whose only problems are the sums goes to Supervisor review instead."); },
  R=>{ const e=eob(R); return Q("denial",LS,PV,18,e.head+"A Denial row (paid $0.00, CO-197) says Supervisor review: denial, EOB in the folder. The biller must work the denial. Which action do you pick?",
   "Send to AR, with a comment: the claim goes to the AR team lead with the poster's reason and note and your comment",
-  ["As the poster said","Close: no help needed","Type Send to AR in the Supervisor column of the sheet"],
-  ["As the poster said needs a row the poster sent to AR or the client. This is a Denial row, so it is skipped.","Close means no help is needed: the AR biller only reviews and closes. A denial needs work.","You decide only on the Ledger board, never in the sheet."],
-  "Send to AR keeps the poster's reason and note and adds your comment. The claim shows Denial · pending biller review until the biller acts."); },
+  ["Send to client, with a comment","Close: no help needed","Type Send to AR in the Supervisor column of the sheet"],
+  ["The biller works a denial, not the client. Send to client is for what only the practice can give.","Close means no help is needed: the AR biller only reviews and closes. A denial needs work.","You decide only on the Ledger board, never in the sheet."],
+  "Send to AR keeps the poster's reason and note and adds your comment. As the poster said does the same here, because the poster sent the Denial row to AR. The claim shows Denial · pending biller review until the biller acts."); },
  R=>{ const e=eob(R); return Q("poster",LS,PV,17,e.head+"A row has Next step Need AR assistance, reason Underpayment: the EOB pays "+$(e.P)+" and the contract pays more. You agree with the poster. What do you do?",
   "Pick As the poster said, write a comment, and press Do each row's action: it goes to the AR team lead with the poster's note and your comment",
   ["Pick As the poster said with no comment","Pick Close: no help needed","Ask the poster to change the Next step in the sheet to Send to AR"],
@@ -874,18 +889,24 @@ const LEAD=[
 ];
 /* a posting lead also checks a poster's posting: the Completed questions, asked for the poster */
 const KINDS={done:DONE,ledger:LEDGER,more:MORE,lead:LEAD};
-const MIX={posting:["done","ledger","more","done","ledger","done"],postsup:["lead","done","lead","lead","done","lead"]};
+/* postsup asks one poster's posting (skill POSTSUP-06) and five lead rows, so no skill is asked twice among the fresh ones */
+const MIX={posting:["done","ledger","more","done","ledger","done"],postsup:["lead","done","lead","lead","lead","lead"]};
 const MOD={posting:{"bra-post-complete":"Brahmastra Posting hand-offs","bra-post-choices":"Brahmastra Posting hand-offs","bra-post-ledger":"Brahmastra Posting ledger"},
  postsup:{"bra-ps-handoffs":"Brahmastra Posting lead hand-offs","bra-ps-ledger":"Brahmastra Posting lead ledger","bra-ps-review":"Brahmastra Posting lead ledger"}};
+/* a poster's Completed question, asked of the posting lead: the poster acts, so "you" becomes "the poster" */
+const POSTER_VOICE=[[/What do you do\?/g,"What should the poster do?"],[/what do you do\?/g,"what should the poster do?"],[/How do you finish it\?/g,"How should the poster finish it?"],
+ [/when you save/g,"when the poster saves"],[/You open /g,"The poster opens "],[/You recheck /g,"The poster rechecks "],[/You post /g,"The poster posts "],
+ [/You posted /g,"The poster posted "],[/You type /g,"The poster types "]];
+const posterVoice=q=>POSTER_VOICE.reduce((t,r)=>t.replace(r[0],r[1]),q);
 function makePost(track,n,seed){
-  const R=rng(seed), out=[], seen={}, mix=MIX[track], off=Math.floor(R()*mix.length);
+  const R=rng(seed), out=[], seen={}, comps={}, mix=MIX[track], off=Math.floor(R()*mix.length);
   for(let i=off,tries=0;out.length<n&&tries<n*40;tries++){
     const kind=mix[i%mix.length], x=pick(R,KINDS[kind])(R);
-    if(seen[x.v]||new Set([x.correct].concat(x.wrongs).map(o=>o.toLowerCase())).size!==4) continue;
-    seen[x.v]=1; i++;
-    const lead=track==="postsup"&&kind==="done";
-    out.push({c:track,scen:"post",kind:kind,s:lead?LH:x.s,l:lead?PH:x.l,t:MOD[track][lead?PH:x.l],comp:cid(track,lead?6:x.n),
-      q:(lead?"A poster on your desk asks you: ":"")+x.q,correct:x.correct,wrongs:x.wrongs,whyNot:x.whyNot,ex:x.ex});
+    const lead=track==="postsup"&&kind==="done", comp=cid(track,lead?6:x.n);
+    if(seen[x.v]||comps[comp]||new Set([x.correct].concat(x.wrongs).map(o=>o.toLowerCase())).size!==4) continue;
+    seen[x.v]=1; comps[comp]=1; i++;
+    out.push({c:track,scen:"post",kind:kind,s:lead?LH:x.s,l:lead?PH:x.l,t:MOD[track][lead?PH:x.l],comp:comp,
+      q:lead?"A poster on your desk asks you to check their posting. "+posterVoice(x.q):x.q,correct:x.correct,wrongs:x.wrongs,whyNot:x.whyNot,ex:x.ex});
   }
   return out;
 }
