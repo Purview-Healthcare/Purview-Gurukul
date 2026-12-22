@@ -14,7 +14,7 @@
       must-know skill, critical:true).
    5. A track marked soon:true ("Coming soon") has lessons but no questions and no certificate.
       To open it: write at least 5 questions per module, then remove soon:true. Then add its id to
-      CERT_KEY_RE in tools/gurukul-email.gs (bra:(?:ar|sup|posting) today) and redeploy the script, or its
+      CERT_KEY_RE in tools/gurukul-email.gs (bra:(?:ar|sup|posting|postsup) today) and redeploy the script, or its
       certificates are not counted or emailed.
    6. Rules for this file (the repo is public): very simple English, no em dashes, no staff
       names, no email addresses, no web addresses or server names, no client contacts, no PHI.
@@ -67,7 +67,9 @@ const BRAHMASTRA_CERT_GUIDE=[
  {who:"AR backups",take:["ar","sup"],note:"Take AR user first, then the supervisor certificate. You still work claims, and you also do the lead's work on your backup clients."},
  {who:"Team leads, SMEs and account leaders",take:["sup"],also:["ar"],note:"So you know the biller's day."},
  {who:"Managers and VPs",take:["sup"]},
- {who:"Payment posters and posting backups",take:["posting"],note:"You post hand-offs from AR and type the Posting ledger."},
+ {who:"Payment posters",take:["posting"],note:"You post hand-offs from AR and type the Posting ledger."},
+ {who:"Posting backups 1 and 2",take:["posting","postsup"],note:"Take Posting user first, then the posting supervisor certificate. You post, and you also run the client's posting queue when the person is out."},
+ {who:"Posting supervisors and team leads",take:["postsup"],also:["posting"],note:"So you know the poster's day."},
  {who:"Submission and Rejections people",take:["submission"]}
 ];
 /* What a certified user can do in Brahmastra, skill by skill. The AR user certificate is built so that passing it means
@@ -347,6 +349,9 @@ function BRAHMASTRA_SKILLS_HTML(picks){
 /* a must-know skill (critical): the test asks these before the others */
 function BRAHMASTRA_MUST(x){ const c=x&&x.comp&&BRAHMASTRA_COMPETENCIES.find(k=>k.id===x.comp); return !!(c&&c.critical); }
 const BRAHMASTRA_UPDATES=[
+ {date:"2026-12-22",by:"Brahmastra docs",title:"The Posting supervisor and team lead certificate is open",
+  summary:"Posting desk supervisors, team leads and posting backups now have their own track and certificate, Brahmastra: Posting supervisor and team lead (it lives in brahmastra-postsup.js). Ten topics follow the posting lead's day: your bar and the morning desk check, Floor now, Share out, assigning, holds and backups, Supervisor review: amounts and the desk choices, claims from AR and Return to biller to Payment posting, the Ledger board, closing checks, Test mode and the EOB folder, deciding Supervisor review rows, giving rows to fix and Return to poster, the check-wise audit, rework and rebuttals, Team status, targets, the Posting Stack and SLA, team tasks, escalations, Files and Note templates, the client card, RACI and your limits. Each skill (42, 28 must-know) is taught and asked by task questions; the test has 30 questions, at least 2 in every step, and needs 80% in total and 50% in every step. Posting backups take Posting user first, then this one.",
+  lessons:["bra-ps-day","bra-ps-floor","bra-ps-handoffs","bra-ps-ledger","bra-ps-review","bra-ps-rows","bra-ps-audit","bra-ps-reports","bra-ps-team","bra-ps-setup"]},
  {date:"2026-12-22",by:"Brahmastra docs",title:"The Posting user certificate is open",
   summary:"Payment posters and posting backups now have their own track and certificate, Brahmastra: Posting user. Nine topics follow the poster's day: your menus and limits, the desk cards and TAT, With EOB and Without EOB hand-offs, the Completed form and the amounts check, a balance left, a credit, the More choices (AR, client, EV), the Posting ledger and its closing checks, the EOB folder, Test mode and Supervisor review, rows given to you, Return to poster, the check-wise audit, rework and rebuttals, My performance, the $ target, the Posting Stack and team tasks. Each skill (64, 43 must-know) is taught and asked by task questions; the test has 30 questions, at least 2 in every step, and needs 80% in total and 50% in every step.",
   lessons:["bra-post-access","bra-post-queue","bra-post-handoff","bra-post-complete","bra-post-choices","bra-post-ledger","bra-post-board","bra-post-quality","bra-post-perf"]},

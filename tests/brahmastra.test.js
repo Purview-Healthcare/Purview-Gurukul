@@ -24,7 +24,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     const lessonTrack = {}, moduleTrack = {};
     tracks.forEach(c => c.modules.forEach(m => { moduleTrack[m.short] = c.id; m.lessons.forEach(l => { lessonTrack[l.id] = c.id; }); }));
     out.version = BRAHMASTRA_VERSION; out.updates = BRAHMASTRA_UPDATES.length;
-    out.tracks = tracks.map(c => ({ id: c.id, name: c.name, soon: !!c.soon, cert: c.cert, n: bank.filter(q => q.c === c.id).length }));
+    out.tracks = tracks.map(c => ({ id: c.id, name: c.name, soon: !!c.soon, cert: c.cert, first: c.first, n: bank.filter(q => q.c === c.id).length }));
     // lessons
     tracks.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(l.upd || "")) bad.push(l.id + ": no upd date");
@@ -88,7 +88,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     out.backupMod = tracks.find(c => c.id === "sup").modules.find(m => m.lessons.some(l => l.id === "bra-backup"));
     out.backupQ = bank.filter(q => q.c === "sup" && q.l === "bra-backup" && q.s === "AR backup").length;
     const SCEN = /what (else )?(do|must|can) you|how do you|where (do|does)|which (saag|action|claims|follow-up|return|day|colour)|what happens|what is the right|what is true|can (you|they)|who (can|may|gives|becomes|does)|what does (it|the list|brahmastra) (mean|do|show)|why\?|when (is|does|can)|what (goes|helps)|how (can|does)|is (that|the|it)|are they/i;
-    out.scen = {}; ["ar", "sup", "posting"].forEach(c => { const b = bank.filter(q => q.c === c); out.scen[c] = [b.filter(q => SCEN.test(q.q)).length, b.length]; });
+    out.scen = {}; ["ar", "sup", "posting", "postsup"].forEach(c => { const b = bank.filter(q => q.c === c); out.scen[c] = [b.filter(q => SCEN.test(q.q)).length, b.length]; });
     const TRIVIA = [/In what order do you pick the SAAG/, /4,200 characters/, /14 months ahead/, /Low value claim/, /What does each skip do to its score/, /productivity points/, /What is the QA pass mark/, /When does your session end anyway/, /signed in with an email code and want to set a new password/,
       /Who can open the Audit trail/, /HR department/, /Where is RACI on the top bar/, /Which sub tabs does Reports have/, /Sync from Purview Shastra one minute ago/, /Which QA target value is allowed/, /type 60 as the Submission recheck time/, /red Must tag/, /fixed first/,
       /When does the automatic 5 PM allocation run/, /When does the Not logged in pop-up come/, /for a half day/, /When does a row on Floor now turn amber/, /AR past-TAT reminder email/, /How many files can a team task/, /daily task reminder/, /How is the SR number set/, /How long can an escalation description/, /94\.519/, /Which band/, /how long can the range be/, /To line of the Monday digest/, /How many errors are on the audit list/,
@@ -177,7 +177,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(r.stray.every(x => !x.stray && !x.bad) && r.stray.slice(0, -1).every(x => x.n === 30) && r.stray[r.stray.length - 1].n === r.stray[r.stray.length - 1].want, "a question with no step or an unknown step is never asked, and the paper is still full", r.stray.slice(-2));
   t.check(!r.fileTL.length && /From the file: TL takes care is gone/.test(r["L_bra-upload"]) && !/go to Needs attention › From the file/.test(r["L_bra-upload"]) && !/\), From the file,/.test(r["L_bra-needs"]), "From the file: TL takes care is gone (page 2.201.0) in the lessons and the questions", r.fileTL);
   t.check(/Need to allow some time/.test(r["L_bra-entry"]) && /2\.199\.0/.test(r["L_bra-entry"]) && !/It takes only 3 actions/.test(r["L_bra-entry"]), "the entry lesson says Unable to Get Status also takes Need to allow some time (page 2.199.0)");
-  t.check(r.built.length === 3 && r.built.every(b => b.n === 30 && b.ordered && b.cat && b.extra && b.steps.length === r.steps[b.k.slice(4)].length && /follow the work day/.test(b.about)), "each Brahmastra assessment takes 30 questions from every step, asks them in the order of the work day (Step n of N), and shows the score by step", r.built.map(b => ({ k: b.k, n: b.n, steps: b.steps.length, ordered: b.ordered })));
+  t.check(r.built.length === 4 && r.built.every(b => b.n === 30 && b.ordered && b.cat && b.extra && b.steps.length === r.steps[b.k.slice(4)].length && /follow the work day/.test(b.about)), "each Brahmastra assessment takes 30 questions from every step, asks them in the order of the work day (Step n of N), and shows the score by step", r.built.map(b => ({ k: b.k, n: b.n, steps: b.steps.length, ordered: b.ordered })));
   t.check(r.built.every(b => !b.lessonsMissing.length && !b.modsMissing.length && !b.dup), "each Brahmastra assessment asks every topic (lesson) and every module of its track, with no question twice", r.built.map(b => ({ k: b.k, les: b.lessonsMissing, mods: b.modsMissing, dup: b.dup })));
   t.check(r.short.every(x => x.n === 15 && x.steps && x.ordered), "a short round of 15 still covers every step, in the order of the day", r.short);
   t.check(r.stepMin.every(x => x.low === 0), "every paper of 30 has at least 2 questions in every step of the work day (40 papers per track)", r.stepMin);
@@ -189,13 +189,14 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(!/—/.test(r.text), "no em dash anywhere in the Brahmastra lessons, questions or updates");
   t.check(!/@|https?:|www\./.test(r.text), "no email address or web address in the Brahmastra lessons or questions");
   const ids = r.tracks.map(x => x.id + (x.soon ? "*" : "")).join(",");
-  t.check(ids === "ar,sup,posting,submission*", "role tracks: AR users, AR supervisors and Posting users are live; Submission is Coming soon", ids);
-  t.check(["ar", "sup", "posting"].every(k => r.tracks.find(x => x.id === k).n >= 30), "each live track has at least 30 questions", r.tracks.map(x => x.id + " " + x.n));
+  t.check(ids === "ar,sup,posting,postsup,submission*", "role tracks: AR users, AR supervisors, Posting users and Posting supervisors are live; Submission is Coming soon", ids);
+  t.check(["ar", "sup", "posting", "postsup"].every(k => r.tracks.find(x => x.id === k).n >= 30), "each live track has at least 30 questions", r.tracks.map(x => x.id + " " + x.n));
   t.check(r.soonQ === 0, "Coming soon tracks have no questions yet", r.soonQ);
   t.check(r.tracks.find(x => x.id === "ar").cert === "Brahmastra: AR user" && r.tracks.find(x => x.id === "sup").cert === "Brahmastra: AR supervisor, account leader and AR backup", "the two certificates have the names asked for (the supervisor one names account leaders and AR backups)");
   t.check(r.tracks.find(x => x.id === "posting").cert === "Brahmastra: Posting user", "the posting certificate is Brahmastra: Posting user");
+  t.check(r.tracks.find(x => x.id === "postsup").cert === "Brahmastra: Posting supervisor and team lead" && r.tracks.find(x => x.id === "postsup").first === "posting", "the posting lead certificate is Brahmastra: Posting supervisor and team lead, with Posting user recommended first");
   t.check(r.version && /^\d+\.\d+\.\d+$/.test(r.version.server) && /^\d{4}-\d{2}-\d{2}$/.test(r.version.date) && r.updates >= 1, "BRAHMASTRA_VERSION names the source version and date, and there is an updates list", r.version);
-  t.check(r.defs.length === 3 && r.defs.every(d => d.n === 30), "three Brahmastra assessments (bra:ar, bra:sup, bra:posting), each a round of 30 drawn from its bank", r.defs);
+  t.check(r.defs.length === 4 && r.defs.every(d => d.n === 30), "four Brahmastra assessments (bra:ar, bra:sup, bra:posting, bra:postsup), each a round of 30 drawn from its bank", r.defs);
 
   /* ── 1a. skills: passing the AR user certificate means using Brahmastra in full. Every skill in
      BRAHMASTRA_COMPETENCIES is taught (its lessons exist in its track) and asked; a must-know skill has 2+ questions ── */
@@ -238,6 +239,11 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     const postT = braLive().find(c => c.id === "posting"); out.postRuns = [];
     for (let i = 0; i < 100; i++) { const qs = buildBraCert(postT), own = qs.filter(q => !q.gen), cs = own.map(q => q.comp).filter(Boolean);
       out.postRuns.push({ n: qs.length, comp: qs.every(q => ids.has(q.comp) && q.comp.startsWith("POSTING-")), dup: dupOf(qs, cs), must: own.filter(q => BRAHMASTRA_MUST(q)).length, own: own.length, gen: qs.filter(q => q.gen).length }); }
+    /* the Posting supervisor and team lead certificate: the same rules for the posting lead's skills (POSTSUP-...) */
+    const PS = C.filter(c => c.track === "postsup"); out.psup = { n: PS.length, critical: PS.filter(c => c.critical).length, weak: PS.filter(c => fixed.filter(q => q.comp === c.id).length < (c.critical ? 2 : 1) || !c.l.length).map(c => c.id) };
+    const psT = braLive().find(c => c.id === "postsup"); out.psRuns = [];
+    for (let i = 0; i < 100; i++) { const qs = buildBraCert(psT), own = qs.filter(q => !q.gen), cs = own.map(q => q.comp).filter(Boolean);
+      out.psRuns.push({ n: qs.length, comp: qs.every(q => ids.has(q.comp) && q.comp.startsWith("POSTSUP-")), dup: dupOf(qs, cs), must: own.filter(q => BRAHMASTRA_MUST(q)).length, own: own.length, gen: qs.filter(q => q.gen).length }); }
     const one = buildBraCert(arT), picks = one.map((q, i) => ({ q: q, pick: i < 3 ? "a wrong answer" : q.correct }));
     out.missed = BRAHMASTRA_SKILLS_MISSED(picks).map(c => c.id); out.html = braStepsHTML(picks);
     out.allRight = BRAHMASTRA_SKILLS_HTML(one.map(q => ({ q: q, pick: q.correct })));
@@ -254,6 +260,8 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(!cp.none && cp.supRuns.every(r => r.n === 30 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own)), "each supervisor test of 30 names a supervisor skill on every question, asks no skill twice (a fresh claim scenario counts) and asks must-know skills first", (cp.supRuns || []).filter(r => !(r.n === 30 && r.comp && r.dup === 0 && r.must >= 10)).slice(0, 3));
   t.check(!cp.none && cp.post && cp.post.n >= 60 && cp.post.critical >= 40 && !cp.post.weak.length, "the Posting user skills cover the poster's whole day (60+ skills, 40+ must-know); every must-know skill has a lesson and 2+ questions, every skill 1+", cp.post);
   t.check(!cp.none && cp.postRuns.every(r => r.n === 30 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own) && r.gen === 0), "each Posting user test of 30 names a poster skill on every question, asks no skill twice and asks must-know skills first (no SAAG claim scenarios: posters do not pick SAAG)", (cp.postRuns || []).filter(r => !(r.n === 30 && r.comp && r.dup === 0 && r.must >= 10)).slice(0, 3));
+  t.check(!cp.none && cp.psup && cp.psup.n >= 40 && cp.psup.critical >= 25 && !cp.psup.weak.length, "the Posting supervisor skills cover the posting lead's whole day (40+ skills, 25+ must-know); every must-know skill has a lesson and 2+ questions, every skill 1+", cp.psup);
+  t.check(!cp.none && cp.psRuns.every(r => r.n === 30 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own) && r.gen === 0), "each Posting supervisor test of 30 names a posting lead skill on every question, asks no skill twice and asks must-know skills first (no SAAG claim scenarios)", (cp.psRuns || []).filter(r => !(r.n === 30 && r.comp && r.dup === 0 && r.must >= 10)).slice(0, 3));
   /* facts the skill review found: billers have no Email section in Settings; nobody deletes their own account; DOW is not a My day filter */
   t.check(!/Monday digest off or on/.test(r["L_bra-biller-role"]) && /Billers have no Email section/.test(r["L_bra-biller-role"]) && !/state and DOW/.test(r["L_bra-myday"]) && /Continue my open claim/.test(r["L_bra-myday"]) && /call start and end time/.test(r["L_bra-entry"]) && /TFL or AFL deadline/.test(r["L_bra-priority"]), "lessons match the app: no digest switch for billers, the real My day filters, Continue my open claim, call times, and TFL / AFL deadline points");
 
@@ -305,7 +313,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(sc.amounts.length > 100 && sc.amounts.every(n => n > 0 && n < 6000) && new Set(sc.amounts).size > 50 && sc.seeded && sc.fresh, "amounts and dates are made up: positive, varied, new each time (the same only with the same seed)", { n: sc.amounts.length, kinds: new Set(sc.amounts).size, seeded: sc.seeded, fresh: sc.fresh });
   t.check(sc.static[0] >= 20 && sc.static[1] >= 15 && sc.nextIn, "the bank holds a fixed sample of claim scenarios for the module assessment, with every next-step case", { static: sc.static, next: sc.next });
   t.check(sc.lessons.every(x => x === "Claim scenarios: picking SAAG and what happens next"), "each track has the topic Claim scenarios: picking SAAG and what happens next", sc.lessons);
-  t.check(sc.share.find(x => x.id === "ar").runs.join() === "9" && sc.share.find(x => x.id === "sup").runs.join() === "7" && sc.share.filter(x => x.id !== "posting").every(x => x.practice >= 7) && sc.share.find(x => x.id === "posting").runs.join() === "0", "each certificate test has a fixed share of fresh claim scenarios (9 of 30 for AR user, 7 of 30 for the supervisor), and the practice round has them too; Posting user has none (posters do not pick SAAG)", sc.share);
+  t.check(sc.share.find(x => x.id === "ar").runs.join() === "9" && sc.share.find(x => x.id === "sup").runs.join() === "7" && sc.share.filter(x => x.id !== "posting" && x.id !== "postsup").every(x => x.practice >= 7) && sc.share.find(x => x.id === "posting").runs.join() === "0" && sc.share.find(x => x.id === "postsup").runs.join() === "0", "each certificate test has a fixed share of fresh claim scenarios (9 of 30 for AR user, 7 of 30 for the supervisor), and the practice round has them too; Posting user has none (posters do not pick SAAG)", sc.share);
   t.check(sc.differ, "the claim scenarios of two tests are not the same (drawn fresh each time)");
 
   /* ── 1c. the claim scenarios match Brahmastra's rules, and every paper deals them well (review fixes) ── */
@@ -370,7 +378,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(tab.upd >= 1, "the module page shows the updates list");
   t.check(/Which Brahmastra certificate do I take\?/.test(tab.guide) && /AR backups: “Brahmastra: AR user”, then “Brahmastra: AR supervisor, account leader and AR backup”/.test(tab.guide) && /Billers and AR callers: “Brahmastra: AR user”/.test(tab.guide) && /account leaders: “Brahmastra: AR supervisor, account leader and AR backup”\. Recommended first: “Brahmastra: AR user”/.test(tab.guide) && /coming soon/.test(tab.guide) && !/—/.test(tab.guide), "the Brahmastra tab says which certificate each role takes", tab.guide);
   t.check(!tab.guideOpen && !/recommended first, so/i.test(tab.guide) && !/\(coming soon\)”\. Coming soon/.test(tab.guide) && /So you know the biller's day/.test(tab.guide), "the certificate guide starts closed and says each thing once", tab.guide);
-  t.check(/^AR users/.test(tab.days[0]) && /^AR supervisors, account leaders and AR backups/.test(tab.days[1]) && /^Posting users/.test(tab.days[2]) && !/Coming soon/.test(tab.days[2]) && /Submission users.*Coming soon/.test(tab.days[3]), "the tab groups the topics by role, with Posting users live and Submission marked Coming soon", tab.days);
+  t.check(/^AR users/.test(tab.days[0]) && /^AR supervisors, account leaders and AR backups/.test(tab.days[1]) && /^Posting users/.test(tab.days[2]) && !/Coming soon/.test(tab.days[2]) && /^Posting supervisors and team leads/.test(tab.days[3]) && !/Coming soon/.test(tab.days[3]) && /Submission users.*Coming soon/.test(tab.days[4]), "the tab groups the topics by role, with Posting users live and Submission marked Coming soon", tab.days);
   t.check(tab.soonQuiz === 0 && tab.liveQuiz >= 11, "Coming soon tracks have no quiz boxes; live tracks have one per module and a practice round", tab);
   await page.evaluate(() => openBra("bra-followup")); await page.waitForTimeout(150);
   const les = await page.evaluate(() => document.querySelector('#braTree details.les[data-id="bra-followup"] .lesbody').textContent);
@@ -438,7 +446,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     t.check(st.row && st.pane === "bra:ar", "the Brahmastra tile opens the AR user assessment first, with a row of track tiles", st);
     const soon = st.tiles.filter(x => x.soon);
     t.check(soon.length === 1 && soon.every(x => x.dis) && /Submission/.test(soon[0].t) && st.tiles.some(x => /Posting user/.test(x.t) && !x.soon && !x.dis), "Submission shows as a Coming soon tile that is disabled; Posting user is a live tile", st.tiles);
-    t.check(st.keys.join() === "bra:ar,bra:sup,bra:posting", "Coming soon tracks have no assessment to start; Posting user has one", st.keys);
+    t.check(st.keys.join() === "bra:ar,bra:sup,bra:posting,bra:postsup", "Coming soon tracks have no assessment to start; Posting user has one", st.keys);
     await p.click('#certBra .certtile[data-bra="posting"]'); await p.waitForTimeout(80);
     t.check(await p.evaluate(() => document.querySelector(".certpane:not([hidden])").dataset.k) === "bra:posting", "the Posting user tile shows the Posting user assessment");
     await p.click('#certBra .certtile[data-bra="ar"]'); await p.waitForTimeout(80);
@@ -564,7 +572,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   {
     const a = await C.openCert();
     const p = a.page;
-    await p.evaluate(() => { const x = certAccess(); x.token = dashToken(); localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLog("bra:ar", "Live Person", 95); certLog("bra:sup", "Live Person", 90); certLog("bra:posting", "Live Person", 92); });
+    await p.evaluate(() => { const x = certAccess(); x.token = dashToken(); localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLog("bra:ar", "Live Person", 95); certLog("bra:sup", "Live Person", 90); certLog("bra:posting", "Live Person", 92); certLog("bra:postsup", "Live Person", 91); });
     await p.waitForTimeout(600);
     await p.evaluate(() => { DASH.loaded = false; showPanel("dashPanel"); }); await p.waitForTimeout(500);
     const d = await p.evaluate(() => ({ tile: [...document.querySelectorAll("#dashStats .dstat")].map(e => [e.querySelector(".dl").textContent, e.querySelector("b").textContent, e.querySelector("em").textContent]).find(x => x[0] === "Brahmastra"),
@@ -572,11 +580,11 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
       card: (document.querySelector('.dcard[data-id="brahmastra"]') || {}).textContent || "",
       row: [...document.querySelectorAll("#dashByProject tbody tr")].map(e => [...e.children].map(c => c.textContent)).find(x => x[0] === "Brahmastra"),
       sum: dashSummaryText(), recent: document.getElementById("dashRecent").textContent }));
-    t.check(d.tile && d.tile[1] === "3" && d.tile[2] === "1 person", "Dashboard: a Brahmastra tile counts 3 certificates (bra:posting included) held by 1 person", d.tile);
-    t.check(d.bars.length === 3 && d.bars.every(x => x[1] === "1"), "Dashboard: one bar per Brahmastra track under By step", d.bars);
+    t.check(d.tile && d.tile[1] === "4" && d.tile[2] === "1 person", "Dashboard: a Brahmastra tile counts 4 certificates (bra:posting and bra:postsup included) held by 1 person", d.tile);
+    t.check(d.bars.length === 4 && d.bars.every(x => x[1] === "1"), "Dashboard: one bar per Brahmastra track under By step", d.bars);
     t.check(/Brahmastra/.test(d.card) && /Tool training/.test(d.card), "Dashboard: Brahmastra has its own material card", d.card.slice(0, 120));
-    t.check(d.row && d.row[4] === "3", "Dashboard: the project table has a Brahmastra column", d.row);
-    t.check(/Brahmastra 3\)/.test(d.sum) && /Brahmastra: AR user/.test(d.recent), "Dashboard: the summary text and the recent list name Brahmastra", d.sum.split("\n")[1]);
+    t.check(d.row && d.row[4] === "4", "Dashboard: the project table has a Brahmastra column", d.row);
+    t.check(/Brahmastra 4\)/.test(d.sum) && /Brahmastra: AR user/.test(d.recent), "Dashboard: the summary text and the recent list name Brahmastra", d.sum.split("\n")[1]);
     t.check(!a.errors.length, "Dashboard: no page errors", a.errors);
     await a.browser.close();
   }
