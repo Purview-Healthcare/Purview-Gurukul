@@ -79,5 +79,15 @@ async function takeTest(page, name, right) {
 const sheet = page => page.evaluate(() => document.getElementById("printSheet").innerHTML);
 const sheetText = page => page.evaluate(() => document.getElementById("printSheet").textContent);
 const printed = page => page.evaluate(() => window.__printed || 0);
-const sendOtp = async (page, email, name) => { if (name !== "" && !(await page.inputValue("#clName"))) await page.fill("#clName", name || "Asha Rao"); await page.fill("#clEmail", email); await page.click("#clSend"); await page.waitForTimeout(250); };
+/* the lock screen focuses its first box 40 ms after it is shown (clStep); on a busy machine that timer can fire inside
+   page.fill("#clName") and send the typed name to the email box, so check the name is really there before sending */
+const sendOtp = async (page, email, name) => {
+  for (let i = 0; i < 3; i++) {
+    if (name !== "" && !(await page.inputValue("#clName"))) await page.fill("#clName", name || "Asha Rao");
+    await page.fill("#clEmail", email);
+    if (name === "" || (await page.inputValue("#clName"))) break;
+    await page.waitForTimeout(60);
+  }
+  await page.click("#clSend"); await page.waitForTimeout(250);
+};
 module.exports = { server, accessFor, dashAccessFor, openCert, showCert, takeTest, sheet, sheetText, printed, sendOtp, EMAIL, OTHER };
