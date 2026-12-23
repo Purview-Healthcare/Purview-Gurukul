@@ -180,7 +180,13 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
       qAlloc: qOf("bra-allocate").filter(q => /day's 15 and 10 more/.test(q.correct)).length, qExp: Q.filter(q => /Expected/.test(q.q + q.correct) && /days/.test(q.correct)).length,
       qLive: psQ.filter(q => /^Live/.test(q.correct)).length, qCmp: psQ.filter(q => /Compare with › Last week/.test(q.correct)).length,
       qMyWeek: Q.filter(q => q.c === "posting" && /^My performance, with this week's dates/.test(q.correct)).length,
-      sub: L["bra-submission-soon"], soon: !!(BRAHMASTRA_TRACKS.find(c => c.id === "submission") || {}).soon };
+      sub: L["bra-submission-soon"], soon: !!(BRAHMASTRA_TRACKS.find(c => c.id === "submission") || {}).soon,
+      ia10: comp("SUP-IA-10").canDo, cs11: comp("SUP-CS-11").canDo, mf01: comp("SUP-MF-01").canDo,
+      qOjt: Q.filter(q => /OJT biller should get 15/.test(q.q) && /It wins unless a day's target is set for that day$/.test(q.correct)).length,
+      q40: qOf("bra-allocate").filter(q => /Claims to assign a day 15/.test(q.q) && /^40: the day's 30 and 10 more/.test(q.correct)).length,
+      qOwn: Q.filter(q => q.comp === "SUP-CS-12" && /lists only your billers and posters \(never you\)/.test(q.correct)).length,
+      qHalf: Q.filter(q => q.comp === "SUP-MF-06" && (q.whyNot || []).some(w => /would count her twice/.test(w))).length,
+      cmpAns: Q.some(q => q.correct === "Payment posting › Team · compare") };
   });
   const vn = v => v.split(".").map(Number).reduce((a, n) => a * 1000 + n, 0), L = r218.L;
   t.check(vn(r218.ver.server) >= vn("2.218.0") && vn(r218.ver.page) >= vn("2.245.0") && r218.ver.date >= "2026-12-23" && r218.up.date === "2026-12-23" && r218.up.by === "Gurukul", "the module follows Brahmastra 2.218.0 (page 2.245.0) of 23 December 2026, with an update entry of that day", r218.ver);
@@ -190,12 +196,21 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(/sum of your days' targets/.test(L["bra-mystack"]) && /sum of each person's days' targets/.test(L["bra-stack"]) && /sum of your days' targets/.test(L["bra-post-perf"]) && /sum of the poster's days' targets/.test(L["bra-ps-reports"]) && !/× days present/.test(r218.allText) && r218.rs12 >= 1 && r218.qExp >= 2,
     "a month's Expected is the sum of the days' targets on the days present (AR stack, My stack, Posting Stack), never the target × days present, and it is asked");
   t.check(/day's own, else their usual one/.test(L["bra-allocate"]) && r218.qAlloc === 1 && /the day's target and 10 more/.test(L["bra-biller-role"]) && r218.acc19 >= 2, "allocation uses the day's target from Manage › Team (+10), taught to team leads and billers and asked");
+  const dayWins = /Claims to assign a day wins over the usual and client targets, but a day's target set on Manage › Team wins over it for that day/;
+  t.check(dayWins.test(L["bra-allocate"]) && dayWins.test(r218.ia10) && r218.qOjt === 1 && r218.q40 === 1 && !/assign a day[^.]*wins over all|for that person wins|Claims to assign a day wins\)|Only 0 or Out today/.test(r218.allText),
+    "a day's target set on Manage › Team wins over Claims to assign a day for that day (dayLimits, worker 2.218.0); Claims to assign a day still wins over the usual and client targets; a day's target of 0 never means no claims", r218);
+  t.check(/for allocation, the client's AR target, else Claims per day; for Expected, Team status and the Stack, the person's Claims per day/.test(L["bra-team"]) && !/the old one counts/.test(L["bra-team"]) && /0 means nothing is expected that day \(allocation still allows up to 10\)/.test(L["bra-team"]),
+    "bra-team: the client AR target is a fallback for allocation only; Expected, Team status and the Stack fall back to Claims per day; 0 still allows up to 10 claims");
+  t.check(r218.qOwn >= 1 && !/A manager above you \(or the admin\) sets it/.test(r218.allText) && r218.qHalf === 1 && !/Targets change only with a reason, and a half day mark/.test(r218.allText),
+    "team leads are not on Manage › Team (it lists only billers and posters); a half day already halves the day's target, so lowering it too counts twice", r218);
+  t.check(/Sync from Purview Shastra \(at most once every 2 minutes\) sits on top of Manage › Team \(both tabs\)/.test(L["bra-team"]) && /Sync from Purview Shastra sits on top of Manage › Team \(both tabs\)/.test(r218.cs11) && r218.mf01.indexOf("Workflow") > r218.mf01.indexOf("Reports (") && /\(today only\)/.test(L["bra-biller-role"]),
+    "Sync from Purview Shastra sits above both Team tabs; the lead's bar order puts Workflow after Reports; My day shows (today only) for a day's target", r218.mf01);
   t.check(/Workflow/.test(L["bra-roles"]) && /Workflow/.test(L["bra-biller-role"]) && /Workflow/.test(L["bra-post-access"]) && /Workflow/.test(L["bra-ps-setup"]) && /Workflow/.test(L["bra-backup"]) && r218.cs17 >= 1 && r218.post65 >= 1 && r218.ps43 >= 1, "the Workflow tab (page 2.238.0) is taught and asked in every live track");
   t.check(/one needed box on top/.test(L["bra-client-setup"]) && /bar at the bottom/.test(L["bra-client-setup"]) && /Must/.test(L["bra-client-setup"]) && !/Add client is the same card/.test(L["bra-client-setup"]) && /comment is a must/i.test(L["bra-client-setup"]) && r218.qNeeded === 1 && r218.qCardWhy >= 1,
     "Add client has one needed box on top and a bar naming what is left (page 2.240.0); the Must tags stay on Edit profile; a changed client target needs a comment");
   t.check(/Team status & Stack Rank/.test(L["bra-ps-reports"]) && /Compare with/.test(L["bra-ps-reports"]) && !/People - Stack Rank/.test(r218.psText) && !/Dashboard › Floor now(?! until)|posting lead has no Live tab|no Needs attention, no Inventory & allocation and no Live|allocation and Live are AR/.test(r218.psText.replace(/it was Dashboard › Floor now/g, "")) && /\*\*Live\.\*\*/.test(L["bra-ps-floor"]) && r218.qLive >= 2 && r218.qCmp === 1,
     "posting leads: Team status & Stack Rank is one dashboard, Live is its own tab (no longer Dashboard › Floor now), and Compare with replaces Payment posting › Team · compare (page 2.243.0)");
-  t.check(!/0 goes back to the client|0 later puts them back/.test(r218.allText) && !/correct":"Payment posting › Team · compare/.test("[]") && r218.qZero === 1 && r218.qMyWeek === 1 && /no longer on the Payment posting tab/.test(L["bra-post-perf"]), "posters: a day's target of 0 means nothing expected (not back to the client's), and their own week is on My performance");
+  t.check(!/0 goes back to the client|0 later puts them back/.test(r218.allText) && !r218.cmpAns && r218.qZero === 1 && r218.qMyWeek === 1 && /no longer on the Payment posting tab/.test(L["bra-post-perf"]), "posters: a day's target of 0 means nothing expected (not back to the client's), and their own week is on My performance");
   t.check(r218.soon && /Inventory into the ledger/.test(r218.sub) && /New inventory: to work/.test(r218.sub) && /Manage › Team/.test(r218.sub) && /no QA audit yet/.test(r218.sub), "Submission stays Coming soon (no QA audit yet) and its lesson names the inventory upload into the ledger and targets by day");
 
   /* the Posting user track (22 December 2026): the owner's rules a poster must know */
