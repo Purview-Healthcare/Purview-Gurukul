@@ -1,10 +1,10 @@
 /* Purview Gurukul: the Brahmastra module (Purview's AR work tool).
 
    HOW TO UPDATE THIS FILE WHEN BRAHMASTRA CHANGES
-   1. Every Brahmastra fact and every Brahmastra question lives in this file only.
-      index.html only draws it. Do not copy facts into index.html.
-   2. Change BRAHMASTRA_VERSION: the new server and page versions and the date of the docs you read.
-      The module page shows it.
+   1. Every Brahmastra fact and every Brahmastra question lives in this file, or in brahmastra-posting.js (Posting users)
+      and brahmastra-postsup.js (Posting supervisors and team leads). index.html only draws it. Do not copy facts into index.html.
+   2. Change BRAHMASTRA_VERSION: the new server and page versions and the date you read the docs and made the
+      update (the label also names the date of the docs). The module page shows it.
    3. Add one line at the TOP of BRAHMASTRA_UPDATES: date (YYYY-MM-DD), title, a short summary and
       the ids of the lessons you changed. Put the same date in the "upd" of each changed lesson.
    4. Change the lesson text, then the questions that test it. Every question names its lesson in
@@ -25,14 +25,13 @@
       brahmastra-saag.js. When Brahmastra changes lib/saag.js, copy it there (its top comment says how),
       then check the stories, the outcomes (OUT) and the next-step cases (NEXT) still match. */
 "use strict";
-const BRAHMASTRA_VERSION={server:"2.218.0",page:"2.245.0",date:"2026-12-23",
-  label:"Brahmastra 2.218.0 (page 2.245.0), docs and owner notes of 23 December 2026"};
+const BRAHMASTRA_VERSION={server:"2.221.0",page:"2.252.0",date:"2026-12-24",
+  label:"Brahmastra 2.221.0 (page 2.252.0), docs and owner notes of 23 December 2026, read on 24 December 2026"};
 /* The work day of each role, in order. Every question of a live track names one of its steps in "s".
    The assessment takes questions from every step and shows the score by step. */
 const BRAHMASTRA_STEPS={
  ar:["Start of day","Working a claim","Saving the entry","Hand-offs","Rechecks and returns","Quality","End of day and month"],
- sup:["Morning floor","Inventory and allocation","Needs attention","Escalations and returns","Audits","Reports and SLA","Team and client setup","AR backup"],
- posting:["Desk start","Desk queue","Posting a hand-off","Cannot post yet","Ledger rows","Sync and review","Posting quality","Performance and day end"]
+ sup:["Morning floor","Inventory and allocation","Needs attention","Escalations and returns","Audits","Reports and SLA","Team and client setup","AR backup"]
 };
 /* What a certified person can do at each step, in a few words. The printed certificate lists these; the result
    screen lists them with the must-know skills of BRAHMASTRA_COMPETENCIES under each step. */
@@ -51,15 +50,7 @@ const BRAHMASTRA_STEP_CAN={
   "Audits":"do audits and rebuttals",
   "Reports and SLA":"use Claims, Stack Rank, SLA and Client 360",
   "Team and client setup":"set up clients, desks and the team",
-  "AR backup":"act as AR backup"},
- posting:{"Desk start":"find every posting page and know its limits",
-  "Desk queue":"work the desk in TAT order",
-  "Posting a hand-off":"post With EOB and Without EOB hand-offs and read the outcome",
-  "Cannot post yet":"pick the right desk choice and send back well",
-  "Ledger rows":"type the Posting ledger right",
-  "Sync and review":"sync, fix and work rows given to you",
-  "Posting quality":"do rework and rebuttals",
-  "Performance and day end":"read your $ target, Stack and tasks"}
+  "AR backup":"act as AR backup"}
 };
 /* Which Brahmastra certificate to take, by role. "take" lists the track ids to take, in order;
    "also" lists a track that is recommended first but not needed. The Brahmastra tab and the
@@ -96,7 +87,7 @@ const BRAHMASTRA_COMPETENCIES=[
  {id:"AR-ACC-14",track:"ar",area:"Account and settings",critical:false,l:["bra-screens"],canDo:"Know that typed work is protected: moving away asks Discard what you typed? (Keep editing / Discard); a reload asks Leave site?"},
  {id:"AR-ACC-15",track:"ar",area:"Account and settings",critical:true,l:["bra-screens"],canDo:"Read My clients: each client's scope, locations and who does Payment posting, Submission, Rejections and the recheck, so you know where a desk action goes."},
  {id:"AR-ACC-16",track:"ar",area:"Account and settings",critical:false,l:["bra-screens"],canDo:"Open Files: for your clients, a folder per month with Inventory and Production files that download as Excel."},
- {id:"AR-ACC-17",track:"ar",area:"Account and settings",critical:false,l:["bra-biller-role"],canDo:"Know the extra tabs some billers get: Claims when set responsible on a client, Posting & submission when set on a desk of a client, Workflow when set on a client card; an AR backup gets the team lead view on backup clients only."},
+ {id:"AR-ACC-17",track:"ar",area:"Account and settings",critical:false,l:["bra-biller-role"],canDo:"Know the extra tabs some billers get: Claims when set responsible on a client, Posting & submission when set on a desk of a client, and the Workflow side tab (right edge, above Feedback) when set on a client card; an AR backup gets the team lead view on backup clients only."},
  {id:"AR-ACC-19",track:"ar",area:"Account and settings",critical:false,l:["bra-biller-role","bra-mystack"],canDo:"Know your target can change for one day: your team lead sets your usual target and a day's target on Manage › Team, always with a comment; allocation (the day's target and 10 more), My day and your Stack use the day's target."},
  {id:"AR-ACC-18",track:"ar",area:"Account and settings",critical:false,l:["bra-screens"],canDo:"Know that nobody deletes their own account: only the admin does, and leavers are switched off by the roster sync."},
  {id:"AR-SOD-01",track:"ar",area:"Start of day",critical:false,l:["bra-myday"],canDo:"Read the My day cards (Ready to work, parked until follow-up, Worked today, Skipped, By client) and My week against last week."},
@@ -160,7 +151,7 @@ const BRAHMASTRA_COMPETENCIES=[
  {id:"AR-EOD-03",track:"ar",area:"End of day and month",critical:false,l:["bra-screens"],canDo:"Use My work: your entries for a date range, the cards, where each hand-off is, open a claim to add a note or fix an entry."},
  {id:"AR-EOD-04",track:"ar",area:"End of day and month",critical:false,l:["bra-mystack"],canDo:"Read My stack: last locked month, out of 40, bands, breaks over 60 minutes, cut not rounded."},
  /* AR supervisors, account leaders and AR backups: the team lead's day, from the morning floor to client setup */
- {id:"SUP-MF-01",track:"sup",area:"Morning floor",critical:true,l:["bra-roles"],canDo:"Find every page from the top bar: Work (My day and My work for backups, Needs attention, Posting & submission, Inventory & allocation, Escalation tracker, Files, My desk, and Eligibility Verification for a lead with an EV team), Claims, Audit (with Dental EV), Live (Floor now, Inventory), Reports (People - Stack Rank, SLA, Third Eye, Client 360 report), Workflow, Manage (RACI, Team, Note templates, Clients & locations, SAAG reference, TFL / AFL). Client 360 is off the menu; Ctrl+K finds sub tabs by name."},
+ {id:"SUP-MF-01",track:"sup",area:"Morning floor",critical:true,l:["bra-roles"],canDo:"Find every page from the top bar, the same for every team lead since page 2.248.0: Work (My day and My work for backups, Needs attention, Posting & submission, Inventory & allocation, Eligibility Verification for a lead with an EV team, Escalation tracker, My desk), Claims, Audit, Live (Floor now, Inventory), SLA, Reports (People - Stack Rank, Third Eye, Client 360 report, RACI), Manage (Team, Note templates, Clients & locations, Files, SAAG reference, TFL / AFL; Data health is the admin's). Workflow is the side tab above Feedback. Client 360 is off the menu; Ctrl+K finds sub tabs by name."},
  {id:"SUP-MF-02",track:"sup",area:"Morning floor",critical:true,l:["bra-tl-day","bra-backup"],canDo:"Run the morning in the right order: Needs attention first (flags, sent back, late items), then Live (who is in), then Inventory & allocation (upload, then Allocate), then Reports."},
  {id:"SUP-MF-03",track:"sup",area:"Morning floor",critical:true,l:["bra-live"],canDo:"Read Live › Floor now: working, idle (30 minutes without an entry), not started or out; the Shastra status; TOF, idle and break (amber over 60 minutes or idle 30+); the open claim; pace; on desk; closed today; left over split High priority and other."},
  {id:"SUP-MF-04",track:"sup",area:"Morning floor",critical:false,l:["bra-tl-day","bra-live"],canDo:"Use the Live lists Open escalations and Flagged by billers; know the Live tab badge counts both and turns red when one is past its time."},
@@ -228,7 +219,7 @@ const BRAHMASTRA_COMPETENCIES=[
  {id:"SUP-AU-07",track:"sup",area:"Audits",critical:false,l:["bra-audit-tl"],canDo:"Use Audit › Dashboard (a block per biller, filters, sort, Download Excel) and Download CSV on every audit list."},
  {id:"SUP-AU-08",track:"sup",area:"Audits",critical:false,l:["bra-audit-tl"],canDo:"Set Quality & Audit on the client (QA people, whether leads audit, quality target 50 to 100) and use the QA tracker buttons Make the QA tracker now and Read now."},
  {id:"SUP-AU-09",track:"sup",area:"Audits",critical:false,l:["bra-audit-tl"],canDo:"Know the Error list is read only for team leads (the admin edits it); audits already done keep their score."},
- {id:"SUP-AU-11",track:"sup",area:"Audits",critical:false,l:["bra-audit-tl","bra-roles"],canDo:"Read Audit › Dental EV: each dental verifier's production and QA for the month; a red row is production with no audit (no score, never 0%); pass 95%; filters and Download shown (CSV)."},
+ {id:"SUP-AU-11",track:"sup",area:"Audits",critical:false,l:["bra-audit-tl","bra-roles"],canDo:"Read the EV audit (Audit, Eligibility Verification on the scope switch, for a lead with EV people, an EV supervisor or the admin): each dental verifier's production and QA for the month; a red row is production with no audit (no score, never 0%); pass 95%; filters and Download shown (CSV)."},
  {id:"SUP-AU-10",track:"sup",area:"Audits",critical:true,l:["bra-scen-sup","bra-audit-tl"],canDo:"Check a biller's SAAG entry against the claim story: the status, the sub-status, the action and the follow-up date."},
  {id:"SUP-RS-01",track:"sup",area:"Reports and SLA",critical:true,l:["bra-stack"],canDo:"Use People - Stack Rank: type PKT %, Team player and fallbacks for your own people only; managers tick and lock from 05:00 IST on the 1st; only the admin unlocks."},
  {id:"SUP-RS-02",track:"sup",area:"Reports and SLA",critical:false,l:["bra-stack"],canDo:"Use Compare with (Last month, Pick month, Custom up to 92 days), What changed and Copy for 1:1s."},
@@ -241,7 +232,8 @@ const BRAHMASTRA_COMPETENCIES=[
  {id:"SUP-RS-08",track:"sup",area:"Reports and SLA",critical:true,l:["bra-sla"],canDo:"Use Client 360: the health line and reasons, AR against a month ago, over 90 against 15%, waiting on the client, the month-end checklist (by the 5th working day), the client call log and the call pack."},
  {id:"SUP-RS-09",track:"sup",area:"Reports and SLA",critical:false,l:["bra-sla"],canDo:"Build the Client 360 report: data and dates (EV from the cloud folder), Create dashboard or Made before, edit titles and insights, logo, View as client, Present, Download PDF."},
  {id:"SUP-RS-10",track:"sup",area:"Reports and SLA",critical:false,l:["bra-sla","bra-roles"],canDo:"Use Third Eye inside Brahmastra (quality reports and Comparison), filled by Brahmastra with no upload."},
- {id:"SUP-RS-11",track:"sup",area:"Reports and SLA",critical:false,l:["bra-claims-page"],canDo:"Download production: Claims › Entries for dates, client, location or biller; Work › Files for monthly inventory and production files."},
+ {id:"SUP-RS-11",track:"sup",area:"Reports and SLA",critical:false,l:["bra-claims-page"],canDo:"Download production: Claims › Entries for dates, client, location or biller; Manage › Files (moved from Work, page 2.248.0) for monthly inventory and production files."},
+ {id:"SUP-RS-13",track:"sup",area:"Reports and SLA",critical:false,l:["bra-stack","bra-roles"],canDo:"Use the scope switch on Stack Rank (All my people, AR & EV, Payment posting, Submission), Live (All my people, AR, Eligibility Verification, Payment posting, Submission) and Audit (no All my people) when your people work in more than one scope; All my people ranks everyone by percentage; open or close a team lead's people (Expand all, Collapse all) and type PKT in its yellow cell on every stack table."},
  {id:"SUP-CS-01",track:"sup",area:"Team and client setup",critical:true,l:["bra-client-setup"],canDo:"Add a client: the needed box on top holds what is needed (name, the work, a target or TAT and a team lead per ticked desk, the recheck person for Submission) and the bar at the bottom names what is left; use the setup sheet (people by Emp ID); SMEs cannot add clients."},
  {id:"SUP-CS-02",track:"sup",area:"Team and client setup",critical:true,l:["bra-client-setup"],canDo:"Set Target and TAT: AR daily target, Posting and Submission TAT in working hours, Submission recheck 1 to 48, desk daily targets; changing a target that is set needs a comment."},
  {id:"SUP-CS-03",track:"sup",area:"Team and client setup",critical:true,l:["bra-client-setup","bra-scen-sup"],canDo:"Set accountable leads and backups per desk (backup 2 needs backup 1) and know what happens when no Posting or Submission person is set."},
@@ -257,7 +249,7 @@ const BRAHMASTRA_COMPETENCIES=[
  {id:"SUP-CS-13",track:"sup",area:"Team and client setup",critical:false,l:["bra-team"],canDo:"Write note templates for billers (all clients or one), see who changed one, restore a removed one; SMEs cannot."},
  {id:"SUP-CS-14",track:"sup",area:"Team and client setup",critical:false,l:["bra-team","bra-scen-sup"],canDo:"Read SAAG reference and the file labels (the admin edits them); keep payer TFL / AFL limits on Manage › TFL / AFL."},
  {id:"SUP-CS-15",track:"sup",area:"Team and client setup",critical:false,l:["bra-tl-day"],canDo:"Answer the project-to-client matching pop-up and use Settings (What you can see, theme, Monday digest switch)."},
- {id:"SUP-CS-17",track:"sup",area:"Team and client setup",critical:false,l:["bra-roles","bra-backup"],canDo:"Use the Workflow tab: a chart for each client you are set on, only your part of the work; green is your step; it follows the client card."},
+ {id:"SUP-CS-17",track:"sup",area:"Team and client setup",critical:false,l:["bra-roles","bra-backup"],canDo:"Use the Workflow side tab (right edge, above Feedback; Ctrl+K and Sarthi open it too): a chart for each client you are set on, only your part of the work; green is your step; it follows the client card."},
  {id:"SUP-CS-16",track:"sup",area:"Team and client setup",critical:true,l:["bra-roles"],canDo:"Know what a team lead cannot do (admin only: roster, Start fresh, inventory SAAG, sending a whole desk back, unlocking Stack, error list and file labels, making team leads, adding or deleting people) and the SME limits."},
  {id:"SUP-BK-01",track:"sup",area:"AR backup",critical:true,l:["bra-backup"],canDo:"Know who gets the backup view (AR person, AR backup, AR backup 2, of any designation) and its label."},
  {id:"SUP-BK-02",track:"sup",area:"AR backup",critical:true,l:["bra-backup"],canDo:"Use lead powers only on backup clients, a claim of that client too; be a biller everywhere else."},
@@ -267,80 +259,6 @@ const BRAHMASTRA_COMPETENCIES=[
  {id:"SUP-BK-06",track:"sup",area:"AR backup",critical:false,l:["bra-backup"],canDo:"Act as a desk backup: see the whole queue, assign, close, open; Submission backups also act on Rejections."},
  {id:"SUP-BK-07",track:"sup",area:"AR backup",critical:true,l:["bra-backup"],canDo:"Know the backup certificate path: AR user first, then the supervisor certificate."}
 ];
-/* Posting users: the poster's skills (POSTING-AREA-nn), one per line: [n, area, critical (1) or not (0), lessons, canDo].
-   Lesson letters: a access, q queue, h hand-offs, c Completed, m More choices, g ledger, b Ledger board, u quality, p performance. */
-(function(){
-const A=["Navigation and access","Desk queue","Hand-offs from AR","Posting an EOB (Completed)","Other desk choices","Sending back","Can't close yet","EOB files","Posting ledger","Ledger board","Quality","Performance","Posting Stack","Tasks","Escalations","Files and history","Closed-claim rules","Backups"];
-/* the id is POSTING-<area code>-<n>; questions name a skill by its n alone */
-const K=["NAV","DSK","HND","CMP","CHO","SND","HLD","EOB","LED","BRD","QUA","PRF","STK","TSK","ESC","FIL","CLS","BKP"];
-const L={a:"bra-post-access",q:"bra-post-queue",h:"bra-post-handoff",c:"bra-post-complete",m:"bra-post-choices",g:"bra-post-ledger",b:"bra-post-board",u:"bra-post-quality",p:"bra-post-perf"};
-[[1,0,1,"a","Name the menus a poster has and find each page: Payment posting, My performance, My tasks, My work, My quality, My clients, Files (Claims, Workflow and AR audit only when given)."],
-[2,0,1,"a","Know what a poster cannot open or do: no SAAG work, inventory, allocation, Needs attention, Escalation tracker or team pages; no ledger decisions, audits, holds or targets."],
-[3,0,1,"aq","Know what the client's Payment posting person and backups 1 and 2 add: the whole client queue, assign and close any of its hand-offs; the person and backup 1 also get the amounts tick."],
-[4,1,1,"q","Read the desk cards (Open, Past TAT, On hold, Done · 30 days, Within TAT, Waiting on client) and click one to filter the list."],
-[5,1,1,"q","Read the TAT tag (working hours, amber 'under 4 hours left', red past) and work Past TAT first."],
-[6,1,0,"q","Filter the desk list: client, Sent to the desk dates, payer, provider, patient, claim #, assigned to, and More filters."],
-[7,1,0,"q","Use the chips Open, Assigned to me, Waiting on client, Completed and Assistance from AR."],
-[8,1,0,"q","Download the desk list as CSV, in the production file's columns plus the desk and AR columns."],
-[9,2,1,"h","Know how a claim reaches the desk (Need to Post / Posting Correction) and that it is AR Closed-Pending Posting for AR."],
-[10,2,1,"h","Tell a With EOB hand-off (EOB attached) from a Without EOB one (the biller typed the remittance lines)."],
-[11,2,1,"hc","Check the amounts filled in from a Without EOB remittance before you complete."],
-[12,2,0,"h","Know the hourly 'No notes, no desk' return of a hand-off with no AR notes or no EOB."],
-[13,3,1,"c","Fill the Completed form: Posted date and Check / EFT number are needed, the rest from the EOB."],
-[14,3,1,"c","Apply the amounts check: Allowed = Paid + Patient responsibility, to the cent, with no adjustment in it."],
-[15,3,1,"c","Send amounts that do not add up to supervisor review, with a comment."],
-[16,3,1,"c","Know what paid in full does: the claim closes as Payment posted and its notes lock."],
-[17,3,1,"c","Post with a balance left: pick a Reason and a Next action; the claim goes to the AR team lead."],
-[18,3,1,"c","Use No action needed only with Claim already posted and the confirm tick."],
-[19,3,1,"c","Post a credit / overpayment with the tick and a comment."],
-[20,3,1,"c","Know the refusals: a negative amount, a balance changed after the form opened, the same check twice."],
-[21,3,0,"c","Attach proof and insert a posting note template."],
-[22,3,0,"cq","Know that posting Completed is claim by claim; other choices work in bulk."],
-[23,4,1,"m","Use In process, Pending and Other, knowing the TAT keeps running."],
-[24,5,1,"m","Send a claim to Need assistance from AR with the right reason and a clear comment."],
-[25,5,0,"m","Use the reason Wrong department when the claim needs another team."],
-[26,5,1,"m","Use Need assistance from client, then Client answered when the client replies."],
-[27,5,0,"m","Use Need assistance from EV and read EV answered."],
-[28,5,0,"m","Know why a claim sent back leaves the desk lists once AR gives it to a biller."],
-[29,6,1,"q","Know that only a supervisor can hold a hand-off (Can't close yet); a poster acts or asks."],
-[30,6,0,"q","Know the past-TAT reminders: red on top, the 08:30 IST email, the bell."],
-[31,7,1,"g","Save a denial EOB in the client's EOB folder with the Claim # in the file name."],
-[32,7,1,"gb","Read and fix the EOB missing state of a Denial row."],
-[33,8,1,"g","Open the month's Posting ledger and type a row with the dropdowns."],
-[34,8,1,"g","Pick the right Next step for a ledger row."],
-[35,8,1,"g","Know the closing checks of a Posted - closed row and fix a Kept open row."],
-[36,8,1,"g","Know the ledger never closes an AR claim: AR reviews and closes it."],
-[37,8,1,"b","Know which rows wait in Supervisor review."],
-[38,8,0,"g","Handle a charge back row (Posted - balance left)."],
-[39,8,0,"b","Know where a Poster to check row goes."],
-[40,8,1,"g","Never type in the locked columns; know rows are known by Row ID and a deleted row undoes nothing."],
-[41,8,1,"gp","Put your own Emp ID on every row, so your $ posted and Stack count."],
-[42,8,0,"b","Sync now and read the result; know the 2-minute read and the 5 days of last month."],
-[43,8,1,"b","Tell Test mode from Live on a ledger."],
-[44,8,1,"g","Work the rows AR adds to the ledger (From AR, Without EOB lines)."],
-[45,9,0,"b","Use the Ledger board: tabs, filters, console, CSV and line History."],
-[46,9,1,"b","Work rows given to you (Assigned to me): fix, then Done, before the fix-by time."],
-[47,9,1,"b","Know a poster has no Action box or tick boxes for Supervisor review."],
-[48,9,0,"b","Read what happens after the supervisor sends a row to AR or closes it."],
-[49,9,1,"bu","Handle a Return to poster: Error (an audit error and rework) or No error."],
-[50,10,1,"u","Read My quality: posted today, quality this month (pass 98%) and lines to fix or rebut."],
-[51,10,1,"u","Understand the check-wise posting audit: the check amount, 20 categories, Yes, No or FYI."],
-[52,10,1,"u","Work out a line score: weights off, any fatal error = 0%, FYI takes nothing off."],
-[53,10,1,"u","Do rework: fix the ledger, then Fixed it with a note."],
-[54,10,1,"u","Rebut an audit error within 48 working hours, before fixing or accepting it."],
-[55,11,1,"p","Read My performance: $ target, $ posted, lines, attainment, desk work, quality, floor time."],
-[56,11,1,"p","Know the $ a day target: your usual target and a day's target set by your team lead on Manage › Team with a comment (empty = usual, 0 = nothing that day); with none set there, your own or the client's."],
-[57,11,0,"p","Read your own week on My performance (Team · compare is no longer on the Payment posting tab)."],
-[58,12,1,"p","Explain the Posting Stack (out of 35, Expected = the sum of your days' targets on the days present) and see My posting stack once the month is locked."],
-[59,13,1,"p","Work a team task: Update with the count, the status and a comment."],
-[60,14,0,"a","Know how escalations touch a poster: tell the team lead or SME, who logs it."],
-[61,15,0,"a","Use Files, My work, My clients and read-only Claims."],
-[62,16,0,"m","Know what happens to a claim Posting closed and what can open it again."],
-[63,17,0,"q","As a backup, give hand-offs to a person of the desk who works the client."],
-[64,17,0,"c","As the person or backup 1, do the amounts check with the tick 'I checked the amounts'; know that backup 2 with a poster's role sends it to supervisor review."],
-[65,0,0,"a","Use the Workflow tab when you are set on a client card: how the client's posting work runs, your own step in green."]
-].forEach(x=>BRAHMASTRA_COMPETENCIES.push({id:"POSTING-"+K[x[1]]+"-"+String(x[0]).padStart(2,"0"),track:"posting",area:A[x[1]],critical:!!x[2],l:x[3].split("").map(k=>L[k]),canDo:x[4]}));
-})();
 /* the skills behind the questions a person missed, must-know first; shown on the Brahmastra result */
 function BRAHMASTRA_SKILLS_MISSED(picks){
   const by={}, out=[]; BRAHMASTRA_COMPETENCIES.forEach(c=>{ by[c.id]=c; });
@@ -355,6 +273,9 @@ function BRAHMASTRA_SKILLS_HTML(picks){
 /* a must-know skill (critical): the test asks these before the others */
 function BRAHMASTRA_MUST(x){ const c=x&&x.comp&&BRAHMASTRA_COMPETENCIES.find(k=>k.id===x.comp); return !!(c&&c.critical); }
 const BRAHMASTRA_UPDATES=[
+ {date:"2026-12-24",by:"Gurukul",title:"The same tabs for every team lead, Workflow as a side tab, the Ledger board by client, and Submission audit and stack (2.219.0 to 2.221.0, page 2.252.0)",
+  summary:"Every team lead now has the same bar: Work, Claims, Audit, Live, SLA, Reports, Manage. SLA is its own tab again. RACI is inside Reports. Files moved from Work to Manage. Workflow is not on the bar any more: it is a side tab on the right edge, above Feedback, for anyone set on a client card. Payment posting and Submission team leads have their desk tab first and Claims inside Work. Posting team leads now have Needs attention (urgent desk claims, Team tasks, Day summary), Team status and Stack Rank under Reports, and a Team numbers box over the desk list in place of the Desk dashboard. If your people work in more than one scope, a scope switch shows on Stack Rank, Live and Audit (its choices depend on the page), and the EV audit is on that switch. On every stack table you can open or close a team lead's people and type PKT. With more than one client, the Ledger board starts with a list of your clients, then opens one client's ledger with cards and filters; the console and tabs are gone, and Breakdown has the months and carriers. Data health is for the admin only. Submission is still Coming soon, but it now has its own audit on 11 points and its own stack, so its topic says so.",
+  lessons:["bra-biller-role","bra-roles","bra-stack","bra-backup","bra-claims-page","bra-sla","bra-raci","bra-audit-tl","bra-submission-soon","bra-post-access","bra-post-queue","bra-post-board","bra-ps-day","bra-ps-floor","bra-ps-ledger","bra-ps-audit","bra-ps-reports","bra-ps-team","bra-ps-setup"]},
  {date:"2026-12-23",by:"Gurukul",title:"Targets by day with a comment, the Workflow tab, one posting dashboard and Live for posting leads (2.210.0 to 2.218.0, page 2.245.0)",
   summary:"Targets: Manage › Team now opens on Targets. A team lead sets each person's usual target and QA target, and a different target for one day when the inflow changes (type the inflow, tick who works it, press Split). A comment is a must on every target change, also on the client card. Nobody sets their own target. A month's Expected is now the sum of the targets of the days you were present, so My day, allocation (the day's target and 10 more), Team status and the Stack use the day's target. Sign-in codes, passwords and Claims to assign a day are on the tab Accounts & sign-in. Workflow: a new tab shows how the work runs for each client you are set on. Posting leads: Team status and People - Stack Rank are one page, Team status & Stack Rank; Floor now is its own Live tab; Team · compare moved into the stack's Compare with. Posters see their own week on My performance. Add client has one box on top with what is needed. Submission (coming soon): the team lead can upload the raw inventory into the month's Submission ledger.",
   lessons:["bra-biller-role","bra-mystack","bra-roles","bra-team","bra-client-setup","bra-allocate","bra-stack","bra-backup","bra-post-access","bra-post-perf","bra-submission-soon","bra-ps-day","bra-ps-floor","bra-ps-reports","bra-ps-setup"]},
@@ -429,13 +350,14 @@ const BRAHMASTRA_QUIZ=[];
 const BRAHMASTRA_SCEN={share:{},of:30,make:()=>[],ready:false};
 
 (function(){
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 23 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 24 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
 const D1="2026-12-17"; /* lessons last changed on 17 December 2026 */
 const D0="2026-12-15"; /* lessons not changed since 15 December 2026 */
 const D2="2026-12-18"; /* lessons last changed on 18 December 2026 */
 const D3="2026-12-22"; /* lessons last changed on 22 December 2026 */
+const D4="2026-12-23"; /* lessons last changed on 23 December 2026 */
 
 const TRACKS=[
 /* ══════════════════════════════ AR users ══════════════════════════════ */
@@ -467,7 +389,7 @@ const TRACKS=[
    "**Who is a biller.** A Shastra 'Agent' on an AR project. Brahmastra calls this person the biller, the AR caller or the AR agent.",
    "**Your screens.** My day, My work (your history), My allocations (with Download CSV), Search (Ctrl+K) for claims on your list or claims you worked, My clients (client profiles, read only), Audit › My quality, the Feedback tab (up to 4 pictures or PDFs) and the help bot **Ask Sarthi** (it used to be called Ask me anything).",
    "**Ask Sarthi.** It answers plain questions, explains work words (What does X mean?), and has Where to click, Show me the way and Take me there guides that walk you to a screen.",
-   "**Your top bar.** My day, My tasks (when your team lead gives you a task), My work, Audit, My clients and Files. More can show: **Claims** when you are set as a responsible person on a client, **Posting & submission** when you are set on a desk of a client (for example as its recheck person) or a desk claim was given to you, and **Workflow** (page 2.238.0) when you are set on a client card: how the work runs for that client, your own step in green.",
+   "**Your top bar.** My day, My tasks (when your team lead gives you a task), My work, Audit, My clients and Files. More can show: **Claims** when you are set as a responsible person on a client, **Posting & submission** when you are set on a desk of a client (for example as its recheck person) or a desk claim was given to you. When you are set on a client card, a **Workflow** side tab shows on the right edge of every page, just above Feedback (page 2.247.0; it is no longer on the top bar): a click opens a panel with a small button for each of your clients and one chart at a time, your own step in green. Ctrl+K and Sarthi open it too.",
    "**Your target (2.218.0).** Your team lead sets your usual target on Manage › Team, and may set a different target for one day when the inflow is low or high. Every change needs a comment and is kept. Allocation gives you the day's target and 10 more, and My day and your Stack use the day's target. My day shows today's target and '(today only)' when it was set for one day; hover for the comment. You never set your own.",
    "**AR backup.** A biller made AR backup on a client gets the team lead's menus for that client only, with their own My day and My work first. That work is taught in the supervisor certificate.",
    "**Settings.** Your name (top right) › Settings: Appearance, What you can see, Password & sign-in and My profile. The next topic explains each one. Billers have no Email section: the Monday digest is for team leads and up.",
@@ -667,7 +589,7 @@ const TRACKS=[
   ],
   remember:"Fatal = 0%. Pass 98%. Rebut within 48 working hours, straight to the auditor (no team lead re-audit), or Accept and do the rework. Rework = first on your list with a Needs fixing list, done when you save an entry. Picked as QA person: you audit that client's billers, never your own work.",
   source:S("docs/rules/07 (settings, cloud folders and QA) and 09-biller-day-claim-reports.md")},
- {id:"bra-mystack",title:"My stack: your monthly score",upd:D,
+ {id:"bra-mystack",title:"My stack: your monthly score",upd:D4,
   keywords:["my stack","stack","stack rank","productivity points","quality points","attendance points","time on system","locked month","stack bands","pkt","team player"],
   line:"My stack on My day shows your last locked month (Stack, total and %), a trend of earlier locked months, and how it was worked out. The associate Stack is out of 40.",
   compare:[
@@ -696,18 +618,20 @@ const TRACKS=[
   line:"Shastra SMEs, Team Leads and Sr Team Leads are team leads for their own projects (SMEs with limits). Managers see their projects and those of everyone below them. The VP sees every project. The admin can do everything a team lead can, plus roster, audit trail and admin-only fixes.",
   compare:{title:"Who can do what",head:["Role","Can","Cannot"],rows:[["SME","Team lead screens for own projects; read RACI; log and update escalations; give team tasks; audit where SMEs audit","Share clients; edit RACI; give the 24-hour escalation reason; use the Stack report or upload Extra production"],["Team lead","Clients, RACI rows, upload, allocate, Needs attention, tasks, escalations, team list, coaching, reports, audit","Make team leads; add or delete people; type Stack for another team lead's people; lock or unlock Stack; change own targets; audit own work"],["AR backup (biller)","Team lead view and powers on clients where they are AR person or backup, also on a claim of that client (open and work another biller's claim, edit entries); keeps My day","Team lead powers on another client's claim; keeps the view after being taken off"],["Manager (AM, Manager, Sr Manager)","All team lead work across their span; lock the Stack month; Monday digest of their span","Unlock a Stack month; open the Audit trail"],["VP (and AVP)","Every client; Audit trail; send this week's digest now","Be removed from RACI Informed; unlock Stack months"],["Admin","Roster, Audit trail, server errors, make team leads, start a client fresh, unlock Stack months, SAAG file labels","(Nobody else opens Drishti as Admin)"]]},
   body:[
-   "**Top bar (page 2.166.0; Workflow since page 2.238.0).** Work ▾ · Claims · Audit · Live · Reports · Workflow · Manage ▾. RACI is under Manage. Live has Floor now and Inventory (with the inventory compare). Reports has People - Stack Rank, SLA, Third Eye (the quality report) and, since page 2.197.0, Client 360 report. The Compare tab is gone (2.166.0): it is now Compare with inside People - Stack Rank.",
-   "**Where each page is.** **Work ▾**: My day and My work (AR backups only, on top), Needs attention, Posting & submission (when you are on a desk of a client), Inventory & allocation, Escalation tracker, Files, and My desk (only when claims sit on your own desk); a lead with an EV team also has Eligibility Verification. **Audit**: Claims, Dashboard, Rebuttals, Rework, Error list, and Dental EV (team leads and the admin). Day summary, Team tasks, From ledger and Repeat denials are tabs inside Needs attention. **Live**: Floor now and Inventory. **Reports**: People - Stack Rank, SLA, Third Eye, Client 360 report. **Workflow**: how the work runs for each client you are set on. **Manage ▾**: RACI, Team (tabs Targets and Accounts & sign-in), Note templates, Clients & locations, SAAG reference, TFL / AFL (the admin also has Roster; the admin and the VP have Audit trail). Client 360 is not on the menu: open it from Reports › Client 360 report, a client's name, or Ctrl+K.",
-   "**Ctrl+K finds pages too.** Type a sub tab's name (Reports › SLA, Live › Inventory) or an old name (portfolio opens Live › Inventory, today opens Live, compare opens People - Stack Rank). Search stays in your span: you find only your clients' claims.",
+   "**Top bar (page 2.248.0).** Work ▾ · Claims · Audit · Live · SLA · Reports · Manage ▾. **SLA** is its own tab again. **Reports** has People - Stack Rank, Sasha's Third Eye, Client 360 report and **RACI** (RACI is no longer under Manage). Live has Floor now and Inventory (with the inventory compare). **Workflow** is not on the bar: it is the side tab on the right edge, above Feedback (page 2.247.0). The Compare tab is gone (2.166.0): it is Compare with inside People - Stack Rank.",
+   "**Where each page is.** **Work ▾**: My day and My work (AR backups only, on top), Needs attention, Posting & submission (when you are on a desk of a client), Inventory & allocation, Eligibility Verification (a lead with an EV team), Escalation tracker, and My desk (only when claims sit on your own desk). **Audit**: Claims, Dashboard, Rebuttals, Rework, Error list; with people in more than one scope, a scope switch (AR, Eligibility Verification, Payment posting, Submission). Day summary, Team tasks, From ledger and Repeat denials are tabs inside Needs attention. **Live**: Floor now and Inventory. **SLA**: the Drishti scorecard. **Reports**: People - Stack Rank, Sasha's Third Eye, Client 360 report, RACI. **Manage ▾**: Team (tabs Targets and Accounts & sign-in), Note templates, Clients & locations, Files (moved from Work), SAAG reference, TFL / AFL (the admin also has Roster and Data health; the admin and the VP have Audit trail). Client 360 is not on the menu: open it from Reports › Client 360 report, a client's name, or Ctrl+K.",
+   "**Ctrl+K finds pages too.** Type a sub tab's name (Reports › RACI, Live › Inventory) or an old name (portfolio opens Live › Inventory, today opens Live, compare opens People - Stack Rank). Search stays in your span: you find only your clients' claims.",
    "**SME limits, in full.** An SME cannot share a client, edit RACI, give the 24-hour escalation reason, use the Stack report, write note templates, set QA people or who works a desk, apply a review file, or add or delete a client. Brahmastra refuses with a plain message, for example 'Sharing a client is for team leads and up. Ask your team lead.'",
    "**Admin only.** Roster, Start fresh, setting the inventory SAAG on claims, sending a whole desk back to AR, unlocking a Stack month, editing the QA error list and the SAAG file labels, making team leads, adding or deleting people, and Send a test email. Audit trail: the admin and the VP.",
    "**AR backup.** A biller set on a client as AR person, AR backup or AR backup 2 sees 'Biller · AR backup (team lead view)'. They get team lead powers only for those clients, still get claims as a biller, and lose the view on their next click once taken off. Since 2.157.0 a backup has the same access as the lead on a claim of that client too: open and work another biller's claim, see its history, edit entries, answer Needs attention and the ledger review. On another client's claim they are still only a biller. Since 2.182.0 and 2.185.0 the same holds for a Payment posting, Submission or EV person, or a desk team lead or SME, set as AR person or backup: they get the AR team lead's view on that client and keep their own desk's work. See the AR backup module.",
    "**No access.** CEO, Director, HR, IT, Administration, QA, MIS and Tech Support departments, and anyone only on PCC, Credentialing or Reporting, cannot sign in.",
    "**Desk people.** Posting, Submission and Rejections people see only their desk. On a client's desk, the person, backup 1 and backup 2 all see the whole queue and its count, and may assign, close and open its claims. EV-only people see only Eligibility Verification, Settings and Feedback.",
    "**Posting stack.** The admin's Stack Rank page has an AR / Payment posting switch. AR people cannot open the Payment posting stack.",
-   "**Workflow (2.214.0, page 2.238.0).** Every team lead, SME and up has the Workflow tab, and so does anyone else set on a client card. It has a button for each client you are set on: AR, Payment posting, Submission & Rejections or Eligibility Verification, only your part. Green box = your own step (for a manager or the admin: the supervisor's step), white = someone else's, grey = the end. A click on a box opens that page when you may open it. It follows the client card: change a person, a backup or the scope there and the chart changes. A manager also sees the clients of their projects; the admin and the VP see every client. Team names only, no claims and no patients."
+   "**Workflow (2.214.0; a side tab since page 2.247.0).** Every team lead, SME and up has the Workflow tab, and so does anyone else set on a client card. It sits on the right edge of every page, just above Feedback, not on the top bar. A click opens a panel over the page; Close, Esc or a click outside shuts it. Ctrl+K and Sarthi open it too. It has a small button for each client you are set on and a tab for each part of the work that is yours: AR, Payment posting, Submission & Rejections or Eligibility Verification, one chart at a time. Green box = your own step (for a manager or the admin: the supervisor's step), white = someone else's, grey = the end. A click on a box opens that page when you may open it. It follows the client card: change a person, a backup or the scope there and the chart changes. A manager also sees the clients of their projects; the admin and the VP see every client. Team names only, no claims and no patients.",
+   "**Same in every scope (page 2.248.0).** Payment posting, Submission and EV team leads now have the same tabs, dashboards and reports as AR team leads, filled with their own people and work. Payment posting and Submission team leads have their desk tab first and Claims inside Work (page 2.250.0). They still do not get AR's own pages: the claims pool, Inventory & allocation, From ledger, repeat denials, TFL / AFL and SAAG reference.",
+   "**Data health (2.221.0).** Manage › Data health is for the admin only (everyone else is refused): one card per client with each ledger and EV folder, its last read, errors, and rows whose Emp ID is not in Shastra. Counts only, no patient names."
   ],
-  remember:"SME = team lead with limits (no sharing, RACI edits, 24-hour reason, Stack, templates, QA people, review file, adding clients). AR backup = lead powers on that client's claims only. Reports = Stack Rank, SLA, Third Eye, Client 360 report. Day summary is a tab of Needs attention. TFL / AFL and SAAG reference are under Manage. Only admin makes team leads and unlocks Stack. Audit trail = admins and VP. Workflow = a chart per client you are set on.",
+  remember:"SME = team lead with limits (no sharing, RACI edits, 24-hour reason, Stack, templates, QA people, review file, adding clients). AR backup = lead powers on that client's claims only. The same bar for every team lead: Work, Claims, Audit, Live, SLA, Reports, Manage. Reports = Stack Rank, Third Eye, Client 360 report, RACI. Files under Manage. Day summary is a tab of Needs attention. TFL / AFL and SAAG reference are under Manage. Only admin makes team leads and unlocks Stack. Audit trail = admins and VP. Workflow = the side tab above Feedback, a chart per client you are set on.",
   source:S("docs/rules/01-roles-and-roster.md and 02-dashboard-and-sla.md")},
  {id:"bra-tl-day",title:"Your day as a team lead: the order, the bell and the red bars",upd:D2,
   keywords:["team lead day","morning routine","where do i start","new team lead","daily order","bell","what needs you","red bar","amber bar","live badge","live tab red","settings","what you can see","match project to client","project matching pop-up","theme","monday digest switch"],
@@ -722,7 +646,7 @@ const TRACKS=[
   ],
   remember:"Morning order: Needs attention, Live, Inventory & allocation, Reports. Bell = what is new for you. Red bar = escalation over 24 hours or a hand-off past TAT. Red Live badge = an escalation or a flag past its time.",
   source:S("app/app.jsx (help topic newlead, the bell, navFor) and docs/rules/02, 04 and 05")},
- {id:"bra-team",title:"Your team: targets by day, accounts and coaching",upd:D,
+ {id:"bra-team",title:"Your team: targets by day, accounts and coaching",upd:D4,
   keywords:["note templates","insert a template","saag reference","tfl / afl","payer limits","team list","team targets","usual target","target for the day","day's target","inflow","split","comment is a must","target history","accounts & sign-in","give sign-in code","reset password","sync from purview shastra","claims to assign a day","production target","qa target","coaching card","one to one notes","take biller off client","correct team member details"],
   line:"Manage › Team opens on Targets: each of your people's usual target and QA target, and a target for one day when the inflow changes. Every change needs a comment, and nobody sets their own. Sign-in codes, Reset password, Claims to assign a day and the account details are on the tab Accounts & sign-in.",
   body:[
@@ -743,7 +667,7 @@ const TRACKS=[
   source:S("docs/rules/02 (Targets by day: Manage › Team), 01, 06 and 07, app/app.jsx (TeamTargets)")}
 ]},
 {id:"bra-sup-b",short:"Brahmastra clients",title:"Clients, RACI and sharing",blurb:"What a new client needs, the 12 profile steps, desk TAT and recheck time, RACI and sharing.",lessons:[
- {id:"bra-client-setup",title:"Adding a client and its profile",upd:D,
+ {id:"bra-client-setup",title:"Adding a client and its profile",upd:D4,
   keywords:["add client","new client","client profile","edit profile","12 steps","scope of work","target per scope","tat per scope","recheck time","posting tat","submission tat","locations optional","ev folders optional","start a client fresh","must tag","create client","posting daily target","submission daily target","set target","who does submission","submission person","files table","sync now","create new","select from the cloud","eob folder","setup sheet","download setup sheet","fill from setup sheet","delete client","profile incomplete","switch off location","stopped working here","ledgers","first ledger month","client emails","emails on off"],
   line:"Since 2.153.0 a new client needs only 4 things: the name, the scope of work, a target (or TAT) per scope, and RACI (who is responsible) per scope. Locations, EV folders and a second EV supervisor are optional.",
   body:[
@@ -767,10 +691,11 @@ const TRACKS=[
   tips:["Older docs say a new client needs everything, or at least one location. The 2.153.0 rule (15 December 2026) needs only name, scope, target or TAT, and RACI."],
   remember:"New client = name + scope + target/TAT per scope + RACI per scope (the needed box on top of Add client; Must steps 1, 2, 4, 6 on Edit profile). A changed target needs a comment. Setup sheet: people by Emp ID. SMEs cannot add or delete clients. Recheck time 1 to 48 (over 48 saved as 48). Backup 2 needs backup 1. Emails On / Off per client on the card.",
   source:S("docs/rules/03-client-profile-search-digest-raci.md and 11-eligibility-verification.md")},
- {id:"bra-raci",title:"RACI and sharing a client",upd:D0,
+ {id:"bra-raci",title:"RACI and sharing a client",upd:D,
   keywords:["raci","responsible accountable consulted informed","raci informed","vp fixed first","back to shastra","share client","view only","can edit","take back share","change history"],
   line:"RACI has one line per desk. A is the desk team lead plus up to 2 backups. R is the people of that desk who report to A (from Shastra; you can edit it or go Back to Shastra). C is the manager. I is the VP (fixed first) plus at most one more.",
   body:[
+   "**Where RACI is (page 2.248.0).** RACI opens inside Reports (Reports › RACI), for information, and from Ctrl+K. It is no longer under Manage or a tab of its own.",
    "**Missed tasks on RACI rows.** AR: claims allocated before today and not yet worked. Posting and Submission: hand-offs past TAT.",
    "**Sharing.** Share a client with one person as View only or Can edit. SMEs cannot share. A view-only share cannot be passed on and never puts claims on anyone's list.",
    "**Taking it back.** Taking back or downgrading a share returns that person's claims of the client to the pool.",
@@ -803,7 +728,7 @@ const TRACKS=[
   ],
   remember:"Fresh = no date worked, no follow-up, empty or '-' comment, or Un touch. Paid or zero balance closes. Credit balance excluded. Named claims wait for their biller. Map Date worked and Comments, or all load as fresh. Stopped part way: Load the file again. Undo once, from Past uploads / undo a file. Claims to work = claims in the file minus closed / paid, $0, credit and unbilled.",
   source:S("docs/rules/08-inventory-allocation-help.md")},
- {id:"bra-allocate",title:"Allocating claims and the daily limit",upd:D,
+ {id:"bra-allocate",title:"Allocating claims and the daily limit",upd:D4,
   keywords:["allocate","allocation","daily limit","target plus 10","target + 10","smart batching","payer batching","patient batching","round robin","balance the dollars","5 pm allocation","auto allocation","urgent allocation","pool","claims to assign a day","allocate automatically","allocate open claims now","ar follow-up after submission","submission ledger row","short of the day's target","fewer claims than the team"],
   line:"Allocate is part 2 of the Inventory & allocation page: pick the client (location optional), filter the pool, choose a strategy, preview, assign. Each biller can get at most their daily target + 10 a day; target 25 gives 35. The server checks it claim by claim.",
   body:[
@@ -839,7 +764,7 @@ const TRACKS=[
   ],
   remember:"Reassign, close, exclude, reopen: not while a desk has it. Reopen, Close, Exclude: never on a Posting-closed claim. Return to biller: two notes, Error (score down, rework) or No error (no score change), Where is the error (AR, Posting or Submission), Fix by; works on a Posting-closed claim since 2.192.0; at a desk it waits for the desk. Review file: preview, then Apply.",
   source:S("docs/rules/04, 08 and 09-biller-day-claim-reports.md")},
- {id:"bra-claims-page",title:"The Claims page: find, prioritise, download and read history",upd:D3,
+ {id:"bra-claims-page",title:"The Claims page: find, prioritise, download and read history",upd:D,
   keywords:["claims page","claims filters","any posting / submission","dow filter","turning 90","change priority","priority changes","priority score","why this order","tfl afl pull","download csv","production conso","brahmastra columns","claims entries","entries download","files page","claim history","operations tab","audit tab","earlier work","follow-ups filter","3+ follow-ups","worked many times","claims cards","overdue","assigned today","worked today","unassigned","follow-up due","total inventory"],
   line:"Claims lists every claim of your clients, with six cards on top. Filter it, tick claims to act on them (Assign, Unassign, Urgent, Change priority, Return to biller, Reopen, Exclude, Close), and download it. Claims › Entries lists every entry the team wrote.",
   body:[
@@ -849,7 +774,7 @@ const TRACKS=[
    "**Priority.** Brahmastra scores every claim: status from the file (Rejected 100 down to Patient responsibility 20), age, value tier, balance, follow-up due or overdue, escalated +10, each skip -5. The claim's 'why this order' line spells it out.",
    "**Change priority.** Click the priority cell, or tick many claims and press Change priority, and give a reason. Every change is on the claim's history and in Priority changes (a button on Claims), so the team sees what the automatic score misses.",
    "**TFL / AFL pull.** Once a day, a worked claim whose TFL or AFL ends within 15 days gets today as its follow-up date, even a date the biller set, so it is back in the pool. It needs the payer's limits saved on Manage › TFL / AFL.",
-   "**Downloads.** Claims › Download CSV gives one row per claim with its last entry in the Production Conso layout; Brahmastra columns gives the SAAG fields and every note field. Claims › Entries downloads the entries for a date range, client, location or biller. Work › Files has, per client and month, the inventory files uploaded and one production file per team (Source: Brahmastra or Manual).",
+   "**Downloads.** Claims › Download CSV gives one row per claim with its last entry in the Production Conso layout; Brahmastra columns gives the SAAG fields and every note field. Claims › Entries downloads the entries for a date range, client, location or biller. Manage › Files (moved from Work, page 2.248.0) has, per client and month, the inventory files uploaded and one production file per team (Source: Brahmastra or Manual).",
    "**Claim history.** Two tabs: Operations (work, notes, hand-offs, files, assignments, uploads) and Audit (audits, rework, rebuttals, verdicts). Oldest first, with Jump to latest and a Newest first switch. A claim worked before Brahmastra shows an Earlier work (before Brahmastra) card: read it before you decide."
   ],
   remember:"Six cards on top; Overdue = given before today, not worked since. Follow-ups filter (3+, 4+, 5+ or a number) finds claims worked many times. Filter, tick, act. Change priority needs a reason and is logged in Priority changes. TFL or AFL within 15 days pulls the follow-up to today. CSV: Production Conso or Brahmastra columns. History: Operations and Audit tabs.",
@@ -955,14 +880,15 @@ const TRACKS=[
    "**Numbers.** Associate Stack is out of 40, team lead Stack out of 50. Percentages are cut at 2 decimals, never rounded up.",
    "**Extra production.** Work done outside Brahmastra (an eligibility check, a portal job) kept in a production file in the cloud. Team leads and above (not SMEs) press Extra production on the Stack report and pick the file from the cloud folder only. Each sheet needs a **DOW** column and a **User Name** column; an **Emp ID** column matches people first. Up to 10 MB and 50,000 rows a file.",
    "**Extra production: check, then Count.** Before anything is saved, a check shows each name, who it counts for, rows and days, and what is left out and why. It counts only for your own team: another team lead's people are left out and named. Edit fixes a day's count or picks the person for a name not found; Remove takes a file's counts off for your own team. The same file loaded again replaces what it counted, never adds. A locked month takes no edits.",
-   "**Compare with (2.166.0).** The old Reports › Compare tab is gone. Inside People - Stack Rank, Compare with gives Off, Last month, Pick month or Custom dates (up to 92 days). It shows rank and stack moves, What changed (Do today, This week, Keep going), Copy for 1:1s and Excel. Submission keeps Team · compare on its desk page; Payment posting's compare is Compare with on its Team status & Stack Rank (page 2.243.0).",
+   "**Compare with (2.166.0).** The old Reports › Compare tab is gone. Inside People - Stack Rank, Compare with gives Off, Last month, Pick month or Custom dates (up to 92 days). It shows rank and stack moves, What changed (Do today, This week, Keep going), Copy for 1:1s and Excel. Submission's compare is in the Submission stack (page 2.251.0), not on its desk page; Payment posting's compare is Compare with on its Team status & Stack Rank (page 2.243.0).",
    "**Expected (2.218.0).** Productivity is Achieved / Expected. Expected is the sum of each person's days' targets on the days present (a half day counts half), from Manage › Team; with none set there, the daily target as before. Once a target is set, Submission and EV people fill the Stack report by themselves; a typed number wins.",
-   "**Payment posting stack.** The admin sees an AR / Payment posting switch. AR people cannot open the Payment posting stack."
+   "**The scope switch (page 2.248.0).** Stack Rank has one stack for AR and EV, one for Payment posting and one for Submission (out of 40, page 2.251.0). Someone whose people work in more than one scope gets a switch on Stack Rank, Live and Audit, and the choices depend on the page: Stack Rank has All my people, AR & EV, Payment posting and Submission; Live has All my people, AR, Eligibility Verification, Payment posting and Submission; Audit has AR, Eligibility Verification, Payment posting and Submission, with no All my people. All my people ranks everyone by percentage, since each stack has its own total. A team lead of one scope never sees it. A manager sees everyone below them in every scope; a team lead only the people who report to them.",
+   "**Expand, collapse and PKT.** On every stack table, its compare and Live, people sit under their team lead: click the team lead's row to open or close their people, or press Expand all or Collapse all. The rank stays the overall one. PKT is a yellow cell you type on every stack table (AR & EV, Payment posting, Submission and All my people); who may type it did not change: the person's own team lead, the managers above and the admin, until the month is locked."
   ],
   compare:{title:"Stack bands",head:["Associate Stack %","Band","Team lead Stack %","Band"],rows:[["92 or more","5","96 or more","5"],["85","4","91","4"],["72","3","86","3"],["70","2","81","2"],["65","1","76","1"]]},
   remember:"Team leads type for their own people only. Managers lock from 05:00 IST on the 1st. Only admin unlocks. Cut at 2 decimals. Compare with lives inside Stack Rank. Extra production: a cloud file with DOW and User Name, own team only, the same file replaces. Expected = the sum of the days' targets.",
   source:S("docs/rules/02-dashboard-and-sla.md")},
- {id:"bra-sla",title:"SLA, Monday digest, Client 360 and month end",upd:D2,
+ {id:"bra-sla",title:"SLA, Monday digest, Client 360 and month end",upd:D,
   keywords:["sla","sla bands","drishti","sla scorecard","over 90 target","15 percent","monday digest","day summary","client 360","team status","below the mark","email recipients","month-end checklist","turning 90 in 7 days","save ar inventory","upload this period's reports","client not found","client call log","call pack","client 360 report","create dashboard","made before","view as client","present","download pdf","upload ev","third eye","emails on off"],
   line:"SLA bands: green 90 and above, amber 80 to 89, red under 80. The over-90-days target is 15%. The Monday digest goes from about 08:30 IST on Mondays: one email per client, To the Accountable desk team lead.",
   body:[
@@ -974,7 +900,7 @@ const TRACKS=[
    "**Act on red.** The digest button opens the digest dashboard. Client 360 shows the client's health line with the plain reasons (over 90 above 15%, SLA under 90%, claims near timely filing, escalations over 24 hours, old client requests, many missed tasks). Work on those reasons.",
    "**Over 90 going up.** On Claims, the age box has Turning 90 in 7 days and Turning 90 in 14 days (open claims 77 to 90 days old by DOS). Tick them and assign them, or give them as urgent, before they turn 90.",
    "**Month-end checklist (Client 360).** Inventory uploaded, internal reports reviewed, AR Inventory sent to the SLA scorecard, client pack built, SLA scored, pack sent. Each step has a due working day of the next month, never later than the 5th.",
-   "**The SLA tab.** Drishti opens inside Brahmastra, signed in as you: on Drishti's own pages you upload the period's reports or type a value, and the SLA scorecard reads them a few minutes later. **Save AR Inventory** (above the page) writes today's AR Inventory report to the client's SLA & KPI folder for Drishti to pick, one file a day. A client Drishti does not know shows 'client not found' with Drishti's client list, so you can match the name.",
+   "**The SLA tab (its own tab on the bar again since page 2.248.0, not inside Reports).** Drishti opens inside Brahmastra, signed in as you: on Drishti's own pages you upload the period's reports or type a value, and the SLA scorecard reads them a few minutes later. **Save AR Inventory** (above the page) writes today's AR Inventory report to the client's SLA & KPI folder for Drishti to pick, one file a day. A client Drishti does not know shows 'client not found' with Drishti's client list, so you can match the name.",
    "**SLA scorecard.** The score dial and band, how many KPIs are green, amber and red, a card per scope, what pulls it down and strengths, the score by month, and every KPI with its value, standard and formula, with a CSV.",
    "**Client 360.** Opens from Reports › Client 360 report › Open Client 360, a client's name, or Ctrl+K. It has the health line and its reasons, AR against a month ago, over 90 against 15%, money waiting on the client and at timely-filing risk, the month-end checklist and the **client call log** (calls, emails, meetings, notes and the next call with what to prepare). **Client call pack (PDF)** prints the page for the meeting.",
    "**Client 360 report (the client's pack).** Reports › Client 360 report starts with the data and the dates: EV production is the one file to upload (Upload EV, from the cloud folder); everything else Brahmastra fills. Create dashboard opens it; Made before reopens a period already made. Click a title or an insight line to change it, add the client's logo, View as client hides the editing, Present shows it full screen (arrows move, C clears filters, Esc leaves), Download PDF gives the pack (PDF of this view when filters are set).",
@@ -984,9 +910,9 @@ const TRACKS=[
   tips:["Older docs say each person gets one digest email for their span. Since 2.137.0 (14 December 2026) the digest goes one email per client, To the Accountable desk team lead."],
   remember:"Green 90+, amber 80 to 89, red under 80. Over-90 target 15%. Under 90% attainment = below the mark. Month-end checklist done by the 5th working day. Drishti inside SLA: upload or type there. Save AR Inventory for Drishti. Client 360 report: only EV is uploaded. Emails On / Off on the client card.",
   source:S("docs/rules/02, 03, 05 and 09")},
- {id:"bra-audit-tl",title:"Running audits on the Audit tab",upd:D2,
+ {id:"bra-audit-tl",title:"Running audits on the Audit tab",upd:D,
   keywords:["audit tab","audit claims","suggested sample","past error","my audit set","stage target only","to audit","data audit","call audit","voip","sampling","pip","ojt","observation","outlier","fresher","rebuttal verdict","rework","needs fixing","client quality target","error list","audit filters","follow-ups 3+","why suggested","add n per biller","fyi","audit draft","save draft","audit dashboard","download excel","qa people","qa tracker","make the qa tracker now","read now","posting audit","desk team lead audit","dental ev","dental ev board","eligibility verification qa"],
-  line:"Team leads and SMEs audit claims on their own clients (on by default), along with the client's QA people. Since 2.180.0 everyone on the client's RACI but R can audit too, AR backups included. Since 2.193.0 a desk person (a desk team lead too) audits AR only as the client's QA person or when saved as A, C or I on the RACI tab; a Payment posting team lead's Audit opens the Posting audit of their own team. Open Audit › Claims, pick a claim (the suggested sample or any other), choose Data Audit or Call Audit (VOIP# needed), and mark each error Yes or No (Yes needs a note).",
+  line:"Team leads and SMEs audit claims on their own clients (on by default), along with the client's QA people. Since 2.180.0 everyone on the client's RACI but R can audit too, AR backups included. Since 2.193.0 a desk person (a desk team lead too) audits AR only as the client's QA person or when saved as A, C or I on the client's RACI: a desk team lead's Audit then shows AR on its scope switch; a desk person who is not a lead gets an AR audit tab; a Payment posting team lead's Audit opens the Posting audit of their own team. Open Audit › Claims, pick a claim (the suggested sample or any other), choose Data Audit or Call Audit (VOIP# needed), and mark each error Yes or No (Yes needs a note).",
   compare:{title:"Sampling by stage",head:["Stage","Share of work audited"],rows:[["PIP / QIP","100%"],["OJT fresher","80 to 100%"],["OJT experienced","60 to 80%"],["Production fresher","40 to 50%"],["Observation","30 to 40%"],["Outlier","20 to 30%"],["Production experienced","5 to 10%"]]},
   body:[
    "**Errors.** 20 errors: 11 fatal, 8 major, 1 non-fatal. Any fatal error = 0%.",
@@ -1002,7 +928,7 @@ const TRACKS=[
    "**Audit › Dashboard.** One block per biller: stage, claims, audited, sampling against target, QA score this month, F / M / NF, top error and the Stage button; filters and a sort (lowest score, under target); Download Excel with the columns you pick. Since page 2.208.0 every audit list has Download CSV.",
    "**Quality & Audit on the client (step 7).** A team lead or above (not an SME) sets the client's QA people, whether team leads and SMEs audit, and the quality target. Each client has a monthly QA tracker in the cloud: Make the QA tracker now and Read now are on the client card. Quality shows on the card, Team status, Stack, SLA, the emails and the digest.",
    "**Error list.** Read only for team leads; the admin edits it. Audits already done keep their score.",
-   "**Audit › Dental EV (team leads and the admin).** One row per dental EV verifier for the month: clients, production, urgent, audited, sample %, QA score, fatal and non fatal, top error. Filters: client, month, team lead, show, search. A **red row** with \"QA not done\" means the person has production but no audit: there is no quality score, never 0%. These rows come first. Pass is **95%**. **Download shown (CSV)** saves the rows you see. A lead with an EV team also has **Work › Eligibility Verification**."
+   "**The EV audit (page 2.248.0).** It is no longer a Dental EV tab inside AR's Audit: pick Eligibility Verification on the Audit scope switch (a lead with EV people, an EV supervisor or the admin). One row per dental EV verifier for the month: clients, production, urgent, audited, sample %, QA score, fatal and non fatal, top error. Filters: client, month, team lead, show, search. A **red row** with \"QA not done\" means the person has production but no audit: there is no quality score, never 0%. These rows come first. Pass is **95%**. **Download shown (CSV)** saves the rows you see. A lead with an EV team also has **Work › Eligibility Verification**."
   ],
   remember:"Audit › Claims, suggested sample (Target or Past error), filters incl. Follow-ups and Why suggested. PIP 100%, Production experienced 5 to 10%. Outlier after 2 weeks under 95%. Fatal = 0%. FYI cuts nothing; drafts can be saved. Rebuttal goes to the auditor. Desk people audit AR only as QA person or RACI A, C or I. Never audit your own work.",
   source:S("docs/rules/07 (settings, cloud folders and QA)")}
@@ -1022,7 +948,7 @@ const TRACKS=[
    "**Audit (2.180.0).** Everyone on the client's RACI but R can audit on Audit › Claims. Never audit your own work, and give the verdict on rebuttals of your audits.",
    "**Desk backups.** On Payment posting, Submission or Rejections, the person, backup 1 and backup 2 all see the desk's whole queue for the client, with its count, and may assign, close and open its claims, whoever the hand-off names. Since 2.186.0 the Submission person and backups can also act on that client's Rejections claims (assign, Completed, Need assistance, Can't close yet). A rejected claim still goes to the Rejections person first.",
    "**What stays with the person's own team lead.** People account actions: Sign-in code, Reset password and coaching notes stay with the person's own team lead. On Team, people of other teams show 'on another team'. Admin-only work stays with the admin.",
-   "**Targets and Workflow (2.218.0, page 2.238.0).** On Manage › Team › Targets you also see the people who work your backup clients, and may set their usual or day's target with a comment, never your own. The Workflow tab shows your backup clients: backup 1 and backup 2 see what the lead sees.",
+   "**Targets and Workflow (2.218.0, page 2.238.0).** On Manage › Team › Targets you also see the people who work your backup clients, and may set their usual or day's target with a comment, never your own. The Workflow side tab (right edge, above Feedback, page 2.247.0) shows your backup clients: backup 1 and backup 2 see what the lead sees.",
    "**Your certificates.** Take the Brahmastra AR user certificate first, then this supervisor certificate. You still work claims as a biller, and you also do the lead's work on your backup clients, so you need both.",
    "**Taken off.** On your next click you are a biller again for that client."
   ],
@@ -1030,150 +956,9 @@ const TRACKS=[
   source:S("docs/rules/01-roles-and-roster.md, 03, 04, 07 and 08")}
 ]}
 ]},
-/* ══════════════════════════════ Posting users ══════════════════════════════ */
-{id:"posting",name:"Posting users",short:"Posting user",who:"Payment posters and posting backups",cert:"Brahmastra: Posting user",
- blurb:"For payment posters and posting backups. Your desk and its TAT, posting a hand-off from AR, the choices when you cannot post yet, the Posting ledger and its Supervisor review, your audit, your quality and your Stack.",
- truth:"Brahmastra itself and its docs are the source of truth. If the screen and this page differ, follow the screen and send Feedback.",
- modules:[
-{id:"bra-post-a",short:"Brahmastra Posting desk",title:"Your desk and its queue",blurb:"Your menus, what you cannot open, what backups add, the desk cards, the TAT and the filters.",lessons:[
- {id:"bra-post-access",title:"Your menus, the bell and what a poster cannot do",upd:D,
-  keywords:["poster menus","payment posting tab","my performance","my quality","my work","my clients","files","posting backup","backup 1","backup 2","what can a poster do","desk person","escalation poster","ctrl k"],
-  line:"A poster's bar: Payment posting, My performance, My tasks (only when a team lead gave you a task), My work, My quality, My clients and Files. Claims shows only when you are responsible for a client; Workflow when you are set on a client card; AR audit only when you are picked as an AR QA person.",
-  body:[
-   "**Start of day.** Sign in and open the bell: new hand-offs, rows given to you, returned ledger lines, rework lines and task notices. Ctrl+K finds a page or a claim of yours.",
-   "**What a poster cannot open.** No SAAG work entry, inventory, allocation or Needs attention (the server refuses them for desk people). No Escalation tracker, RACI, SLA, Third Eye or Dashboard team pages, no Team or Note templates management and no client setup.",
-   "**What a poster cannot do.** Decide ledger rows (Supervisor review), audit posting, put a hand-off on hold (Can't close yet), set targets or see coaching cards. Those belong to the posting supervisor, a team lead or the admin.",
-   "**The client's Payment posting person and backups 1 and 2.** They see the client's whole posting queue and its count, may give a hand-off to a person of the desk who works the client, and may close any of its hand-offs. On amounts that do not add up, the person and backup 1 get the tick 'I checked the amounts' instead of Send to supervisor review. Backup 2 may see the tick too, but with a poster's role Brahmastra still sends the hand-off to supervisor review. A backup who is not a supervisor still cannot decide ledger rows, audit or hold.",
-   "**Escalations.** A client escalation about your posting is logged by your team lead or SME (you cannot open the Escalation tracker). Escalations show on Team status and My performance.",
-   "**Files, My work, My clients, Claims.** Files: the clients you post for, by month, with only your own team's Production file (Source: Brahmastra or Manual). My work: the hand-offs you closed and their history. My clients: who does each desk. Claims (when you are responsible for a client): read only.",
-   "**Workflow (page 2.238.0).** When you are the client's Payment posting person or backup, the Workflow tab shows how the client's posting work runs: your own step is green, someone else's white, the end grey. A click on a box opens that page."
-  ],
-  remember:"Your bar: Payment posting, My performance, My tasks, My work, My quality, My clients, Files (Workflow when set on a client card). No SAAG, no Needs attention, no Escalation tracker, no ledger decisions, no audit, no hold. Person and backups 1 and 2: whole queue, assign, close. Amounts tick: person and backup 1.",
-  source:S("app/app.jsx (navFor), worker.js (DESK_NOT, can_hold, ledgerSupervisorOk) and docs/rules/01, 04 and 05")},
- {id:"bra-post-queue",title:"The desk list: cards, TAT, filters and holds",upd:D3,
-  keywords:["desk list","open card","past tat","on hold","done 30 days","within tat","waiting on client","tat tag","under 4 hours left","assigned to me","assistance from ar","desk filters","sent to the desk","download csv desk","bulk choices","assign all to","can't close yet","08:30 reminder"],
-  line:"Payment posting › Desk list shows the claims AR sent you. Each has the client's Posting TAT in working hours (24 to start; Saturday, Sunday and Shastra holidays not counted). Work Past TAT first, then the ones marked 'under 4 hours left'.",
-  body:[
-   "**Cards.** Open, Past TAT (at the top of Open, in red), On hold, Done · 30 days, Within TAT % and Waiting on client (the TAT clock still runs). Click a card to filter the list; 'Show only these' shows only the Past TAT claims.",
-   "**The TAT tag.** It shows the time left, an amber '⚠ under 4 hours left' tag near the end, and red 'Past the TAT by …' once past. On-hold rows go to the bottom.",
-   "**Chips.** Open, Assigned to me, Waiting on client, Completed, Assistance from AR.",
-   "**Filters.** Client, Sent to the desk (All time, Today, This week, This month, Custom: the day AR saved the entry), Payer, Provider, Patient, Claim # / account, Assigned to; More filters: Location, AR status, AR action, Sent by, Balance from / to. The counts follow the filters. 500 rows a page, with Prev and Next.",
-   "**Download CSV.** The claims the list shows, in the Payment posting production file's columns, then Desk status, Sent by (AR), Sent at (IST), TAT, TAT due, Within TAT, AR SAAG and AR note.",
-   "**Bulk.** Tick claims for In process, Pending, Need assistance from AR, client or EV, and Other; each claim is saved on its own. Completed is not offered in bulk on posting: each claim has its own amounts.",
-   "**Assign.** The client's Payment posting person and backups open a hand-off and pick a person of the desk who works that client (only those are offered), or tick rows and use Assign all to. If two people assign at once, the second is told who was just given it.",
-   "**Past TAT and holds.** The Payment posting reminder email goes out at 08:30 IST, Monday to Friday, and the bell and the red bar point to the tab. Can't close yet (why and an expected date, up to 30 days) is only for a team lead or supervisor with edit access to the client. A poster finishes the claim, picks a desk choice, or asks the supervisor to hold it."
-  ],
-  remember:"Past TAT first (red, top of Open), then 'under 4 hours left'. Waiting on client still runs the TAT. Filters change the counts. Completed is one claim at a time. Only a supervisor holds a claim.",
-  source:S("docs/rules/04-desks-posting-submission-rejections.md and app/app.jsx (HandoffsView, TatTag)")}
-]},
-{id:"bra-post-b",short:"Brahmastra Posting hand-offs",title:"Posting a hand-off",blurb:"With EOB and Without EOB hand-offs, the Completed form, the amounts check, a balance left, a credit, and what to do when you cannot post yet.",lessons:[
- {id:"bra-post-handoff",title:"Hand-offs from AR: With EOB and Without EOB",upd:D3,
-  keywords:["need to post","posting correction","ar closed pending posting","with eob","without eob","remittance card","remit without eob","filled from the without eob remittance","no notes no desk","eob missing","ar notes missing"],
-  line:"A biller's SAAG action Need to Post / Posting Correction sends the claim to the client's Payment posting person. For AR the claim is AR Closed-Pending Posting (bucket Closed), off the biller's list.",
-  body:[
-   "**Read first.** Open the claim, read the AR note and the SAAG, then see which kind it is.",
-   "**With EOB.** The EOB is attached to the claim (the biller must attach it). Post from it.",
-   "**Without EOB.** For payers that give no EOB, the biller typed the remittance line by line (DOS, CPT, billed, allowed, co-pay, deductible, co-insurance, paid, adjustment, the Check / EFT number and date, Single or Bulk). The claim shows 'REMIT: Without EOB…' and the remittance card. It is for that one claim only, never the patient's other claims. Completed opens with the amounts and the check filled in from it, with a blue note: check the amounts. Compare each value and change any that is wrong.",
-   "**No notes, no desk.** Every hour, an open Payment posting hand-off whose claim has no AR notes, or no EOB attached, goes back to AR by itself ('Sent without what the desk needs: AR notes missing' or 'EOB missing'). It waits for the AR team lead."
-  ],
-  remember:"Need to Post / Posting Correction = your desk. With EOB: post from the file. Without EOB: the amounts are filled in; check every one. No notes or no EOB: back to AR within the hour.",
-  source:S("docs/rules/04 and 09-biller-day-claim-reports.md (Claim Paid With / Without EOB), app/app.jsx")},
- {id:"bra-post-complete",title:"Completed: the form, the amounts check and the outcome",upd:D3,
-  keywords:["completed form","posted date","check eft number","payment type","allowed paid","patient responsibility","amounts check","send to supervisor review","supervisor review amounts","balance after posting","balance left reason","next action","no action needed","claim already posted","credit overpayment","post it again","negative payment","attach proof","insert a template","i checked the amounts"],
-  line:"Post the payment from the EOB or ERA, then press Completed. Posted date (not in the future) and Check / EFT number are needed. Allowed must equal Paid + Patient responsibility, to the cent.",
-  body:[
-   "**The form.** Posted date and Check / EFT number (needed); Check / EFT date and Payment type (EFT, Check, VCC, Patient payment); Allowed, Paid, Adjustment and its reason (for example CO-45), Write-off, Deductible, Co-insurance, Co-pay. Patient responsibility and Balance after posting work themselves out.",
-   "**The amounts check.** Allowed = Paid + Patient responsibility (deductible + co-insurance + co-pay). The adjustment is not part of it. With no amount entered (a posting correction with no payment) there is nothing to check.",
-   "**Amounts that do not add up.** Recheck the EOB. If it really says so (a payer cut, an underpayment), write why and press Send to supervisor review. The hand-off stays open with the client's posting supervisor ('Supervisor review: amounts'). It is not posted and not blocked. The client's Payment posting person and backup 1 instead see the tick 'I checked the amounts against the EOB: post it as it is', with a yellow box showing a poster's comment; they write why and mark it completed.",
-   "**Paid in full.** Balance after posting $0: no reason or action. The claim closes as Payment posted (Posting Closed). Its notes lock for everyone; others on the client can read it as 'posted · closed'.",
-   "**A balance left.** Pick a Reason (Claim already posted, Claim denied, Partial payment received, Payment pending, Underpayment, Authorization issue, Eligibility issue and more) and a Next action (Need AR assistance, Need client assistance, Need AR and client assistance, Other, No action needed). Other needs a comment. The payment is posted and the claim goes to the client's AR team lead with the balance left.",
-   "**No action needed.** Only with the reason Claim already posted and the tick 'I confirm it was already posted' (the check number given is the earlier one). Then the claim closes as posted.",
-   "**Credit / overpayment.** Paid more than the balance is refused unless you tick 'This is a credit / overpayment' and write a comment. It goes to the AR team lead for review.",
-   "**Refused.** A negative payment or write-off (reversals are done in the practice system). A balance someone changed after the form opened (open it again). The same claim with the same Check / EFT number, until you tick 'Post it again (this is a second payment)'.",
-   "**Proof and templates.** Attach proof (up to 10 files): a screenshot of the posted payment or the EOB page, for posting QA and the biller. Insert a template adds your posting team lead's text to the comment."
-  ],
-  remember:"Posted date + check number. Allowed = Paid + PR (no adjustment). Off = Send to supervisor review with why. $0 = closed as Payment posted. Balance left = Reason + Next action, to the AR team lead. No action needed = Claim already posted + tick. Over the balance = credit tick. Negative = refused. Same check = Post it again.",
-  source:S("docs/rules/04 (Posting a balance left) and 07 (Payment posting file, amounts), app/app.jsx (HandoffCloseModal)")},
- {id:"bra-post-choices",title:"When you cannot post yet: More ▾",upd:D3,
-  keywords:["in process","pending","other","need assistance from ar","need assistance from client","need assistance from ev","with ev","ev answered","client answered","chase the client","wrong department","no eob era attached","wrong eob","third return","given to ar hidden","posted closed","reopened"],
-  line:"More ▾ has In process, Pending, Need assistance from AR, Need assistance from client, Need assistance from EV and Other. Every choice but Completed keeps the TAT running.",
-  body:[
-   "**Stay on the desk.** In process (comment optional), Pending (a comment of a few words), Other (a reason and a comment). The comment shows on the row.",
-   "**Need assistance from AR.** A reason (No EOB / ERA attached, Wrong EOB or wrong information from AR, Amount mismatch, Patient / account not found, Payer not set up, Duplicate payment, Not ready to post, Wrong department, Other) and a comment. The claim goes back first on the biller's list today, with a notice, and to the AR team leads' Needs attention › Sent back by Posting. The third return of a claim tells the biller's team lead. Write exactly what AR must fix.",
-   "**Wrong department.** When the claim needs another team (a resubmission, not a posting), pick Wrong department and say where it should go. A poster cannot move it to Submission.",
-   "**Need assistance from client.** A reason (Need EOB / ERA from the client, Need payment / deposit details, Need patient or account details, Other) and a comment. It stays with you under Waiting on client; the TAT keeps running and 'Chase the client' shows when it is time. When they answer, press Client answered: it is back in Open.",
-   "**Need assistance from EV.** A comment on what to check (for example coverage on the DOS). The client's EV person gets it; the step stays on your desk as With EV (TAT running), cannot go to EV twice, and comes back as EV answered with EV's note.",
-   "**Given to AR, gone from the desk.** Once the AR team lead gives a sent-back claim to an AR person, the desks no longer see it (lists, counts, search) until it is sent to the desk again.",
-   "**A claim Posting closed.** Its notes are locked and no note can be added (files can). A team lead cannot reopen it from Claims. Only a later inventory listing it open ('Reopened by upload'), a Return to biller by an AR team lead or account manager, or a posting supervisor's ledger decision opens it again. A Return to biller with Where is the error? = Payment posting comes back to your desk as a new posting step. With AR or Submission it opens again for the biller, and Posting's record stays."
-  ],
-  remember:"Every More choice keeps the TAT running. AR: reason + clear comment, first on the biller's list. Client: Waiting on client, then Client answered. EV: once, With EV. Wrong department: say where. A posted claim opens again only by upload, a Return to biller (to your desk when the error is Payment posting) or the supervisor's ledger decision.",
-  source:S("docs/rules/04 (Desk choices, Sent back to AR, EV, After Posting closes a claim) and 09, app/app.jsx (AR_REASONS_UI, CLIENT_REASONS_UI)")}
-]},
-{id:"bra-post-c",short:"Brahmastra Posting ledger",title:"The Posting ledger",blurb:"Typing the month's ledger, the Next step, the closing checks, the EOB folder, Test mode, Supervisor review and rows given to you.",lessons:[
- {id:"bra-post-ledger",title:"Typing the Posting ledger",upd:D3,
-  keywords:["posting ledger","open ledger","ledger sheet","next step","posted - closed","posted - balance left","need ar assistance","need client assistance","denial","poster to check","credit / overpayment","closing checks","kept open","locked columns","row id","emp id","posted by","payment type","charge back","eob folder","claim # in the file name","from ar to work","ar to review and close"],
-  line:"Each client has one Posting ledger a month (all locations), a sheet in the cloud. Open it from the Ledger board (📒 Ledger › Open ledger) and type one row per line, using the dropdowns.",
-  body:[
-   "**The row.** Claim # / Invoice, Account # / MRN, Patient name, DOS, Location, Payer, CPT, Billed, Check / EFT #, Check / EFT date, Payment type, Posted date, Allowed, Paid, Adjustment and its code, Deductible, Co-insurance, Co-pay, Patient resp, Write-off, Payment status (Posted / Resolved), Next step, Reason, Denial code, Comment, Posted by (Emp ID), Date worked. Payment type is a must; a value not in its list is a problem.",
-   "**Next step.** Posted - closed; Posted - balance left (Reason needed); Need AR assistance; Need client assistance (Reason and Comment); Denial (Denial code needed); Poster to check; Credit / overpayment.",
-   "**Closing checks of Posted - closed.** The claim is found once; Check / EFT #, Check / EFT date and Posted date filled and not in the future; Paid 0 or more and not over Allowed; Billed - Paid - Adjustment - Write-off - Patient resp = $0.00; Patient resp = Deductible + Co-insurance + Co-pay; no repeated Check / EFT # on the claim; Billed the same as Brahmastra's. A failed check is Kept open with the problem in the row.",
-   "**A charge back.** Paid below 0 on Posted - closed: 'A charge back leaves a balance: pick Posted - balance left'.",
-   "**The ledger never closes an AR claim.** A passing Posted - closed row marks it 'Posted · pending AR review to close' (the row says 'Posted: AR to review and close'). The AR biller checks every CPT and closes it. A second posted row for the same claim is 'Already with AR to close'. The desk's Completed, by contrast, does close the claim.",
-   "**Locked columns.** Never type in the purple Brahmastra columns, the Supervisor columns or Balance left (a formula). Sorting is safe: a row is known by its Row ID. Deleting a row undoes nothing, and the team leads hear of it.",
-   "**Your Emp ID.** Pick your own from the Posted by (Emp ID) dropdown; never type a name. Your $ posted, My performance, the audit and the Posting Stack count the rows with your Emp ID.",
-   "**Rows from AR.** Claims AR sends to the desk are added as rows (From AR: to work). A Without EOB entry adds one row per service line, its Comment saying 'From AR (Without EOB: …): typed by …, line 1 of 2'. Fill Next step, Posted date and your Emp ID.",
-   "**Denial EOBs.** Save a Denial row's EOB in the client's EOB folder in the cloud (Production › Payment posting › EOB; on the Ledger board: EOB folder or Copy EOB path) with the Claim # in the file name (4 or more letters or digits). Folders inside it are read too. Nothing is uploaded into Brahmastra. Only Denial rows need it."
-  ],
-  remember:"One ledger a client a month. Dropdowns, your own Emp ID. Posted - closed must balance to $0.00. The ledger never closes an AR claim. Never type in purple, Supervisor or Balance left columns. Denial EOB: EOB folder, Claim # in the file name.",
-  source:S("docs/rules/04 (Ledgers, closing checks, Locked columns, Ledger page and AR, EOB folder), 07 and 09, worker.js (LEDGER_LAYOUT, LEDGER_LISTS)")},
- {id:"bra-post-board",title:"Sync, Test mode, Supervisor review and rows given to you",upd:D3,
-  keywords:["ledger board","sync now","brahmastra result","problem column","test mode","live ledger","supervisor review","as the poster said","send to ar","send to client","close no help needed","needs fixing","assigned to me","done","fix by","comes back","return to poster","no error","eob missing","to check list","line history","console"],
-  line:"Brahmastra reads the ledger every 2 minutes, or on Sync now. Read the Brahmastra result and Problem of each row, and fix Kept open rows in the sheet.",
-  body:[
-   "**Sync.** Sync now works at most every 20 seconds; a sync already running says busy. Last month's ledger is still read for the first 5 days. A paid row whose claim is not in Brahmastra is Recorded only.",
-   "**Test mode or Live.** A new ledger is in Test mode: each row says what Brahmastra would do ('Test mode: …') and nothing changes in AR until the admin turns it Live. Live acts on 150 rows a sync. The badge on the board says which.",
-   "**Supervisor review.** Need AR assistance, Need client assistance, Denial, Posted - balance left and Credit / overpayment rows do not go straight to AR: once their checks pass they wait in Supervisor review. A Posted - closed row whose only problems are sums also goes there. The posting supervisor (or a team lead or the admin) picks As the poster said, Send to AR, Send to client or Close: no help needed. A poster has no Action box or tick boxes.",
-   "**EOB missing.** A Denial row with no matching file says 'Supervisor review: EOB missing (save it in the EOB folder, Claim # in the file name)' with a red EOB missing tag, and the supervisor's action is skipped. With the file it says 'Supervisor review: denial, EOB in the folder'.",
-   "**Poster to check.** It goes to the desk's To check list for the supervisor. Nothing changes in AR.",
-   "**After the decision.** Send to AR or client: the AR team lead gets it in Needs attention › Sent back to AR (By Payment posting, From ledger) with your reason and note and the supervisor's comment. The AR / TL answer column shows AR's reply. Close: no help needed: the claim waits for the AR biller to close it.",
-   "**Assigned to me.** Rows the supervisor gives you (To check, Needs fixing, On hold) come with a note, a fix-by time and a bell. Fix the sheet, then press Done with what you fixed. If the problem is still there after the next read, the row comes back (up to 3 times). A late row tells the supervisor.",
-   "**Return to poster.** The supervisor can return any line. Error: the picked categories are saved as a posting audit error, your quality goes down and the line needs rework (Fixed it or a rebuttal). No error: a new update came, no score change. Both have a why, a to do and a fix-by time, sit on Assigned to me and ring the bell.",
-   "**The board.** Tabs All rows, Supervisor review, Sent to AR, Sent to client, Closed, Needs fixing; the In AR inventory column; filters as chips with Clear all; CSV; the console (Payments posted, Charge backs, Net posted); History under a row number (Operations and Audit)."
-  ],
-  remember:"Sync, then read Result and Problem. Test mode changes nothing in AR. Rows to AR or the client wait in Supervisor review; only the supervisor decides. Assigned to me: fix, Done, before the fix-by time (back up to 3 times). Return to poster Error = audit error and rework.",
-  source:S("docs/rules/04 (Ledgers, Supervisor review, EOB folder, Give rows to someone, Return to poster) and 07, worker.js (ledgerSupervisorOk), docs/handoff.md")}
-]},
-{id:"bra-post-d",short:"Brahmastra Posting quality",title:"Quality, performance and your Stack",blurb:"The check-wise posting audit, line scores, rework and rebuttals, My performance, the $ target, the Posting Stack and team tasks.",lessons:[
- {id:"bra-post-quality",title:"Posting audit: score, rework and rebuttal",upd:D3,
-  keywords:["my quality","posting audit","check-wise","check amount","matches","short","over","20 categories","yes no fyi","fatal","major","non-fatal","line score","average line score","pass 98%","fixed it","rework","rebut","rebuttal 48 working hours","accept","agree","disagree"],
-  line:"The posting supervisor audits a whole check or EFT at a time. Each line is marked on 20 categories: Yes, No or FYI. A line scores 100% minus the weights of its Yes errors (0% with any fatal error), and Quality is the average line score. Pass 98%.",
-  body:[
-   "**Check-wise.** The ledger's lines are grouped by Check / EFT #. The auditor types the check amount from the EOB or the bank; the list then says Matches, Short $x or Over $x (After audit until then). A team lead or the admin can audit too; nobody audits their own posting. An error is only the poster's of that line.",
-   "**Weights.** Each of the 20 errors has a type (Fatal, Major or Non-fatal) and a weight, shown while marking. Fatal 8%: Payment Application, Payment Reversal, Patient Responsibility, Duplicate / Previous Payment. Non-fatal 2%: Documentation / Notes, Task / Follow-up, System / Application, Timeliness, Quality Control. The rest are Major, 4% or 5%. FYI takes nothing off.",
-   "**My quality.** Posted today against the target, quality this month (pass 98%) and your audited lines with errors to fix or rebut. CSV.",
-   "**Rework.** Each error line comes with a bell (check number only). Fix the ledger, then press Fixed it with a few words. Fixed it is refused while your rebuttal is waiting. Fixing does not take the error off.",
-   "**Rebuttal.** Within 48 working hours of the audit, with a reason, straight to the auditor. Refused once you fixed or accepted the line, or once the time has passed. Agree takes the error off; Disagree keeps the error and the rework. So rebut first, before you fix."
-  ],
-  remember:"Check-wise audit, 20 categories. Line = 100% minus weights; any fatal = 0%; FYI = nothing. Quality = average line score, pass 98%. Wrong audit: rebut within 48 working hours, before Fixed it. Right audit: fix the ledger, then Fixed it.",
-  source:S("docs/rules/07 (The posting audit, check-wise), worker.js (PQA_CATS, pqa.fixed, pqa.rebut)")},
- {id:"bra-post-perf",title:"My performance, targets, the Posting Stack and tasks",upd:D,
-  keywords:["my performance","dollar target","$ a day","$ posted","attainment","own target","usual target","target for the day","target comment","my week","posting stack","my posting stack","productivity","stack out of 35","team task","my tasks","update task","need help from team lead","end of day"],
-  line:"Posting works to a $ a day target per person: your usual target and, on some days, a day's target, set by your team lead on Manage › Team with a comment. My performance shows your $ posted against it, and the Posting Stack counts the Paid on ledger rows with your Emp ID.",
-  body:[
-   "**My performance.** $ target a day, $ posted (up to yesterday, or today), lines, attainment, desk work (completed, sent to AR, within TAT, open now, past due now), posting audit quality, floor time, breaks over, attendance, escalations and the team lead's comment.",
-   "**Targets (2.218.0).** The client card holds the client's posting target ($ posted a day a person). Your team lead (or a manager above) sets your usual target on Manage › Team and, when the inflow is low or high, a target for one day; empty goes back to the usual one and 0 means nothing is expected that day. Every change needs a comment and is kept. With none set there, your own target or the client's counts. You never set your own. Posting has no claim-count target; desk hand-offs work to the TAT.",
-   "**Your week.** My performance, with the dates you pick: your own row and your $ posted by day. Team · compare is no longer on the Payment posting tab (page 2.243.0): your team lead compares the team on the posting stack.",
-   "**Posting Stack.** Monthly, out of 35: Productivity 10 (Paid posted on ledgers with your Emp ID against Expected: the sum of your days' targets on the days present, a half day counting half), Quality 10 (posting audit average, expected 98%), Attendance 10, Others 5 (late logins, breaks, Team player, PKT). Time on floor is scored but not added. Stack 5 at 95.51% and above, then 4, 3, 2, 1 at 90.51%, 85.51%, 80.51%, 75.51%, else 0. You see only your own locked month (My posting stack, on the desk page and My quality).",
-   "**Team tasks.** My tasks and the bell show each share with its TAT bar. Update: the count done, the status (In progress, Completed, Need help from team lead) and a comment (needed for help, and for Completed with some left). Past the TAT it stays on the bell until updated.",
-   "**End of day.** No hand-off past its TAT without a choice, Waiting on client chased, and today's ledger rows synced with your Emp ID and no Problem left. My work shows what you closed."
-  ],
-  remember:"$ a day target: usual, or the day's own, set with a comment. $ posted and the Stack count Paid on ledger rows with your Emp ID; Expected = the sum of your days' targets. Stack /35, 95.51% = 5. Tasks: Update with count, status and comment before the TAT.",
-  source:S("docs/rules/02 (Payment posting stack, Targets by day), 04 (Posting team performance, Team · compare) and 05 (Team tasks), worker.js (PSTACK_RULES)")}
-]}
-]},
 /* ══════════════════════════════ Coming soon ══════════════════════════════ */
 {id:"submission",name:"Submission users",short:"Submission user",who:"Submission and Rejections people and desk leads",soon:true,cert:"Brahmastra: Submission user",
- blurb:"Coming soon. The Submission and Rejections desks are built in Brahmastra, but Submission has no QA audit yet, so this training and its certificate are not ready. Below is only what is known today.",
+ blurb:"Coming soon. The Submission and Rejections desks are built in Brahmastra, and since 23 December 2026 Submission has its own audit and stack too. This training and its certificate are not ready yet. Below is only what is known today.",
  truth:"Coming soon: this section states only what the Brahmastra docs say today. It has no assessment yet.",
  modules:[
 {id:"bra-sub-a",short:"Brahmastra Submission",title:"Submission and Rejections desks: what is known",blurb:"Coming soon. Need to submit hand-offs, Completed and the recheck, and claims that go back to AR.",lessons:[
@@ -1185,16 +970,18 @@ const TRACKS=[
    "**Desk list.** Tick claims (or all shown) and use the same choices each claim has, or Assign all to. Filters by payer, provider, patient, claim #, assigned to, location, AR status, AR action, sent by and balance.",
    "**Paper claims.** They belong to the client, not to Submission (since 2.143.0).",
    "**TAT.** Rejections and the recheck use the Submission TAT. Submission TAT % counts submissions, resubmissions and Rejections tasks, not rechecks.",
-   "**Daily target (2.172.0, 2.218.0).** Each Submission person has a target of claims a day, set on the client. Since 2.218.0 their team lead, or the client's Submission supervisor and backups, can set a usual target and a day's target on Manage › Team, always with a comment. Done is the claims on the Submission ledger by the Date worked. Submission has no QA target. Submitters see their production against it on My quality.",
-   "**Inventory into the ledger (2.216.0).** The Submission team lead uploads the client's raw submission inventory (Submission desk › Upload inventory to the ledger). Claims already in a Submission ledger are left out; the new ones are split evenly by Emp ID among the people the team lead ticks and added to this month's Submission ledger. Each row shows New inventory: to work until the team sets its Next step.",
+   "**Daily target (2.172.0, 2.218.0, 2.221.0).** Each Submission person has a target of claims a day, set on the client. Their team lead, or the client's Submission supervisor and backups, can set a usual target and a day's target on Manage › Team, always with a comment. Done is the rows on the Submission ledger by the Date worked plus the Submission and Rejection claims the person completed on the desk that day (a claim on both counts once; rechecks, claims sent back and open ones do not count). Expected is the working days present in Shastra before today x each day's target (a half day is half, a day on leave is none). Submission has no QA target. Submitters see their production against it on My quality.",
+   "**Inventory into the ledger (2.216.0, NAEC only since page 2.249.0).** The button shows on the Submission desk only when the desk's client filter is NAEC. The Submission team lead uploads the client's raw submission inventory (Submission desk › Upload inventory to the ledger). Claims already in a Submission ledger are left out; the new ones are split evenly by Emp ID among the people the team lead ticks and added to this month's Submission ledger. Each row shows New inventory: to work until the team sets its Next step.",
    "**Submission runs its Rejections too (2.186.0).** The Submission person and backups can act on the client's Rejections claims, as the Rejections person does.",
    "**No routing, and new claims (2.207.0).** Submission routing was removed: every Submission claim goes to the client's Submission person and backups, who may give it to someone on the team. Upload new submission claims adds claims that are not in Brahmastra and sends them to the Submission person. Since 2.200.0 a Live Submission ledger row with Submission type Fresh claim and Next step Submitted - AR follow up, for a claim not in Brahmastra, adds it to AR as submitted, with its follow-up.",
    "**Need assistance from EV (2.189.0).** Under More, a desk can ask the client's EV person for help. The step waits With EV (the TAT keeps running) and comes back as EV answered.",
-   "**Not built yet.** Submission has no QA audit yet.",
+   "**Submission audit (server 2.220.0 / page 2.251.0).** Audit › Submission: Claims, Dashboard, Rebuttals, Rework, Error list. The Submission team lead of the client, its Submission supervisor on the client card and the admin audit; nobody audits their own work. One audit is one Submission ledger row (Emp ID and Date worked filled) on 11 points: Facility / Location Details, Insurance, Correct patient / DOS (these three are critical), Provider, CPT / Procedure Codes, ICD / Diagnosis Codes, Modifier Validation, Charges & Unit Validation, Demographics, Notes, PDF in Teams. Score: a critical point wrong = 0%, else the right ones out of 11; pass 98%. Each wrong point needs what is wrong. Many claims can be marked No error at once; an error is saved one claim at a time. The person answers on My quality: Fixed it (with a note) or a rebuttal within 48 working hours; Agree takes the error off, Disagree keeps it.",
+   "**Submission stack (server 2.220.0 / page 2.251.0).** On Reports › People - Stack Rank, out of 40. Productivity: a claim filed (Next step Submitted) counts 1, any other row worked 0.5. Quality (10) is the month's escalations that are the person's error: none 10, 1 to 4 8, 5 to 8 6, more 0; the audit score is shown under it and gives no points. A Submission team lead is out of 50.",
+   "**Where a Submission team lead works (pages 2.248.0 and 2.250.0).** The Submission tab is first on the bar and Claims is inside Work. The desk page has Desk and Ledger only; the Team numbers box sits over the list. Team · compare is gone from the desk: it is the Compare with of the Submission stack. Live shows each Submission person with Out today and Share out.",
    "**Ledger.** A new Submission ledger starts in Test mode (once called Would do) until the admin turns it Live."
   ],
-  remember:"Coming soon. Resubmit only. Rejections first for rejected claims. Completed = back to the biller, 15-day follow-up, recheck. Daily target in claims a day. No assessment yet.",
-  source:S("docs/rules/04-desks-posting-submission-rejections.md and 08")}
+  remember:"Coming soon. Resubmit only. Rejections first for rejected claims. Completed = back to the biller, 15-day follow-up, recheck. Daily target in claims a day. Submission audit on 11 points (3 critical), pass 98%. Submission stack out of 40. No assessment yet.",
+  source:S("docs/rules/04-desks-posting-submission-rejections.md (Submission audit, Submission inventory into the ledger), 02 (Same in every scope, The Submission stack, Days present from Shastra) and 08, worker.js (SQA_PARAMS, SSTACK_RULES)")}
 ]}
 ]}
 ];
@@ -1407,7 +1194,7 @@ add("sup","Brahmastra reports","bra-sla",[
  {comp:"SUP-RS-05",s:"Reports and SLA",q:"A client's SLA score is 85. Which colour, and what does it mean?",correct:"Amber: below the 90 green mark, so look at what pulls it down",wrongs:["Green: all is well","Red: under the target","Blue: not scored yet"],whyNot:["Green is 90 and above.","Red is under 80.","There is no blue band."],ex:"SLA bands: green 90 and above, amber 80 to 89, red under 80."}
 ]);
 add("sup","Brahmastra reports","bra-audit-tl",[
- {comp:"SUP-AU-01",s:"Audits",q:"You are the team lead of the Payment posting desk. You press Audit on your bar. What opens, and can you audit AR claims of a client in your scope?",correct:"The Posting audit of your own posting team. You audit AR claims only as the client's QA person or when saved as A, C or I on its RACI tab",wrongs:["The AR audit of every client in your scope, like an AR team lead","Nothing: desk team leads cannot audit at all","The AR audit, but only on days the AR team lead is out"],whyNot:["That was 2.188.0. Since 2.193.0 a posting team lead audits posting, not AR.","You audit your posting team in the Posting audit.","There is no such day rule."],ex:"Since 2.193.0 a desk person, a desk team lead too, audits AR only as the client's QA person or when saved as A, C or I on the RACI tab (their menu then has AR audit under Work). A Payment posting team lead's Audit opens the Posting audit."},
+ {comp:"SUP-AU-01",s:"Audits",q:"You are the team lead of the Payment posting desk. You press Audit on your bar. What opens, and can you audit AR claims of a client in your scope?",correct:"The Posting audit of your own posting team. You audit AR claims only as the client's QA person or when saved as A, C or I on its RACI",wrongs:["The AR audit of every client in your scope, like an AR team lead","Nothing: desk team leads cannot audit at all","The AR audit, but only on days the AR team lead is out"],whyNot:["That was 2.188.0. Since 2.193.0 a posting team lead audits posting, not AR.","You audit your posting team in the Posting audit.","There is no such day rule."],ex:"Since 2.193.0 a desk person, a desk team lead too, audits AR only as the client's QA person or when saved as A, C or I on the client's RACI. A desk team lead's Audit then shows AR on its scope switch; a desk person who is not a lead gets an AR audit tab. A Payment posting team lead's Audit opens the Posting audit."},
  {comp:"SUP-AU-02",s:"Audits",q:"You plan today's audits. Which claims do you pick?",correct:"Audit › Claims: the suggested sample (Target by the biller's stage, plus Past error claims), never your own work",wrongs:["The billers' easiest claims, to keep scores high","Only the claims you worked yourself","Random claims from last month only"],whyNot:["The sample must be fair to find real errors.","Never audit your own work.","The default is the last 7 days and today."],ex:"Audit › Claims suggests a sample: Target (the biller's stage share) or Past error (same SAAG or payer as an error in 30 days)."},
  {comp:"SUP-AU-03",s:"Audits",q:"You put a biller on PIP this week. On Audit › Claims, how many of their claims do you audit?",correct:"All of them: PIP sampling is 100%",wrongs:["40 to 50%","5 to 10%","20 to 30%"],whyNot:["That is Production fresher.","That is Production experienced.","That is Outlier."],ex:"Sampling: PIP / QIP 100%, Production experienced 5 to 10%."},
  {comp:"SUP-AU-03",s:"Audits",q:"A biller scored under 95% two weeks in a row. What does Brahmastra do?",correct:"It sets them to Outlier by itself, so more of their work is sampled",wrongs:["Nothing until you set it","It locks their account","It moves them to PIP by itself"],whyNot:["Outlier is set automatically.","Scores never lock an account.","PIP is set by a team lead with a reason."],ex:"Outlier is set by itself after 2 weeks in a row under 95%. Outlier sampling is 20 to 30%."},
@@ -1520,12 +1307,12 @@ add("ar","Brahmastra quality","bra-audit-biller",[
 ]);
 /* AR supervisors, account leaders and AR backups: every skill in BRAHMASTRA_COMPETENCIES has questions. comp = the skill id. */
 add("sup","Brahmastra roles","bra-roles",[
- {comp:"SUP-MF-01",s:"Morning floor",q:"You want today's Day summary for your client: each biller's production and QA against target. Where do you find it?",correct:"Work › Needs attention, the Day summary tab",wrongs:["Reports › SLA","Live › Inventory","Manage › Clients & locations"],whyNot:["SLA is the client's monthly scorecard from Drishti.","Live › Inventory shows where the claims stand, not each biller's day.","The client card holds the set-up, not the day's figures."],ex:"Day summary, Team tasks, From ledger and Repeat denials are tabs inside Needs attention. The same summary goes out by email by 11 PM US Eastern."},
- {comp:"SUP-MF-01",s:"Morning floor",q:"A payer's timely filing limit for your client is missing, so claims near it are not moved up. Where do you add it?",correct:"Manage › TFL / AFL",wrongs:["Reports › SLA","Work › Escalation tracker","Settings › What you can see"],whyNot:["SLA scores the client; it holds no payer limits.","The tracker is for client escalations.","That card only says why you see each client."],ex:"Manage has RACI, Team, Note templates, Clients & locations, SAAG reference and TFL / AFL. The limits saved there pull claims near a deadline forward."},
+ {comp:"SUP-MF-01",s:"Morning floor",q:"You want today's Day summary for your client: each biller's production and QA against target. Where do you find it?",correct:"Work › Needs attention, the Day summary tab",wrongs:["SLA","Live › Inventory","Manage › Clients & locations"],whyNot:["SLA is the client's monthly scorecard from Drishti.","Live › Inventory shows where the claims stand, not each biller's day.","The client card holds the set-up, not the day's figures."],ex:"Day summary, Team tasks, From ledger and Repeat denials are tabs inside Needs attention. The same summary goes out by email by 11 PM US Eastern."},
+ {comp:"SUP-MF-01",s:"Morning floor",q:"A payer's timely filing limit for your client is missing, so claims near it are not moved up. Where do you add it?",correct:"Manage › TFL / AFL",wrongs:["SLA","Work › Escalation tracker","Settings › What you can see"],whyNot:["SLA scores the client; it holds no payer limits.","The tracker is for client escalations.","That card only says why you see each client."],ex:"Manage has RACI, Team, Note templates, Clients & locations, SAAG reference and TFL / AFL. The limits saved there pull claims near a deadline forward."},
  {comp:"SUP-MF-01",s:"Reports and SLA",q:"Your manager asks you to open Client 360 for a client, but you cannot see it on any menu. How do you open it?",correct:"Reports › Client 360 report › Open Client 360, or click the client's name, or Ctrl+K",wrongs:["Ask the admin to add it to your menu","It is only for the VP, so you cannot","Manage › Clients & locations › Edit profile"],whyNot:["Client 360 is off the menu for everyone. It opens from those places.","Team leads, managers and the VP open it for their clients.","Edit profile changes the set-up. It is not Client 360."],ex:"Client 360 is not on the menu. It opens from Reports › Client 360 report, a client's name (card, RACI page) or Ctrl+K."},
  {comp:"SUP-CS-16",s:"Team and client setup",q:"An SME on your team tries to write a note template for the billers and gets a refusal. What is true?",correct:"Templates are written by team leads and up. The SME asks you to write it",wrongs:["The SME must be on RACI as A first","Templates are written only by the admin","The SME must wait until the month is locked"],whyNot:["RACI has nothing to do with templates.","Any team lead and up may write and change templates.","There is no month rule for templates."],ex:"SMEs cannot share clients, edit RACI, give the 24-hour reason, use Stack, write templates, set QA people or desk people, apply a review file, or add or delete a client."},
  {comp:"SUP-CS-16",s:"Team and client setup",q:"A client sent a file whose Status words do not map to SAAG, and you want every claim's inventory SAAG set to 'Client assistance needed'. Who can do it?",correct:"The admin only: setting the inventory SAAG on claims is admin work",wrongs:["Any team lead of the client","An SME of the client","The biller, by saving an entry on each claim"],whyNot:["Team leads cannot set the inventory SAAG.","SMEs cannot either.","A biller's entry is their own work entry, not the file's SAAG."],ex:"Admin only: roster, Start fresh, inventory SAAG, sending a whole desk back to AR, unlocking Stack, the error list and file labels, making team leads, adding or deleting people."},
- {comp:"SUP-RS-10",s:"Reports and SLA",q:"You want to see which error types went up this month against last month across your team. Where do you look?",correct:"Reports › Third Eye, its Comparison, filled by Brahmastra with no upload",wrongs:["Upload your QA tracker to Third Eye first","Live › Floor now","Reports › SLA › Monday digest"],whyNot:["Brahmastra hands Third Eye the audits by itself. No upload.","Floor now is today's floor, not quality.","The digest is a weekly client email."],ex:"Third Eye inside Brahmastra shows the quality reports and Comparison from the Audit tab's audits, the production and the roster."}
+ {comp:"SUP-RS-10",s:"Reports and SLA",q:"You want to see which error types went up this month against last month across your team. Where do you look?",correct:"Reports › Third Eye, its Comparison, filled by Brahmastra with no upload",wrongs:["Upload your QA tracker to Third Eye first","Live › Floor now","SLA › Monday digest"],whyNot:["Brahmastra hands Third Eye the audits by itself. No upload.","Floor now is today's floor, not quality.","The digest is a weekly client email."],ex:"Third Eye inside Brahmastra shows the quality reports and Comparison from the Audit tab's audits, the production and the roster."}
 ]);
 add("sup","Brahmastra roles","bra-tl-day",[
  {comp:"SUP-MF-02",s:"Morning floor",q:"You sign in at 09:30. Billers are already working. What do you open first?",correct:"Work › Needs attention: flags, claims sent back by the desks and late items",wrongs:["Reports › People - Stack Rank","Manage › Clients & locations","Audit › Claims"],whyNot:["Reports come last in the morning.","Set-up is not the morning's work.","Audits come after the floor is running."],ex:"Morning order: Needs attention, then Live (who is in), then Inventory & allocation (upload, then Allocate), then Reports."},
@@ -1535,10 +1322,10 @@ add("sup","Brahmastra roles","bra-tl-day",[
  {comp:"SUP-CS-15",s:"Team and client setup",q:"After you sign in, a pop-up asks you to match a new Shastra project to a client. What do you do?",correct:"Pick the right client: the project's billers then land on that client",wrongs:["Close it: the admin does it","Pick any client for now and fix it later","Make a new client for the project"],whyNot:["You are asked because you lead that project.","A wrong match puts billers on the wrong client.","Match it to the client it works. Add a client only when it is really new."],ex:"Each roster project is matched to a client by name or code; otherwise its team lead is asked once. Settings › What you can see explains why you see each client."}
 ]);
 add("sup","Brahmastra roles","bra-team",[
- {comp:"SUP-MF-08",s:"Morning floor",q:"You want to see one biller's last 30 days against target, skips and your 1:1 notes before a talk. How do you open it?",correct:"Ctrl+K, type their name and open the coaching card",wrongs:["Click their name on Live › Floor now","Audit › My quality","Reports › SLA"],whyNot:["Clicking a name on Live opens their claims.","My quality is a biller's own audit page.","SLA scores clients, not people."],ex:"The coaching card opens from search (Ctrl+K). Its 1:1, praise, concern and goal notes are never shown to the biller."},
+ {comp:"SUP-MF-08",s:"Morning floor",q:"You want to see one biller's last 30 days against target, skips and your 1:1 notes before a talk. How do you open it?",correct:"Ctrl+K, type their name and open the coaching card",wrongs:["Click their name on Live › Floor now","Audit › My quality","SLA"],whyNot:["Clicking a name on Live opens their claims.","My quality is a biller's own audit page.","SLA scores clients, not people."],ex:"The coaching card opens from search (Ctrl+K). Its 1:1, praise, concern and goal notes are never shown to the biller."},
  {comp:"SUP-CS-11",s:"Team and client setup",q:"A biller of your team forgot their password and the account is not locked. What do you do?",correct:"Manage › Team, their row, Reset password (or give a sign-in code)",wrongs:["Give them your own password for today","Ask the admin to make a new account","Tell them to wait 24 hours"],whyNot:["Never share a password.","The account is fine. A reset is enough.","There is no wait. Reset now."],ex:"A team lead gives sign-in codes and resets for their own people. A code or reset is refused only while the account is locked."},
  {comp:"SUP-CS-13",s:"Team and client setup",q:"Billers of one client keep writing weak RCA notes for a common denial. How can Brahmastra help them?",correct:"Manage › Note templates: write a template for that client. Billers pick it with Insert a template",wrongs:["Change the SAAG reference","Set a suggested SAAG for them","Turn off the RCA box for that client"],whyNot:["The SAAG reference is read only for team leads.","The suggested SAAG comes from the team's own entries.","The RCA / FINDINGS box is always needed."],ex:"Templates fill the RCA / FINDINGS text. They never pick the SAAG. Each shows who changed it last, and a removed one can be restored."},
- {comp:"SUP-CS-14",s:"Team and client setup",q:"A biller asks which bucket a status, sub-status and action combination gives. Where do you check it?",correct:"Manage › SAAG reference",wrongs:["Manage › TFL / AFL","Reports › Third Eye","Work › Files"],whyNot:["TFL / AFL holds payer filing limits.","Third Eye is the quality report.","Files holds inventory and production files."],ex:"SAAG reference lists every status, sub-status, action, Effective and bucket, and the file labels (only the admin edits them)."}
+ {comp:"SUP-CS-14",s:"Team and client setup",q:"A biller asks which bucket a status, sub-status and action combination gives. Where do you check it?",correct:"Manage › SAAG reference",wrongs:["Manage › TFL / AFL","Reports › Third Eye","Manage › Files"],whyNot:["TFL / AFL holds payer filing limits.","Third Eye is the quality report.","Files holds inventory and production files."],ex:"SAAG reference lists every status, sub-status, action, Effective and bucket, and the file labels (only the admin edits them)."}
 ]);
 add("sup","Brahmastra clients","bra-client-setup",[
  {comp:"SUP-CS-01",s:"Team and client setup",q:"A new client's manager will send you the set-up details. How do you collect them in one go?",correct:"Add client › Download setup sheet, send it, then Fill from setup sheet when it comes back",wrongs:["Ask for an email and type each step by hand","Ask the admin to make the client","Make the client with only a name and fill it later"],whyNot:["That works but is slow and easy to get wrong.","Team leads add clients themselves.","A client cannot be created without scope, target or TAT and responsible people."],ex:"The setup sheet has every setting with an Answer column. People are by Emp ID only. Nothing is saved until Create client."},
@@ -1589,7 +1376,7 @@ add("sup","Brahmastra allocation","bra-claims-page",[
  {comp:"SUP-IA-15",s:"Inventory and allocation",q:"You want to see every claim of your client now sitting with Submission or Rejections. Which Claims filter do you use?",correct:"Any posting / submission: it shows claims by where they are on a desk",wrongs:["DOW: Not worked yet","Bucket: Client","Age: Turning 90 in 7 days"],whyNot:["DOW is the last date a claim was worked.","Bucket Client means waiting on the client.","That filter is about age."],ex:"Claims filters: search, state, assigned to, tier, SAAG status, bucket, Any posting / submission, age (Turning 90), DOW, CPT, provider, balance. The download follows the filters."},
  {comp:"SUP-IA-15",s:"Inventory and allocation",q:"On Claims, the Overdue card shows 12 claims. What are they?",correct:"Claims given to a biller before today, still on their list and not worked since",wrongs:["Claims whose follow-up date has passed, as on Live › Inventory","Claims at a desk past their TAT","Claims waiting on the client for over 3 days"],whyNot:["That is overdue follow-ups on Live › Inventory. The Claims card counts assigned claims not worked.","A claim at a desk is never Overdue on this card.","A claim with the client is not Overdue on this card."],ex:"Page 2.212.0: six cards on Claims (Total inventory, Assigned today, Worked today, Unassigned, Follow-up due, Overdue). They follow the filters, and clicking one filters the list."},
  {comp:"SUP-NA-11",s:"Inventory and allocation",q:"You want every claim of a client that billers worked 4 or more times and that is still open. Where do you find them?",correct:"Claims, the Follow-ups filter: 4+",wrongs:["Needs attention › 3+ follow-ups","Live › Inventory › Overdue follow-ups","Audit › Claims, Why suggested: Target"],whyNot:["That list left Needs attention in page 2.217.0. It is a Claims filter now.","Overdue follow-ups are claims past their follow-up date, not claims worked many times.","Target is the audit sample by stage share, not a count of follow-ups."],ex:"Claims › Follow-ups: Any, 3+, 4+, 5+ or Type a number (1 to 99). Still open means not paid and not waiting on the client. It works with every other filter and the CSV."},
- {comp:"SUP-RS-11",s:"Reports and SLA",q:"The client wants last week's work, every entry by every biller, in their production file layout. What do you download?",correct:"Claims › Entries for last week, Download CSV (the Production Conso layout)",wrongs:["Reports › SLA › CSV","Live › Inventory › Excel","Audit › Dashboard › Download Excel"],whyNot:["That is the SLA KPI list.","That is the inventory picture, not entries.","That is the audit dashboard."],ex:"Claims › Entries downloads entries for a date range, client, location or biller. Brahmastra columns gives every SAAG and note field. Work › Files has each month's production files."},
+ {comp:"SUP-RS-11",s:"Reports and SLA",q:"The client wants last week's work, every entry by every biller, in their production file layout. What do you download?",correct:"Claims › Entries for last week, Download CSV (the Production Conso layout)",wrongs:["SLA › CSV","Live › Inventory › Excel","Audit › Dashboard › Download Excel"],whyNot:["That is the SLA KPI list.","That is the inventory picture, not entries.","That is the audit dashboard."],ex:"Claims › Entries downloads entries for a date range, client, location or biller. Brahmastra columns gives every SAAG and note field. Manage › Files has each month's production files."},
  {comp:"SUP-ER-10",s:"Escalations and returns",q:"Before you return a claim, you want to see every assignment, hand-off and file on it, then its audits. Where do you look?",correct:"The claim history: the Operations tab, then the Audit tab",wrongs:["Needs attention › Day summary","Audit › Dashboard","Live › Floor now"],whyNot:["Day summary is the client's day, not one claim.","The dashboard is per biller, not per claim.","Floor now is the floor right now."],ex:"Operations: work, notes, hand-offs, files, assignments, uploads. Audit: audits, rework, rebuttals, verdicts. Jump to latest and Newest first help on long histories."}
 ]);
 add("sup","Brahmastra floor","bra-live",[
@@ -1610,7 +1397,7 @@ add("sup","Brahmastra floor","bra-needs",[
  {comp:"SUP-NA-03",s:"Needs attention",q:"You review a claim and find Submission must resubmit it with a corrected code. No desk has it now. Where do you send it?",correct:"Back to the department › Submission, with the four notes. It stays there: it is never returned as 'by mistake'",wrongs:["Give it to a biller to save Need to Resubmit again","Back to the department › EV","Close it in AR"],whyNot:["You can send it straight to the department from Review.","EV checks coverage; it does not resubmit.","It still needs resubmission."],ex:"Review: four notes (why it came, what was reviewed, findings, next action), then the sending biller, another biller, or back to the department. A claim sent there on purpose stays."},
  {comp:"SUP-NA-03",s:"Needs attention",q:"In Review you send a claim to another biller, not the one who sent it. Where does it land?",correct:"First on that biller's list, with your notes on its timeline",wrongs:["At the bottom of their list","In the pool","In the sending biller's list too"],whyNot:["It goes first.","It goes to the biller you picked.","Only the biller you picked gets it."],ex:"The four review notes go on the claim's timeline."},
  {comp:"SUP-NA-04",s:"Needs attention",q:"You tick 15 sent-back claims and press Give for review to a biller. 3 are skipped. Why might that be?",correct:"For example the biller is not an AR person on those claims' client, a claim Posting closed, or a claim still open with a desk",wrongs:["Give for review takes only 12 at a time","The biller is over target + 10","The claims are older than 30 days"],whyNot:["There is no such cap.","Given-for-review claims are not limited that way.","Age does not stop it."],ex:"Only an active AR person on the client can get them. Skipped claims are listed with why."},
- {comp:"SUP-NA-15",s:"Needs attention",q:"At 17:00 you want to see how the client's day went: Needs attention at the start and now, and each biller against target. Where do you look?",correct:"Needs attention › Day summary tab",wrongs:["Reports › SLA","Audit › Dashboard","Live › Inventory"],whyNot:["SLA is the month's scorecard.","The audit dashboard is quality only.","Inventory is the claims, not the day."],ex:"Day summary: Needs attention at day start and now, production and QA against target per biller, claims by status, hand-offs, EV by verifier."},
+ {comp:"SUP-NA-15",s:"Needs attention",q:"At 17:00 you want to see how the client's day went: Needs attention at the start and now, and each biller against target. Where do you look?",correct:"Needs attention › Day summary tab",wrongs:["SLA","Audit › Dashboard","Live › Inventory"],whyNot:["SLA is the month's scorecard.","The audit dashboard is quality only.","Inventory is the claims, not the day."],ex:"Day summary: Needs attention at day start and now, production and QA against target per biller, claims by status, hand-offs, EV by verifier."},
  {comp:"SUP-NA-06",s:"Needs attention",q:"By Payment posting shows a claim with the reason 'EOB missing'. Nobody on the desk touched it. What happened, and what do you do?",correct:"The hourly check returned it: the biller sent it to Posting with no EOB. Coach the biller, then give it out to attach the EOB",wrongs:["Posting lost the EOB; ask them to look","Close the claim in AR","Send it back to Posting as it is"],whyNot:["There was no EOB to lose.","It is still to be posted.","It comes back again within the hour."],ex:"Every hour a Posting hand-off with no AR notes or no EOB (and no typed lines), or a Submission hand-off with no AR notes, goes back to AR with the reason."},
  {comp:"SUP-NA-05",s:"Needs attention",q:"You gave a claim sent back by Posting to a biller. A poster says it vanished from their list. Why?",correct:"Once a team lead gives it to an AR person, the desk no longer sees it, until it is sent to the desk again",wrongs:["It was closed by mistake","The poster lost access to the client","Posting lists hide claims after 48 hours"],whyNot:["It is open with the biller.","Their access is the same.","There is no such rule."],ex:"Given to AR, hidden from the desks (2.123.2): Posting and Submission people, their team leads too, no longer see it. AR team leads and the AR person still do."}
 ]);
@@ -1635,9 +1422,9 @@ add("sup","Brahmastra reports","bra-stack",[
  {comp:"SUP-RS-03",s:"Reports and SLA",q:"In the Extra production check, one name is left out as 'not found'. You know who it is. What do you do?",correct:"Edit that line and pick the person (from your own team), then Count",wrongs:["Count it anyway; Brahmastra guesses later","Type the rows into another person's name in Excel","Remove the whole file"],whyNot:["Brahmastra never guesses.","Editing the file by hand to dodge the check is wrong.","Only one name needs fixing."],ex:"Edit fixes a day's count or picks the person for a name not found or shared. Remove takes a file's counts off for your own team."}
 ]);
 add("sup","Brahmastra reports","bra-sla",[
- {comp:"SUP-RS-05",s:"Reports and SLA",q:"Drishti's AR Aging for your client looks old. What do you do in Brahmastra?",correct:"Reports › SLA › Save AR Inventory: it writes today's AR Inventory report to the client's SLA & KPI folder for Drishti",wrongs:["Upload the client's inventory file again","Type the aging into the SLA scorecard","Ask the admin to rescore"],whyNot:["Drishti reads the AR Inventory report, not the client's file.","The scorecard only reads Drishti.","You can send it yourself."],ex:"One file a day. Its aging is each claim's age on the day the file is written, as Client 360 ages it."},
+ {comp:"SUP-RS-05",s:"Reports and SLA",q:"Drishti's AR Aging for your client looks old. What do you do in Brahmastra?",correct:"SLA › Save AR Inventory: it writes today's AR Inventory report to the client's SLA & KPI folder for Drishti",wrongs:["Upload the client's inventory file again","Type the aging into the SLA scorecard","Ask the admin to rescore"],whyNot:["Drishti reads the AR Inventory report, not the client's file.","The scorecard only reads Drishti.","You can send it yourself."],ex:"One file a day. Its aging is each claim's age on the day the file is written, as Client 360 ages it."},
  {comp:"SUP-RS-05",s:"Reports and SLA",q:"The SLA scorecard says your client is not found in Drishti. What does it mean, and what helps?",correct:"Brahmastra matches clients to Drishti by name. The message lists Drishti's clients, so you can see which name to match",wrongs:["The client has no claims","Drishti is down for the month","Your access to the client was removed"],whyNot:["Claims have nothing to do with the name match.","A down Drishti says when it failed and when Brahmastra asks again.","You still see the client in Brahmastra."],ex:"On Drishti's own pages inside the SLA tab you upload the period's reports or type a value; the scorecard reads them a few minutes later."},
- {comp:"SUP-RS-06",s:"Reports and SLA",q:"You are the Accountable AR lead of a client. Who gets its Monday digest email?",correct:"You (To), with the backups and RACI Consulted and Informed on CC, one email per client",wrongs:["Only the VP","Every biller of the client","Only the admin"],whyNot:["The VP is in Informed, on CC.","Billers do not get the digest.","The admin is not the default."],ex:"Anyone can switch their own digest off in Settings › Email. Reports › SLA › Monday digest shows the page, with Email me a copy."},
+ {comp:"SUP-RS-06",s:"Reports and SLA",q:"You are the Accountable AR lead of a client. Who gets its Monday digest email?",correct:"You (To), with the backups and RACI Consulted and Informed on CC, one email per client",wrongs:["Only the VP","Every biller of the client","Only the admin"],whyNot:["The VP is in Informed, on CC.","Billers do not get the digest.","The admin is not the default."],ex:"Anyone can switch their own digest off in Settings › Email. SLA › Monday digest shows the page, with Email me a copy."},
  {comp:"SUP-RS-08",s:"Reports and SLA",q:"You have a monthly call with the client tomorrow. Where do you note what to prepare, and how do you print the page?",correct:"Client 360: the client call log (next call and what to prepare), then Client call pack (PDF)",wrongs:["A team task for yourself","The Escalation tracker","Settings › My profile"],whyNot:["Tasks are for work given to people.","The tracker is for complaints.","Your profile is about you."],ex:"Client 360 has the health line, AR against a month ago, over 90 against 15%, waiting on the client, the month-end checklist and the client call log."},
  {comp:"SUP-RS-09",s:"Reports and SLA",q:"You build the client's monthly pack in Reports › Client 360 report. What is the one thing you upload?",correct:"EV production from the cloud folder; Brahmastra fills everything else from its own data",wrongs:["The inventory file","The posting ledger","Nothing at all"],whyNot:["Inventory is already in Brahmastra.","Posting is read from the desks.","EV is the one part Brahmastra does not do."],ex:"Start screen: data and dates, then Create dashboard (or Made before). Edit titles and insights, add the logo, View as client, Present, Download PDF."},
  {comp:"SUP-RS-09",s:"Reports and SLA",q:"You are presenting the Client 360 report and filtered a chart. How do you clear the filters?",correct:"Press C (Esc leaves Present; arrow keys move between pages)",wrongs:["Reload the page","Press Esc twice","Make the dashboard again"],whyNot:["That leaves the report.","Esc leaves Present.","No need."],ex:"Present shows the ticked pages full screen. Download PDF gives the full pack; PDF of this view keeps your filters."}
@@ -1646,10 +1433,10 @@ add("sup","Brahmastra reports","bra-audit-tl",[
  {comp:"SUP-AU-04",s:"Audits",q:"You find no error on a claim, but the biller's note could be clearer. How do you record it?",correct:"No error on this claim, with FYI and the point in the QA note: FYI cuts no score",wrongs:["Mark a major error so they learn","Skip the audit","Return to biller with Error"],whyNot:["An error must be a real error.","The claim was audited; record it.","There was no error."],ex:"Each error Yes or No (Yes needs a note), QA note, suggestion. Save draft keeps your work; a submitted audit changes only by a rebuttal."},
  {comp:"SUP-AU-05",s:"Audits",q:"You mark one major error on a claim. What happens to the claim?",correct:"It goes back first on the biller's list for rework, with a Needs fixing list; the score is 100% minus that error's weight",wrongs:["Nothing until the biller agrees","It closes","It goes to the QA person"],whyNot:["Rework is automatic on every error audit.","Rework reopens it.","It goes to the biller."],ex:"Any fatal error makes the score 0%. Pass is 98%."},
  {comp:"SUP-AU-06",s:"Audits",q:"A biller's rebuttal shows the payer really did say what they wrote. What do you pick?",correct:"Agree: the errors come off and the score is revised at once",wrongs:["Disagree, to keep scores strict","Send it to their team lead","Delete the audit"],whyNot:["The proof shows no error.","The verdict is yours as the auditor.","Audits are not deleted."],ex:"Disagree keeps the errors and the rework. A QA person on the client can also give the verdict."},
- {comp:"SUP-AU-07",s:"Audits",q:"Your manager wants each biller's QA score and top error this month in Excel. Where do you get it?",correct:"Audit › Dashboard › Download Excel (pick the columns)",wrongs:["Live › Floor now","Reports › SLA","Needs attention › Day summary"],whyNot:["No QA there.","SLA is per client.","Day summary is one day."],ex:"The dashboard has one block per biller: stage, audited, sampling against target, QA score, F / M / NF, top error. Every audit list has Download CSV."},
+ {comp:"SUP-AU-07",s:"Audits",q:"Your manager wants each biller's QA score and top error this month in Excel. Where do you get it?",correct:"Audit › Dashboard › Download Excel (pick the columns)",wrongs:["Live › Floor now","SLA","Needs attention › Day summary"],whyNot:["No QA there.","SLA is per client.","Day summary is one day."],ex:"The dashboard has one block per biller: stage, audited, sampling against target, QA score, F / M / NF, top error. Every audit list has Download CSV."},
  {comp:"SUP-AU-08",s:"Audits",q:"A new client wants its own QA person to audit AR. Who sets that, and where?",correct:"A team lead or above: client card › Quality & Audit › QA people",wrongs:["The SME of the client","The QA person sets themselves","Only the admin"],whyNot:["SMEs cannot set QA people.","They must be picked.","Team leads and up do it."],ex:"Quality & Audit also sets whether team leads and SMEs audit and the quality target (98% by default). Make the QA tracker now and Read now are on the card."},
  {comp:"SUP-AU-09",s:"Audits",q:"You think one error's weight in the Error list is too high. Can you change it?",correct:"No: the Error list is read only for team leads; ask the admin. Audits already done keep their score",wrongs:["Yes, for your clients only","Yes, with a reason","Yes, and old audits are scored again"],whyNot:["The list is one for all.","Only the admin edits it.","Done audits keep their score."],ex:"Audit sub tabs: Claims, Dashboard, Rebuttals, Rework, Error list."},
- {comp:"SUP-AU-11",s:"Audits",q:"On Audit › Dental EV, a verifier's row is red and says QA not done. What does it mean, and what do you do?",correct:"They have production this month but no audit, so there is no quality score (not 0%). Get their work audited",wrongs:["Their QA score is 0%: start a PIP","They did no work this month","The row is broken: download the CSV again"],whyNot:["No audit means no score, never 0%.","The row is red because there is production with no audit.","Nothing is broken. Red means the audit is missing."],ex:"Dental EV: each verifier's production and QA for the month. Pass 95%. Rows with production but no audit are red and come first. Download shown (CSV) saves the rows on screen."},
+ {comp:"SUP-AU-11",s:"Audits",q:"On Audit, with Eligibility Verification picked on the scope switch, a verifier's row is red and says QA not done. What does it mean, and what do you do?",correct:"They have production this month but no audit, so there is no quality score (not 0%). Get their work audited",wrongs:["Their QA score is 0%: start a PIP","They did no work this month","The row is broken: download the CSV again"],whyNot:["No audit means no score, never 0%.","The row is red because there is production with no audit.","Nothing is broken. Red means the audit is missing."],ex:"The EV audit: each verifier's production and QA for the month. Pass 95%. Rows with production but no audit are red and come first. Download shown (CSV) saves the rows on screen."},
  {comp:"SUP-AU-02",s:"Audits",q:"You want to audit claims a biller has worked 5 or more times. How do you find them on Audit › Claims?",correct:"Use the Follow-ups filter: 5+",wrongs:["Use Why suggested: Target","Download every claim and count by hand","Use Why suggested: Past error"],whyNot:["Target is about the stage share.","The filter does it.","Past error picks claims with an earlier audit error, not claims worked many times."],ex:"Filters: payer, patient, claim, SAAG, Follow-ups (3+, 5+ or custom), Why suggested, and under More: provider, location, balance."}
 ]);
 add("sup","Brahmastra AR backup","bra-backup",[
@@ -1661,13 +1448,13 @@ add("sup","Brahmastra AR backup","bra-backup",[
 ]);
 add("ar","Brahmastra sign-in","bra-biller-role",[
  {comp:"AR-ACC-19",s:"Start of day",q:"Your usual target is 30 claims. Your team lead set 20 for tomorrow with the comment Low inflow. No Claims to assign a day is set. What happens tomorrow?",correct:"Allocation gives you at most 30 normal claims (the day's 20 and 10 more), and My day counts you against 20",wrongs:["You still get up to 40 claims","Your target is 20 from now on","You get no claims tomorrow"],whyNot:["The day's target wins over the usual one for that day.","A day's target is for that day only; the usual 30 holds after.","A day's target only changes your limit; Out today (or a leaver or not-joined status) is what stops normal claims."],ex:"Manage › Team: the day's target wins over the usual one; allocation gives the day's target and 10 more; every change has a comment."},
- {comp:"AR-ACC-17",s:"Start of day",q:"You were made AR backup on a client and a Workflow tab shows on your top bar. What can you do there?",correct:"Pick the client and see how its work runs: your own step is green, and a click on a box opens that page",wrongs:["Change the client's scope of work","See every client's claims and patients","Set your own target"],whyNot:["Scope is changed on the client card, by a team lead.","Workflow shows only clients you are set on, with team names only.","Nobody sets their own target."],ex:"Workflow (page 2.238.0) follows the client card: change the person, a backup or the scope there and the chart changes."}
+ {comp:"AR-ACC-17",s:"Start of day",q:"You were made AR backup on a client and a Workflow tab shows on the right edge of the page, above Feedback. What can you do there?",correct:"Pick the client and see how its work runs: your own step is green, and a click on a box opens that page",wrongs:["Change the client's scope of work","See every client's claims and patients","Set your own target"],whyNot:["Scope is changed on the client card, by a team lead.","Workflow shows only clients you are set on, with team names only.","Nobody sets their own target."],ex:"Workflow follows the client card: change the person, a backup or the scope there and the chart changes. Since page 2.247.0 it is a side tab, not on the top bar."}
 ]);
 add("ar","Brahmastra quality","bra-mystack",[
  {comp:"AR-ACC-19",s:"End of day and month",q:"Your usual target is 30. On 2 days of the month your team lead set 15 (low inflow). How is the Expected of your Stack productivity worked out?",correct:"The sum of each day's target on the days you were present: 15 on those 2 days and 30 on the others",wrongs:["30 times every working day, whatever was set","15 times every day, the lowest one","Only the days you closed claims"],whyNot:["A day's target counts on its own day.","The usual target holds on the other days.","Expected counts every day present, worked or not."],ex:"2.218.0: Expected = the sum of the days' targets on the days present; a half day counts half."}
 ]);
 add("sup","Brahmastra roles","bra-roles",[
- {comp:"SUP-CS-17",s:"Team and client setup",q:"A new team lead asks how the work runs for their client, step by step and who does each part. Where do you send them?",correct:"Workflow on the top bar: pick the client; their own step is green and a click opens that page",wrongs:["Manage › RACI, and draw it by hand","Reports › Client 360 report","Ask Sarthi to email a chart"],whyNot:["RACI names who owns each desk, not the flow of the work.","Client 360 is the client's report, not the flow.","Workflow already draws it from the client card."],ex:"Workflow (2.214.0, page 2.238.0): a chart per client the person is set on, only their part; it follows the client card."}
+ {comp:"SUP-CS-17",s:"Team and client setup",q:"A new team lead asks how the work runs for their client, step by step and who does each part. Where do you send them?",correct:"The Workflow side tab on the right edge, above Feedback: pick the client; their own step is green and a click opens that page",wrongs:["Reports › RACI, and draw it by hand","Reports › Client 360 report","Ask Sarthi to email a chart"],whyNot:["RACI names who owns each desk, not the flow of the work.","Client 360 is the client's report, not the flow.","Workflow already draws it from the client card."],ex:"Workflow (2.214.0; a side tab since page 2.247.0): a chart per client the person is set on, only their part; it follows the client card."}
 ]);
 add("sup","Brahmastra roles","bra-team",[
  {comp:"SUP-CS-12",s:"Team and client setup",q:"Tomorrow only 60 claims will come in for your 4 billers, whose usual target is 25 each. What do you do?",correct:"Manage › Team: pick tomorrow, type 60 as the inflow, tick the 4, press Split, write the comment, then Save targets",wrongs:["Change each biller's usual target to 15","Change the client's AR target to 15","Do nothing: allocation fixes it"],whyNot:["The usual target would stay 15 on the next days too.","That changes it for every biller and every day.","Without a day's target they are judged on 25 each."],ex:"The day's target wins over the usual one for that day only. Split shares the inflow by the usual targets; you can still change any number."},
@@ -1687,492 +1474,22 @@ add("sup","Brahmastra allocation","bra-allocate",[
 add("sup","Brahmastra AR backup","bra-backup",[
  {comp:"SUP-BK-05",s:"AR backup",q:"You are AR backup on client K. Its billers will get half the usual work tomorrow. Can you set their target for the day?",correct:"Yes: on Manage › Team › Targets the people of your backup clients show; set the day's target with a comment",wrongs:["No: only their own team lead may","Yes, and your own target too","Only by changing the client's AR target"],whyNot:["A backup sets targets for the people of the clients they back up.","Nobody sets their own target.","The client's target changes it for every day."],ex:"Sign-in codes, resets and coaching notes stay with the person's own team lead; targets of your backup client's people you may set, with a comment."}
 ]);
-/* Posting users: the poster's day, step by step. Each line: [step (index in BRAHMASTRA_STEPS.posting), skill (the n of POSTING-AREA-n),
-   question, right answer, 3 wrong answers, why each wrong one is wrong, explanation]. Made-up amounts and dates only. */
-const PS=BRAHMASTRA_STEPS.posting;
-const PC=n=>{ const k=BRAHMASTRA_COMPETENCIES.find(c=>c.track==="posting"&&c.id.endsWith("-"+String(n).padStart(2,"0"))); return k?k.id:"POSTING-"+n; };
-const addP=(t,l,list)=>list.forEach(a=>Q.push({c:"posting",t:t,l:l,s:PS[a[0]],comp:PC(a[1]),q:a[2],correct:a[3],wrongs:a[4],whyNot:a[5],ex:a[6]}));
-addP("Brahmastra Posting desk","bra-post-access",[
- [0,65,"You were made the Payment posting backup on a client, and a Workflow tab shows on your bar. What does it show you?",
-  "How the client's posting work runs: your own step in green, someone else's white; a click opens that page",["Every client's claims and patients","Your team lead's targets","A list of AR billers to assign"],
-  ["Workflow shows only the clients you are set on, and no claims or patients.","Targets are on Manage › Team, not Workflow.","A poster never assigns AR billers."],
-  "It follows the client card: change the person, a backup or the scope there and the chart changes."],
- [0,1,"You are a payment poster and sign in for your first day. Where do you find the claims AR sent you to post?",
-  "The Payment posting tab (Desk list), first on your bar",["My day under Work","Needs attention","Inventory & allocation"],
-  ["My day is the AR biller's list. A poster has no My day.","Needs attention is for AR team leads. The server refuses it for desk people.","Inventory & allocation is team lead work, closed to desk people."],
-  "A poster's bar: Payment posting, My performance, My tasks (when given one), My work, My quality, My clients, Files."],
- [0,1,"You want to see your own $ posted this week against your target. Where do you go?",
-  "My performance",["Reports › People - Stack Rank","SLA","Live"],
-  ["Reports and Stack Rank are not on a poster's bar.","SLA is a team lead page.","Live is the posting team lead's page of who is working now."],
-  "My performance is a poster's own row: $ target, $ posted, lines, attainment, desk work and quality."],
- [0,2,"A biller asks you to work the SAAG on a claim and save a follow-up entry for them. What do you do?",
-  "Tell them you cannot: a poster has no SAAG work entry; the biller or their team lead works it",["Open My day and save the entry","Ask for Needs attention access for a day","Save it as a Pending desk note"],
-  ["A poster has no My day or SAAG entry; the server refuses AR work for desk people.","Needs attention is not for desk people, and it is not where SAAG is saved.","A desk Pending note is not a SAAG entry and does not change the AR follow-up."],
-  "Desk people cannot use SAAG work, inventory, allocation or Needs attention: the server blocks them."],
- [0,2,"A hand-off is late and you want to put it on hold until the client sends the deposit details. Can you?",
-  "No: Can't close yet is only for a supervisor with edit access to the client. Pick a desk choice and ask your supervisor",["Yes: press Can't close yet with a date","Yes, if you are backup 1 on the client","Yes, by choosing Pending"],
-  ["A poster does not get Can't close yet.","A backup who is not a supervisor cannot hold either.","Pending keeps the TAT running. It is not a hold."],
-  "Only a team lead or supervisor with edit access to the client holds a hand-off."],
- [0,3,"You are Payment posting backup 1 on a client. The client's posting person is out, and 6 of their hand-offs are open. What can you do?",
-  "See the client's whole queue, give the hand-offs to a person of the desk who works the client, or close them yourself",["Only post the ones already given to you","Decide their ledger rows in Supervisor review","Put them all on hold until the person is back"],
-  ["The person and backups 1 and 2 see and act on the whole client queue.","Ledger decisions need a posting supervisor (a supervisor role), not a backup.","Holds are for supervisors only."],
-  "The client's posting person and backups 1 and 2: whole queue, assign, close. The person and backup 1 also get the amounts tick."],
- [0,3,"You are backup 2 on a client, with the role of a poster. A ledger row waits in Supervisor review. What is true?",
-  "You cannot decide it: only the posting supervisor, a team lead or the admin can",["You can, because backups have the lead's access","You can, once backup 1 says yes","You can, if the row is in Test mode"],
-  ["A backup gets desk powers on the hand-offs, not ledger decisions.","Backup 1 cannot give that power.","Test mode does not change who decides."],
-  "Ledger decisions (ledgerSupervisorOk) need a supervisor role, a team lead or the admin."],
- [7,60,"A client emails your team lead that you posted a payment to the wrong patient. What do you do?",
-  "Your team lead or SME logs it in the Escalation tracker; you correct the posting through the right desk or ledger step",["Log it yourself in the Escalation tracker","Change the amounts with no record","Answer the client by email"],
-  ["A poster cannot open the Escalation tracker.","Every correction goes through a desk or ledger step, so it is on record.","Client escalations are handled by your team lead or SME."],
-  "Escalations about your work show on Team status and My performance; SMEs and above log them."],
- [7,61,"You need last month's Payment posting production file for a client you post for. Where do you get it?",
-  "Files: the client, the month, your own team's Production file",["Claims › Download","My quality › CSV","Ask the AR team to send it"],
-  ["Claims is read only for clients you are responsible for and is not the production file.","My quality's CSV is your audited lines.","Files has it for you."],
-  "Files shows your clients by month, with only your own team's Production file (Source: Brahmastra or Manual)."]
+/* Brahmastra 2.219.0 to 2.221.0 (page 2.246.0 to 2.252.0): the same bar for every team lead, Workflow as a side tab, the scope switch */
+add("ar","Brahmastra sign-in","bra-biller-role",[
+ {comp:"AR-ACC-17",s:"Start of day",q:"You are set on a client card as its AR follow-up person. You look for Workflow on your top bar and it is not there. Where is it?",correct:"On the right edge of the page, just above Feedback: a click opens a panel over the page. Ctrl+K and Sarthi open it too",wrongs:["It was taken away from billers","Under Settings › What you can see","Only your team lead can open it for you"],whyNot:["Anyone set on a client card still has it.","Settings shows why you see a client, not how the work runs.","You open it yourself from the side tab."],ex:"Since page 2.247.0 Workflow is a side tab like Feedback, not a top bar tab: small client buttons, one chart at a time."}
 ]);
-addP("Brahmastra Posting desk","bra-post-queue",[
- [1,4,"Morning: the cards show Open 30 and Past TAT 4. What do you do first?",
-  "Click Past TAT (or Show only these) and complete those 4 or pick a desk choice for each",["Work the list by claim number","Start with Done · 30 days to check yesterday","Wait for the 08:30 email to tell you which ones"],
-  ["Claim number order ignores the TAT.","Done is work already finished.","The email only points to the tab. Past TAT claims are already at the top."],
-  "Past TAT claims sit at the top of Open in red. Work them first."],
- [1,4,"The Waiting on client card shows 5. What does it tell you?",
-  "5 claims wait for a client answer, and their TAT clock still runs",["5 claims are paused until the client answers","5 claims went back to AR","5 claims are on hold"],
-  ["The TAT does not pause while waiting on the client.","Claims sent to AR show under Assistance from AR.","On hold is its own card."],
-  "Waiting on client: 'TAT clock still running'."],
- [1,5,"A hand-off shows an amber '⚠ under 4 hours left' tag. What is the right step?",
-  "Work it next, after any Past TAT claims, so it does not go red",["Leave it: amber means it is on hold","Send it to AR to stop the clock","Pick Pending to pause it"],
-  ["Hold has its own card. Amber means the TAT ends soon.","Sending to AR without a reason is wrong, and it is not a way to stop a clock.","Pending keeps the clock running."],
-  "TAT is in working hours (24 to start). Under 4 hours left: amber; past: red."],
- [1,5,"A claim reached the desk on Friday at 17:00 with a 24 working hour TAT. Why is it not past the TAT on Monday morning?",
-  "Saturday, Sunday and Shastra holidays are not counted in working hours",["The TAT starts when you open it","Friday claims have 72 hours","The TAT stops at 18:00 every day"],
-  ["The TAT starts when AR sends it.","Each client has one Posting TAT.","Only weekends and Shastra holidays are left out."],
-  "Posting TAT: working hours, set per client (24 to start); Saturday, Sunday and Shastra holidays not counted."],
- [1,6,"Your team lead asks how many claims AR sent you on Monday for one client. How do you see it?",
-  "Filter Client, then Sent to the desk › Custom for Monday; the counts follow the filters",["Download every claim and count by hand","Use the Done · 30 days card","Search the claim # of each one"],
-  ["The filters already count it.","Done is what you finished, not what was sent.","Searching one by one is slow and misses some."],
-  "Sent to the desk is the day the AR biller saved the entry."],
- [1,7,"You only want to see the hand-offs given to you, not the whole desk. What do you click?",
-  "The Assigned to me chip",["The On hold card","Assistance from AR","Waiting on client"],
-  ["On hold shows held claims.","Assistance from AR shows claims you sent to AR.","Waiting on client shows claims waiting for a client answer."],
-  "Chips: Open, Assigned to me, Waiting on client, Completed, Assistance from AR."],
- [1,8,"Your team lead wants the list of your open claims with the AR note, in the production file's columns. What do you do?",
-  "Download CSV from the desk list: it adds Desk status, Sent by, TAT, AR SAAG and AR note after the production columns",["Copy the screen into Excel","Ask AR for an export","Use My quality › CSV"],
-  ["Download CSV gives it ready.","The desk has its own download.","My quality's CSV is audited lines."],
-  "Download CSV follows the list and its filters."],
- [1,29,"A hand-off is past its TAT. The client is closing their books and will not send details for a week. What do you do?",
-  "Pick the right desk choice (Need assistance from client with a comment) and ask your posting supervisor to put it on hold",["Press Can't close yet yourself","Ignore it until the client writes","Complete it with $0"],
-  ["A poster cannot hold.","The 08:30 reminders keep going out about it.","A $0 posting is wrong data."],
-  "Can't close yet (why and a date, up to 30 days) is a supervisor's choice."],
- [1,29,"Your posting supervisor put a past-TAT claim on hold until the 20th. What happens?",
-  "It goes to the bottom, leaves the Past TAT count and gets no reminders until then",["It closes","It goes back to AR","It is removed from your list for good"],
-  ["A hold does not close it.","It stays with the desk.","On the date it is back, marked past the expected date."],
-  "Clear hold undoes it."],
- [1,30,"You leave 3 claims past their TAT overnight. What happens next morning?",
-  "They stay red at the top, and the Payment posting reminder email goes out at 08:30 IST, with the bell and the red bar",["Nothing until a week passes","They go back to AR by themselves","They are shared out to other posters"],
-  ["Reminders go out each working morning.","Past TAT does not send a claim back.","Share out is a posting team lead's choice, for absent posters."],
-  "Payment posting reminders: 08:30 IST, Monday to Friday."],
- [2,22,"You tick 12 posting hand-offs and want to Complete them all at once. What happens?",
-  "Completed is not offered: posting is completed claim by claim, each with its own amounts",["They all close with the first claim's amounts","The bulk Completed button is broken: send Feedback","Use Other to close them"],
-  ["Brahmastra never copies amounts across claims.","It is on purpose, not a fault.","Other keeps the claim on the desk."],
-  "Bulk works for In process, Pending, Need assistance from AR, client or EV, and Other."],
- [1,63,"You are backup 1. The main poster is absent and 10 hand-offs are open. How do you give them to a poster who is in?",
-  "Tick them and use Assign all to, picking a person of the Payment posting desk who works that client",["Give them to an AR biller","Use Live › Share out","Ask the admin to move them"],
-  ["Only people of the desk who work the client are offered; the server refuses others.","Share out is on the posting team lead's Live page, for an absent poster.","A backup can assign."],
-  "If two people assign at once, the second is told who was just given it."]
+add("sup","Brahmastra roles","bra-roles",[
+ {comp:"SUP-MF-01",s:"Morning floor",q:"A client asks how their SLA scorecard looks this month. Where do you open it?",correct:"SLA, its own tab on the bar",wrongs:["Reports › SLA","Manage › Clients & locations","Live › Inventory"],whyNot:["Since page 2.248.0 SLA is not inside Reports: it is its own tab again.","The client card holds setup, not the scorecard.","Inventory shows where the claims stand, not the SLA."],ex:"The bar is the same for every team lead: Work, Claims, Audit, Live, SLA, Reports, Manage."},
+ {comp:"SUP-MF-01",s:"Morning floor",q:"You need client K's AR production file for last month. Where is Files now?",correct:"Manage › Files",wrongs:["Work › Files","Reports › Client 360 report","Live › Inventory"],whyNot:["Files moved from Work to Manage on page 2.248.0.","Client 360 report is the client's pack, not the month files.","Inventory shows where the claims stand."],ex:"Files sits under Manage, after Clients & locations, for every team lead and up."},
+ {comp:"SUP-CS-05",s:"Team and client setup",q:"A new team lead asks who is Accountable for each desk of a client. Where do you open RACI?",correct:"Reports › RACI (or Ctrl+K)",wrongs:["Manage › RACI","The first tab on the bar","Work › Escalation tracker"],whyNot:["RACI left Manage on page 2.248.0.","RACI is no longer a tab of its own on the bar.","The tracker logs client complaints."],ex:"Reports has People - Stack Rank, Sasha's Third Eye, Client 360 report and RACI (for information)."},
+ {comp:"SUP-MF-01",s:"Morning floor",q:"You want to check whether a client's ledgers were read today. Can you open Manage › Data health?",correct:"No: Data health is for the admin only. Ask the admin to check it",wrongs:["Yes, every team lead has it","Yes, for the clients you lead","Only on Mondays"],whyNot:["The server refuses it for everyone but the admin.","It is not by client: only the admin opens it.","There is no day rule."],ex:"Data health (2.221.0): a card per client with each ledger and EV folder, the last read and its errors. Counts only, no patient names."}
 ]);
-addP("Brahmastra Posting hand-offs","bra-post-handoff",[
- [2,9,"A biller saves Claim Paid › EOB Available › Need to Post/Posting Correction. What does AR see on the claim now?",
-  "AR Closed-Pending Posting, bucket Closed; it is with your desk and off the biller's list",["Pending-Collectible Insurance, bucket Payer","Closed as Payment posted","Pending-Submission, bucket Purview"],
-  ["That is after Submission completes.","Only Completed on the desk makes it Payment posted.","That is a Submission action."],
-  "Need to Post / Posting Correction sends the claim to the client's Payment posting person."],
- [2,9,"A claim arrives on your desk with action Posting Correction. What is it?",
-  "A claim the biller says was posted wrong and needs a correction on the desk",["A rejected claim to fix and resubmit","A new claim to submit","A claim for EV to check"],
-  ["Rejections go to the Rejections or Submission desk.","Submission handles that.","EV gets claims only through Need assistance from EV."],
-  "Need to Post and Posting Correction are the two actions that reach Payment posting."],
- [2,10,"A hand-off shows 'REMIT: Without EOB, 2 line(s), EFT 55102' and no file. What is it, and what do you do?",
-  "A Without EOB hand-off: the biller typed the remittance. Post from those lines",["A broken hand-off: send it back as No EOB / ERA attached","Ask the client for the EOB first","Post it to the patient's other claims too"],
-  ["A Without EOB remittance stands in for the EOB.","The client agreed to post from the typed lines.","A Without EOB remittance is for that one claim only."],
-  "With EOB: the file is attached. Without EOB: the typed lines and the remittance card."],
- [2,10,"A With EOB hand-off is open. Where is the EOB?",
-  "Attached to the claim: the biller had to attach it",["In the ledger's Comment column","In the EOB folder","With the client"],
-  ["Comments hold notes, not EOBs.","The EOB folder is for Denial rows on the ledger.","With EOB means the file is on the claim."],
-  "A With EOB entry cannot be saved without the file."],
- [2,11,"A Without EOB hand-off: Completed opens with Allowed $180.00, Paid $144.00 and an EFT number filled in. What do you do?",
-  "Read the blue note, compare each value with the remittance lines on the claim, fix any wrong one, then complete",["Post the filled values as they are","Clear them all and type from memory","Send it back: amounts should not be filled"],
-  ["Filled values are a start. You must check them.","Use the remittance lines, not memory.","Filling them from the AR entry is how it works."],
-  "Blue note: 'Filled from the Without EOB remittance … check the amounts'."],
- [2,11,"The filled Co-pay on a Without EOB hand-off is $40.00, but the biller's line says $25.00. What do you do?",
-  "Change Co-pay to $25.00 to match the line, recheck the sums, then complete",["Keep $40.00 because it was filled in","Send it to supervisor review","Send it to the client"],
-  ["The poster checks and changes wrong values.","Supervisor review is for amounts that are right but do not add up.","The line is already on the claim."],
-  "The poster checks every filled value."],
- [3,12,"A hand-off arrived with no AR note and no EOB. You have not opened it yet, and an hour later it is gone. What happened?",
-  "The hourly 'No notes, no desk' check sent it back to AR ('Sent without what the desk needs')",["Another poster completed it","It was deleted","It went to EV"],
-  ["The reason says AR notes or EOB missing.","Nothing is deleted.","EV gets claims only when someone sends them."],
-  "It waits for the AR team lead in Needs attention."]
+add("sup","Brahmastra reports","bra-stack",[
+ {comp:"SUP-RS-13",s:"Reports and SLA",q:"Three of the people who report to you post payments; the rest work AR. On People - Stack Rank, how do you see all of them ranked together?",correct:"Pick All my people on the scope switch: everyone is ranked by percentage, as each stack has its own total",wrongs:["Add the posters' points to the AR stack by hand","You cannot: posters never show on your Stack Rank","Ask the admin for the AR / Payment posting switch"],whyNot:["Each stack has its own total; the switch does it for you.","Since page 2.248.0 your people show whatever scope they work in.","The switch now shows for anyone whose people work in more than one scope."],ex:"On Stack Rank the switch has All my people, AR & EV, Payment posting and Submission; Live and Audit have it too, with AR and Eligibility Verification apart, and Audit has no All my people. A team lead of one scope never sees it."},
+ {comp:"SUP-RS-13",s:"Reports and SLA",q:"On the stack table your people sit folded under your row, and you want to type their PKT. What do you do?",correct:"Click your row (or Expand all) to open your people, then type PKT in the yellow cell",wrongs:["Download the Excel and type PKT there","Ask each person to type their own PKT","PKT can only be typed on the AR stack"],whyNot:["The Excel is a copy; PKT is typed in Brahmastra.","Nobody types their own PKT.","Since 23 December 2026 PKT is typed on every stack table."],ex:"Rows sit under their team lead on every stack table, its compare and Live. The rank stays the overall one."}
 ]);
-addP("Brahmastra Posting hand-offs","bra-post-complete",[
- [2,13,"You press Completed and leave Check / EFT number empty. What happens?",
-  "It is refused: Posted date and Check / EFT number are needed",["It saves, and the check is added later","It saves as Pending","It goes to supervisor review"],
-  ["The check number is a must.","Completed does not turn into Pending.","Supervisor review is for amounts."],
-  "Everything else in the form is optional."],
- [2,13,"You post a check today, dated 2 days ago. Which date goes in Posted date?",
-  "Today's date, the day you posted; the check's date goes in Check / EFT date",["The check date","The DOS","Tomorrow, so the TAT is met"],
-  ["The check date has its own box.","The DOS is not the posting date.","Posted date cannot be in the future."],
-  "Posted date: not in the future."],
- [2,14,"EOB: Allowed $150.00, Paid $120.00, Co-insurance $30.00, Adjustment CO-45 $50.00. Do the amounts add up?",
-  "Yes: 150 = 120 + 30. The adjustment is not part of the check",["No: 150 is not 120 + 30 + 50","No: the adjustment must equal the allowed","Only after a write-off of $50"],
-  ["The adjustment is never added in.","No such rule.","A write-off does not enter the check."],
-  "Allowed = Paid + Patient responsibility (deductible + co-insurance + co-pay), to the cent."],
- [2,14,"A Posting Correction with no payment: you enter no amounts at all. What does the amounts check do?",
-  "Nothing: with no amount entered there is nothing to check",["It refuses the post","It sends it to supervisor review","It asks for a credit tick"],
-  ["Only amounts that do not add up are flagged.","No amounts, no mismatch.","No payment, no credit."],
-  "The amounts check needs amounts to check."],
- [2,15,"Allowed $100.00, Paid $70.00, Deductible $20.00. The EOB really says this (a payer cut). The button reads Send to supervisor review. What do you do?",
-  "Write why (payer cut, CO-253) and press Send to supervisor review",["Change the numbers so they add up","Pick Need assistance from AR","Press Cancel and leave it"],
-  ["Never type amounts the EOB does not show.","A sum issue goes to the posting supervisor, not AR.","Leaving it makes it go past the TAT."],
-  "The hand-off stays open with the supervisor, marked 'Supervisor review: amounts'."],
- [2,15,"You sent a hand-off to supervisor review. What happens to it?",
-  "It stays open, assigned to the client's posting supervisor, not posted and not blocked",["It is posted as you typed","It closes","It goes back to AR"],
-  ["The supervisor checks first.","It is still open.","AR is not involved."],
-  "The claim's history gets a line, and the supervisor gets a bell."],
- [2,16,"The EOB pays the claim in full and the balance after posting is $0.00. What happens when you press Completed?",
-  "No reason or action is needed; the claim closes as Payment posted",["It waits for AR to close it","You must pick No action needed","It goes to supervisor review"],
-  ["That is the ledger's rule. The desk's Completed closes it.","Paid in full needs no reason.","Nothing is off."],
-  "After that its notes are locked for everyone."],
- [2,16,"A biller wants to add a note to a claim you closed as posted yesterday. What is true?",
-  "Nobody can add a note: its notes are locked (files can still be added)",["The biller can add one","Only you can add one","A team lead can reopen it from Claims"],
-  ["Posted claims lock notes for everyone.","The poster cannot either.","Reopen stays blocked on a posted claim; only a Return to biller or the supervisor's ledger decision opens it."],
-  "Others on the client can read it as 'posted · closed'."],
- [2,17,"Billed $200.00. The payer paid $120.00 with CO-45 $50.00, and co-insurance $30.00 is left. What do you do at Completed?",
-  "Post it; the $30.00 left needs a Reason (Partial payment received) and a Next action (for example Need client assistance)",["Pick No action needed","Leave the reason empty","Write off the $30.00"],
-  ["No action needed is only for Claim already posted.","A balance left needs a reason and a next action.","A patient balance is not written off on your own."],
-  "The payment is posted and the claim goes to the client's AR team lead with the balance left."],
- [2,17,"You posted with a balance left, Reason Underpayment, Next action Need AR assistance. Where does the claim go?",
-  "To the client's AR team lead (Needs attention › Sent back), with the balance left, the reason and the action",["It closes as posted","It stays on your desk","It goes to the client"],
-  ["A balance left does not close the claim.","Completed finishes your step.","Need AR assistance goes to AR."],
-  "The team lead and shared people get a bell line."],
- [2,18,"The EOB shows this payment was posted last week under an earlier check; the balance still shows. What do you do?",
-  "Complete with the earlier check number, Reason Claim already posted, Next action No action needed, and tick 'I confirm it was already posted'",["Post the amount again","Pick No action needed with Reason Partial payment received","Send it to supervisor review"],
-  ["That would post it twice.","No action needed is only allowed with Claim already posted.","Nothing is off in the sums."],
-  "The claim then closes as posted."],
- [2,18,"You pick Reason Payment pending, and the No action needed chip is greyed out. Why?",
-  "No action needed is only for Claim already posted, with the confirm tick",["It is a bug","Only supervisors can pick it","It needs a credit tick"],
-  ["It is the rule.","The rule is about the reason, not the role.","Credit is a different case."],
-  "Every other reason needs a real next action."],
- [2,19,"The payer paid $260.00 on a claim whose balance is $200.00. What do you do?",
-  "Tick 'This is a credit / overpayment' and write a comment (for example paid twice, refund needed)",["Post $200.00 and ignore the $60.00","Enter a negative write-off of $60.00","Pick Pending"],
-  ["The extra $60.00 must be reviewed.","Negative amounts are refused.","Pending does not deal with it."],
-  "It goes to the AR team lead for review."],
- [2,19,"You type Paid $310.00 on a $300.00 balance with no tick. What happens?",
-  "It is refused until you tick 'This is a credit / overpayment' with a comment",["It saves and closes","It saves as a balance left","It goes to supervisor review"],
-  ["More than the balance is never saved without the tick.","The balance would be below zero.","Supervisor review is for the Allowed = Paid + PR check."],
-  "Over the balance = credit tick + comment."],
- [2,20,"The ERA shows a take-back of -$80.00 on a claim. What do you do on the desk?",
-  "Do not post a negative amount (refused); the reversal is done in the practice system and noted on the claim",["Type Paid -80.00","Enter Write-off -80.00","Tick Post it again"],
-  ["Negative payments are refused.","Negative write-offs are refused too.","Post it again is for a real second payment."],
-  "On the ledger, a charge back uses Posted - balance left."],
- [2,20,"Completed is refused: the same claim with this check number was already posted. It really is a second, separate payment. What do you do?",
-  "Tick 'Post it again (this is a second payment)' and save",["Change the check number to get past it","Send it to AR as Duplicate payment","Pick No action needed"],
-  ["Never change a real check number.","It is a real payment, not a duplicate.","There is money to post."],
-  "The same claim with the same Check / EFT number needs the tick."],
- [2,20,"You opened the Completed form, then a biller changed the claim's balance. You press Mark completed. What happens?",
-  "It is refused until you open the form again and see the new balance",["It saves with the old balance","It saves with the new balance","It goes to supervisor review"],
-  ["Brahmastra never posts on an old balance.","You must see the new one first.","It is not an amounts issue."],
-  "Open it again, recheck, then post."],
- [2,21,"You want posting QA and the biller to see the payment without asking you. What do you add at Completed?",
-  "Attach proof: a screenshot of the posted payment or the EOB page (up to 10 files)",["Nothing: the check number is enough","An email to the biller","A note in the ledger only"],
-  ["Proof helps QA and the biller.","The proof belongs on the claim.","The desk proof goes with the posting."],
-  "Insert a template adds your posting team lead's comment text."],
- [2,64,"You are backup 1. A poster sent a hand-off for supervisor review (yellow box with their comment). The EOB shows the amounts are right. What do you do?",
-  "Tick 'I checked the amounts against the EOB', write why, and Mark completed (the balance-left rule still applies)",["Press Mark completed with no tick","Send it back to the poster","Wait for the team lead"],
-  ["The tick and a comment are needed.","There is no send to poster choice on the desk.","The person and backups can act on it."],
-  "If the amounts are wrong, send it for assistance instead."],
- [2,64,"You are backup 2 on a client, with the role of a poster. A hand-off's amounts do not add up, and the EOB really says so. You tick 'I checked the amounts', write why and press Mark completed. What happens?",
-  "It is not posted: it goes to supervisor review, like any poster's. The tick posts it only for the person, backup 1 or a posting supervisor",["It posts as it is, like it does for backup 1","It is refused and stays open with you","It goes to the AR team lead with a balance left"],
-  ["Brahmastra lets the person and backup 1 post with the tick, not backup 2.","It is not refused: your comment sends it to review.","Amounts that do not add up go to the posting supervisor, not to AR."],
-  "Backup 2 sees the whole queue and may assign and close, but the amounts tick is for the person, backup 1 and posting supervisors."]
-]);
-addP("Brahmastra Posting hand-offs","bra-post-choices",[
- [3,23,"You posted 2 of 3 lines and wait for the batch to close before the last one. What do you pick?",
-  "More ▾ › Pending, with a comment like 'posted 2 of 3 lines, waiting for the batch'",["Completed","Need assistance from AR","Nothing: leave it"],
-  ["One line is still to post.","AR has nothing to fix.","Pending needs a comment and shows it on the row."],
-  "Pending keeps it yours, and the TAT keeps running."],
- [3,23,"You pick In process on a hand-off this morning. What is true about its TAT?",
-  "It keeps running: every choice but Completed keeps the TAT running",["It stops until you pick again","It gets 24 more hours","It moves to the bottom"],
-  ["In process does not pause it.","The TAT is never reset that way.","Only on-hold rows go to the bottom."],
-  "In process (comment optional), Pending (comment), Other (reason + comment)."],
- [3,23,"A hand-off needs something none of the lists names, and you must keep it on your desk. What do you pick?",
-  "More ▾ › Other, with a reason and a comment",["Completed with a note","Need assistance from AR, reason Other","Pending with no comment"],
-  ["It is not done.","That sends it to AR.","Pending needs a comment."],
-  "Other keeps the claim on the desk."],
- [3,24,"A hand-off arrives with no EOB and no remittance; the AR note just says 'post'. What do you do?",
-  "Need assistance from AR, reason No EOB / ERA attached, with a comment of what is needed",["Pending until it goes past the TAT","Ask the client for the EOB","Complete it with no amounts"],
-  ["Holding it helps nobody.","AR must attach it: With EOB needs the file.","There is nothing to post."],
-  "It goes back first on the biller's list today, with a notice."],
- [3,24,"The EOB attached is for a different patient. What do you do?",
-  "Need assistance from AR, reason Wrong EOB or wrong information from AR, saying what is wrong",["Post it to this claim","Need assistance from client","Other"],
-  ["Never post another patient's EOB.","AR attached it, so AR fixes it.","There is a reason that fits."],
-  "Write exactly what AR must fix."],
- [3,24,"The same claim came back to AR from Posting twice. You must send it back a third time. What is true?",
-  "Send it with a clear reason and comment; on the third return the biller's team lead is told too",["You cannot send it a third time","It goes to the client","Leave it Pending to avoid it"],
-  ["You can. The team lead is told.","Need assistance from AR goes to AR.","Leaving it past the TAT is worse."],
-  "Clear comments stop the loop."],
- [3,25,"AR sent a claim to Posting, but it was denied for a wrong payer ID and needs a resubmission. What do you do?",
-  "Need assistance from AR, reason Wrong department, comment 'needs resubmission, not posting'",["Move it to Submission yourself","Complete it as posted with $0","Need assistance from client"],
-  ["A poster cannot move it to Submission.","Nothing was paid.","AR picks the right action."],
-  "The biller sends it again with the right action."],
- [3,26,"The deposit details for an EFT are missing and only the client has them. What do you do?",
-  "Need assistance from client, reason Need payment / deposit details, with a comment",["Need assistance from AR","Pending","Can't close yet"],
-  ["AR cannot give deposit details.","The client must be asked.","Only a supervisor holds."],
-  "It moves to Waiting on client; the TAT keeps running."],
- [3,26,"The client answered with the deposit details. The claim is under Waiting on client. What do you do?",
-  "Press Client answered: it goes back to Open; then post it",["Complete it from Waiting on client without Client answered","Send it to AR","Nothing: it moves by itself"],
-  ["Mark the answer first, so the list is right.","AR has nothing to do.","It moves only when you press Client answered."],
-  "'Chase the client' shows when it is time to chase."],
- [3,27,"The EOB says the patient was not covered on the DOS, and you need coverage checked before posting the denial. What do you do?",
-  "More ▾ › Need assistance from EV, with a comment on what to check",["Send it to EV again tomorrow too","Need assistance from client","Wait for EV with the TAT paused"],
-  ["It cannot go to EV twice.","EV checks coverage.","The TAT keeps running while With EV."],
-  "It stays as With EV and comes back as EV answered with EV's note."],
- [3,28,"A claim you sent to AR yesterday is gone from Assistance from AR and from search. What happened?",
-  "The AR team lead gave it to an AR person; desks do not see it until it is sent to the desk again",["It was deleted","It is a bug","It closed"],
-  ["Nothing is deleted.","It is the rule.","It is now with the AR person."],
-  "Given to AR, hidden from the desks."],
- [3,62,"A claim you completed yesterday shows 'posted · closed'. AR says one line went to the wrong patient. How does it come back to you?",
-  "The team lead uses Return to biller with Where is the error? = Payment posting; a new posting step opens on your desk",["You add a note to the closed claim","A team lead reopens it from Claims","You post it again on the closed claim"],
-  ["Its notes are locked.","Posted claims cannot be reopened from Claims.","A closed claim has no open step."],
-  "A later inventory or the supervisor's ledger decision can also open it."]
-]);
-addP("Brahmastra Posting ledger","bra-post-ledger",[
- [4,33,"You posted 6 lines from an ERA this morning. Where do you record them?",
-  "In the client's Posting ledger for this month: Ledger board › Open ledger, one row per line",["In a new Excel file of your own","In the claim's notes","In Files"],
-  ["One ledger a client a month is the record.","Notes are not the ledger.","Files is for downloads."],
-  "Use the dropdowns: Location, Payer, Payment type, Next step, Reason, Emp ID."],
- [4,33,"In the ledger you got a Virtual card payment. What do you put in Payment type?",
-  "Pick Virtual card from the dropdown",["Type 'VCard'","Leave it empty","Type it in Comment"],
-  ["A value not in the list is a problem in the row.","Payment type is a must.","Comment is not Payment type."],
-  "List: EFT, Check, Virtual card, ERA, Eyefinity, Payspan, APEX, Instamed, Portal, Fax EOB, AR EOB, Patient payment, Charge back, Other."],
- [4,34,"The payer paid part, and the patient owes $25.00. Which Next step fits the ledger row?",
-  "Posted - balance left, with a Reason",["Posted - closed","Poster to check","Credit / overpayment"],
-  ["Posted - closed must leave $0.00.","That is for the supervisor to check a row.","Nothing was overpaid."],
-  "A balance left needs a reason."],
- [4,34,"A payer denied a line (CO-197, no auth). Which Next step do you use on the ledger?",
-  "Denial, with the Reason and Denial code CO-197",["Posted - closed","Need client assistance","Posted - balance left with no code"],
-  ["It was not paid.","It is a denial for AR to work.","A denial row needs the code."],
-  "Save the EOB in the EOB folder too."],
- [4,34,"You cannot post a row until AR fixes a wrong CPT. Which Next step do you set?",
-  "Need AR assistance, with a Reason and a Comment",["Poster to check","Denial","Posted - closed"],
-  ["That is for the supervisor's check list.","It was not denied.","Nothing is posted."],
-  "It waits in Supervisor review before AR sees it."],
- [4,35,"Ledger row: Posted - closed, Billed $300.00, Paid $180.00, Adjustment $90.00, Patient resp $20.00, Write-off 0. It says Kept open. Why, and what do you do?",
-  "300 - 180 - 90 - 0 - 20 = $10.00, not $0.00. Recheck the EOB; if $10.00 is really left, change to Posted - balance left with a Reason, then Sync now",["Type 'done' in the Problem column","Delete the row and type it again","Change the Balance left formula"],
-  ["Brahmastra writes Problem; you fix the row.","Deleting undoes nothing.","Balance left is locked."],
-  "Billed - Paid - Adjustment - Write-off - Patient resp must be $0.00."],
- [4,35,"A Posted - closed row is Kept open with 'Posted date in the future'. What do you do?",
-  "Fix the Posted date to the day you posted (today or before) and sync",["Wait for that date","Change Next step to Poster to check","Leave it: it closes by itself"],
-  ["A future date always fails.","The fix is the date.","It stays Kept open until fixed."],
-  "Check / EFT #, Check / EFT date and Posted date: filled and not in the future."],
- [4,36,"Your Posted - closed row passed every check. The biller asks why the claim is still open in AR. What is true?",
-  "The ledger never closes an AR claim: it is 'Posted: AR to review and close', and the biller closes it after checking every CPT",["Add a second Posted - closed row","Ask your supervisor to close it","Complete it on the desk again"],
-  ["A second row says 'Already with AR to close'.","The rule is the same for everyone.","The ledger row is the posting."],
-  "The desk's Completed closes a claim; the ledger never does."],
- [4,36,"A claim is open on your desk as a hand-off, and you also type its Posted - closed ledger row. What happens to the AR claim when the row passes?",
-  "It is marked 'Posted · pending AR review to close' and the posting hand-off ends; AR closes it",["It closes as Payment posted","Nothing happens","It goes to supervisor review"],
-  ["The ledger never closes it.","The row is acted on (on a Live ledger).","A passing Posted - closed row does not."],
-  "The biller uses Close claim: all CPTs paid, or Not all paid: keep open."],
- [4,38,"The ERA shows a charge back (Paid -$80.00). How do you type the ledger row?",
-  "Payment type Charge back, Next step Posted - balance left",["Payment type Charge back, Next step Posted - closed","Paid 0 and a note","Skip the row"],
-  ["A charge back on Posted - closed is a problem: it leaves a balance.","The money moved; record it.","Every line goes on the ledger."],
-  "'A charge back leaves a balance: pick Posted - balance left'."],
- [4,40,"You want to tell the supervisor a row is fine. Can you type 'Send to AR' in the Supervisor decision column?",
-  "No: the Supervisor columns are locked; the supervisor decides only in Brahmastra",["Yes, if you are the poster","Yes, in Test mode","Yes, with your Emp ID"],
-  ["Nobody types there.","Locked in every mode.","Locked all the same."],
-  "Purple columns, the Supervisor columns and Balance left are locked."],
- [4,40,"You sorted the ledger by Payer, and a teammate worries the rows will mix up. What is true?",
-  "Sorting is safe: each row is known by its Row ID",["Sorting breaks the sync","Brahmastra reads rows by position","Undo the sort at once"],
-  ["The Row ID keeps it safe.","It reads by Row ID.","Nothing to undo."],
-  "Deleting a row undoes nothing, and the team leads hear of it."],
- [4,41,"Your $ posted on My performance is far below what you posted this week. What do you check first?",
-  "That your ledger rows carry your own Emp ID in Posted by (Emp ID) and are synced with no Problem",["Ask for a lower target","Type your name in Posted by","Check the AR inventory"],
-  ["The target is not the cause.","Names are not read; pick your Emp ID.","AR inventory does not count your $."],
-  "$ posted and Stack productivity count Paid on ledger rows with your Emp ID."],
- [4,41,"A teammate typed your name in Posted by (Emp ID) on 20 rows. What is wrong?",
-  "Rows need an Emp ID picked from the dropdown; a name is not counted to you",["Nothing: names work too","Only the first row counts","The supervisor fixes it at month end"],
-  ["People are named only by Emp ID.","None of them count.","Fix the rows now."],
-  "Pick your own Emp ID from the dropdown."],
- [4,44,"New rows appear in your ledger that you did not type, with 'From AR (Without EOB: …): typed by …, line 1 of 2' in Comment. What do you do?",
-  "Work them: check the amounts, fill Next step, Posted date and your Emp ID, then sync",["Delete them as duplicates","Leave them for AR","Move them to a new sheet"],
-  ["They are real lines to post.","They are for the poster.","Keep them in the ledger."],
-  "Claims AR sends to the desk are added as rows (From AR: to work)."],
- [4,44,"A Without EOB entry had 3 service lines. How many rows does it add to the ledger?",
-  "3: one row per service line",["1: one per claim","None: Without EOB is not on the ledger","6: two per line"],
-  ["Each line is its own row.","Every Without EOB entry goes to the ledger.","One per line."],
-  "Next step, Posted date and Posted by are left for you."],
- [4,31,"A Denial row needs its EOB. Where do you save the PDF?",
-  "In the client's EOB folder in the cloud (Production › Payment posting › EOB), with the Claim # in the file name",["Upload it into Brahmastra","Your own cloud folder","The ledger's folder"],
-  ["Nothing is uploaded into Brahmastra.","Brahmastra reads only the client's EOB folder.","It must be the EOB folder (or a folder inside it)."],
-  "Ledger board: EOB folder or Copy EOB path."],
- [4,31,"Claim # 7711033 is a Denial row. Which file name lets Brahmastra match the EOB?",
-  "'7711033 CO-197.pdf'",["'Patient denial.pdf'","'EOB.pdf'","'MRN 4410 denial.pdf'"],
-  ["The patient name does not match the row.","No Claim # in it.","The account number is not the Claim #."],
-  "The Claim # (4 or more letters or digits, any case) must be in the name."]
-]);
-addP("Brahmastra Posting ledger","bra-post-board",[
- [5,32,"Your Denial row shows a red 'EOB missing' tag, but you saved the file. What do you check?",
-  "That the file is in the client's EOB folder (or a folder inside it) and its name has the row's Claim #; rename if needed, then Sync now",["Upload it into Brahmastra","Change the row to Posted - closed","Wait a day"],
-  ["There is no upload.","It is still a denial.","Fix it, then sync."],
-  "With the file: 'Supervisor review: denial, EOB in the folder'."],
- [5,32,"What happens to a Denial row while its EOB is missing?",
-  "It waits as 'Supervisor review: EOB missing (save it in the EOB folder, Claim # in the file name)', and the supervisor's action on it is skipped",["It goes to AR anyway","It closes","It is deleted"],
-  ["The action is skipped until the EOB is there.","Denials do not close.","Nothing is deleted."],
-  "Only Denial rows need the EOB file."],
- [5,37,"A row with Next step Need AR assistance never reached the biller. What is the likely reason?",
-  "Posting rows to AR wait in Supervisor review until the posting supervisor decides; also check the ledger is not in Test mode",["Posting rows go straight to AR, so it is a bug","Rows reach AR only at month end","You must email AR"],
-  ["They wait for review first.","They go when the supervisor decides.","The board does it."],
-  "Need AR / client assistance, Denial, Posted - balance left and Credit / overpayment wait in Supervisor review."],
- [5,37,"A Posted - closed row's only problem is that Paid is over Allowed by the payer's math. Where does it go?",
-  "To Supervisor review, not Needs fixing",["Needs fixing","Straight to AR","Recorded only"],
-  ["Sum-only problems go to the supervisor.","It is not sent to AR.","The claim is in Brahmastra."],
-  "'As the poster said' posts it with the supervisor's comment."],
- [5,39,"You are not sure a row is right and want your supervisor to look. Which Next step do you use?",
-  "Poster to check: it goes to the desk's To check list, and nothing changes in AR",["Need AR assistance","Denial","Credit / overpayment"],
-  ["AR is not the one to check.","It is not a denial.","Nothing was overpaid."],
-  "The supervisor decides To check rows on the Ledger board."],
- [5,42,"You fixed 3 rows and want Brahmastra to read them now. What do you do?",
-  "Press Sync now (or wait about 2 minutes), then read the result and Problem of each row",["Close and open the file","Email the admin","Type 'sync' in Comment"],
-  ["Sync now reads it.","No need.","Comment is your note."],
-  "Sync now works at most every 20 seconds; a running sync says busy."],
- [5,42,"It is the 3rd of the month and you fix a row in last month's ledger. Is it read?",
-  "Yes: last month's ledger is still read for the first 5 days",["No: only this month's is read","Only after the admin opens it","Only on the 1st"],
-  ["Last month stays read for 5 days.","It is read by itself.","The first 5 days."],
-  "A paid row whose claim is not in Brahmastra is Recorded only."],
- [5,43,"Every row on a new client's ledger says 'Test mode: …' and nothing shows in AR. What is true?",
-  "Expected: a new ledger is in Test mode until the admin turns it Live. Keep typing and fixing rows",["The rows were lost: type them again","Type the decision in the Supervisor columns","Delete the file and make a new one"],
-  ["Nothing is lost.","Those columns are locked.","Deleting undoes nothing."],
-  "Tell your supervisor if it should be Live. Live acts on 150 rows a sync."],
- [5,43,"The board's badge says Live. What changes?",
-  "Rows are acted on in AR (up to 150 a sync)",["Nothing changes","Rows go to AR with no review","Your rows are locked"],
-  ["Live acts on rows.","Posting rows to AR still wait in Supervisor review.","You keep typing."],
-  "Test mode only shows what Brahmastra would do."],
- [5,45,"You want to see every action taken on one ledger line: syncs, decisions, returns and audits. Where do you look?",
-  "History under the row number on the Ledger board (Operations and Audit tabs)",["The claim's notes","My work","The console"],
-  ["A line may have no claim.","My work is hand-offs.","The console shows totals."],
-  "The board also has tabs, filters as chips and CSV."],
- [5,46,"Bell: a ledger row was given to you, 'fix by today 6 PM: wrong check date'. What do you do?",
-  "Ledger board › Assigned to me: fix the date in the sheet, Sync now, then press Done with what you fixed, before 6 PM",["Press Done first, fix later","Reply on the bell","Fix it tomorrow"],
-  ["If the problem is still there after the next read, it comes back.","Done is the answer.","A late row tells the supervisor."],
-  "Assigned to me shows To check, Needs fixing and On hold rows given to you."],
- [5,46,"You pressed Done on a given row but did not change the sheet. What happens?",
-  "After the next read the problem is still there, so the row comes back to you (up to 3 times)",["It closes","The supervisor closes it","Nothing"],
-  ["Done does not fix the sheet.","It comes back to you.","It comes back with a bell."],
-  "Fix the sheet first."],
- [5,47,"On the Ledger board you see a Need AR assistance row in Supervisor review. Can you tick it and press Send to AR?",
-  "No: Supervisor review actions belong to the posting supervisor, a team lead or the admin",["Yes, it is your row","Yes, with a comment","Yes, in Live mode"],
-  ["Your row is still the supervisor's to decide.","A comment does not give the right.","Mode does not change it."],
-  "Choices: As the poster said, Send to AR, Send to client, Close: no help needed."],
- [5,47,"The supervisor is on leave and rows pile up in Supervisor review. What do you do?",
-  "Tell your team lead: a team lead or the admin can decide them",["Decide them yourself","Change them to Posted - closed","Delete them"],
-  ["A poster cannot decide.","That changes the truth of the row.","Deleting undoes nothing."],
-  "Only the posting supervisor, a team lead or the admin decides."],
- [5,48,"The supervisor picked Send to AR on your row. What happens next?",
-  "The AR team lead gets it in Needs attention (By Payment posting, From ledger) with your reason, note and the supervisor's comment; AR's reply shows in AR / TL answer",["It closes","It goes to the client","It comes back to you"],
-  ["Send to AR does not close it.","That is Send to client.","It is with AR now."],
-  "Close: no help needed means the claim waits for the AR biller to close it."],
- [5,49,"Your supervisor used Return to poster: Error, 'Patient Responsibility', on a line. What is true?",
-  "It is a posting audit error (fatal: the line scores 0%) and needs rework: fix the line, then Fixed it, or rebut within 48 working hours",["No score change","Only a reminder","It goes to AR"],
-  ["Only No error has no score change.","It is saved as an audit error.","It is your line to fix."],
-  "Both kinds carry a why, a to do and a fix-by time, on Assigned to me."],
- [5,49,"A line comes back with Return to poster: No error, 'new update from the payer'. What does it mean?",
-  "A new update came: no score change, but update the line by its fix-by time",["Your quality went down","The line is closed","Rebut it"],
-  ["No error takes nothing off.","You still update it.","There is no error to rebut."],
-  "It sits on Assigned to me with a bell."]
-]);
-addP("Brahmastra Posting quality","bra-post-quality",[
- [6,50,"You want to know if your posting quality passes this month. Where do you look, and what is the pass mark?",
-  "My quality: quality this month, pass 98%",["My performance, pass 80%","The Ledger board console, pass 95%","Escalation tracker, pass 90%"],
-  ["Posting quality passes at 98%.","The console shows money, not quality.","A poster cannot open it."],
-  "My quality also shows posted today against the target and lines to fix or rebut."],
- [6,50,"My quality shows 97.2% with 2 rework lines open. What do you do?",
-  "Rebut the wrong ones in time, and fix and press Fixed it on the right ones; avoid fatal errors, which cut most",["Nothing: Fixed it raises the score","Ask for a lower pass mark","Delete the lines"],
-  ["Fixing does not remove the error. Only an agreed rebuttal does.","Pass is 98% for all.","Audits cannot be deleted."],
-  "Fatal: Payment Application, Payment Reversal, Patient Responsibility, Duplicate / Previous Payment."],
- [6,51,"The posting audit list shows a check marked 'Short $40.00'. What does it mean?",
-  "The auditor's check amount is $40.00 more than the Paid on its ledger lines",["$40.00 was overpaid","The check is not audited yet","The poster has a $40.00 fine"],
-  ["That would be Over.","Not audited says After audit.","There is no fine."],
-  "Lines are grouped by Check / EFT #; fix a line and the check adds up again."],
- [6,51,"Two posters posted lines of the same check. The audit found an error on one line. Whose error is it?",
-  "Only the poster of that line",["Both posters","The auditor","The supervisor"],
-  ["Other posters on the check are not cut.","The auditor marks it.","It is the line's poster's."],
-  "Each line is marked on 20 categories: Yes, No or FYI. Nobody audits their own posting."],
- [6,52,"An audit marked your line Yes on Adjustment (Major 5%) and Documentation / Notes (Non-fatal 2%). What is the line score?",
-  "93%",["0%","95%","98%"],
-  ["Only a fatal error makes it 0%.","Both weights come off.","Both weights come off: 5% + 2%."],
-  "Line score = 100% minus the weights of its Yes errors."],
- [6,52,"A line has Yes on Duplicate / Previous Payment and FYI on Timeliness. What is its score?",
-  "0%: Duplicate / Previous Payment is fatal",["92%","90%","98%"],
-  ["Any fatal error makes the line 0%.","FYI takes nothing off, and the fatal makes it 0%.","The fatal makes it 0%."],
-  "Quality = the average line score."],
- [6,53,"The audit is right: you posted the wrong co-pay. What do you do?",
-  "Fix the line in the ledger, then My quality › the line › Fixed it with a few words",["Only fix the ledger","Only press Fixed it","Rebut it"],
-  ["Without Fixed it the rework stays open.","Fix the ledger first.","The audit is right."],
-  "Each error line comes with a bell (check number only)."],
- [6,53,"Your rebuttal is waiting, and you try to press Fixed it on the same line. What happens?",
-  "Refused: 'Your rebuttal is waiting for the auditor'. Wait for the verdict",["It saves and cancels the rebuttal","It saves and raises your score","It goes to your team lead"],
-  ["Fixed it is refused while a rebuttal waits.","Fixed it does not change the score.","It is refused."],
-  "Agree removes the error. Disagree keeps it, and you do the rework."],
- [6,54,"You think an audit error is wrong. When and how do you rebut?",
-  "Within 48 working hours of the audit, with a reason; it goes straight to the auditor",["Any time this month","After you press Fixed it","Through your team lead only"],
-  ["The window is 48 working hours.","A fixed or accepted line cannot be rebutted.","It goes straight to the auditor."],
-  "Agree takes the error off; Disagree keeps the error and the rework."],
- [6,54,"You pressed Fixed it on a line, then decided the auditor was wrong. Can you rebut now?",
-  "No: a line you fixed or accepted cannot be rebutted. Rebut first next time",["Yes, within 48 working hours","Yes, if your team lead agrees","Yes, as a new task"],
-  ["The time does not matter once fixed.","No one can lift it.","Tasks are not rebuttals."],
-  "Rebut before you fix."]
-]);
-addP("Brahmastra Posting quality","bra-post-perf",[
- [7,55,"On My performance your attainment is 82%. What does it compare?",
-  "Your $ posted against your $ a day target",["Your claims against a claim target","Your quality against 98%","Your floor time against 8 hours"],
-  ["Posting has a $ target, not a claim count.","Quality is its own figure.","Floor time is its own figure."],
-  "It also shows lines, desk work, quality, floor time and breaks."],
- [7,55,"You want to see how many of your hand-offs are past due right now. Where do you look?",
-  "My performance › desk work (open now, past due now), or the Past TAT card",["My quality","Files","My clients"],
-  ["My quality is the audit.","Files has production files.","My clients lists who does each desk."],
-  "Desk work: completed, sent to AR, within TAT, open now, past due now."],
- [7,56,"Your usual target is $5,000 a day. For tomorrow only, your team lead set $3,000 with the comment Low inflow. What is your target the day after tomorrow?",
-  "$5,000 again: a day's target is for that day only, and the usual one holds on the other days",["$3,000 from now on","No target until your team lead sets one","The client's target"],
-  ["The day's target does not change the usual one.","The usual target holds every day until changed.","Your usual target wins over the client's."],
-  "Targets are set on Manage › Team with a comment, and every change is kept."],
- [7,56,"Your team lead types 0 as your target for a day when you are moved to training. What does it mean?",
-  "Nothing is expected from you on that day; an empty box would mean your usual target",["Your target goes back to the client's","Your target is $0 for the rest of the month","It is a mistake: 0 is refused"],
-  ["0 on a day's target means nothing expected; empty means usual.","A day's target is for that day only.","0 is allowed for a day's target."],
-  "Your $ posted that day still shows on My performance."],
- [7,56,"A new poster asks how many claims a day they must close. What is true?",
-  "Posting has no claim-count target: it is $ posted a day, and hand-offs work to the TAT",["40 claims a day","The same as AR","As many as the bell shows"],
-  ["There is no claim count for posting.","Posting is not counted in claims like AR.","The bell is not a target."],
-  "Your usual and day's $ targets are set on Manage › Team; the client card holds the client's."],
- [7,57,"You want to see your own done and within TAT for this week, then for last week. Where do you look?",
-  "My performance, with this week's dates, then last week's",["Payment posting › Team · compare","Reports › People - Stack Rank","Live"],
-  ["Since page 2.243.0 Team · compare is not on the Payment posting tab.","Not on your bar.","Live is a posting team lead page."],
-  "My performance: your own row and your $ posted by day for the dates you pick."],
- [7,58,"How is your Posting Stack productivity worked out?",
-  "Paid posted on ledger rows with your Emp ID, against Expected: the sum of your days' targets on the days present",["Claims completed on the desk","Hours on the floor","Lines typed in a day"],
-  ["Completed counts are desk work, not the Stack.","Floor time is scored but not added.","Lines are not the measure."],
-  "Posting Stack: out of 35 (Productivity 10, Quality 10, Attendance 10, Others 5)."],
- [7,58,"Your Posting Stack total is 33 of 35 (94.29%). What Stack is it, and where do you see it?",
-  "Stack 4 (90.51% and above); on My posting stack once the month is locked",["Stack 5; on Reports","Stack 3; on the Ledger board","Stack 4; any time on Stack Rank"],
-  ["5 needs 95.51%, and Reports is not yours.","3 starts at 85.51%.","You see only your own locked month."],
-  "Stack 5 at 95.51%, 4 at 90.51%, 3 at 85.51%, 2 at 80.51%, 1 at 75.51%."],
- [7,59,"Task: post an ERA batch of 40 lines, TAT 24 working hours. You did 25 and are stuck on a missing deposit. What do you do?",
-  "My tasks › Update: count 25, status Need help from team lead, with a comment on the missing deposit",["Mark Completed with 15 left and no comment","Do not update until it is done","Send the batch to AR"],
-  ["Completed with some left needs a comment.","Past the TAT it stays on the bell.","It is your task."],
-  "Status: In progress, Completed or Need help from team lead."],
- [7,59,"Your task passed its TAT and you have not updated it. What happens?",
-  "It stays on the bell (yours and the team lead's) until it is updated",["It closes","It goes to another poster","Nothing"],
-  ["Tasks do not close by themselves past the TAT.","Only the team lead moves shares.","It stays on the bell."],
-  "Update with the count, the status and a comment."],
- [7,41,"Your day ends. Which check keeps your $ posted and Stack right?",
-  "Today's ledger rows carry your own Emp ID and are synced with no Problem left",["You pressed Completed on one claim","You read the bell","You downloaded the CSV"],
-  ["Ledger rows count, not one claim.","Reading is not enough.","The CSV is a copy."],
-  "Also: no hand-off past its TAT without a choice, and Waiting on client chased."]
+add("sup","Brahmastra reports","bra-audit-tl",[
+ {comp:"SUP-AU-11",s:"Audits",q:"You lead AR billers and a team of dental EV verifiers. Where do you read each verifier's production and QA for the month?",correct:"Audit, then pick Eligibility Verification on the scope switch",wrongs:["Audit › Dental EV tab next to Error list","Reports › SLA","Needs attention › Day summary"],whyNot:["Since page 2.248.0 the EV audit is a scope on the switch, not a Dental EV tab.","SLA scores clients, not verifiers.","The day summary is the day's production against target."],ex:"A red row with QA not done means production with no audit: no score, never 0%. Pass 95%."}
 ]);
 TRACKS.forEach(x=>BRAHMASTRA_TRACKS.push(x));
 Q.forEach(x=>BRAHMASTRA_QUIZ.push(x));
@@ -2189,7 +1506,7 @@ Q.forEach(x=>BRAHMASTRA_QUIZ.push(x));
 (function(){
 const M=typeof BRAHMASTRA_SAAG!=="undefined"?BRAHMASTRA_SAAG:null;
 const D="2026-12-18";
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 23 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 24 December 2026.";
 const SRC="Brahmastra repo lib/saag.js, worker.js, app/app.jsx and docs/rules/04, 05, 07, 08 and 09,"+V;
 
 /* ── the matrix: status › sub-status › action gives one Effective value ── */

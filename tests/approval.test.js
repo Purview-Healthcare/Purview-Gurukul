@@ -308,8 +308,13 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
       await approve("Ravi Kumar"); await hook(p);
       await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cstart"); await answer(p, 2);
       const cdp = await a.context.newCDPSession(p);
-      await p.evaluate(() => dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
-      await freeze(cdp);
+      /* a page put in the back/forward cache is frozen right after pagehide, before any timer can run. Do both in one
+         task (pagehide, then a debugger statement), or the 4-second heartbeat can mark the attempt again between the
+         two steps, and the second tab rightly sees it still open here (no Resume assessment). */
+      await cdp.send("Debugger.enable");
+      const paused = new Promise(res => cdp.once("Debugger.paused", res));
+      cdp.send("Runtime.evaluate", { expression: 'dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })); debugger;' }).catch(() => {});
+      await paused; await cdp.send("Page.setWebLifecycleState", { state: "frozen" });
       const before = a.calls.length;
       const q2 = await a.context.newPage(); q2.setDefaultTimeout(6000); await q2.goto(p.url()); await q2.waitForTimeout(400); await hook(q2);
       await q2.evaluate(() => showPanel("certPanel")); await q2.click("#certResume"); await q2.waitForTimeout(150);
