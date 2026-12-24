@@ -63,7 +63,7 @@ const L={d:"bra-ps-day",f:"bra-ps-floor",h:"bra-ps-handoffs",g:"bra-ps-ledger",r
 [28,11,0,"p","Use Compare with on Reports › People - Stack Rank (Last week, Last month, Pick month, Custom dates), the Day summary posting table and the Monday digest line when posting quality is under 98%."],
 [29,12,0,"s","Keep the Payment posting line on RACI (Reports › RACI): A is the desk team lead with up to two backups, R comes from Shastra (Edit, Back to Shastra); read its missed tasks."],
 [30,12,0,"p","Read the SLA scorecard for your clients, the Payment Posting card and the Escalations KPI (green at 0, red at 1 or more)."],
-[31,12,0,"u","Know Sasha's Third Eye gives a posting lead Quality only, for their own work: trends, repeat errors and category charts are there, not in Where it stands."],
+[31,12,0,"u","Know Sasha's Third Eye gives a posting lead Quality only, for their own work: trends, repeat errors and category charts are there, not in Audit › Dashboard."],
 [32,13,0,"t","Give and run team tasks for work that is not a claim (an ERA batch, a client list) with scope Payment posting."],
 [33,14,0,"t","Log a client escalation with every field, give the 24-hour reason and expected close date, and close it with Error (Y/N), root cause, corrective and preventive action."],
 [34,15,0,"t","Find the month's Posting production file in Manage › Files, and the Posting ledger, Posting QA and EOB folder lines on the client card."],
@@ -173,9 +173,9 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   source:S("docs/rules/04 (Give rows to someone, Return to poster), worker.js (ledger.assign, pqa.returnLine)")}
 ]},
 {id:"bra-ps-d",short:"Brahmastra Posting lead quality",title:"Posting audit, reports and the Posting Stack",blurb:"The check-wise audit, scores, sampling, rework and rebuttals, Team status, targets, the Posting Stack, SLA and Third Eye.",lessons:[
- {id:"bra-ps-audit",title:"The check-wise posting audit, rework and rebuttals",upd:D,
-  keywords:["posting audit","check-wise","suggested to audit","my audit set","check amount","matches","short","over","20 categories","yes no fyi","what is wrong","submit audit","save draft","fatal","major","non-fatal","line score","check score","average line score","98%","sample","own posting","rework","fixed it","rebuttal","agree","disagree","where it stands","third eye"],
-  line:"Audit › Check-wise: one row is one check or EFT. Type the true check amount from the EOB or the bank, mark every line on the 20 categories Yes, No or FYI, write what is wrong on every Yes, and submit.",
+ {id:"bra-ps-audit",title:"The check-wise posting audit, rework and rebuttals",upd:DN,
+  keywords:["posting audit","check-wise","suggested to audit","my audit set","check amount","matches","short","over","20 categories","yes no fyi","what is wrong","submit audit","save draft","fatal","major","non-fatal","line score","check score","average line score","98%","sample","own posting","rework","fixed it","rebuttal","agree","disagree","checks","dashboard","set target","error list","third eye"],
+  line:"Audit › Checks (the first tab; then Dashboard, Rebuttals, Rework and Error list; page 2.248.0): one row is one check or EFT. Type the true check amount from the EOB or the bank, mark every line on the 20 categories Yes, No or FYI, write what is wrong on every Yes, and submit.",
   body:[
    "**Picking checks.** **Suggested to audit** = the sample (the poster's stage share, 5% for experienced production up to 100% on PIP, counted on checks, tagged sample) plus checks with a payer that had a posting error by one of the check's posters in the last 30 days (at most 3 a poster). **My audit set**: tick checks and add them.",
    "**The check amount.** Until audited the list says After audit; then Matches, Short $x or Over $x. Posted is read from the ledger each time, so when the poster fixes a line the check adds up again by itself.",
@@ -183,7 +183,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
    "**Scores.** Each category has a type and a weight, shown while marking. Fatal 8%: Payment Application, Payment Reversal, Patient Responsibility, Duplicate / Previous Payment. Non-fatal 2%: Documentation / Notes, Task / Follow-up, System / Application, Timeliness, Quality Control. The rest Major, 4% or 5% (Adjustment is 5%). A line = 100% minus its Yes weights; any fatal = 0%; FYI takes nothing. A check = the average of its lines. Quality = the average line score; pass 98%. The admin changes types and weights in Error list; audits already done keep their score.",
    "**Who audits.** The posting supervisor of the client; a team lead of the client and the admin too. Nobody audits their own posting: if an error line is yours, another supervisor audits it.",
    "**Rework and rebuttals.** Each error line goes to its poster (a bell with the check number only). The poster fixes the ledger and clicks Fixed it; fixing does not take the error off. A rebuttal, within 48 working hours, comes straight to you as the auditor: **Agree** (with why) takes the error off; **Disagree** (with why) keeps the error and the rework. You cannot judge your own rebuttal.",
-   "**Where it stands and Third Eye.** The Where it stands deck: team quality, checks audited against the sample, errors, rework pending, rebuttals waiting, ledger rows not adding up, one row a poster. Trends, repeat errors and category charts are in Sasha's Third Eye, which gives a posting lead Quality only, for their own work."
+   "**Dashboard and Third Eye.** Audit › Dashboard (it was called Where it stands until page 2.248.0): team quality, checks audited against the sample, errors, rework pending, rebuttals waiting, ledger rows not adding up, one row a poster, and **Set target** for a client with no Payment posting target. Trends, repeat errors and category charts are in Sasha's Third Eye, which gives a posting lead Quality only, for their own work."
   ],
   remember:"Type the true check amount. Every line Yes / No / FYI; words on every Yes. Line = 100% minus weights, fatal = 0%, FYI = 0 off; check = average; pass 98%. Never your own posting. Rebuttal to you: Agree or Disagree, with why.",
   source:S("docs/rules/07 (The posting audit, check-wise; Drishti and Sasha's Third Eye) and 04 (Posting audit, check-wise), worker.js (PQA_CATS, pqa.save, pqa.verdict)")},
@@ -191,12 +191,12 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   keywords:["team status & stack rank","team status","manage team targets","usual target","target for the day","inflow split","target comment","compare with","$ target","$ posted","attainment","poster's own target","set target","client target","posting stack","poster stack","team lead stack","out of 35","out of 50","pkt","team player","quality fallback","lock","unlock","team compare","day summary","monday digest","sla","escalations kpi","threshold 0"],
   line:"Reports › People - Stack Rank holds the posting Team status & Stack Rank (one page since page 2.243.0; under Reports since page 2.248.0): one filter bar and one row a poster: rank, Stack and total, then the work for the dates picked ($ target, $ posted, lines, attainment, desk work, quality, floor time, attendance, escalations, your comment), then the month's points and the cells you type. CSV, Download Excel and suggestions for 1:1s.",
   body:[
-   "**Targets (2.218.0).** The client's Payment posting target is $ posted a day, each person. While it is missing, the client card and the desk's Where it stands page show **Set target**; the desk's supervisor on the client, a team lead of the client, or the admin types it, and changing it later needs a comment. A poster's own target is set on **Manage › Team › Targets** (the change link on People - Stack Rank opens it): a usual $ a day from a picked day, and a target for one day (or each working day up to an Until date) when the inflow changes. Type the inflow, tick who works it and press Split to share it by their usual targets. Empty goes back to the usual target; 0 means nothing is expected that day. A comment is a must, every change is kept in History, nobody sets their own, and a month whose stack is locked is refused. Brahmastra never makes up a target.",
+   "**Targets (2.218.0).** The client's Payment posting target is $ posted a day, each person. While it is missing, the client card and Audit › Dashboard show **Set target**; the desk's supervisor on the client, a team lead of the client, or the admin types it, and changing it later needs a comment. A poster's own target is set on **Manage › Team › Targets** (the change link on People - Stack Rank opens it): a usual $ a day from a picked day, and a target for one day (or each working day up to an Until date) when the inflow changes. Type the inflow, tick who works it and press Split to share it by their usual targets. Empty goes back to the usual target; 0 means nothing is expected that day. A comment is a must, every change is kept in History, nobody sets their own, and a month whose stack is locked is refused. Brahmastra never makes up a target.",
    "**Posting Stack (poster).** On Team status & Stack Rank, Which stack: Poster stack. The stack is always the whole month the dates end in; picking a Month sets the dates. Out of 35. Productivity 10 (Paid on ledger rows with the poster's Emp ID against Expected: the sum of the poster's days' targets on the days present, a half day counting half; with none set on Manage › Team, the poster's own or the client's $ target), Quality 10 (the posting audit's average line score), Attendance 10, Others 5 (late login 1, breaks over 1, Team player 1, PKT 2). Time on floor is scored but not added. Stack 5 at 95.51% and above, 4 at 90.51%, 3 at 85.51%, 2 at 80.51%, 1 at 75.51%, else 0.",
    "**What you type.** PKT, Team player and the quality fallback (only when none of that poster's lines was audited in the month), for the people who report to you. An empty PKT counts 0. A posting manager (or the admin) locks the month; only the admin unlocks. A poster sees only their own locked row.",
    "**Team lead stack.** Which stack: Team lead stack. Out of 50, the AR team lead formula, from the posters' rows. A team lead sees their own row once it is locked and never ticks their own.",
    "**Compare and emails.** Team · compare is no longer on the Payment posting tab (page 2.243.0). On People - Stack Rank, **Compare with** gives Last week, Last month, Pick month or Custom dates: each poster's stack and desk work (done, within TAT, past TAT now, back to AR) on one row; the desk columns count every client. The Day summary email has a Payment posting table. The Monday digest adds a line under Needs your attention when posting quality is under 98%.",
-   "**Every scope the same (page 2.248.0).** Your people sit under their team lead: click a team lead's row, or Expand all and Collapse all. PKT is a yellow cell you type. Someone whose people work in more than one scope gets a scope switch (All my people, AR & EV, Payment posting, Submission) on Stack Rank, Live and Audit; a lead of one scope never sees it. Reports also has Sasha's Third Eye, RACI and the Client 360 report, which opens for your own clients.",
+   "**Every scope the same (page 2.248.0).** Your people sit under their team lead: click a team lead's row, or Expand all and Collapse all. PKT is a yellow cell you type. Someone whose people work in more than one scope gets a scope switch on Stack Rank, Live and Audit, and the choices depend on the page: Stack Rank has All my people, AR & EV, Payment posting and Submission; Live has All my people, AR, Eligibility Verification, Payment posting and Submission; Audit has AR, Eligibility Verification, Payment posting and Submission, with no All my people. A lead of one scope never sees it. Reports also has Sasha's Third Eye, RACI and the Client 360 report, which opens for your own clients.",
    "**SLA.** The SLA tab is the Drishti scorecard of your clients. Escalations count on the Escalations KPI by department (Payment Posting too): green at 0, red at 1 or more."
   ],
   remember:"Reports › People - Stack Rank: Team status & Stack Rank on one page. Set target while missing; a poster's usual and day's targets on Manage › Team with a comment (empty = usual, 0 = nothing that day). Expected = the sum of the days' targets. Compare with: Last week, Last month, Pick month, Custom. Poster stack /35 (95.51% = 5), team lead /50. You type PKT, Team player, quality fallback; the posting manager locks, the admin unlocks. Escalations KPI: 0 is green.",
@@ -251,7 +251,7 @@ add(M1,"bra-ps-day",[
  [0,41,"You want to audit a check a poster posted yesterday. Where do you go?",
   "Audit on your bar: for a posting lead it opens the Posting audit",["Audit, with AR picked on the scope switch","Claims › Entries","Sasha's Third Eye"],
   ["AR shows on Audit only for someone picked as an AR QA person, and it audits AR work, not posting.","Entries lists AR work entries, not ledger checks.","Third Eye shows quality reports; you do not audit there."],
-  "The Posting audit has Where it stands, Check-wise, Rework and Rebuttals."],
+  "The Posting audit has Checks, Dashboard, Rebuttals, Rework and Error list."],
  [0,41,"A client sends a new list of 60 lines to post this week. Where on your bar do you give it to posters?",
   "Work › Needs attention › Team tasks › + Add task",["Work › Escalation tracker","Manage › Note templates","Reports › RACI"],
   ["The Escalation tracker is for client complaints, not work to do.","Note templates are comment texts for posters.","RACI says who owns a desk; it does not hand out work."],
@@ -568,7 +568,7 @@ add(M3,"bra-ps-rows",[
   "The board shows every earlier return of the line."]
 ]);
 add(M4,"bra-ps-audit",[
- [6,21,"Auditing a check: the EOB says $1,250.00; Check-wise shows $1,210.00 posted over 6 lines by two posters. One line missed $40.00. What do you do?",
+ [6,21,"Auditing a check: the EOB says $1,250.00; Audit › Checks shows $1,210.00 posted over 6 lines by two posters. One line missed $40.00. What do you do?",
   "Type the true check amount 1250 (the list shows Short $40), mark that line Yes on the right category with a note, the other lines No, and submit",["Leave the check amount blank","Mark every line on the check as an error","Mark Yes with no words"],
   ["Submit is refused without the true amount.","Only that line's poster is cut.","Every Yes needs words."],
   "When the poster fixes the line, the check adds up again by itself."],
@@ -613,16 +613,16 @@ add(M4,"bra-ps-audit",[
   ["It waits for your answer.","Agree takes a true error off.","Audits are not deleted."],
   "You cannot judge your own rebuttal; nor can the poster."],
  [6,24,"You want to see, for your team, rework pending and rebuttals waiting. Where do you look?",
-  "Posting audit › Where it stands",["Compare with on the stack","SLA","My quality"],
+  "Audit › Dashboard (the Posting audit)",["Compare with on the stack","SLA","My quality"],
   ["Compare with compares people's stack and desk work.","SLA is the client scorecard.","My quality is a poster's own page."],
-  "Where it stands: team quality, checks against the sample, errors, rework pending, rebuttals waiting, ledger rows not adding up."],
+  "Audit › Dashboard: team quality, checks against the sample, errors, rework pending, rebuttals waiting, ledger rows not adding up."],
  [6,24,"A poster pressed Fixed it on an error line. Does the error come off their quality?",
   "No: Fixed it closes the rework; only an agreed rebuttal takes the error off",["Yes, at once","Yes, at month end","Only if you press Fixed it too"],
   ["Fixing is rework, not a verdict.","Nothing changes at month end.","You do not press Fixed it."],
   "A rebuttal must come before Fixed it."],
  [6,31,"You want to see which posting error categories keep coming back over months for your team. Where do you look?",
-  "Reports › Sasha's Third Eye (a posting lead gets Quality only, for their own work)",["Where it stands","Live","Reports › RACI"],
-  ["Where it stands is kept simple on purpose.","Live is today's floor.","RACI says who owns a desk."],
+  "Reports › Sasha's Third Eye (a posting lead gets Quality only, for their own work)",["Audit › Dashboard","Live","Reports › RACI"],
+  ["Audit › Dashboard is kept simple on purpose.","Live is today's floor.","RACI says who owns a desk."],
   "Trends, repeat errors and category charts live in Third Eye."]
 ]);
 add(M4,"bra-ps-reports",[
@@ -647,7 +647,7 @@ add(M4,"bra-ps-reports",[
   ["Not before the lock, and not your ticks.","You see it once locked.","The manager ticks."],
   "The team lead stack uses the AR team lead formula, from your posters' rows."],
  [7,26,"A poster's stack Productivity is blank and says a client has no target. What do you do?",
-  "Set the client's Payment posting $ target (client card or Where it stands › Set target); Brahmastra never makes a target up",["Type an Achieved value","Copy another client's number into the row","Leave it blank"],
+  "Set the client's Payment posting $ target (client card or Audit › Dashboard › Set target); Brahmastra never makes a target up",["Type an Achieved value","Copy another client's number into the row","Leave it blank"],
   ["Achieved comes from the ledgers.","The target is set on the client.","It stays blank until set."],
   "The desk's supervisor on the client, a team lead of the client, or the admin types it."],
  [7,26,"A new poster should post $8,000 a day while the client's target is $12,000. What do you do?",
@@ -663,8 +663,8 @@ add(M4,"bra-ps-reports",[
   ["0 means nothing is expected that day.","The client's target is for every poster.","Nobody sets their own target."],
   "Every change is kept in History, with the comment, who and when."],
  [7,27,"Your manager wants each poster's $ target, $ posted, attainment, desk work, quality and floor time for this week. What do you send?",
-  "Reports › People - Stack Rank (Team status & Stack Rank), with the dates set, then CSV",["Payment posting › Desk","Where it stands","Reports › RACI"],
-  ["The desk list has hand-offs only.","Where it stands is about quality.","RACI says who owns a desk."],
+  "Reports › People - Stack Rank (Team status & Stack Rank), with the dates set, then CSV",["Payment posting › Desk","Audit › Dashboard","Reports › RACI"],
+  ["The desk list has hand-offs only.","Audit › Dashboard is about quality.","RACI says who owns a desk."],
   "The same row also has escalations, your comment, the month's points and suggestions for 1:1s."],
  [7,28,"You want to compare your posters' done, within TAT and sent back to AR this week against last week. Where?",
   "Reports › People - Stack Rank › Compare with › Last week",["Payment posting › Team · compare","SLA","The Ledger board cards"],

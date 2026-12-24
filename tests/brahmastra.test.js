@@ -244,7 +244,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(r221.qSla >= 1 && !r221.qSlaOld, "SLA is its own tab again, not Reports › SLA, and it is asked");
   t.check(/Manage › Files/.test(r221.rs11) && /Files \(moved from Work\)/.test(L221["bra-roles"]) && r221.qFiles >= 1 && !r221.qFilesOld, "Files moved from Work to Manage for team leads, and it is asked");
   t.check(/Reports › RACI/.test(L221["bra-raci"]) && r221.qRaci >= 1 && !r221.qRaciOld, "RACI opens inside Reports, not under Manage, and it is asked");
-  t.check(r221.rs13[0] === "sup" && r221.rs13[1] >= 2 && /All my people/.test(L221["bra-stack"]) && /scope switch/.test(L221["bra-stack"]) && r221.ps45 >= 2, "the scope switch (All my people, AR & EV, Payment posting, Submission) on Stack Rank, Live and Audit is a skill with questions for AR and posting leads");
+  t.check(r221.rs13[0] === "sup" && r221.rs13[1] >= 2 && /All my people/.test(L221["bra-stack"]) && /scope switch/.test(L221["bra-stack"]) && r221.ps45 >= 2, "the scope switch on Stack Rank, Live and Audit is a skill with questions for AR and posting leads");
   t.check(/Expand all/.test(L221["bra-stack"]) && /yellow cell/.test(L221["bra-stack"]) && /Expand all/.test(L221["bra-ps-reports"]), "expand and collapse a team lead's people, and PKT typed on every stack table, are taught");
   t.check(/scope switch/.test(r221.au11) && /no longer a Dental EV tab/.test(L221["bra-audit-tl"]) && r221.qEv >= 2, "the EV audit is a scope on the Audit switch, no longer a Dental EV tab of AR's Audit");
   t.check(/Data health is for the admin only/.test(L221["bra-roles"]) && r221.qHealth === 1, "Manage › Data health is for the admin only (2.221.0), taught and asked");
@@ -254,6 +254,21 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     "posting leads have Needs attention for their own desk (Claims, Team tasks, Day summary): a must-know skill with 2+ questions");
   t.check(/Team numbers/.test(L221["bra-ps-floor"]) && r221.qNum === 1, "the Desk dashboard is now the Team numbers box over the desk list (page 2.250.0)");
   t.check(r221.qStack >= 2 && /Reports › People - Stack Rank/.test(L221["bra-ps-reports"]), "posting leads find Team status & Stack Rank under Reports › People - Stack Rank");
+  const psAudit = L221["bra-ps-audit"], psQ = await page.evaluate(() => BRAHMASTRA_QUIZ.filter(q => q.c === "postsup").map(q => [q.q, q.correct].concat(q.wrongs, q.whyNot || [], q.ex || "").join(" ")).join(" "));
+  const psSrc = fs.readFileSync(path.join(ROOT, "brahmastra-postsup.js"), "utf8");
+  t.check(/Audit › Checks \(the first tab; then Dashboard, Rebuttals, Rework and Error list/.test(psAudit) && /Audit › Dashboard \(it was called Where it stands until page 2\.248\.0\)/.test(psAudit) && /Set target/.test(psAudit)
+    && /client card and Audit › Dashboard show \*\*Set target\*\*/.test(L221["bra-ps-reports"]) && /client card or Audit › Dashboard › Set target/.test(psQ) && /Checks, Dashboard, Rebuttals, Rework and Error list/.test(psQ)
+    && !/Where it stands/.test(psQ) && !/Where it stands/.test(Object.keys(L221).filter(id => /^bra-ps-/.test(id)).map(id => L221[id]).join(" ").replace("it was called Where it stands", "")) && !/Audit › Check-wise|"where it stands"/.test(psSrc)
+    && / 2026-12-24$/.test(r221.S["bra-ps-audit"]) && r221.up.lessons.includes("bra-ps-audit"),
+    "the Posting audit tabs are Checks, Dashboard, Rebuttals, Rework (page 2.248.0): Where it stands is now Audit › Dashboard, where Set target is, in lessons and questions");
+  const scopeAll = [L221["bra-stack"], L221["bra-ps-reports"]].join(" ");
+  t.check(/Stack Rank has All my people, AR & EV, Payment posting and Submission; Live has All my people, AR, Eligibility Verification, Payment posting and Submission; Audit has AR, Eligibility Verification, Payment posting and Submission, with no All my people/.test(L221["bra-stack"])
+    && /Audit has AR, Eligibility Verification, Payment posting and Submission, with no All my people/.test(L221["bra-ps-reports"]) && /Audit \(no All my people\)/.test(r221.all)
+    && !/switch \(All my people, AR & EV, Payment posting, Submission\) (on|is on) Stack Rank, Live and Audit|Live and Audit: All my people · AR & EV/.test(r221.all + " " + scopeAll),
+    "the scope switch's choices depend on the page: AR & EV together only on Stack Rank, AR and EV apart on Live and Audit, and no All my people on Audit");
+  const deskAr = await page.evaluate(() => { const c = BRAHMASTRA_QUIZ.find(q => q.comp === "SUP-AU-01" && /Payment posting desk/.test(q.q)); let L = ""; BRAHMASTRA_TRACKS.forEach(t => t.modules.forEach(m => m.lessons.forEach(l => { if (l.id === "bra-audit-tl") L = l.line; }))); return (c ? c.ex : "") + " || " + L; });
+  t.check(deskAr.split(" || ").every(x => /a desk team lead's Audit then shows AR on its scope switch; a desk person who is not a lead gets an AR audit tab/i.test(x)) && !/their Audit( tab)? then shows AR on its scope switch/.test(deskAr),
+    "a desk team lead sees AR on the Audit scope switch; a desk person who is not a lead gets an AR audit tab");
   t.check(r221.qTasks >= 2 && !r221.qTasksOld && /tab of Work › Needs attention/.test(L221["bra-ps-team"]), "team tasks are a tab of Needs attention for posting leads");
   t.check(/client list/.test(L221["bra-post-board"]) && /client list/.test(L221["bra-ps-ledger"]) && /Breakdown/.test(L221["bra-post-board"] + L221["bra-ps-ledger"]) && !/A console on top|the console \(Payments posted|Read the console/.test(oldText) && r221.post45 >= 3 && r221.qCards >= 3 && !r221.qConsole,
     "the Ledger board is client wise, with cards, filters and Breakdown; the console and tabs are gone (page 2.246.0), taught and asked in both Posting tracks");
