@@ -146,8 +146,8 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(/picked as a QA person/.test(r["L_bra-audit-biller"]) && /Claims, Dashboard, Rebuttals, Rework and Error list/.test(r["L_bra-audit-biller"]) && /Never audit your own work/.test(r["L_bra-audit-biller"]) && /AR-QUA-06/.test(SRC) && (SRC.match(/comp:"AR-QUA-06"/g) || []).length >= 2,
     "a biller picked as a client's QA person learns the auditor sub tabs, never auditing their own work, and rebuttal verdicts (AR-QUA-06, 2 questions)");
   t.check(!/Billers never judge audits/.test(SRC) && /Another biller does so only if picked as that client's QA person/.test(SRC), "no question says billers never judge audits: a biller picked as QA person can give the verdict");
-  t.check(/Dental EV/.test(r["L_bra-audit-tl"]) && /95%/.test(r["L_bra-audit-tl"]) && /QA not done/.test(r["L_bra-audit-tl"]) && /Download shown \(CSV\)/.test(r["L_bra-audit-tl"]) && /Dental EV/.test(r["L_bra-roles"]) && /Eligibility Verification/.test(r["L_bra-roles"]) && /comp:"SUP-AU-11"/.test(SRC) && /Audit \(with Dental EV\)/.test(SRC),
-    "team leads learn Audit › Dental EV (red row = no audit, pass 95%, Download shown) and the EV tab, with a skill and a question");
+  t.check(/Dental EV/.test(r["L_bra-audit-tl"]) && /95%/.test(r["L_bra-audit-tl"]) && /QA not done/.test(r["L_bra-audit-tl"]) && /Download shown \(CSV\)/.test(r["L_bra-audit-tl"]) && /Eligibility Verification/.test(r["L_bra-roles"]) && /comp:"SUP-AU-11"/.test(SRC) && /a scope switch \(AR, Eligibility Verification/.test(SRC),
+    "team leads learn the EV audit (red row = no audit, pass 95%, Download shown; on the Audit scope switch since page 2.248.0) and the EV tab, with a skill and a question");
   t.check(!/clean lines \/ audited lines/.test(r["L_bra-post-quality"]) && /average line score/.test(r["L_bra-post-quality"]) && /type \(Fatal, Major or Non-fatal\) and a weight/.test(r["L_bra-post-quality"]), "the Posting audit is scored like AR: type and weight per error, 0% with a fatal, Quality = average line score");
   t.check(r.attnCats, "3+ follow-ups left Needs attention (page 2.217.0) and is taught as the Claims Follow-ups filter (3+, 4+, 5+ or a number)");
   /* 2.157.0 to 2.175.0 (17 December 2026) */
@@ -171,7 +171,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     const Q = BRAHMASTRA_QUIZ, qOf = id => Q.filter(q => q.l === id), qt = q => [q.q, q.correct].concat(q.wrongs, q.whyNot || [], q.ex || "").join(" ");
     const comp = id => BRAHMASTRA_COMPETENCIES.find(c => c.id === id) || {}, nQ = id => Q.filter(q => q.comp === id).length;
     const ps = Object.keys(L).filter(id => /^bra-ps-/.test(id)).map(id => L[id]).join(" "), psQ = Q.filter(q => q.c === "postsup");
-    return { ver: BRAHMASTRA_VERSION, up: BRAHMASTRA_UPDATES[0], L, psText: ps + " " + psQ.map(qt).join(" "),
+    return { ver: BRAHMASTRA_VERSION, up: BRAHMASTRA_UPDATES.find(u => u.date === "2026-12-23" && u.by === "Gurukul") || {}, L, psText: ps + " " + psQ.map(qt).join(" "),
       allText: Object.values(L).join(" ") + " " + Q.map(qt).join(" ") + " " + BRAHMASTRA_COMPETENCIES.map(c => c.canDo).join(" "),
       cs12: [comp("SUP-CS-12").critical, nQ("SUP-CS-12")], rs12: nQ("SUP-RS-12"), cs17: nQ("SUP-CS-17"), acc19: nQ("AR-ACC-19"), post65: nQ("POSTING-NAV-65"), ps43: nQ("POSTSUP-CLI-43"),
       qSplit: qOf("bra-team").filter(q => /inflow/.test(q.correct) && /Split/.test(q.correct)).length, qComment: qOf("bra-team").filter(q => /comment/i.test(q.correct)).length,
@@ -189,7 +189,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
       cmpAns: Q.some(q => q.correct === "Payment posting › Team · compare") };
   });
   const vn = v => v.split(".").map(Number).reduce((a, n) => a * 1000 + n, 0), L = r218.L;
-  t.check(vn(r218.ver.server) >= vn("2.218.0") && vn(r218.ver.page) >= vn("2.245.0") && r218.ver.date >= "2026-12-23" && r218.up.date === "2026-12-23" && r218.up.by === "Gurukul", "the module follows Brahmastra 2.218.0 (page 2.245.0) of 23 December 2026, with an update entry of that day", r218.ver);
+  t.check(vn(r218.ver.server) >= vn("2.218.0") && vn(r218.ver.page) >= vn("2.245.0") && r218.ver.date >= "2026-12-23" && r218.up.date >= "2026-12-23" && r218.up.by === "Gurukul", "the module follows Brahmastra 2.218.0 (page 2.245.0) of 23 December 2026, with an update entry of that day", r218.ver);
   t.check(/Accounts & sign-in/.test(L["bra-team"]) && /opens on Targets/.test(L["bra-team"]) && /comment is a must/i.test(L["bra-team"]) && /Empty goes back to the usual target; 0 means nothing is expected/.test(L["bra-team"]) && /Split/.test(L["bra-team"]) && /locked/.test(L["bra-team"]) && /Nobody sets their own target/.test(L["bra-team"]) && !/production target \(1 to 999\) or QA target \(50 to 100\) with a reason/.test(L["bra-team"]),
     "Manage › Team: the Targets tab (usual, QA and day's target, inflow Split, a comment is a must, never your own, a locked month refused) and the Accounts & sign-in tab are taught");
   t.check(r218.cs12[0] === true && r218.cs12[1] >= 2 && r218.qSplit >= 1 && r218.qComment >= 1 && r218.qEmpty >= 2, "setting targets by day is a must-know skill with questions on the inflow Split, the comment and an empty day's box", r218);
@@ -208,10 +208,60 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(/Workflow/.test(L["bra-roles"]) && /Workflow/.test(L["bra-biller-role"]) && /Workflow/.test(L["bra-post-access"]) && /Workflow/.test(L["bra-ps-setup"]) && /Workflow/.test(L["bra-backup"]) && r218.cs17 >= 1 && r218.post65 >= 1 && r218.ps43 >= 1, "the Workflow tab (page 2.238.0) is taught and asked in every live track");
   t.check(/one needed box on top/.test(L["bra-client-setup"]) && /bar at the bottom/.test(L["bra-client-setup"]) && /Must/.test(L["bra-client-setup"]) && !/Add client is the same card/.test(L["bra-client-setup"]) && /comment is a must/i.test(L["bra-client-setup"]) && r218.qNeeded === 1 && r218.qCardWhy >= 1,
     "Add client has one needed box on top and a bar naming what is left (page 2.240.0); the Must tags stay on Edit profile; a changed client target needs a comment");
-  t.check(/Team status & Stack Rank/.test(L["bra-ps-reports"]) && /Compare with/.test(L["bra-ps-reports"]) && !/People - Stack Rank/.test(r218.psText) && !/Dashboard › Floor now(?! until)|posting lead has no Live tab|no Needs attention, no Inventory & allocation and no Live|allocation and Live are AR/.test(r218.psText.replace(/it was Dashboard › Floor now/g, "")) && /\*\*Live\.\*\*/.test(L["bra-ps-floor"]) && r218.qLive >= 2 && r218.qCmp === 1,
+  t.check(/Team status & Stack Rank/.test(L["bra-ps-reports"]) && /Compare with/.test(L["bra-ps-reports"]) && /Reports › People - Stack Rank/.test(r218.psText) && !/Dashboard › Floor now(?! until)|posting lead has no Live tab|no Needs attention, no Inventory & allocation and no Live|allocation and Live are AR/.test(r218.psText.replace(/it was Dashboard › Floor now/g, "")) && /\*\*Live\.\*\*/.test(L["bra-ps-floor"]) && r218.qLive >= 2 && r218.qCmp === 1,
     "posting leads: Team status & Stack Rank is one dashboard, Live is its own tab (no longer Dashboard › Floor now), and Compare with replaces Payment posting › Team · compare (page 2.243.0)");
   t.check(!/0 goes back to the client|0 later puts them back/.test(r218.allText) && !r218.cmpAns && r218.qZero === 1 && r218.qMyWeek === 1 && /no longer on the Payment posting tab/.test(L["bra-post-perf"]), "posters: a day's target of 0 means nothing expected (not back to the client's), and their own week is on My performance");
-  t.check(r218.soon && /Inventory into the ledger/.test(r218.sub) && /New inventory: to work/.test(r218.sub) && /Manage › Team/.test(r218.sub) && /no QA audit yet/.test(r218.sub), "Submission stays Coming soon (no QA audit yet) and its lesson names the inventory upload into the ledger and targets by day");
+  t.check(r218.soon && /Inventory into the ledger/.test(r218.sub) && /New inventory: to work/.test(r218.sub) && /Manage › Team/.test(r218.sub), "Submission stays Coming soon and its lesson names the inventory upload into the ledger and targets by day");
+  /* 2.219.0 to 2.221.0 (page 2.246.0 to 2.252.0, docs of 23 December 2026, read 24 December 2026): one test per changed fact */
+  const POSTSRC = fs.readFileSync(path.join(ROOT, "brahmastra-posting.js"), "utf8");
+  t.check(/<script src="brahmastra\.js"><\/script>\s*<script src="brahmastra-posting\.js"><\/script>\s*<script src="brahmastra-postsup\.js"><\/script>/.test(html) && /"\.\/brahmastra\.js", "\.\/brahmastra-posting\.js", "\.\/brahmastra-postsup\.js"/.test(sw)
+    && /id:"bra-post-access"/.test(POSTSRC) && !/id:"bra-post-access"/.test(SRC) && !/—/.test(POSTSRC) && !/https?:\/\/|www\./.test(POSTSRC),
+    "the Posting user track lives in brahmastra-posting.js, loaded and cached between brahmastra.js and brahmastra-postsup.js (brahmastra.js has room again)");
+  const r221 = await page.evaluate(() => {
+    const L = {}, S = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { L[l.id] = [l.title, l.line, l.remember].concat(l.body || [], l.tips || []).join(" "); S[l.id] = l.source + " " + l.upd; })));
+    const Q = BRAHMASTRA_QUIZ, qt = q => [q.q, q.correct].concat(q.wrongs, q.whyNot || [], q.ex || "").join(" ");
+    const comp = id => BRAHMASTRA_COMPETENCIES.find(c => c.id === id) || {}, nQ = id => Q.filter(q => q.comp === id).length, has = (re, c) => Q.filter(q => (!c || q.c === c) && re.test(q.correct)).length;
+    const ps = Object.keys(L).filter(id => /^bra-ps-/.test(id)).map(id => L[id]).join(" ") + " " + Q.filter(q => q.c === "postsup").map(qt).join(" ");
+    const all = Object.values(L).join(" ") + " " + Q.map(qt).join(" ") + " " + BRAHMASTRA_COMPETENCIES.map(c => c.canDo).join(" ");
+    return { ver: BRAHMASTRA_VERSION, up: BRAHMASTRA_UPDATES[0], L, S, ps, all, soon: !!(BRAHMASTRA_TRACKS.find(c => c.id === "submission") || {}).soon,
+      mf01: comp("SUP-MF-01").canDo, rs11: comp("SUP-RS-11").canDo, rs13: [comp("SUP-RS-13").track, nQ("SUP-RS-13")], ps41: comp("POSTSUP-NAV-41").canDo, ps44: [comp("POSTSUP-QUE-44").critical, nQ("POSTSUP-QUE-44")], ps45: nQ("POSTSUP-DSH-45"),
+      acc17: nQ("AR-ACC-17"), post45: nQ("POSTING-BRD-45"), au11: comp("SUP-AU-11").canDo,
+      qSla: has(/^SLA, its own tab on the bar$/, "sup"), qSlaOld: has(/Reports › SLA/), qFiles: has(/^Manage › Files$/, "sup"), qFilesOld: has(/Work › Files/), qRaci: has(/^Reports › RACI/, "sup"), qRaciOld: has(/Manage › RACI/),
+      qWf: Q.filter(q => q.comp === "SUP-CS-17" && /side tab/.test(q.correct)).length + Q.filter(q => q.comp === "POSTSUP-CLI-43" && /side tab/.test(q.correct)).length, qWfBar: has(/Workflow on the (top )?bar/),
+      qHealth: Q.filter(q => /Data health/.test(q.q) && /admin only/.test(q.correct)).length, qEv: Q.filter(q => q.comp === "SUP-AU-11" && /scope switch/.test(q.q + q.correct)).length,
+      qNa: has(/^Work › Needs attention, its Claims tab$/, "postsup"), qTasks: has(/^Work › Needs attention › Team tasks › \+ Add task/, "postsup"), qTasksOld: has(/^Work › Team tasks/),
+      qNum: has(/^The Team numbers box over the desk list/, "postsup"), qStack: has(/^Reports › People - Stack Rank/, "postsup"), qC360: has(/Client 360 report opens for posting team leads/, "postsup"),
+      qCards: has(/card/i, "postsup") + has(/card/i, "posting"), qConsole: has(/console/i) };
+  });
+  const L221 = r221.L, oldText = r221.all;
+  t.check(r221.ver.server === "2.221.0" && r221.ver.page === "2.252.0" && r221.ver.date === "2026-12-24" && r221.up.date === "2026-12-24" && r221.up.by === "Gurukul" && !/—/.test(r221.up.summary)
+    && ["bra-roles", "bra-biller-role", "bra-submission-soon", "bra-post-board", "bra-ps-day", "bra-ps-ledger"].every(id => r221.up.lessons.includes(id)), "the module follows Brahmastra 2.221.0 (page 2.252.0), dated 24 December 2026, with one Gurukul update entry naming the changed topics", r221.ver);
+  t.check(["bra-roles", "bra-post-board", "bra-ps-day", "bra-submission-soon"].every(id => /\(page 2\.252\.0\), 24 December 2026\./.test(r221.S[id]) && / 2026-12-24$/.test(r221.S[id])), "the version and date line of every Brahmastra file reads 2.221.0 (page 2.252.0), 24 December 2026, and changed topics carry the new date");
+  t.check(["bra-biller-role", "bra-roles", "bra-backup", "bra-post-access", "bra-ps-setup"].every(id => /above Feedback/.test(L221[id])) && r221.acc17 >= 2 && r221.qWf >= 2 && !r221.qWfBar && !/Workflow tab shows on your (top )?bar|Workflow on the top bar/.test(oldText),
+    "Workflow is a side tab above Feedback, not a top bar tab (page 2.247.0), in every track, and asked");
+  t.check(/Work ▾ · Claims · Audit · Live · SLA · Reports · Manage ▾/.test(L221["bra-roles"]) && /SLA, Reports \(People - Stack Rank, Third Eye, Client 360 report, RACI\)/.test(r221.mf01) && !/Reports \(People - Stack Rank, SLA/.test(oldText),
+    "one bar for every team lead (page 2.248.0): Work, Claims, Audit, Live, SLA, Reports, Manage");
+  t.check(r221.qSla >= 1 && !r221.qSlaOld, "SLA is its own tab again, not Reports › SLA, and it is asked");
+  t.check(/Manage › Files/.test(r221.rs11) && /Files \(moved from Work\)/.test(L221["bra-roles"]) && r221.qFiles >= 1 && !r221.qFilesOld, "Files moved from Work to Manage for team leads, and it is asked");
+  t.check(/Reports › RACI/.test(L221["bra-raci"]) && r221.qRaci >= 1 && !r221.qRaciOld, "RACI opens inside Reports, not under Manage, and it is asked");
+  t.check(r221.rs13[0] === "sup" && r221.rs13[1] >= 2 && /All my people/.test(L221["bra-stack"]) && /scope switch/.test(L221["bra-stack"]) && r221.ps45 >= 2, "the scope switch (All my people, AR & EV, Payment posting, Submission) on Stack Rank, Live and Audit is a skill with questions for AR and posting leads");
+  t.check(/Expand all/.test(L221["bra-stack"]) && /yellow cell/.test(L221["bra-stack"]) && /Expand all/.test(L221["bra-ps-reports"]), "expand and collapse a team lead's people, and PKT typed on every stack table, are taught");
+  t.check(/scope switch/.test(r221.au11) && /no longer a Dental EV tab/.test(L221["bra-audit-tl"]) && r221.qEv >= 2, "the EV audit is a scope on the Audit switch, no longer a Dental EV tab of AR's Audit");
+  t.check(/Data health is for the admin only/.test(L221["bra-roles"]) && r221.qHealth === 1, "Manage › Data health is for the admin only (2.221.0), taught and asked");
+  t.check(/^Find every page on a posting lead's bar: Payment posting first/.test(r221.ps41) && /Payment posting first/.test(L221["bra-ps-day"]) && !/RACI first|posting SME has no Live tab|Dashboard › Team status|Dashboard › Desk dashboard|Your Dashboard has/.test(r221.ps),
+    "a posting lead's bar: the desk first, Claims inside Work, no Dashboard tab (pages 2.248.0 and 2.250.0)");
+  t.check(r221.ps44[0] === true && r221.ps44[1] >= 2 && r221.qNa === 1 && /Chase the client/.test(L221["bra-ps-day"]) && !/no Needs attention|Needs attention is an AR team lead page|Needs attention and allocation are AR/.test(r221.ps),
+    "posting leads have Needs attention for their own desk (Claims, Team tasks, Day summary): a must-know skill with 2+ questions");
+  t.check(/Team numbers/.test(L221["bra-ps-floor"]) && r221.qNum === 1, "the Desk dashboard is now the Team numbers box over the desk list (page 2.250.0)");
+  t.check(r221.qStack >= 2 && /Reports › People - Stack Rank/.test(L221["bra-ps-reports"]), "posting leads find Team status & Stack Rank under Reports › People - Stack Rank");
+  t.check(r221.qTasks >= 2 && !r221.qTasksOld && /tab of Work › Needs attention/.test(L221["bra-ps-team"]), "team tasks are a tab of Needs attention for posting leads");
+  t.check(/client list/.test(L221["bra-post-board"]) && /client list/.test(L221["bra-ps-ledger"]) && /Breakdown/.test(L221["bra-post-board"] + L221["bra-ps-ledger"]) && !/A console on top|the console \(Payments posted|Read the console/.test(oldText) && r221.post45 >= 3 && r221.qCards >= 3 && !r221.qConsole,
+    "the Ledger board is client wise, with cards, filters and Breakdown; the console and tabs are gone (page 2.246.0), taught and asked in both Posting tracks");
+  t.check(r221.qC360 === 1, "the Client 360 report opens for posting team leads, for their own clients");
+  t.check(/Payment posting › Desk \(the desk list/.test(L221["bra-post-queue"]) && !/Payment posting › Desk list/.test(oldText), "the desk page's boards are Desk and Ledger (the desk list and its dashboard are one page)");
+  t.check(r221.soon && /Submission audit/.test(L221["bra-submission-soon"]) && /11 points/.test(L221["bra-submission-soon"]) && /Correct patient \/ DOS \(these three are critical\)/.test(L221["bra-submission-soon"]) && /out of 40/.test(L221["bra-submission-soon"])
+    && /NAEC/.test(L221["bra-submission-soon"]) && /days present in Shastra/.test(L221["bra-submission-soon"]) && /completed on the desk/.test(L221["bra-submission-soon"]) && !/no QA audit yet/.test(L221["bra-submission-soon"]),
+    "Submission stays Coming soon, and its topic now names the Submission audit (11 points, 3 critical), the Submission stack (out of 40), NAEC-only inventory upload, days present from Shastra and desk claims counted");
 
   /* the Posting user track (22 December 2026): the owner's rules a poster must know */
   t.check(/never closes an AR claim/.test(r["L_bra-post-ledger"]) && /EOB folder/.test(r["L_bra-post-ledger"]) && !/Denial EOBs? folder/.test(r["L_bra-post-ledger"] + r["L_bra-post-board"]) && /Test mode/.test(r["L_bra-post-board"]) && /Supervisor review/.test(r["L_bra-post-board"]) && /cannot decide ledger rows/.test(r["L_bra-post-access"]) && /Allowed = Paid \+ Patient responsibility/.test(r["L_bra-post-complete"]), "Posting lessons: the ledger never closes an AR claim, the EOB folder (not Denial EOBs), Test mode, Supervisor review, a backup cannot decide ledger rows, the amounts check");
@@ -414,10 +464,10 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     out.text.eob = !/denial EOB missing/.test(txt) && /Supervisor review: EOB missing \(save it in the EOB folder, Claim # in the file name\)/.test(les("bra-post-board"));
     /* any Return to biller opens a Posting-closed claim again (docs/rules/09), not only Where is the error? = Payment posting */
     out.text.reopen = !/reopens only by upload, Return to biller \(Payment posting\)/.test(txt) && !/only a later inventory file can reopen it/.test(txt) && /With AR or Submission it opens again for the biller/.test(les("bra-post-choices"));
-    /* the posting lead's Desk dashboard and Claims tab are taught and asked */
+    /* the posting lead's Team numbers box (the Desk dashboard until page 2.250.0) and Claims (inside Work) are taught and asked */
     const psq = BRAHMASTRA_QUIZ.filter(q => q.c === "postsup");
-    out.text.desk = /\*\*Desk dashboard\.\*\*/.test(les("bra-ps-floor")) && psq.some(q => /Desk dashboard/.test(q.q + q.correct) && /-27$/.test(q.comp));
-    out.text.claims = /\*\*Claims\.\*\*/.test(les("bra-ps-day")) && psq.some(q => /^Claims on your bar/.test(q.correct) && /-41$/.test(q.comp));
+    out.text.desk = /\*\*Team numbers \(page 2\.250\.0\)\.\*\*/.test(les("bra-ps-floor")) && psq.some(q => /Team numbers/.test(q.q + q.correct) && /-27$/.test(q.comp));
+    out.text.claims = /\*\*Claims\.\*\*/.test(les("bra-ps-day")) && psq.some(q => /^Work › Claims/.test(q.correct) && /-41$/.test(q.comp));
     return out;
   });
   t.check(!pf.repeat.length, "no fresh Posting EOB scenario in one paper asks a skill another fresh one already asks", pf.repeat.slice(0, 5));
@@ -425,7 +475,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(!pf.poster.length, "As the poster said is never a wrong answer on a row the poster sent to AR (it does what Send to AR does)", pf.poster.slice(0, 3));
   t.check(!pf.text.tick.length && pf.text.backup2, "the amounts tick is taught for the person and backup 1, and backup 2 with a poster's role goes to supervisor review", pf.text);
   t.check(pf.text.eob && pf.text.reopen, "the EOB missing text is quoted as Brahmastra shows it, and any Return to biller opens a Posting-closed claim again", pf.text);
-  t.check(pf.text.desk && pf.text.claims, "the posting lead's Dashboard › Desk dashboard and the Claims tab each have a lesson paragraph and a question on their skill", pf.text);
+  t.check(pf.text.desk && pf.text.claims, "the posting lead's Team numbers box and Work › Claims each have a lesson paragraph and a question on their skill", pf.text);
 
   /* ── 1c. the claim scenarios match Brahmastra's rules, and every paper deals them well (review fixes) ── */
   const fx = await page.evaluate(() => {

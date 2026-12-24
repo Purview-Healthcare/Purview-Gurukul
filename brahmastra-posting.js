@@ -9,10 +9,11 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 23 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 24 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
 const D3="2026-12-22"; /* lessons last changed on 22 December 2026 */
+const D4="2026-12-23"; /* lessons last changed on 23 December 2026 */
 
 /* the poster's work day, in order; every question names one of these steps in "s" */
 BRAHMASTRA_STEPS.posting=["Desk start","Desk queue","Posting a hand-off","Cannot post yet","Ledger rows","Sync and review","Posting quality","Performance and day end"];
@@ -32,7 +33,7 @@ const A=["Navigation and access","Desk queue","Hand-offs from AR","Posting an EO
 /* the id is POSTING-<area code>-<n>; questions name a skill by its n alone */
 const K=["NAV","DSK","HND","CMP","CHO","SND","HLD","EOB","LED","BRD","QUA","PRF","STK","TSK","ESC","FIL","CLS","BKP"];
 const L={a:"bra-post-access",q:"bra-post-queue",h:"bra-post-handoff",c:"bra-post-complete",m:"bra-post-choices",g:"bra-post-ledger",b:"bra-post-board",u:"bra-post-quality",p:"bra-post-perf"};
-[[1,0,1,"a","Name the menus a poster has and find each page: Payment posting, My performance, My tasks, My work, My quality, My clients, Files (Claims, Workflow and AR audit only when given)."],
+[[1,0,1,"a","Name the menus a poster has and find each page: Payment posting, My performance, My tasks, My work, My quality, My clients, Files (Claims and AR audit only when given); Workflow is a side tab above Feedback when you are set on a client card."],
 [2,0,1,"a","Know what a poster cannot open or do: no SAAG work, inventory, allocation, Needs attention, Escalation tracker or team pages; no ledger decisions, audits, holds or targets."],
 [3,0,1,"aq","Know what the client's Payment posting person and backups 1 and 2 add: the whole client queue, assign and close any of its hand-offs; the person and backup 1 also get the amounts tick."],
 [4,1,1,"q","Read the desk cards (Open, Past TAT, On hold, Done · 30 days, Within TAT, Waiting on client) and click one to filter the list."],
@@ -76,7 +77,7 @@ const L={a:"bra-post-access",q:"bra-post-queue",h:"bra-post-handoff",c:"bra-post
 [42,8,0,"b","Sync now and read the result; know the 2-minute read and the 5 days of last month."],
 [43,8,1,"b","Tell Test mode from Live on a ledger."],
 [44,8,1,"g","Work the rows AR adds to the ledger (From AR, Without EOB lines)."],
-[45,9,0,"b","Use the Ledger board: tabs, filters, console, CSV and line History."],
+[45,9,0,"b","Use the Ledger board: the client list (more than one client), the cards (a card is a filter), the filters and More filters, Breakdown, CSV and line History."],
 [46,9,1,"b","Work rows given to you (Assigned to me): fix, then Done, before the fix-by time."],
 [47,9,1,"b","Know a poster has no Action box or tick boxes for Supervisor review."],
 [48,9,0,"b","Read what happens after the supervisor sends a row to AR or closes it."],
@@ -96,7 +97,7 @@ const L={a:"bra-post-access",q:"bra-post-queue",h:"bra-post-handoff",c:"bra-post
 [62,16,0,"m","Know what happens to a claim Posting closed and what can open it again."],
 [63,17,0,"q","As a backup, give hand-offs to a person of the desk who works the client."],
 [64,17,0,"c","As the person or backup 1, do the amounts check with the tick 'I checked the amounts'; know that backup 2 with a poster's role sends it to supervisor review."],
-[65,0,0,"a","Use the Workflow tab when you are set on a client card: how the client's posting work runs, your own step in green."]
+[65,0,0,"a","Use the Workflow side tab (right edge, above Feedback) when you are set on a client card: how the client's posting work runs, your own step in green."]
 ].forEach(x=>BRAHMASTRA_COMPETENCIES.push({id:"POSTING-"+K[x[1]]+"-"+String(x[0]).padStart(2,"0"),track:"posting",area:A[x[1]],critical:!!x[2],l:x[3].split("").map(k=>L[k]),canDo:x[4]}));
 
 /* the track: modules and lessons in work-day order */
@@ -107,21 +108,21 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
 {id:"bra-post-a",short:"Brahmastra Posting desk",title:"Your desk and its queue",blurb:"Your menus, what you cannot open, what backups add, the desk cards, the TAT and the filters.",lessons:[
  {id:"bra-post-access",title:"Your menus, the bell and what a poster cannot do",upd:D,
   keywords:["poster menus","payment posting tab","my performance","my quality","my work","my clients","files","posting backup","backup 1","backup 2","what can a poster do","desk person","escalation poster","ctrl k"],
-  line:"A poster's bar: Payment posting, My performance, My tasks (only when a team lead gave you a task), My work, My quality, My clients and Files. Claims shows only when you are responsible for a client; Workflow when you are set on a client card; AR audit only when you are picked as an AR QA person.",
+  line:"A poster's bar: Payment posting, My performance, My tasks (only when a team lead gave you a task), My work, My quality, My clients and Files. Claims shows only when you are responsible for a client; AR audit only when you are picked as an AR QA person. Workflow is not on the bar: it is a side tab above Feedback when you are set on a client card.",
   body:[
    "**Start of day.** Sign in and open the bell: new hand-offs, rows given to you, returned ledger lines, rework lines and task notices. Ctrl+K finds a page or a claim of yours.",
-   "**What a poster cannot open.** No SAAG work entry, inventory, allocation or Needs attention (the server refuses them for desk people). No Escalation tracker, RACI, SLA, Third Eye or Dashboard team pages, no Team or Note templates management and no client setup.",
+   "**What a poster cannot open.** No SAAG work entry, inventory, allocation or Needs attention (the server refuses them for desk people). No Escalation tracker, Live, SLA or Reports team pages (Stack Rank, Third Eye, RACI), no Team or Note templates management and no client setup.",
    "**What a poster cannot do.** Decide ledger rows (Supervisor review), audit posting, put a hand-off on hold (Can't close yet), set targets or see coaching cards. Those belong to the posting supervisor, a team lead or the admin.",
    "**The client's Payment posting person and backups 1 and 2.** They see the client's whole posting queue and its count, may give a hand-off to a person of the desk who works the client, and may close any of its hand-offs. On amounts that do not add up, the person and backup 1 get the tick 'I checked the amounts' instead of Send to supervisor review. Backup 2 may see the tick too, but with a poster's role Brahmastra still sends the hand-off to supervisor review. A backup who is not a supervisor still cannot decide ledger rows, audit or hold.",
    "**Escalations.** A client escalation about your posting is logged by your team lead or SME (you cannot open the Escalation tracker). Escalations show on Team status and My performance.",
    "**Files, My work, My clients, Claims.** Files: the clients you post for, by month, with only your own team's Production file (Source: Brahmastra or Manual). My work: the hand-offs you closed and their history. My clients: who does each desk. Claims (when you are responsible for a client): read only.",
-   "**Workflow (page 2.238.0).** When you are the client's Payment posting person or backup, the Workflow tab shows how the client's posting work runs: your own step is green, someone else's white, the end grey. A click on a box opens that page."
+   "**Workflow (a side tab since page 2.247.0).** When you are the client's Payment posting person or backup, a Workflow tab shows on the right edge of every page, just above Feedback (not on the top bar). A click opens a panel with how the client's posting work runs: your own step is green, someone else's white, the end grey. A click on a box opens that page. Ctrl+K and Sarthi open it too."
   ],
-  remember:"Your bar: Payment posting, My performance, My tasks, My work, My quality, My clients, Files (Workflow when set on a client card). No SAAG, no Needs attention, no Escalation tracker, no ledger decisions, no audit, no hold. Person and backups 1 and 2: whole queue, assign, close. Amounts tick: person and backup 1.",
+  remember:"Your bar: Payment posting, My performance, My tasks, My work, My quality, My clients, Files (Workflow is the side tab above Feedback). No SAAG, no Needs attention, no Escalation tracker, no ledger decisions, no audit, no hold. Person and backups 1 and 2: whole queue, assign, close. Amounts tick: person and backup 1.",
   source:S("app/app.jsx (navFor), worker.js (DESK_NOT, can_hold, ledgerSupervisorOk) and docs/rules/01, 04 and 05")},
- {id:"bra-post-queue",title:"The desk list: cards, TAT, filters and holds",upd:D3,
+ {id:"bra-post-queue",title:"The desk list: cards, TAT, filters and holds",upd:D,
   keywords:["desk list","open card","past tat","on hold","done 30 days","within tat","waiting on client","tat tag","under 4 hours left","assigned to me","assistance from ar","desk filters","sent to the desk","download csv desk","bulk choices","assign all to","can't close yet","08:30 reminder"],
-  line:"Payment posting › Desk list shows the claims AR sent you. Each has the client's Posting TAT in working hours (24 to start; Saturday, Sunday and Shastra holidays not counted). Work Past TAT first, then the ones marked 'under 4 hours left'.",
+  line:"Payment posting › Desk (the desk list; the other board is Ledger) shows the claims AR sent you. Each has the client's Posting TAT in working hours (24 to start; Saturday, Sunday and Shastra holidays not counted). Work Past TAT first, then the ones marked 'under 4 hours left'.",
   body:[
    "**Cards.** Open, Past TAT (at the top of Open, in red), On hold, Done · 30 days, Within TAT % and Waiting on client (the TAT clock still runs). Click a card to filter the list; 'Show only these' shows only the Past TAT claims.",
    "**The TAT tag.** It shows the time left, an amber '⚠ under 4 hours left' tag near the end, and red 'Past the TAT by …' once past. On-hold rows go to the bottom.",
@@ -195,8 +196,8 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
   ],
   remember:"One ledger a client a month. Dropdowns, your own Emp ID. Posted - closed must balance to $0.00. The ledger never closes an AR claim. Never type in purple, Supervisor or Balance left columns. Denial EOB: EOB folder, Claim # in the file name.",
   source:S("docs/rules/04 (Ledgers, closing checks, Locked columns, Ledger page and AR, EOB folder), 07 and 09, worker.js (LEDGER_LAYOUT, LEDGER_LISTS)")},
- {id:"bra-post-board",title:"Sync, Test mode, Supervisor review and rows given to you",upd:D3,
-  keywords:["ledger board","sync now","brahmastra result","problem column","test mode","live ledger","supervisor review","as the poster said","send to ar","send to client","close no help needed","needs fixing","assigned to me","done","fix by","comes back","return to poster","no error","eob missing","to check list","line history","console"],
+ {id:"bra-post-board",title:"Sync, Test mode, Supervisor review and rows given to you",upd:D,
+  keywords:["ledger board","sync now","brahmastra result","problem column","test mode","live ledger","supervisor review","as the poster said","send to ar","send to client","close no help needed","needs fixing","assigned to me","done","fix by","comes back","return to poster","no error","eob missing","to check list","line history","ledger cards","breakdown","client list"],
   line:"Brahmastra reads the ledger every 2 minutes, or on Sync now. Read the Brahmastra result and Problem of each row, and fix Kept open rows in the sheet.",
   body:[
    "**Sync.** Sync now works at most every 20 seconds; a sync already running says busy. Last month's ledger is still read for the first 5 days. A paid row whose claim is not in Brahmastra is Recorded only.",
@@ -207,7 +208,7 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
    "**After the decision.** Send to AR or client: the AR team lead gets it in Needs attention › Sent back to AR (By Payment posting, From ledger) with your reason and note and the supervisor's comment. The AR / TL answer column shows AR's reply. Close: no help needed: the claim waits for the AR biller to close it.",
    "**Assigned to me.** Rows the supervisor gives you (To check, Needs fixing, On hold) come with a note, a fix-by time and a bell. Fix the sheet, then press Done with what you fixed. If the problem is still there after the next read, the row comes back (up to 3 times). A late row tells the supervisor.",
    "**Return to poster.** The supervisor can return any line. Error: the picked categories are saved as a posting audit error, your quality goes down and the line needs rework (Fixed it or a rebuttal). No error: a new update came, no score change. Both have a why, a to do and a fix-by time, sit on Assigned to me and ring the bell.",
-   "**The board.** Tabs All rows, Supervisor review, Sent to AR, Sent to client, Closed, Needs fixing; the In AR inventory column; filters as chips with Clear all; CSV; the console (Payments posted, Charge backs, Net posted); History under a row number (Operations and Audit)."
+   "**The board (page 2.246.0).** With more than one client you start on a client list (each client's ledger, rows, Supervisor review, Needs fixing and last read; clients with work waiting come first) and open one client's ledger at a time; the Client box switches, and the filters start clean. With one client its ledger opens at once. One row of cards: All rows, Payments posted, Charge backs, Supervisor review, Sent to AR, Sent to client, Closed, Needs fixing. A card the client's process does not use is not shown. A card is a filter, and its count follows the other filters. Then the filters (chips with Clear all; More filters has Posted month and Payment status), **Breakdown** (the months, top carriers and payment status), Download CSV, the In AR inventory column and History under a row number (Operations and Audit). The old console and tabs are gone."
   ],
   remember:"Sync, then read Result and Problem. Test mode changes nothing in AR. Rows to AR or the client wait in Supervisor review; only the supervisor decides. Assigned to me: fix, Done, before the fix-by time (back up to 3 times). Return to poster Error = audit error and rework.",
   source:S("docs/rules/04 (Ledgers, Supervisor review, EOB folder, Give rows to someone, Return to poster) and 07, worker.js (ledgerSupervisorOk), docs/handoff.md")}
@@ -225,7 +226,7 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
   ],
   remember:"Check-wise audit, 20 categories. Line = 100% minus weights; any fatal = 0%; FYI = nothing. Quality = average line score, pass 98%. Wrong audit: rebut within 48 working hours, before Fixed it. Right audit: fix the ledger, then Fixed it.",
   source:S("docs/rules/07 (The posting audit, check-wise), worker.js (PQA_CATS, pqa.fixed, pqa.rebut)")},
- {id:"bra-post-perf",title:"My performance, targets, the Posting Stack and tasks",upd:D,
+ {id:"bra-post-perf",title:"My performance, targets, the Posting Stack and tasks",upd:D4,
   keywords:["my performance","dollar target","$ a day","$ posted","attainment","own target","usual target","target for the day","target comment","my week","posting stack","my posting stack","productivity","stack out of 35","team task","my tasks","update task","need help from team lead","end of day"],
   line:"Posting works to a $ a day target per person: your usual target and, on some days, a day's target, set by your team lead on Manage › Team with a comment. My performance shows your $ posted against it, and the Posting Stack counts the Paid on ledger rows with your Emp ID.",
   body:[
@@ -249,12 +250,12 @@ const PS=BRAHMASTRA_STEPS.posting;
 const PC=n=>{ const k=BRAHMASTRA_COMPETENCIES.find(c=>c.track==="posting"&&c.id.endsWith("-"+String(n).padStart(2,"0"))); return k?k.id:"POSTING-"+n; };
 const addP=(t,l,list)=>list.forEach(a=>BRAHMASTRA_QUIZ.push({c:"posting",t:t,l:l,s:PS[a[0]],comp:PC(a[1]),q:a[2],correct:a[3],wrongs:a[4],whyNot:a[5],ex:a[6]}));
 addP("Brahmastra Posting desk","bra-post-access",[
- [0,65,"You were made the Payment posting backup on a client, and a Workflow tab shows on your bar. What does it show you?",
+ [0,65,"You were made the Payment posting backup on a client, and a Workflow tab shows on the right edge of the page, above Feedback. What does it show you?",
   "How the client's posting work runs: your own step in green, someone else's white; a click opens that page",["Every client's claims and patients","Your team lead's targets","A list of AR billers to assign"],
   ["Workflow shows only the clients you are set on, and no claims or patients.","Targets are on Manage › Team, not Workflow.","A poster never assigns AR billers."],
   "It follows the client card: change the person, a backup or the scope there and the chart changes."],
  [0,1,"You are a payment poster and sign in for your first day. Where do you find the claims AR sent you to post?",
-  "The Payment posting tab (Desk list), first on your bar",["My day under Work","Needs attention","Inventory & allocation"],
+  "The Payment posting tab (its Desk board), first on your bar",["My day under Work","Needs attention","Inventory & allocation"],
   ["My day is the AR biller's list. A poster has no My day.","Needs attention is for AR team leads. The server refuses it for desk people.","Inventory & allocation is team lead work, closed to desk people."],
   "A poster's bar: Payment posting, My performance, My tasks (when given one), My work, My quality, My clients, Files."],
  [0,1,"You want to see your own $ posted this week against your target. Where do you go?",
@@ -610,8 +611,8 @@ addP("Brahmastra Posting ledger","bra-post-board",[
   ["Live acts on rows.","Posting rows to AR still wait in Supervisor review.","You keep typing."],
   "Test mode only shows what Brahmastra would do."],
  [5,45,"You want to see every action taken on one ledger line: syncs, decisions, returns and audits. Where do you look?",
-  "History under the row number on the Ledger board (Operations and Audit tabs)",["The claim's notes","My work","The console"],
-  ["A line may have no claim.","My work is hand-offs.","The console shows totals."],
+  "History under the row number on the Ledger board (Operations and Audit tabs)",["The claim's notes","My work","The Breakdown popup"],
+  ["A line may have no claim.","My work is hand-offs.","Breakdown shows totals by month and carrier."],
   "The board also has tabs, filters as chips and CSV."],
  [5,46,"Bell: a ledger row was given to you, 'fix by today 6 PM: wrong check date'. What do you do?",
   "Ledger board › Assigned to me: fix the date in the sheet, Sync now, then press Done with what you fixed, before 6 PM",["Press Done first, fix later","Reply on the bell","Fix it tomorrow"],
@@ -644,8 +645,8 @@ addP("Brahmastra Posting ledger","bra-post-board",[
 ]);
 addP("Brahmastra Posting quality","bra-post-quality",[
  [6,50,"You want to know if your posting quality passes this month. Where do you look, and what is the pass mark?",
-  "My quality: quality this month, pass 98%",["My performance, pass 80%","The Ledger board console, pass 95%","Escalation tracker, pass 90%"],
-  ["Posting quality passes at 98%.","The console shows money, not quality.","A poster cannot open it."],
+  "My quality: quality this month, pass 98%",["My performance, pass 80%","The Ledger board cards, pass 95%","Escalation tracker, pass 90%"],
+  ["Posting quality passes at 98%.","The cards count ledger rows and money, not quality.","A poster cannot open it."],
   "My quality also shows posted today against the target and lines to fix or rebut."],
  [6,50,"My quality shows 97.2% with 2 rework lines open. What do you do?",
   "Rebut the wrong ones in time, and fix and press Fixed it on the right ones; avoid fatal errors, which cut most",["Nothing: Fixed it raises the score","Ask for a lower pass mark","Delete the lines"],
@@ -729,5 +730,16 @@ addP("Brahmastra Posting quality","bra-post-perf",[
   "Today's ledger rows carry your own Emp ID and are synced with no Problem left",["You pressed Completed on one claim","You read the bell","You downloaded the CSV"],
   ["Ledger rows count, not one claim.","Reading is not enough.","The CSV is a copy."],
   "Also: no hand-off past its TAT without a choice, and Waiting on client chased."]
+]);
+/* page 2.246.0 (23 December 2026): the Ledger board is client wise, with cards, filters, then the rows */
+addP("Brahmastra Posting ledger","bra-post-board",[
+ [5,45,"You post for three clients. You open the Ledger board. What do you see first, and how do you get to client B's charge backs?",
+  "A list of your clients: open client B, then click the Charge backs card",["All three clients' rows mixed in one list","The console on top, then its Charge backs box","Nothing until you pick a month in the cloud"],
+  ["Since page 2.246.0 each client's ledger opens on its own.","The console is gone: cards took its place.","Brahmastra lists your clients' ledgers for you."],
+  "With one client its ledger opens at once. A card is a filter, and its count follows the other filters."],
+ [5,45,"On client B's ledger you want the net posted by month and the top carriers. Where do you find them?",
+  "Breakdown, next to Download CSV",["The Payments posted card","More filters › Posted month","Live"],
+  ["A card filters the rows; it has no months.","That filter picks one month; it does not total them.","Live is a team lead page of who is working now."],
+  "The months, top carriers and payment status are in the Breakdown popup only."]
 ]);
 })();

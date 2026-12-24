@@ -10,7 +10,7 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 23 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 24 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D="2026-12-22"; /* lessons last changed on 22 December 2026 */
 const DN=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
@@ -42,8 +42,8 @@ const L={d:"bra-ps-day",f:"bra-ps-floor",h:"bra-ps-handoffs",g:"bra-ps-ledger",r
 [7,2,1,"h","Clear a 'Supervisor review: amounts' hand-off: check the EOB, tick I checked the amounts, write a comment, then complete it or send it for assistance."],
 [8,2,0,"f","Put a past-TAT hand-off on hold with Can't close yet (why, and a date up to 30 days) and take the hold off with Clear hold."],
 [9,3,1,"fs","Explain backups: a hand-off goes to the person, else backup 1, else backup 2 (whoever is active first); backup 2 needs a backup 1; backups see the whole client queue and may assign, close and open its claims."],
-[10,4,1,"g","Open the right Posting ledger (client and month) on the Ledger board and read its console, filters, counts, In AR inventory column and line History."],
-[11,4,1,"g","Use the board tabs (All rows, Supervisor review, Sent to AR, Sent to client, Closed, Needs fixing) and know when tick boxes show."],
+[10,4,1,"g","Open the right client's Posting ledger on the Ledger board (from the client list when you have more than one client) and read its cards, filters, Breakdown, In AR inventory column and line History."],
+[11,4,1,"g","Use the ledger cards (All rows, Payments posted, Charge backs, Supervisor review, Sent to AR, Sent to client, Closed, Needs fixing; a card is a filter) and know when tick boxes show."],
 [12,4,1,"g","Know the closing checks of a Posted - closed row and what a failed check does: Kept open, or Supervisor review when only the sums are off."],
 [13,4,1,"g","Know the ledger never closes an AR claim: a passing row, or your Close, marks it Posted · pending AR review to close, and the AR biller closes it."],
 [14,4,1,"g","Clear EOB missing on a Denial row: the EOB goes in the client's EOB folder with the Claim # in the file name, then Sync now."],
@@ -57,25 +57,27 @@ const L={d:"bra-ps-day",f:"bra-ps-floor",h:"bra-ps-handoffs",g:"bra-ps-ledger",r
 [22,8,1,"u","Score an audit: a line is 100% minus its Yes weights, any fatal error makes it 0%, FYI takes nothing; a check is the average of its lines; quality is the average line score, pass 98%."],
 [23,8,1,"u","Know the sample and who audits: the poster's stage share counted on checks, plus payers with a recent error; the client's posting supervisor, a team lead or the admin; never your own posting."],
 [24,8,1,"u","Run rework and rebuttals: the poster fixes and clicks Fixed it; a rebuttal within 48 working hours comes to you; Agree takes the error off, Disagree keeps it, always with why."],
-[25,9,1,"p","Read and fill the Posting Stack on Dashboard › Team status & Stack Rank: a poster out of 35 (Stack 5 at 95.51%), a team lead out of 50; type PKT, Team player and the quality fallback for your people; a posting manager locks the month."],
+[25,9,1,"p","Read and fill the Posting Stack on Reports › People - Stack Rank (the posting Team status & Stack Rank): a poster out of 35 (Stack 5 at 95.51%), a team lead out of 50; type PKT, Team player and the quality fallback for your people; a posting manager locks the month."],
 [26,10,1,"p","Set targets: the client's Payment posting $ target (a change needs a comment) and each poster's usual and day's $ target on Manage › Team › Targets, with a comment (empty = usual, 0 = nothing that day, inflow Split); never your own; Brahmastra never makes up a target."],
-[27,11,1,"fp","Use your pages: Live (Out today, Share out), Dashboard › Team status & Stack Rank (one row a poster), Desk dashboard, and the Coaching card."],
-[28,11,0,"p","Use Compare with on Team status & Stack Rank (Last week, Last month, Pick month, Custom dates), the Day summary posting table and the Monday digest line when posting quality is under 98%."],
-[29,12,0,"s","Keep the Payment posting line on RACI: A is the desk team lead with up to two backups, R comes from Shastra (Edit, Back to Shastra); read its missed tasks."],
+[27,11,1,"fp","Use your pages: Live (Out today, Share out), Reports › People - Stack Rank (Team status & Stack Rank, one row a poster), the Team numbers box over the desk list, and the Coaching card."],
+[28,11,0,"p","Use Compare with on Reports › People - Stack Rank (Last week, Last month, Pick month, Custom dates), the Day summary posting table and the Monday digest line when posting quality is under 98%."],
+[29,12,0,"s","Keep the Payment posting line on RACI (Reports › RACI): A is the desk team lead with up to two backups, R comes from Shastra (Edit, Back to Shastra); read its missed tasks."],
 [30,12,0,"p","Read the SLA scorecard for your clients, the Payment Posting card and the Escalations KPI (green at 0, red at 1 or more)."],
 [31,12,0,"u","Know Sasha's Third Eye gives a posting lead Quality only, for their own work: trends, repeat errors and category charts are there, not in Where it stands."],
 [32,13,0,"t","Give and run team tasks for work that is not a claim (an ERA batch, a client list) with scope Payment posting."],
 [33,14,0,"t","Log a client escalation with every field, give the 24-hour reason and expected close date, and close it with Error (Y/N), root cause, corrective and preventive action."],
-[34,15,0,"t","Find the month's Posting production file in Files, and the Posting ledger, Posting QA and EOB folder lines on the client card."],
+[34,15,0,"t","Find the month's Posting production file in Manage › Files, and the Posting ledger, Posting QA and EOB folder lines on the client card."],
 [35,16,0,"s","Keep the team right: Sync from Purview Shastra on Manage › Team; know that taking someone off a client takes away their access."],
 [36,16,0,"t","Write desk comment templates For: Posters in Manage › Note templates."],
 [37,17,1,"h","Understand what comes from AR: Need to Post / Posting Correction hand-offs, the hourly return when AR notes or the EOB are missing, and claims given to an AR person leaving the desk."],
 [38,17,1,"h","Work a Posting-closed claim an AR team lead returned with Where is the error? = Payment posting: a pending hand-off on your desk with the client's TAT and the note."],
-[39,0,1,"s","Name your limits: no Turn Live, imports or stack unlock (admin), no Return to biller, exclude or reopen from Claims, no Needs attention or allocation, no audit of your own posting, no stack lock (posting manager)."],
+[39,0,1,"s","Name your limits: no Turn Live, imports or stack unlock (admin), no Return to biller, exclude or reopen from Claims, no Inventory & allocation or AR's own pages, no audit of your own posting, no stack lock (posting manager)."],
 [40,18,0,"s","Check a posting client is ready: the posting person and backups, the TAT, the $ target, this month's Posting ledger, its mode and the EOB folder."],
-[41,0,1,"d","Find every page on a posting lead's bar: RACI, SLA, Sasha's Third Eye, Live, Dashboard, Payment posting, Claims, Audit, Work (Team tasks, Escalation tracker, Files), Workflow and Manage (Team, Note templates, Clients & locations)."],
+[41,0,1,"d","Find every page on a posting lead's bar: Payment posting first, then Work (Needs attention, Claims, Escalation tracker), Audit, Live, SLA, Reports (People - Stack Rank, Sasha's Third Eye, Client 360 report, RACI) and Manage (Team, Note templates, Clients & locations, Files); Workflow is the side tab above Feedback."],
 [42,1,0,"d","Start the day from the 08:30 IST past-TAT email and the 10:00 IST reminder of open tasks and the claims AR sent to your desk."],
-[43,18,0,"s","Use the Workflow tab: a chart for each client you are set on, only your part of the work; green is your step; it follows the client card."]
+[43,18,0,"s","Use the Workflow side tab (right edge, above Feedback): a chart for each client you are set on, only your part of the work; green is your step; it follows the client card."],
+[44,1,1,"d","Run Needs attention for your desk: Claims (Past TAT, Almost due, Chase the client, Open now, and Needs you now), Team tasks and Day summary."],
+[45,11,0,"p","Use what every team lead has: the scope switch on Stack Rank, Live and Audit when your people work in more than one scope, Expand all and Collapse all, and Reports › Client 360 report for your own clients."]
 ].forEach(x=>BRAHMASTRA_COMPETENCIES.push({id:"POSTSUP-"+K[x[1]]+"-"+String(x[0]).padStart(2,"0"),track:"postsup",area:A[x[1]],critical:!!x[2],l:x[3].split("").map(k=>L[k]),canDo:x[4]}));
 
 /* the track: modules and lessons in work-day order */
@@ -85,33 +87,34 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
  modules:[
 {id:"bra-ps-a",short:"Brahmastra Posting lead desk",title:"Your bar, the morning check and the floor",blurb:"The pages a posting lead has, the desk cards and TAT, the morning emails, Live, Share out, assigning, holds and backups.",lessons:[
  {id:"bra-ps-day",title:"Your bar and your morning desk check",upd:DN,
-  keywords:["posting team lead","posting supervisor","posting lead menus","raci","sla","third eye","dashboard","payment posting tab","audit posting","team tasks","escalation tracker","files","note templates","clients & locations","claims tab","08:30 email","10:00 reminder","past tat","hide claims waiting on the client","desk filters","download csv"],
-  line:"A posting lead's bar: RACI, SLA, Sasha's Third Eye, Live, Dashboard, Payment posting, My tasks (when given one), Claims, Audit (the Posting audit), then Work (Team tasks, Escalation tracker, Files; AR audit only when you are an AR QA person), Workflow and Manage (Team, Note templates, Clients & locations).",
+  keywords:["posting team lead","posting supervisor","posting lead menus","raci","sla","third eye","reports","needs attention","payment posting tab","work menu","audit posting","team tasks","escalation tracker","files","note templates","clients & locations","claims tab","08:30 email","10:00 reminder","past tat","hide claims waiting on the client","desk filters","download csv"],
+  line:"A posting lead's bar (page 2.250.0): Payment posting first, then Work ▾ (Needs attention, Claims, Escalation tracker, My tasks when given one), Audit (the Posting audit), Live, SLA, Reports (People - Stack Rank, Sasha's Third Eye, Client 360 report, RACI) and Manage ▾ (Team, Note templates, Clients & locations, Files).",
   body:[
-   "**Your bar.** RACI first, then SLA, Sasha's Third Eye, Live, Dashboard, Payment posting (the desk tab), Claims and Audit. Audit on a posting lead's bar opens the Posting audit, not AR's. AR audit shows under Work only when you are picked as a client's AR QA person or saved as A, C or I on the RACI tab. You have no Needs attention and no Inventory & allocation: those are AR pages.",
-   "**Live and Workflow (page 2.243.0, page 2.238.0).** **Live** is its own tab, as AR has: your posters right now (it was Dashboard › Floor now; a posting SME has no Live tab). Your Dashboard has two tabs: Team status & Stack Rank, and Desk dashboard. **Workflow** shows how the work runs for each client you are set on.",
+   "**Your bar (pages 2.248.0 and 2.250.0).** Since 23 December 2026 every team lead has the same tabs, dashboards and reports, filled with their own people. For a posting lead the desk comes first: **Payment posting**, then **Work ▾** (Needs attention, Claims, Escalation tracker), **Audit**, **Live**, **SLA**, **Reports** and **Manage ▾**. Claims is inside Work: it is AR's list, and you need it little. Audit opens the Posting audit, not AR's; it shows AR on a scope switch only when you are picked as a client's AR QA person or saved as A, C or I on its RACI. You still have no Inventory & allocation, From ledger, repeat denials, TFL / AFL or SAAG reference: those are AR's own pages.",
+   "**Needs attention (page 2.248.0).** Work › Needs attention is yours now, for your own desk. **Claims**: the cards Past TAT, Almost due (under a few hours left), Chase the client (no answer in 3 working days) and Open now, and **Needs you now** (past the TAT, almost due, the client to chase, returned again and again). **Team tasks**: the tasks you give or get. **Day summary**: how the day went. AR's lists (sent back to AR, repeat denials, TFL) stay AR's.",
+   "**Live, Reports and Workflow.** **Live** is its own tab (page 2.243.0; it was Dashboard › Floor now): your posters right now. There is no Dashboard tab now (page 2.248.0): Team status & Stack Rank is **Reports › People - Stack Rank**, and the Desk dashboard is the **Team numbers** box over the desk list. **Workflow** is the side tab on the right edge, above Feedback (page 2.247.0): how the work runs for each client you are set on.",
    "**The morning emails.** The past-TAT email for Payment posting comes at 08:30 IST, Monday to Friday (Shastra holidays left out). At 10:00 IST each supervisor gets one reminder with the team tasks they gave or got and, for a posting lead, the claims AR sent to the desk on their clients (open, past TAT, due in the next 4 hours, on hold). The bell and the red bar on other pages also open the desk.",
-   "**The desk cards.** Payment posting › Desk list shows every hand-off of the clients you lead or back up. Cards: Open, Past TAT, On hold, Done, Within TAT and Waiting on client. A card filters the list. The client filter and the Sent to the desk dates (All time, Today, This week, This month, Custom: the day the biller saved the entry) narrow the cards too. The list comes 500 rows a page with Prev and Next, and the counts on top always count every row.",
+   "**The desk cards.** Payment posting › Desk (the desk list) shows every hand-off of the clients you lead or back up. Cards: Open, Past TAT, On hold, Done, Within TAT and Waiting on client. A card filters the list. The client filter and the Sent to the desk dates (All time, Today, This week, This month, Custom: the day the biller saved the entry) narrow the cards too. The list comes 500 rows a page with Prev and Next, and the counts on top always count every row.",
    "**Past TAT.** Each hand-off has the client's Payment posting TAT in working hours (24 to start; Saturday and Sunday not counted). Past TAT rows are on top in red. A row on hold goes after the rest and is not counted or shown red as past the TAT. **Hide claims waiting on the client** takes those out of Open and of the Past TAT count, so you see the real late ones.",
    "**Filters and CSV.** Payer, Provider, Patient, Claim # / account, Assigned to (or nobody); More filters: Location, AR status (SAAG), AR action, Sent by, Balance from / to. The counts, pages and Download CSV follow them. The CSV has the production file's columns, then Desk status, Sent by (AR), Sent at (IST), TAT, TAT due, Within TAT, AR SAAG and AR note.",
    "**No claim-count target.** Only AR has a claim-count target. Posting hand-offs work to the TAT, and each poster works to a $ posted a day target.",
    "**Claims.** The Claims tab lists the claims that were ever sent to the Payment posting desk, and every claim of a client you are responsible for. Search and filter it, and open a claim to read its details and history. A claim the AR team lead gave to an AR person is hidden until it comes to the desk again. Claims is for reading: you cannot exclude, reprioritise, reopen or Return to biller there. To act on a hand-off, use Payment posting."
   ],
-  remember:"Bar: RACI, SLA, Third Eye, Live, Dashboard, Payment posting, Claims, Audit; Work, Workflow and Manage. 08:30 IST past-TAT email, 10:00 IST reminder. Cards follow the filters; counts count every row. Hide claims waiting on the client shows the real late ones. TAT in working hours.",
-  source:S("app/app.jsx (navFor) and docs/rules/04-desks-posting-submission-rejections.md (Past TAT inside the tabs, Filters, Download CSV), 05 (Daily task reminder) and 07 (who audits)")},
+  remember:"Bar: Payment posting, Work (Needs attention, Claims, Escalation tracker), Audit, Live, SLA, Reports, Manage (Files). Workflow = side tab. 08:30 IST past-TAT email, 10:00 IST reminder. Cards follow the filters; counts count every row. Hide claims waiting on the client shows the real late ones. TAT in working hours.",
+  source:S("app/app.jsx (navFor, DeskAttention) and docs/rules/02 (Same in every scope), 04-desks-posting-submission-rejections.md (Past TAT inside the tabs, Filters, Download CSV), 05 (Daily task reminder) and 07 (who audits)")},
  {id:"bra-ps-floor",title:"Live, assigning, holds and backups",upd:DN,
-  keywords:["live","floor now","out today","share out","working idle out not started","coaching card","team status","assign","assign all to","someone was just given it","can't close yet","clear hold","30 days","desk dashboard","needs you now","backup 1","backup 2","posting person","whole queue"],
-  line:"Live (its own tab since page 2.243.0; it was Dashboard › Floor now) shows who is working, idle, out or not started; there you mark someone Out today and Share out their open desk claims. Your Dashboard has Team status & Stack Rank and Desk dashboard.",
+  keywords:["live","floor now","out today","share out","working idle out not started","coaching card","team status","assign","assign all to","someone was just given it","can't close yet","clear hold","30 days","team numbers","desk dashboard","needs you now","backup 1","backup 2","posting person","whole queue"],
+  line:"Live (its own tab since page 2.243.0; it was Dashboard › Floor now) shows who is working, idle, out or not started; there you mark someone Out today and Share out their open desk claims. The Team numbers box over the desk list counts what came in and went out.",
   body:[
    "**Live.** Each poster is working, idle, out or not started, with their open desk claims and past due, and the claims nobody has been given yet. **Out today** takes a reason. **Share out** gives an absent poster's open desk claims to the client's posters who are in today, the same number each, the oldest due first; each claim's history and each receiver get a line.",
-   "**Coaching card.** Click a name on Live, or Coaching card on Team status & Stack Rank: the last 30 days ($ posted a day against the target, quality, returns, desk work, attendance) and 1:1 notes (1:1, praise, concern, goal). It is never shown to the poster.",
-   "**Desk dashboard.** The second Dashboard tab, for the dates and client you pick. Cards: Received (sent to Payment posting), Posted (with the $ balance posted and how many went back to AR), Within TAT (and the average working hours to complete) and Open now (past TAT and needed assistance). Then By day, By person, By client, **Needs you now** (past the TAT, under a few hours left, the client not answered in 3 working days, returned many times), why claims needed AR's help and from which biller. Done work stays counted here even after a client is started fresh.",
+   "**Coaching card.** Click a name on Live, or Coaching card on Reports › People - Stack Rank: the last 30 days ($ posted a day against the target, quality, returns, desk work, attendance) and 1:1 notes (1:1, praise, concern, goal). It is never shown to the poster.",
+   "**Team numbers (page 2.250.0).** The desk list and its dashboard are one page now. Over the list, the **Team numbers** box gives, for the dates you pick and the client picked in the list: Received, Posted, Within TAT, the average working hours and Back to AR. **By day, person, client ▾** opens the rest: By day, By person, By client, why claims needed AR's help and from which biller. **Needs you now** is on Work › Needs attention. Old links to the Desk dashboard still work.",
    "**Assigning.** The lead or a backup gives a hand-off to a person of the Payment posting desk who works that client. The list offers only those people and the server refuses anyone else. Tick claims and use **Assign all to** for many: it offers only the people every ticked claim can go to. If two people give the same hand-off at once, the second is told who was just given it.",
    "**Can't close yet.** On a row past its TAT, a team lead with edit access to the client gives why and an expected close date (up to 30 days). No reminders until that date; then it is back, marked past the expected date. **Clear hold** undoes it. A poster cannot hold a claim.",
    "**Backups 1 and 2.** On the client card each desk has a person and up to two backups; backup 2 needs a backup 1. A hand-off goes to the person, else backup 1, else backup 2 (whoever is active first). The person and both backups see the client's whole queue and its count, and may assign, close and open its claims, and they get the bells for rows done and late rows. On amounts that do not add up, the person and backup 1 may tick I checked the amounts and post; backup 2 with a poster's role sends the hand-off to supervisor review instead. A backup with a poster's role still cannot decide ledger rows or audit: that needs a posting supervisor."
   ],
   remember:"Live: Out today with a reason, then Share out (even split, oldest due first). Coaching card: never shown to the poster. Assign only to posters of that client. Can't close yet: why + date up to 30 days. Person, else backup 1, else backup 2.",
-  source:S("docs/rules/04 (Posting team performance, Live, Assigning within the desk, Past TAT) and 01 and 03 (backups), app/app.jsx (PLEAD_TABS, PostLivePage)")}
+  source:S("docs/rules/02 (Same in every scope: the desk page is one page) and 04 (Posting team performance, Live, Assigning within the desk, Past TAT) and 01 and 03 (backups), app/app.jsx (DeskDashboard, PostFloorNow)")}
 ]},
 {id:"bra-ps-b",short:"Brahmastra Posting lead hand-offs",title:"Hand-offs that need you",blurb:"Supervisor review: amounts, the desk choices, a balance left, refusals, and what comes to the desk from AR.",lessons:[
  {id:"bra-ps-handoffs",title:"Amounts reviews, desk choices and claims from AR",upd:D,
@@ -130,20 +133,20 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   source:S("docs/rules/04 (Posting a balance left, Desk choices, No notes no desk, Given to AR), 07 (Amounts that do not add up) and 09 (Return to biller)")}
 ]},
 {id:"bra-ps-c",short:"Brahmastra Posting lead ledger",title:"The Ledger board and Supervisor review",blurb:"Finding the ledger, the closing checks, Test mode, the EOB folder, deciding Supervisor review rows, giving rows to fix and Return to poster.",lessons:[
- {id:"bra-ps-ledger",title:"The Ledger board, closing checks, Test mode and the EOB folder",upd:D,
-  keywords:["ledger board","posting ledger","client month","console","payments posted","charge backs","net posted","in ar inventory","line history","board tabs","tick boxes","closing checks","kept open","posted pending ar review to close","already with ar to close","test mode","turn live","150 rows","eob folder","eob missing","sync now","locked columns","row id","emp id"],
-  line:"Payment posting › Ledger board: pick the client's Posting ledger (client · month). The badge says Test mode or Live. Read the console, the tabs and each row's Brahmastra result.",
+ {id:"bra-ps-ledger",title:"The Ledger board, closing checks, Test mode and the EOB folder",upd:DN,
+  keywords:["ledger board","posting ledger","client list","ledger cards","breakdown","payments posted","charge backs","net posted","in ar inventory","line history","tick boxes","closing checks","kept open","posted pending ar review to close","already with ar to close","test mode","turn live","150 rows","eob folder","eob missing","sync now","locked columns","row id","emp id"],
+  line:"Payment posting › Ledger board: with more than one client, start on the client list and open one client's ledger. The badge says Test mode or Live. Read the cards, the filters and each row's Brahmastra result.",
   body:[
-   "**The board.** The Posting page lists only Posting ledgers. A console on top: Payments posted, Charge backs, Net posted, Posted, Resolved, net by month and top carriers (each is a filter). Filters as chips: result, next step, reason, patient, payer, In AR inventory, location, worked by; More filters: supervisor decision, AR / TL answer, has a problem, assigned to, assignment open / done / late. The row and claim counts are in a line on top. CSV has the filtered rows. **History** under a row number shows the line's Operations and Audit, even with no AR claim.",
-   "**Tabs.** All rows, Supervisor review, Sent to AR, Sent to client, Closed, Needs fixing. Tick boxes show only on rows you can act on (Kept open, To check, On hold, and review rows); when none show, a line says why, and Test mode is one reason.",
+   "**The board (page 2.246.0).** The Posting page lists only Posting ledgers. With more than one client you start on a **client list**: each client's ledger, rows, Supervisor review, Needs fixing and last read, clients with work waiting first. Open one client's ledger at a time; the Client box switches and the filters start clean (with one client it opens at once). The console is gone: its months, top carriers and payment status are in the **Breakdown** popup. Filters as chips: result, next step, reason, patient, payer, In AR inventory, location, worked by; More filters: supervisor decision, AR / TL answer, has a problem, assigned to, assignment open / done / late. The row and claim counts are in a line on top. CSV has the filtered rows. **History** under a row number shows the line's Operations and Audit, even with no AR claim.",
+   "**Cards.** One row of cards takes the place of the tabs and the count badges: All rows, Payments posted, Charge backs, Supervisor review, Sent to AR, Sent to client, Closed, Needs fixing. A card the client's process does not use is not shown. A card is a filter, and its count follows the other filters. Tick boxes show only on rows you can act on (Kept open, To check, On hold, and review rows); when none show, a line says why, and Test mode is one reason.",
    "**Closing checks of Posted - closed.** The claim found once; Check / EFT #, Check / EFT date and Posted date filled and not in the future; Paid 0 or more and not over Allowed; Billed - Paid - Adjustment - Write-off - Patient resp = $0.00; Patient resp = Deductible + Co-insurance + Co-pay; no repeated Check / EFT # on the claim; Billed the same as Brahmastra's. A failed check is Kept open with the problem in the row. A row whose only problems are the sums goes to Supervisor review instead. A charge back on Posted - closed says to pick Posted - balance left.",
    "**The ledger never closes an AR claim.** A passing Posted - closed row (or your Close) marks the claim 'Posted · pending AR review to close'; the row says 'Posted: AR to review and close'. The AR biller checks every CPT and closes it, or keeps it open with a reason. A second posted row for the same claim is 'Already with AR to close' and does nothing. The desk's Completed still closes the claim.",
    "**Test mode or Live.** A new ledger is in Test mode: each row shows what Brahmastra would do and nothing changes in AR. Your actions on it are refused: 'This ledger is in Test mode: nothing changes in AR until the admin turns it Live.' Only the admin turns it Live, with a note. Live acts on 150 rows a sync. Next month's ledger is made on the 1st in the same mode.",
    "**The EOB folder.** Denial rows need their EOB in the client's EOB folder (Production › Payment posting › EOB; on the board: EOB folder, Copy EOB path) with the Claim # in the file name. Until a file is found the row says EOB missing with a red tag, a chip 'EOB missing: N' filters them, and your action on that row is skipped. With the file, the note to AR carries the EOB link. Nothing is uploaded into Brahmastra.",
    "**Sheet rules.** The team types in the sheet with the dropdowns and Emp IDs only. Nobody types in the purple Brahmastra columns, the Supervisor columns or Balance left: you decide only in Brahmastra. A row is known by its Row ID, so sorting is safe. A deleted row undoes nothing; team leads hear of it. Brahmastra reads every 2 minutes, or on Sync now (at most every 20 seconds); one sync of a ledger runs at a time, so a second says busy. Last month's ledger is read for the first 5 days."
   ],
-  remember:"Pick client · month. Console, tabs, chips, History. Posted - closed must balance to $0.00; sums only = Supervisor review. The ledger never closes an AR claim. Test mode refuses your actions; only the admin turns Live. Denial = EOB in the EOB folder with the Claim # in the name. Decide only in Brahmastra.",
-  source:S("docs/rules/04 (Ledgers, closing checks, Ledger page and AR, Denial EOB folder, Locked columns, NAEC console) and 07 (EOB, Files table), worker.js (ledger.decide)")},
+  remember:"Client list, then one client's ledger. Cards, filters, Breakdown, History. Posted - closed must balance to $0.00; sums only = Supervisor review. The ledger never closes an AR claim. Test mode refuses your actions; only the admin turns Live. Denial = EOB in the EOB folder with the Claim # in the name. Decide only in Brahmastra.",
+  source:S("docs/rules/04 (Ledgers, closing checks, Ledger page and AR, Denial EOB folder, Locked columns, Ledger page: client wise, cards, filters, then the rows) and 07 (EOB, Files table), worker.js (ledger.decide)")},
  {id:"bra-ps-review",title:"Supervisor review: deciding rows",upd:D,
   keywords:["supervisor review","action box","as the poster said","send to ar","send to client","close no help needed","comment","do each row's action","one button for all","skipped list","reopened by the payment posting supervisor","need ar assistance","need client assistance","denial","posted - balance left","credit / overpayment"],
   line:"Rows the poster sends on (Need AR assistance, Need client assistance, Denial, Posted - balance left, Credit / overpayment) wait in Supervisor review once their checks pass. You pick an Action and write a comment on each.",
@@ -186,39 +189,41 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   source:S("docs/rules/07 (The posting audit, check-wise; Drishti and Sasha's Third Eye) and 04 (Posting audit, check-wise), worker.js (PQA_CATS, pqa.save, pqa.verdict)")},
  {id:"bra-ps-reports",title:"Team status & Stack Rank, targets by day and SLA",upd:DN,
   keywords:["team status & stack rank","team status","manage team targets","usual target","target for the day","inflow split","target comment","compare with","$ target","$ posted","attainment","poster's own target","set target","client target","posting stack","poster stack","team lead stack","out of 35","out of 50","pkt","team player","quality fallback","lock","unlock","team compare","day summary","monday digest","sla","escalations kpi","threshold 0"],
-  line:"Dashboard › Team status & Stack Rank (one page since page 2.243.0): one filter bar and one row a poster: rank, Stack and total, then the work for the dates picked ($ target, $ posted, lines, attainment, desk work, quality, floor time, attendance, escalations, your comment), then the month's points and the cells you type. CSV, Download Excel and suggestions for 1:1s.",
+  line:"Reports › People - Stack Rank holds the posting Team status & Stack Rank (one page since page 2.243.0; under Reports since page 2.248.0): one filter bar and one row a poster: rank, Stack and total, then the work for the dates picked ($ target, $ posted, lines, attainment, desk work, quality, floor time, attendance, escalations, your comment), then the month's points and the cells you type. CSV, Download Excel and suggestions for 1:1s.",
   body:[
-   "**Targets (2.218.0).** The client's Payment posting target is $ posted a day, each person. While it is missing, the client card and the desk's Where it stands page show **Set target**; the desk's supervisor on the client, a team lead of the client, or the admin types it, and changing it later needs a comment. A poster's own target is set on **Manage › Team › Targets** (the change link on Team status & Stack Rank opens it): a usual $ a day from a picked day, and a target for one day (or each working day up to an Until date) when the inflow changes. Type the inflow, tick who works it and press Split to share it by their usual targets. Empty goes back to the usual target; 0 means nothing is expected that day. A comment is a must, every change is kept in History, nobody sets their own, and a month whose stack is locked is refused. Brahmastra never makes up a target.",
+   "**Targets (2.218.0).** The client's Payment posting target is $ posted a day, each person. While it is missing, the client card and the desk's Where it stands page show **Set target**; the desk's supervisor on the client, a team lead of the client, or the admin types it, and changing it later needs a comment. A poster's own target is set on **Manage › Team › Targets** (the change link on People - Stack Rank opens it): a usual $ a day from a picked day, and a target for one day (or each working day up to an Until date) when the inflow changes. Type the inflow, tick who works it and press Split to share it by their usual targets. Empty goes back to the usual target; 0 means nothing is expected that day. A comment is a must, every change is kept in History, nobody sets their own, and a month whose stack is locked is refused. Brahmastra never makes up a target.",
    "**Posting Stack (poster).** On Team status & Stack Rank, Which stack: Poster stack. The stack is always the whole month the dates end in; picking a Month sets the dates. Out of 35. Productivity 10 (Paid on ledger rows with the poster's Emp ID against Expected: the sum of the poster's days' targets on the days present, a half day counting half; with none set on Manage › Team, the poster's own or the client's $ target), Quality 10 (the posting audit's average line score), Attendance 10, Others 5 (late login 1, breaks over 1, Team player 1, PKT 2). Time on floor is scored but not added. Stack 5 at 95.51% and above, 4 at 90.51%, 3 at 85.51%, 2 at 80.51%, 1 at 75.51%, else 0.",
    "**What you type.** PKT, Team player and the quality fallback (only when none of that poster's lines was audited in the month), for the people who report to you. An empty PKT counts 0. A posting manager (or the admin) locks the month; only the admin unlocks. A poster sees only their own locked row.",
    "**Team lead stack.** Which stack: Team lead stack. Out of 50, the AR team lead formula, from the posters' rows. A team lead sees their own row once it is locked and never ticks their own.",
-   "**Compare and emails.** Team · compare is no longer on the Payment posting tab (page 2.243.0). On Team status & Stack Rank, **Compare with** gives Last week, Last month, Pick month or Custom dates: each poster's stack and desk work (done, within TAT, past TAT now, back to AR) on one row; the desk columns count every client. The Day summary email has a Payment posting table. The Monday digest adds a line under Needs your attention when posting quality is under 98%.",
+   "**Compare and emails.** Team · compare is no longer on the Payment posting tab (page 2.243.0). On People - Stack Rank, **Compare with** gives Last week, Last month, Pick month or Custom dates: each poster's stack and desk work (done, within TAT, past TAT now, back to AR) on one row; the desk columns count every client. The Day summary email has a Payment posting table. The Monday digest adds a line under Needs your attention when posting quality is under 98%.",
+   "**Every scope the same (page 2.248.0).** Your people sit under their team lead: click a team lead's row, or Expand all and Collapse all. PKT is a yellow cell you type. Someone whose people work in more than one scope gets a scope switch (All my people, AR & EV, Payment posting, Submission) on Stack Rank, Live and Audit; a lead of one scope never sees it. Reports also has Sasha's Third Eye, RACI and the Client 360 report, which opens for your own clients.",
    "**SLA.** The SLA tab is the Drishti scorecard of your clients. Escalations count on the Escalations KPI by department (Payment Posting too): green at 0, red at 1 or more."
   ],
-  remember:"One page: Team status & Stack Rank. Set target while missing; a poster's usual and day's targets on Manage › Team with a comment (empty = usual, 0 = nothing that day). Expected = the sum of the days' targets. Compare with: Last week, Last month, Pick month, Custom. Poster stack /35 (95.51% = 5), team lead /50. You type PKT, Team player, quality fallback; the posting manager locks, the admin unlocks. Escalations KPI: 0 is green.",
-  source:S("docs/rules/02 (Dashboard › Payment posting stack, Targets by day, SLA), 03 (daily targets), 04 (One dashboard: Team status & Stack Rank, Team · compare) and 05 (Escalation tracker SLA)")}
+  remember:"Reports › People - Stack Rank: Team status & Stack Rank on one page. Set target while missing; a poster's usual and day's targets on Manage › Team with a comment (empty = usual, 0 = nothing that day). Expected = the sum of the days' targets. Compare with: Last week, Last month, Pick month, Custom. Poster stack /35 (95.51% = 5), team lead /50. You type PKT, Team player, quality fallback; the posting manager locks, the admin unlocks. Escalations KPI: 0 is green.",
+  source:S("docs/rules/02 (Payment posting stack, Same in every scope, Targets by day, SLA), 03 (daily targets), 04 (One dashboard: Team status & Stack Rank, Team · compare) and 05 (Escalation tracker SLA)")}
 ]},
 {id:"bra-ps-e",short:"Brahmastra Posting lead setup",title:"Tasks, escalations, client setup and your limits",blurb:"Team tasks, the Escalation tracker, Files, Note templates, the client card, RACI, the team list and what a posting lead cannot do.",lessons:[
- {id:"bra-ps-team",title:"Team tasks, escalations, Files and Note templates",upd:D,
+ {id:"bra-ps-team",title:"Team tasks, escalations, Files and Note templates",upd:DN,
   keywords:["team tasks","add task","era batch","scope payment posting","task count","shares","remind","escalation tracker","24-hour reason","expected close date","root cause","corrective action","preventive action","error y/n","files","production file","source brahmastra manual","note templates","for posters","insert a template"],
-  line:"Work › Team tasks › + Add task gives work that is not a claim (an ERA batch, a client list) to your posters, with a TAT and a count.",
+  line:"Work › Needs attention › Team tasks › + Add task gives work that is not a claim (an ERA batch, a client list) to your posters, with a TAT and a count.",
   body:[
    "**Team tasks.** + Add task: the client, received from (Client, Manager or Internal), the scope (Payment posting), the task and a description, the TAT (24 or 72 working hours, other hours, or a date), the count and who does it (split evenly; each share can change, but the shares must add up to the count), and files. Cards: Open, Due in the next 4 hours, Past TAT, Done · 7 days. On a task: Remind, Can't close yet, Edit or reassign, Close the task. People Update with the count done, the status and a comment.",
+   "**Team tasks are on Needs attention (page 2.248.0).** For every team lead, team tasks are a tab of Work › Needs attention, as AR's are.",
    "**Escalation tracker.** Work › Escalation tracker: one register per client. Every field is needed to log one (type, department, client, location, received date, raised by, reported to, responding person, channels, the email subject or a short title, the description, a comment). Open over 24 hours, the row turns red and the team lead gives the reason and the expected close date. To close: Error (Y/N), review date, rework completed, root cause, corrective and preventive action and the close date. Save stays off until everything is there. It counts on the SLA Escalations KPI.",
-   "**Files.** Work › Files: a folder per client per month with Inventory and Production (one file per team: AR, Posting, Submission, Rejections), each row with Source: Brahmastra or Manual. The client card's Files table has the Posting ledger, Posting QA and EOB folder lines, each with Open, Sync now or Copy path; Edit (the admin or the client's team lead) to create a new ledger or select one from the cloud.",
+   "**Files.** Manage › Files (moved from Work, page 2.248.0): a folder per client per month with Inventory and Production (one file per team: AR, Posting, Submission, Rejections), each row with Source: Brahmastra or Manual. The client card's Files table has the Posting ledger, Posting QA and EOB folder lines, each with Open, Sync now or Copy path; Edit (the admin or the client's team lead) to create a new ledger or select one from the cloud.",
    "**Note templates.** Manage › Note templates, For: AR billers / Posters / Submission. A posting team lead writes and changes only their own desk's (For: Posters). Posters use Insert a template under the desk comment box."
   ],
   remember:"Team task: client, scope Payment posting, TAT, count split that adds up, people. Escalation: every field; over 24 hours the team lead gives reason and date; close with Error (Y/N), root cause, corrective and preventive. Files: month folders. Templates For: Posters.",
-  source:S("docs/rules/05 (Team tasks, Escalation tracker), 04 (Files, Note templates for posters) and 07 (Files table on the client card)")},
+  source:S("docs/rules/05 (Team tasks, Escalation tracker), 02 (Same in every scope), 04 (Files, Note templates for posters) and 07 (Files table on the client card)")},
  {id:"bra-ps-setup",title:"The client card, RACI, your team and your limits",upd:DN,
   keywords:["client card","posting person","backups","payment posting tat","daily target","this month's ledger","first month","1st of the month","eob folder","raci","accountable","responsible","back to shastra","missed tasks","manage team","sync from purview shastra","taken off a client","limits","turn live","return to biller","exclude","unlock stack","own posting"],
   line:"Manage › Clients & locations: each client card holds the Payment posting person and up to two backups, the Payment posting TAT in working hours, the $ target, and the Files table with the Posting ledger and the EOB folder.",
   body:[
    "**A posting client is ready when** the posting person and backups are set and active, the TAT is set (24 working hours to start), the $ target is set, this month's Posting ledger is made, its mode is right, and the EOB folder line is there. The admin or the client's team lead makes the first month's ledger on the client card; each month after that is made on the 1st, in the same mode.",
-   "**RACI.** The RACI tab (first on your bar) has one line per desk. For Payment posting, A is the desk team lead on the profile with up to two backups; R is filled from Purview Shastra (the people of that desk who report to A); **Edit** to change it, **Back to Shastra** to fill it again. Missed tasks for posting = hand-offs past their 24-hour TAT, still open or finished late in the last 30 days. Giving out a desk claim offers the R team first, then the team lead and backups, then others of that desk on the client.",
+   "**RACI.** RACI (Reports › RACI since page 2.248.0, for information) has one line per desk. For Payment posting, A is the desk team lead on the profile with up to two backups; R is filled from Purview Shastra (the people of that desk who report to A); **Edit** to change it, **Back to Shastra** to fill it again. Missed tasks for posting = hand-offs past their 24-hour TAT, still open or finished late in the last 30 days. Giving out a desk claim offers the R team first, then the team lead and backups, then others of that desk on the client.",
    "**Your team.** Manage › Team opens on Targets (your posters' $ targets by day); the accounts are on Accounts & sign-in, and **⟳ Sync from Purview Shastra** (at most once every 2 minutes) sits on top. Someone set on a client gets it at once; taking someone off a client takes away their access unless they have it another way.",
-   "**What you cannot do.** Turn a ledger Live or back to Test mode, import, reset or remove past ledgers, or run Names to Emp IDs (the admin). Return to biller, exclude, reprioritise or reopen claims from Claims (AR team leads and up). Needs attention and allocation are AR's. Audit your own posting or judge your own rebuttal. Lock the Posting Stack (a posting manager) or unlock it (the admin). Type decisions in the sheet. Add a note to a Posting-closed claim. Give a hand-off to someone outside the desk or the client. Post a reversal (the practice system). A claim that needs another team's decision, such as a duplicate claim to exclude, goes to AR with Need assistance from AR and a clear comment.",
-   "**Workflow (page 2.238.0).** The Workflow tab has a button for each client you are set on and shows only your part of the work: green is your own step, white someone else's, grey the end; a click opens that page. It follows the client card: change the person, a backup or the scope there and the chart changes."
+   "**What you cannot do.** Turn a ledger Live or back to Test mode, import, reset or remove past ledgers, or run Names to Emp IDs (the admin). Return to biller, exclude, reprioritise or reopen claims from Claims (AR team leads and up). Inventory & allocation and AR's own pages (From ledger, repeat denials, TFL / AFL, SAAG reference) are AR's. Audit your own posting or judge your own rebuttal. Lock the Posting Stack (a posting manager) or unlock it (the admin). Type decisions in the sheet. Add a note to a Posting-closed claim. Give a hand-off to someone outside the desk or the client. Post a reversal (the practice system). A claim that needs another team's decision, such as a duplicate claim to exclude, goes to AR with Need assistance from AR and a clear comment.",
+   "**Workflow (a side tab since page 2.247.0).** The Workflow tab sits on the right edge of every page, just above Feedback, not on the bar. A click opens a panel with a small button for each client you are set on and shows only your part of the work: green is your own step, white someone else's, grey the end; a click opens that page. It follows the client card: change the person, a backup or the scope there and the chart changes."
   ],
   remember:"Ready client: person + backups, TAT, $ target, this month's ledger, mode, EOB folder. RACI: A + 2 backups, R from Shastra. Sync from Purview Shastra on Manage › Team. Limits: no Turn Live, no Return to biller or exclude, no own audit, no stack lock.",
   source:S("docs/rules/03 (RACI, daily targets, backups), 04 (Ledgers), 05 (Straight from Purview Shastra), 01 and 09, docs/brahmastra-feature-checklist.csv (ROST-13, ROST-14)")}
@@ -236,21 +241,21 @@ const M1="Brahmastra Posting lead desk", M2="Brahmastra Posting lead hand-offs",
 
 add(M1,"bra-ps-day",[
  [0,41,"A poster asks you about a claim from last month. It is not on the desk list now. Where can you read it, and what can you do there?",
-  "Claims on your bar: find and open it to read its details and history. You cannot exclude, reopen or Return to biller there",["Claims: open it and press Reopen","Needs attention › Sent back by Posting","Nowhere: a claim off the desk list is gone"],
-  ["Reopen is for AR team leads and up, never a desk lead.","Needs attention is an AR team lead page.","Claims lists the claims ever sent to your desk, and every claim of a client you are responsible for."],
+  "Work › Claims: find and open it to read its details and history. You cannot exclude, reopen or Return to biller there",["Claims: open it and press Reopen","Needs attention › Sent back by Posting","Nowhere: a claim off the desk list is gone"],
+  ["Reopen is for AR team leads and up, never a desk lead.","Sent back by Posting is an AR team lead's list; your Needs attention shows your own desk's urgent claims.","Claims lists the claims ever sent to your desk, and every claim of a client you are responsible for."],
   "A claim the AR team lead gave to an AR person is hidden until it comes to the desk again."],
  [0,41,"It is your first day as a posting team lead. Where do you find the claims AR sent to your desk?",
-  "The Payment posting tab on your bar (Desk list)",["Work › Needs attention","Live","My day"],
-  ["Needs attention is an AR team lead page; a posting lead does not have it.","Live shows who is working now, not the claims AR sent to the desk.","My day is the AR biller's list."],
-  "A posting lead's bar: RACI, SLA, Sasha's Third Eye, Dashboard, Payment posting, Claims, Audit, then the Work and Manage menus."],
+  "Payment posting, the first tab on your bar (its Desk board)",["Work › Claims","Live","My day"],
+  ["Claims is AR's list of claims; you act on hand-offs on the desk.","Live shows who is working now, not the claims AR sent to the desk.","My day is the AR biller's list."],
+  "A posting lead's bar: Payment posting, Work (Needs attention, Claims, Escalation tracker), Audit, Live, SLA, Reports, Manage. Claims went inside Work on page 2.250.0."],
  [0,41,"You want to audit a check a poster posted yesterday. Where do you go?",
-  "Audit on your bar: for a posting lead it opens the Posting audit",["Work › AR audit","Claims › Entries","Sasha's Third Eye"],
-  ["AR audit shows only for someone picked as an AR QA person, and it audits AR work, not posting.","Entries lists AR work entries, not ledger checks.","Third Eye shows quality reports; you do not audit there."],
+  "Audit on your bar: for a posting lead it opens the Posting audit",["Audit, with AR picked on the scope switch","Claims › Entries","Sasha's Third Eye"],
+  ["AR shows on Audit only for someone picked as an AR QA person, and it audits AR work, not posting.","Entries lists AR work entries, not ledger checks.","Third Eye shows quality reports; you do not audit there."],
   "The Posting audit has Where it stands, Check-wise, Rework and Rebuttals."],
  [0,41,"A client sends a new list of 60 lines to post this week. Where on your bar do you give it to posters?",
-  "Work › Team tasks › + Add task",["Work › Escalation tracker","Manage › Note templates","RACI"],
+  "Work › Needs attention › Team tasks › + Add task",["Work › Escalation tracker","Manage › Note templates","Reports › RACI"],
   ["The Escalation tracker is for client complaints, not work to do.","Note templates are comment texts for posters.","RACI says who owns a desk; it does not hand out work."],
-  "Posting team leads have no Needs attention, so Team tasks sit under Work."],
+  "Since page 2.248.0 team tasks are a tab of Needs attention, for every team lead."],
  [0,1,"The 08:30 IST email says 9 posting hand-offs are past TAT for client A. You know 3 of them wait for the client's answer. What do you do first?",
   "Open Payment posting, pick client A and tick Hide claims waiting on the client, so Past TAT shows the 6 real late ones, then chase those",["Mark all 9 Pending so the red goes away","Count all 9 as poster delays in the 1:1","Put all 9 on Can't close yet for 45 days"],
   ["Pending keeps the TAT running; it hides nothing and fixes nothing.","The 3 waiting on the client are not poster delays.","A hold needs a real reason and can be at most 30 days."],
@@ -276,7 +281,7 @@ add(M1,"bra-ps-day",[
   ["Only AR has a claim-count target.","Submission's target is its own; it does not set posting's.","The bell is not a target."],
   "The client card holds the Payment posting $ target."],
  [0,3,"The AR team lead asks what their billers sent your desk on Monday. How do you answer?",
-  "Desk list: Sent to the desk = Custom, Monday, then Download CSV (it has Sent by (AR) and Sent at (IST))",["Read the bell from Monday","Ask each poster","Open Claims and filter by date worked"],
+  "Payment posting › Desk: Sent to the desk = Custom, Monday, then Download CSV (it has Sent by (AR) and Sent at (IST))",["Read the bell from Monday","Ask each poster","Open Claims and filter by date worked"],
   ["The bell is not a full list.","The desk list already has it.","Date worked is not the day the claim was sent to the desk."],
   "The sent date is the day the AR biller saved the entry, so it answers 'what AR sent on Monday'."],
  [0,3,"You want the hand-offs past TAT held by one poster with a balance over $500. What do you do?",
@@ -284,16 +289,16 @@ add(M1,"bra-ps-day",[
   ["The server filters do it, and the CSV follows them.","The list shows it now.","The ledger shows ledger rows, not desk hand-offs."],
   "Filters run on the server, so the counts, pages and CSV follow them."],
  [0,42,"At 10:00 IST an email lists your open team tasks and the claims AR sent to your desk (open, past TAT, due in the next 4 hours, on hold). What do you do with it?",
-  "Open Payment posting and Team tasks and act on Past TAT first, then what is due in the next 4 hours",["Forward it to every poster","Nothing: it is only for managers","Reply to it to close the tasks"],
+  "Open Payment posting and Needs attention › Team tasks and act on Past TAT first, then what is due in the next 4 hours",["Forward it to every poster","Nothing: it is only for managers","Reply to it to close the tasks"],
   ["It shows counts only; act in Brahmastra.","It goes to the supervisor, with managers in CC.","Replying does not change anything in Brahmastra."],
   "The 08:30 IST past-TAT email and the 10:00 IST reminder start a posting lead's day."]
 ]);
 add(M1,"bra-ps-floor",[
  [1,27,"Your manager asks how many hand-offs your desk got this month, how many were posted, and what share was within the TAT. Where do you look?",
-  "Dashboard › Desk dashboard, with this month's dates: the Received, Posted and Within TAT cards, and By client and By person below",["Live","Payment posting › Desk list, counting by hand","Sasha's Third Eye"],
-  ["Live shows each poster right now, not the month.","The desk list shows hand-offs, but the Desk dashboard already counts them.","Third Eye shows quality, not what came in and went out."],
-  "The Desk dashboard also shows Open now, Needs you now, and why claims needed AR's help and from which biller."],
- [1,27,"On the Desk dashboard, which hand-offs are listed under Needs you now?",
+  "The Team numbers box over the desk list: pick this month's dates for Received, Posted and Within TAT; By day, person, client opens the rest",["Live","Counting the desk list by hand","Sasha's Third Eye"],
+  ["Live shows each poster right now, not the month.","The Team numbers box already counts them.","Third Eye shows quality, not what came in and went out."],
+  "Since page 2.250.0 the desk list and its dashboard are one page. By day, person, client also shows why claims needed AR's help and from which biller."],
+ [1,44,"On Work › Needs attention › Claims, which hand-offs are listed under Needs you now?",
   "Past the TAT, with only a few hours left, the client not answered in 3 working days, or returned many times",["Every open hand-off","Only hand-offs nobody has been given","Only rows in Supervisor review"],
   ["Only the urgent ones are listed.","Given or not, an urgent hand-off is listed.","Supervisor review rows are on the Ledger board."],
   "Answer the past-TAT ones first; the rest are on the desk list."],
@@ -302,11 +307,11 @@ add(M1,"bra-ps-floor",[
   ["The claims would breach the TAT.","Share out splits them evenly and keeps the oldest due first.","AR allocation does not hand out desk claims."],
   "Each claim's history and each receiver get a line."],
  [1,27,"At 11 AM you want to see which posters are working, idle, out or not started. Where do you look?",
-  "Live, its own tab on your bar",["SLA","RACI","Dashboard › Desk dashboard"],
-  ["SLA is the client scorecard.","RACI says who owns each desk.","The Desk dashboard counts the dates you pick, not who is working now."],
+  "Live, its own tab on your bar",["SLA","Reports › RACI","The Team numbers box"],
+  ["SLA is the client scorecard.","RACI says who owns each desk.","Team numbers counts the dates you pick, not who is working now."],
   "Live also shows each poster's open desk claims and past due. It was Dashboard › Floor now until page 2.243.0."],
  [1,27,"A poster's $ posted dropped for two weeks. You want facts and notes for a 1:1. What do you open?",
-  "The Coaching card (from the name on Live, or on Team status & Stack Rank): last 30 days, and your 1:1 notes",["My performance","The poster's Settings","Sasha's Third Eye › Production"],
+  "The Coaching card (from the name on Live, or on Reports › People - Stack Rank): last 30 days, and your 1:1 notes",["My performance","The poster's Settings","Sasha's Third Eye › Production"],
   ["My performance is the poster's own page.","Settings holds no performance data.","A posting lead gets Quality only in Third Eye."],
   "The Coaching card is never shown to the poster."],
  [1,4,"You try to give a hand-off to an experienced poster who works another client. The list does not show them. What do you do?",
@@ -406,13 +411,13 @@ add(M2,"bra-ps-handoffs",[
 ]);
 add(M3,"bra-ps-ledger",[
  [3,10,"You need client F's December Posting ledger. Where do you find it?",
-  "Payment posting › Ledger board, then the client · month box (the Posting page lists only Posting ledgers)",["Manage › Team","Claims › Entries","Work › Files › Inventory"],
+  "Payment posting › Ledger board: open client F from your client list (the Ledger box picks the month; the Posting page lists only Posting ledgers)",["Manage › Team","Claims › Entries","Manage › Files › Inventory"],
   ["Team lists people.","Entries are AR work entries.","Inventory holds AR inventory files."],
   "The client card's Files table also has the Posting ledger line with Open and Sync now."],
- [3,10,"Your manager asks how much client F posted this month after charge backs. Where do you read it?",
-  "The console on top of the Ledger board: Payments posted, Charge backs and Net posted",["Compare with on the stack","The bell","SLA scorecard"],
+ [3,10,"Your manager asks how much client F posted this month and how much came back as charge backs. Where do you read it?",
+  "The cards on client F's ledger: Payments posted and Charge backs; Breakdown has the months and top carriers",["Compare with on the stack","The bell","SLA scorecard"],
   ["Compare with compares people, not the ledger money.","The bell holds notices.","SLA is not the posting total."],
-  "Every box and bar of the console is a filter too."],
+  "A card is a filter, and its count follows the other filters. The console is gone since page 2.246.0."],
  [3,10,"You want to see everything that happened to one ledger line: decisions, rows given to fix, returns and audits. What do you open?",
   "History under the row number on the Ledger board (Operations and Audit tabs)",["The claim page in AR only","The sheet's own version history in the cloud","Manage › Team"],
   ["A line may have no AR claim; History works anyway.","The sheet history does not show Brahmastra's steps.","Team lists people."],
@@ -422,9 +427,9 @@ add(M3,"bra-ps-ledger",[
   ["Supervisors get tick boxes on rows they can act on.","A timeout would sign you out.","Sorting is safe: rows are known by Row ID."],
   "Tick boxes show only on rows waiting for you."],
  [3,11,"You want to see only the rows waiting for your decision. What do you click?",
-  "The Supervisor review tab on the Ledger board",["The Closed tab","The Sent to AR tab","Download CSV"],
+  "The Supervisor review card on the Ledger board",["The Closed card","The Sent to AR card","Download CSV"],
   ["Closed rows are done.","Those rows are already sent.","The CSV is a copy, not your work list."],
-  "Tabs: All rows, Supervisor review, Sent to AR, Sent to client, Closed, Needs fixing."],
+  "Cards: All rows, Payments posted, Charge backs, Supervisor review, Sent to AR, Sent to client, Closed, Needs fixing. A card is a filter."],
  [3,12,"A Posted - closed row was Kept open: 'Billed - Paid - Adj - Write-off - Patient resp is not $0.00'. A second row has only a sums problem and sits in Supervisor review. Why the difference?",
   "A row whose only problems are the sums goes to Supervisor review; a row with any other failed check is Kept open",["Kept open rows are older","Supervisor review rows are in Test mode","It is random"],
   ["Age does not decide it.","Test mode is the whole ledger, not one row.","The checks decide it."],
@@ -616,13 +621,13 @@ add(M4,"bra-ps-audit",[
   ["Fixing is rework, not a verdict.","Nothing changes at month end.","You do not press Fixed it."],
   "A rebuttal must come before Fixed it."],
  [6,31,"You want to see which posting error categories keep coming back over months for your team. Where do you look?",
-  "Sasha's Third Eye (a posting lead gets Quality only, for their own work)",["Where it stands","Live","RACI"],
+  "Reports › Sasha's Third Eye (a posting lead gets Quality only, for their own work)",["Where it stands","Live","Reports › RACI"],
   ["Where it stands is kept simple on purpose.","Live is today's floor.","RACI says who owns a desk."],
   "Trends, repeat errors and category charts live in Third Eye."]
 ]);
 add(M4,"bra-ps-reports",[
  [7,25,"Month end: a poster had no lines audited this month, and their Posting stack Quality is empty. What do you do?",
-  "On Dashboard › Team status & Stack Rank (Poster stack), type the quality fallback for them, with PKT and Team player; the posting manager then locks the month",["Type quality over an audited value","Lock the month yourself","Leave PKT empty"],
+  "On Reports › People - Stack Rank (Poster stack), type the quality fallback for them, with PKT and Team player; the posting manager then locks the month",["Type quality over an audited value","Lock the month yourself","Leave PKT empty"],
   ["The fallback is only for no audited lines.","A posting manager or the admin locks.","An empty PKT counts as 0."],
   "Quality, when audited, is the posting audit's average line score."],
  [7,25,"A poster asks why their stack counts out of 35 when floor time is shown. What do you tell them?",
@@ -658,12 +663,12 @@ add(M4,"bra-ps-reports",[
   ["0 means nothing is expected that day.","The client's target is for every poster.","Nobody sets their own target."],
   "Every change is kept in History, with the comment, who and when."],
  [7,27,"Your manager wants each poster's $ target, $ posted, attainment, desk work, quality and floor time for this week. What do you send?",
-  "Dashboard › Team status & Stack Rank, with the dates set, then CSV",["Payment posting › Desk list","Where it stands","RACI"],
+  "Reports › People - Stack Rank (Team status & Stack Rank), with the dates set, then CSV",["Payment posting › Desk","Where it stands","Reports › RACI"],
   ["The desk list has hand-offs only.","Where it stands is about quality.","RACI says who owns a desk."],
   "The same row also has escalations, your comment, the month's points and suggestions for 1:1s."],
  [7,28,"You want to compare your posters' done, within TAT and sent back to AR this week against last week. Where?",
-  "Dashboard › Team status & Stack Rank › Compare with › Last week",["Payment posting › Team · compare","SLA","Ledger board console"],
-  ["Since page 2.243.0 Team · compare is not on the Payment posting tab.","SLA is per client.","The console counts ledger money."],
+  "Reports › People - Stack Rank › Compare with › Last week",["Payment posting › Team · compare","SLA","The Ledger board cards"],
+  ["Since page 2.243.0 Team · compare is not on the Payment posting tab.","SLA is per client.","The cards count ledger rows and money."],
   "Compare with puts each poster's stack and desk work on one row; the desk columns count every client."],
  [7,28,"The Monday digest shows a line under Needs your attention for client H's posting. What is the likely cause?",
   "Posting quality for the client is under 98%",["A poster was late","The ledger is in Test mode","A target is missing"],
@@ -676,7 +681,7 @@ add(M4,"bra-ps-reports",[
 ]);
 add(M5,"bra-ps-team",[
  [8,32,"The client sends an ERA batch of 300 lines to post by Friday, split between three posters. What do you do?",
-  "Work › Team tasks › + Add task: client, received from Client, scope Payment posting, TAT as a date, count 300 split across the three, files",["Log it in the Escalation tracker","Give it as three desk hand-offs","Email the posters"],
+  "Work › Needs attention › Team tasks › + Add task: client, received from Client, scope Payment posting, TAT as a date, count 300 split across the three, files",["Log it in the Escalation tracker","Give it as three desk hand-offs","Email the posters"],
   ["It is work, not a complaint.","A batch is not a claim hand-off.","Email is not tracked."],
   "Track updates, Remind, then close the task."],
  [8,32,"You split a 300-line task as 100, 100 and 90. What happens?",
@@ -692,7 +697,7 @@ add(M5,"bra-ps-team",[
   ["Save stays off until every field is there.","The team lead gives the reason.","It must stay on record."],
   "If the expected date passes, it turns red again for a new date."],
  [8,34,"The account manager asks for client I's Posting production rows for November. Where do you get them?",
-  "Work › Files › client I › November › Production: the Posting file (Source: Brahmastra or Manual)",["Claims › Entries","The bell","Manage › Team"],
+  "Manage › Files › client I › November › Production: the Posting file (Source: Brahmastra or Manual)",["Claims › Entries","The bell","Manage › Team"],
   ["Entries are AR work.","The bell is notices.","Team lists people."],
   "Download the whole month gives one Excel with a tab per team."],
  [8,34,"A poster asks where to save denial EOBs for client I. Where do you point them?",
@@ -706,8 +711,8 @@ add(M5,"bra-ps-team",[
 ]);
 add(M5,"bra-ps-setup",[
  [8,43,"A new posting team lead asks how the work runs for one of their clients and who does each step. What do you show them?",
-  "Workflow on the bar: pick the client; their own step is green, and a click on a box opens that page",["RACI, drawn by hand","The Ledger board console","Sasha's Third Eye"],
-  ["RACI names who owns each desk, not the flow.","The console counts ledger money.","Third Eye is quality."],
+  "The Workflow side tab (right edge, above Feedback): pick the client; their own step is green, and a click on a box opens that page",["Reports › RACI, drawn by hand","The Ledger board cards","Sasha's Third Eye"],
+  ["RACI names who owns each desk, not the flow.","The cards count ledger rows and money.","Third Eye is quality."],
   "Workflow follows the client card and shows team names only, no claims or patients."],
  [8,35,"A new poster joined last week but is not in Brahmastra's people list. What do you do?",
   "Manage › Team › Sync from Purview Shastra",["Add them by hand in RACI","Ask them to sign up","Give them a backup's login"],
@@ -745,6 +750,27 @@ add(M5,"bra-ps-setup",[
   "The admin or the client's team lead, on the client card; later months are made on the 1st, in the same mode",["Any poster","Brahmastra, when a row is typed","The AR biller"],
   ["Posters type rows; they do not make ledgers.","A ledger must exist first.","AR does not make posting ledgers."],
   "A new ledger starts in Test mode."]
+]);
+/* pages 2.246.0 to 2.252.0 (23 December 2026): the same tabs for every team lead, Needs attention for the desk, Client 360 report */
+add(M1,"bra-ps-day",[
+ [0,44,"It is 09:30. You want one place that lists your desk's hand-offs that are past the TAT, almost due, or where the client has not answered in 3 working days. Where do you look?",
+  "Work › Needs attention, its Claims tab",["Manage › Clients & locations","Reports › Client 360 report","Nowhere: Needs attention is only for AR team leads"],
+  ["The client card holds setup, not today's urgent claims.","Client 360 report is the client's pack for the month.","Since page 2.248.0 every team lead has Needs attention, filled with their own desk's claims."],
+  "Its cards: Past TAT, Almost due, Chase the client and Open now, then Needs you now. Team tasks and Day summary are its other tabs."],
+ [0,44,"Needs attention › Claims shows 4 under Chase the client. What does that card count?",
+  "Your desk's hand-offs waiting on the client with no answer in 3 working days",["Claims the client asked AR to fix","Escalations the client logged","Hand-offs nobody has been given"],
+  ["Client requests to AR are AR's list.","Escalations are in the Escalation tracker.","Who has a hand-off is not this card."],
+  "Chase the client, then mark Client answered when the client replies: the claim goes back to Open."]
+]);
+add(M4,"bra-ps-reports",[
+ [7,45,"Most people who report to you post payments, and two work Submission. On Reports › People - Stack Rank, how do you see them all ranked together?",
+  "Pick All my people on the scope switch: everyone is ranked by percentage, as each stack has its own total",["Add their points together by hand","You cannot: Submission people never show for you","Ask the admin to move them to posting"],
+  ["Each stack has its own total; the switch ranks by percentage for you.","Since page 2.248.0 your people show whatever scope they work in.","Nobody needs to move: the switch shows every scope you lead."],
+  "The switch shows only for someone whose people work in more than one scope; it is on Stack Rank, Live and Audit."],
+ [7,45,"The account manager asks for client K's month-end pack. You are the posting team lead of client K. Can you open it?",
+  "Yes: Reports › Client 360 report opens for posting team leads too, for their own clients",["No: it is only for AR team leads","Only the admin can open it","Only from the client's SLA tab"],
+  ["Since page 2.248.0 it opens for the desk and EV team leads too.","Team leads open it for their own clients.","It is its own report under Reports."],
+  "Reports: People - Stack Rank, Sasha's Third Eye, Client 360 report and RACI, the same for every team lead."]
 ]);
 })();
 
