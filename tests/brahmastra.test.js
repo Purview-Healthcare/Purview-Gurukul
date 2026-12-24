@@ -326,6 +326,29 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     && /Fax entry ledger box opens only when that client is picked/.test(L225["bra-submission-soon"]) && /client box on top of the desk is NAEC/.test(L225["bra-submission-soon"]),
     "Submission stays Coming soon (no questions), and its known facts now name PIP required after the steps, productivity never typed, no Upload new submission claims button, and the desk's client box and Fax entry ledger box");
 
+  /* review of the 2.225.0 follow-up (24 December 2026): one test per corrected fact */
+  const rFix = await page.evaluate(() => {
+    const L = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { L[l.id] = [l.title, l.line, l.remember].concat(l.body || [], l.tips || []).join(" "); })));
+    const Q = BRAHMASTRA_QUIZ, pc = (tr, n) => (BRAHMASTRA_COMPETENCIES.find(c => c.track === tr && c.id.endsWith("-" + n)) || {});
+    const obs = Q.filter(q => q.c === "postsup" && /May go to Observation\. What does that mean/.test(q.q));
+    const esc = Q.find(q => q.comp === "SUP-ER-04" && /resolved escalation of one client/.test(q.q)) || {};
+    return { L, ps47: pc("postsup", "47").canDo || "", obs: obs.map(q => ({ correct: q.correct, wrongs: q.wrongs })), esc: [esc.correct || "", esc.ex || ""] };
+  });
+  t.check(/top Posted today card shows only that client's \$ \(on this client\)/.test(rFix.ps47) && /Posted today shows only that client's \$ \(on this client, with no % of target\)/.test(rFix.L["bra-ps-floor"]) && /Not given to anyone counts only that client's claims/.test(rFix.L["bra-ps-floor"])
+    && !/the day's \$ posted stays the person's whole day/.test(rFix.ps47),
+    "posting Live with a client picked: each row keeps the person's whole day, but the top Posted today card shows only that client's $ (page 2.258.0)");
+  t.check(rFix.obs.length === 1 && /give heads up \(feedback within 2 working days\), watch 3 working days, then a one-on-one and 5 working days of Observation/.test(rFix.obs[0].correct) && !rFix.obs[0].wrongs.some(w => /(send|give) a? ?heads up/i.test(w)),
+    "May go to Observation: the next step is the heads up (feedback within 2 working days, 3 days of watching), and no wrong option names the heads up", rFix.obs);
+  t.check(/Heads up from your team lead \(2\.222\.0\)/.test(rFix.L["bra-mystack"]) && /comes to your bell and is kept on your coaching card/.test(rFix.L["bra-mystack"])
+    && /Heads up from your team lead \(2\.222\.0\)/.test(rFix.L["bra-post-perf"]) && /comes to your bell and is kept on your coaching card/.test(rFix.L["bra-post-perf"]),
+    "AR and Posting users learn that a Heads up from the team lead comes to the bell and is kept on the coaching card (2.222.0)");
+  t.check(/^Escalation tracker: pick the client in the client box on top/.test(rFix.esc[0]) && !/filter client/.test(rFix.esc[0]) && /client box sits on top of the cards/.test(rFix.esc[1]),
+    "the Escalation tracker CSV question picks the client in the client box on top, not among the filters (page 2.258.0)", rFix.esc);
+  t.check(/A lead of both desks \(Payment posting & submission\) also sees a client's Fax entry ledger box, only when that client is picked/.test(rFix.L["bra-ps-day"]) && /small button for each client that has one/.test(rFix.L["bra-ps-day"]),
+    "leads of both desks: a client's Fax entry ledger box shows only when that client is picked, with a button per client on All clients (page 2.257.0)");
+  t.check(/shown when due in production within a week \(6 weeks from the start, or the date agreed on Team status\), past it, or \(OJT\) under 80% work or 90% quality/.test(rFix.L["bra-stack"]) && !/due in production 6 weeks from the start, or/.test(rFix.L["bra-stack"]),
+    "Heads up: a Training or OJT row shows only when due within a week, past due, or (OJT) short of 80% / 90%");
+
   /* the Posting user track (22 December 2026): the owner's rules a poster must know */
   t.check(/never closes an AR claim/.test(r["L_bra-post-ledger"]) && /EOB folder/.test(r["L_bra-post-ledger"]) && !/Denial EOBs? folder/.test(r["L_bra-post-ledger"] + r["L_bra-post-board"]) && /Test mode/.test(r["L_bra-post-board"]) && /Supervisor review/.test(r["L_bra-post-board"]) && /cannot decide ledger rows/.test(r["L_bra-post-access"]) && /Allowed = Paid \+ Patient responsibility/.test(r["L_bra-post-complete"]), "Posting lessons: the ledger never closes an AR claim, the EOB folder (not Denial EOBs), Test mode, Supervisor review, a backup cannot decide ledger rows, the amounts check");
   t.check(Object.values(r.qNew).every(n => n >= 1), "questions test Without EOB, Return to biller, rebuttal to the auditor, Audit › Claims, AR backup claim powers and Need Portal Access", r.qNew);
