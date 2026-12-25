@@ -313,6 +313,44 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     t.check(!a.errors.length, "another approval during the quiz: no page errors", a.errors);
     await a.browser.close();
   }
+  /* ── the two Submission certificates: picked from the Brahmastra tiles, taken to a pass with one approval, counted, emailed, printed ── */
+  for (const [id, short, title] of [["submission", "Submission user", "Brahmastra: Submission user"], ["subsup", "Submission supervisor", "Brahmastra: Submission supervisor and team lead"]]) {
+    const a = await C.openCert({ signedIn: false });
+    const acc = Object.assign(C.accessFor(a.g), { trainee: "Asha Rao", once: true, used: false });
+    const p = a.page;
+    await p.evaluate(x => { localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLockRefresh(); showPanel("certPanel"); }, acc);
+    await p.click('#certTiles .certtile[data-t="bra"]'); await p.waitForTimeout(100);
+    const tile = await p.evaluate(b => { const e = document.querySelector('#certBra .certtile[data-bra="' + b + '"]'); return e ? { t: e.querySelector("b").textContent, dis: e.disabled } : null; }, id);
+    t.check(tile && tile.t === short && !tile.dis, short + ": its tile is in the Brahmastra picker and can be started", tile);
+    await p.click('#certBra .certtile[data-bra="' + id + '"]'); await p.waitForTimeout(100);
+    const pane = await p.evaluate(() => { const e = document.querySelector(".certpane:not([hidden])"); return { k: e.dataset.k, text: e.textContent }; });
+    t.check(pane.k === "bra:" + id && /30 scenario questions/.test(pane.text) && /6 of them claim scenarios made fresh each time/.test(pane.text) && /80% or more in total AND 50% or more in every step/.test(pane.text), short + ": the pane says 30 questions, 6 claim scenarios made fresh, and the pass rule (80% and every step 50%)", pane.text.slice(0, 400));
+    const res = await C.takeTest(p, "Asha Rao", "all"); await p.waitForTimeout(800);
+    const qs = await p.evaluate(() => (window.__qs || []).map(q => ({ gen: q.gen || "", area: q.area })));
+    const steps = await p.evaluate(b => BRAHMASTRA_STEPS[b], id);
+    t.check(res.n === 30 && qs.filter(q => q.gen === id).length === 6 && steps.every(s => qs.filter(q => q.area === s).length >= 2), short + ": the paper is 30 questions, 6 of them fresh claim scenarios, at least 2 in every step of the work day", { n: res.n, gen: qs.filter(q => q.gen).length });
+    const tr = await p.evaluate(k => certLoad().train[k], "bra:" + id);
+    t.check(tr && tr.pct === 100 && tr.stepRule === 0.5 && /^GK-B-[A-Z0-9]+-[A-Z0-9]{6}$/.test(tr.id), short + ": all right issues the certificate under the step rule", tr);
+    const logs = a.calls.filter(c => c.action === "cert-log"), mails = a.calls.filter(c => c.action === "cert-mail");
+    t.check(logs.length === 1 && logs[0].k === "bra:" + id && JSON.parse(a.g.props.get("CERTS_bra:" + id) || "{}").n === 1, short + ": the mock script counts it under bra:" + id, logs.map(l => l.k));
+    t.check(mails.length === 1 && a.g.sent.some(m => (m.subject || "").indexOf(title) >= 0 && m.to === C.EMAIL), short + ": the certificate is emailed to the supervisor", mails.map(m => m.k));
+    const can = await p.evaluate(() => { const b = document.querySelector(".certpane:not([hidden]) .bracan"); return b ? b.querySelectorAll("li").length : 0; });
+    t.check(can > 0, short + ": the result lists the skills the certificate shows", can);
+    await p.click(".certpane:not([hidden]) .cprint"); await p.waitForTimeout(200);
+    const text = await C.sheetText(p);
+    t.check(text.indexOf(title) >= 0 && /100% \(30 of 30 questions\)/.test(text) && /Every step of the work day at 50% or more\. Can do in Brahmastra:/.test(text), short + ": the printout names the certificate, the score and what the holder can do", text.slice(0, 200));
+    /* one approval = one assessment: the other Submission certificate now asks for a new OTP */
+    const other = id === "submission" ? "subsup" : "submission";
+    await p.evaluate(() => { const x = document.querySelector("#printSheet"); if (x) x.innerHTML = ""; });
+    await p.evaluate(b => certOpen("bra", b), other); await p.waitForTimeout(100);
+    await p.click(".certpane:not([hidden]) .cstart"); await p.waitForTimeout(200);
+    const nb = await p.evaluate(() => ({ locked: !$("#certLock").hidden, quiz: !!document.querySelector(".certpane:not([hidden]) .carea .dq") }));
+    t.check(nb.locked && !nb.quiz && a.calls.filter(c => c.action === "cert-log").length === 1, short + ": the approval is used, so the other Submission certificate asks for a new OTP", nb);
+    await p.evaluate(() => showPanel("dashPanel")); await p.waitForTimeout(200);
+    t.check(!a.calls.some(c => c.action === "dash-get"), short + ": the approval never opens the Dashboard");
+    t.check(!a.errors.length, short + ": no page errors", a.errors);
+    await a.browser.close();
+  }
   /* ── the process assessment uses the approval, then the QA certificate is still counted with it ── */
   {
     const a = await C.openCert({ signedIn: false });

@@ -427,4 +427,24 @@ const sec = n => n * 1000;
   t.check(dump.indexOf(B) < 0, "dash-get never shows an approved person's email ID who did not edit anything");
   t.check(g.post({ action: "dash-get", token: tok }).email === A, "dash-get tells the page whose access it is");
 }
+/* ── the Submission certificates (bra:submission, bra:subsup): one approval = one assessment, counted and emailed; any other bra: key is refused ── */
+{
+  const g = fresh(), sup = g.loginSelf(A).token;
+  const ask = name => { const r = g.post({ action: "otp-send", email: A, name }); const v = g.post({ action: "otp-verify", email: A, code: g.codeOf(), rid: r.rid }); g.clock.now += sec(61); return v; };
+  const pdf = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(400, 32)]).toString("base64");
+  for (const k of ["bra:submission", "bra:subsup"]) {
+    const one = ask("Ravi Kumar");
+    const bad = ["bra:x", "bra:submissions", "bra:Submission", "bra:sub"].map(x => g.post({ action: "cert-log", token: one.token, k: x, name: "Ravi Kumar", pct: 90 }).error);
+    t.check(bad.every(e => e === "bad-key") && ![...g.props.keys()].some(x => /^CERTS_bra:(x|submissions|Submission|sub)$/.test(x)), k + ": an unknown bra: key is refused (bad-key) and counts nothing, and does not use the approval", bad);
+    const r1 = g.post({ action: "cert-log", token: one.token, k, name: "Ravi Kumar", pct: 90 });
+    t.check(r1.ok === true && JSON.parse(g.props.get("CERTS_" + k)).n === 1, k + ": cert-log accepts it for the approved trainee and counts it under its key", r1.error);
+    t.check(g.post({ action: "cert-log", token: one.token, k, name: "Ravi Kumar", pct: 90 }).error === "used" && JSON.parse(g.props.get("CERTS_" + k)).n === 1, k + ": the same approval cannot record a second one (one approval = one assessment)");
+    const n = g.sent.length, m = g.post({ action: "cert-mail", token: one.token, k, name: "Ravi Kumar", pdf });
+    t.check(m.ok === true && g.sent.length === n + 1 && g.sent[n].to === A, k + ": the certificate email goes to the supervisor", m);
+    t.check(g.post({ action: "cert-mail", token: one.token, k: "bra:x", name: "Ravi Kumar", pdf }).error === "bad-key", k + ": cert-mail refuses an unknown bra: key");
+    t.check(g.post({ action: "dash-get", token: one.token }).error === "no-access", k + ": the approval cannot open the Dashboard");
+  }
+  const dg = g.post({ action: "dash-get", token: sup });
+  t.check(dg.ok && dg.counts["bra:submission"].n === 1 && dg.counts["bra:subsup"].n === 1 && dg.holders.bra === 1, "the Dashboard data counts both Submission certificates, one person in the Brahmastra holders group", { c: dg.counts, h: dg.holders });
+}
 t.done();

@@ -522,12 +522,12 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     const psT = braLive().find(c => c.id === "postsup"); out.psRuns = [];
     for (let i = 0; i < 100; i++) { const qs = buildBraCert(psT), own = qs.filter(q => !q.gen), cs = own.map(q => q.comp).filter(Boolean);
       out.psRuns.push({ n: qs.length, comp: qs.every(q => ids.has(q.comp) && q.comp.startsWith("POSTSUP-")), dup: dupOf(qs, cs), must: own.filter(q => BRAHMASTRA_MUST(q)).length, own: own.length, gen: qs.filter(q => q.gen).length }); }
-    /* the Submission user certificate: every submitter skill taught and asked, tests of 30 from its own bank (no claim scenarios), must-know first */
+    /* the Submission user certificate: every submitter skill taught and asked, tests of 30 with 6 fresh claim scenarios, must-know first */
     const SU = C.filter(c => c.track === "submission"); out.sub = { n: SU.length, critical: SU.filter(c => c.critical).length, weak: SU.filter(c => fixed.filter(q => q.comp === c.id).length < (c.critical ? 2 : 1) || !c.l.length).map(c => c.id) };
     const subT = braLive().find(c => c.id === "submission"); out.subRuns = [];
     for (let i = 0; i < 100; i++) { const qs = buildBraCert(subT), own = qs.filter(q => !q.gen), cs = own.map(q => q.comp).filter(Boolean);
       out.subRuns.push({ n: qs.length, comp: qs.every(q => ids.has(q.comp) && q.comp.startsWith("SUBMISSION-")), dup: dupOf(qs, cs), must: own.filter(q => BRAHMASTRA_MUST(q)).length, own: own.length, gen: qs.filter(q => q.gen).length }); }
-    /* the Submission supervisor certificate: every Submission lead skill taught and asked, tests of 30 from its own bank (no claim scenarios), must-know first */
+    /* the Submission supervisor certificate: every Submission lead skill taught and asked, tests of 30 with 6 fresh claim scenarios, must-know first */
     const SS = C.filter(c => c.track === "subsup"); out.ssup = { n: SS.length, critical: SS.filter(c => c.critical).length, weak: SS.filter(c => fixed.filter(q => q.comp === c.id).length < (c.critical ? 2 : 1) || !c.l.length).map(c => c.id) };
     const ssT = braLive().find(c => c.id === "subsup"); out.ssRuns = [];
     for (let i = 0; i < 100; i++) { const qs = buildBraCert(ssT), own = qs.filter(q => !q.gen), cs = own.map(q => q.comp).filter(Boolean);
@@ -551,9 +551,9 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(!cp.none && cp.psup && cp.psup.n >= 40 && cp.psup.critical >= 25 && !cp.psup.weak.length, "the Posting supervisor skills cover the posting lead's whole day (40+ skills, 25+ must-know); every must-know skill has a lesson and 2+ questions, every skill 1+", cp.psup);
   t.check(!cp.none && cp.psRuns.every(r => r.n === 30 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own) && r.gen === 6), "each Posting supervisor test of 30 names a posting lead skill on every question, asks no skill twice and asks must-know skills first, with 6 fresh EOB scenarios (no SAAG)", (cp.psRuns || []).filter(r => !(r.n === 30 && r.comp && r.dup === 0 && r.must >= 10)).slice(0, 3));
   t.check(!cp.none && cp.sub && cp.sub.n >= 60 && cp.sub.critical >= 35 && !cp.sub.weak.length, "the Submission user skills cover the submitter's whole day (60+ skills, 35+ must-know); every must-know skill has a lesson and 2+ questions, every skill 1+", cp.sub);
-  t.check(!cp.none && cp.subRuns.every(r => r.n === 30 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own) && r.gen === 0), "each Submission user test of 30 names a submitter skill on every question, asks no skill twice and asks must-know skills first, all from its own bank (no claim scenarios: submitters do not pick SAAG)", (cp.subRuns || []).filter(r => !(r.n === 30 && r.comp && r.dup === 0 && r.must >= 10)).slice(0, 3));
+  t.check(!cp.none && cp.subRuns.every(r => r.n === 30 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own) && r.gen === 6), "each Submission user test of 30 names a submitter skill on every question, asks no skill twice (a fresh claim scenario counts) and asks must-know skills first, with 6 fresh claim scenarios (no SAAG: submitters do not pick SAAG)", (cp.subRuns || []).filter(r => !(r.n === 30 && r.comp && r.dup === 0 && r.must >= 10)).slice(0, 3));
   t.check(!cp.none && cp.ssup && cp.ssup.n >= 45 && cp.ssup.critical >= 30 && !cp.ssup.weak.length, "the Submission supervisor skills cover the Submission lead's whole day (45+ skills, 30+ must-know); every must-know skill has a lesson and 2+ questions, every skill 1+", cp.ssup);
-  t.check(!cp.none && cp.ssRuns.every(r => r.n === 30 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own) && r.gen === 0), "each Submission supervisor test of 30 names a Submission lead skill on every question, asks no skill twice and asks must-know skills first, all from its own bank (no claim scenarios)", (cp.ssRuns || []).filter(r => !(r.n === 30 && r.comp && r.dup === 0 && r.must >= 10)).slice(0, 3));
+  t.check(!cp.none && cp.ssRuns.every(r => r.n === 30 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own) && r.gen === 6), "each Submission supervisor test of 30 names a Submission lead skill on every question, asks no skill twice (a fresh claim scenario counts) and asks must-know skills first, with 6 fresh claim scenarios (no SAAG)", (cp.ssRuns || []).filter(r => !(r.n === 30 && r.comp && r.dup === 0 && r.must >= 10)).slice(0, 3));
   /* facts the skill review found: billers have no Email section in Settings; nobody deletes their own account; DOW is not a My day filter */
   t.check(!/Monday digest off or on/.test(r["L_bra-biller-role"]) && /Billers have no Email section/.test(r["L_bra-biller-role"]) && !/state and DOW/.test(r["L_bra-myday"]) && /Continue my open claim/.test(r["L_bra-myday"]) && /call start and end time/.test(r["L_bra-entry"]) && /TFL or AFL deadline/.test(r["L_bra-priority"]), "lessons match the app: no digest switch for billers, the real My day filters, Continue my open claim, call times, and TFL / AFL deadline points");
 
@@ -605,7 +605,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(sc.amounts.length > 100 && sc.amounts.every(n => n > 0 && n < 6000) && new Set(sc.amounts).size > 50 && sc.seeded && sc.fresh, "amounts and dates are made up: positive, varied, new each time (the same only with the same seed)", { n: sc.amounts.length, kinds: new Set(sc.amounts).size, seeded: sc.seeded, fresh: sc.fresh });
   t.check(sc.static[0] >= 20 && sc.static[1] >= 15 && sc.nextIn, "the bank holds a fixed sample of claim scenarios for the module assessment, with every next-step case", { static: sc.static, next: sc.next });
   t.check(sc.lessons.every(x => x === "Claim scenarios: picking SAAG and what happens next"), "each track has the topic Claim scenarios: picking SAAG and what happens next", sc.lessons);
-  t.check(sc.share.find(x => x.id === "ar").runs.join() === "9" && sc.share.find(x => x.id === "sup").runs.join() === "7" && sc.share.filter(x => x.id === "ar" || x.id === "sup").every(x => x.practice >= 7) && sc.share.filter(x => x.id === "submission" || x.id === "subsup").every(x => x.runs.join() === "0" && x.practice === 0) && sc.share.find(x => x.id === "posting").runs.join() === "6" && sc.share.find(x => x.id === "postsup").runs.join() === "6" && sc.share.filter(x => x.id === "posting" || x.id === "postsup").every(x => x.practice === 6), "each certificate test has a fixed share of fresh claim scenarios (9 of 30 for AR user, 7 of 30 for the supervisor, 6 of 30 EOB scenarios for each Posting certificate, none for the two Submission certificates), and the practice round has them too", sc.share);
+  t.check(sc.share.find(x => x.id === "ar").runs.join() === "9" && sc.share.find(x => x.id === "sup").runs.join() === "7" && sc.share.filter(x => x.id === "ar" || x.id === "sup").every(x => x.practice >= 7) && sc.share.filter(x => x.id === "submission" || x.id === "subsup").every(x => x.runs.join() === "6" && x.practice === 6) && sc.share.find(x => x.id === "posting").runs.join() === "6" && sc.share.find(x => x.id === "postsup").runs.join() === "6" && sc.share.filter(x => x.id === "posting" || x.id === "postsup").every(x => x.practice === 6), "each certificate test has a fixed share of fresh claim scenarios (9 of 30 for AR user, 7 of 30 for the supervisor, 6 of 30 EOB scenarios for each Posting certificate, 6 of 30 claim scenarios for each Submission certificate), and the practice round has them too", sc.share);
   t.check(sc.differ, "the claim scenarios of two tests are not the same (drawn fresh each time)");
 
   /* ── 1b2. Posting EOB scenarios (brahmastra-postsup.js): an EOB with made-up amounts, then what the poster or the
@@ -634,6 +634,35 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(["posting done", "posting ledger", "posting more", "postsup lead", "postsup done"].every(k => ps.kinds[k]) && Object.keys(ps.variants).filter(k => k.startsWith("posting ")).length >= 16 && Object.keys(ps.variants).filter(k => k.startsWith("postsup ")).length >= 12, "Posting EOB scenarios cover Completed, the ledger Next step and the More choices for posters, and amounts reviews and Supervisor review rows for posting leads", { kinds: ps.kinds, n: Object.keys(ps.variants).length });
   t.check(ps.amounts.length > 100 && ps.amounts.every(x => x >= 0 && x < 6000) && new Set(ps.amounts).size > 50 && ps.seeded, "Posting EOB amounts are made up, varied and new each time (the same only with the same seed)", { n: ps.amounts.length, seeded: ps.seeded });
   t.check(ps.about.length === 2 && ps.about.every(x => /6 of them EOB scenarios made fresh each time/.test(x)), "the Posting certificate panes say 6 of the 30 are EOB scenarios made fresh each time", ps.about);
+  /* ── 1b2b. Submission claim scenarios (brahmastra-subsup.js): a claim with a made-up number, DOS and amount, then what the
+     submitter or the Submission lead picks and what happens next. They link to the track's own lessons and skills. ── */
+  const ss = await page.evaluate(() => {
+    const S = BRAHMASTRA_SCEN, out = { bad: [], kinds: {}, variants: {}, repeat: [], amounts: [] }, les = {};
+    BRAHMASTRA_TRACKS.forEach(t => t.modules.forEach(m => m.lessons.forEach(l => { les[l.id] = { t: t.id, m: m.short }; })));
+    for (const tr of ["submission", "subsup"]) for (let i = 0; i < 200; i++) { const qs = S.make(tr, 6), comps = qs.map(q => q.comp); if (qs.length !== 6) out.bad.push(tr + ": a set of " + qs.length);
+      if (new Set(comps).size !== comps.length) out.repeat.push(tr + ": " + comps.join(","));
+      qs.forEach(q => { const id = tr + ": " + q.q.slice(0, 80), opts = [q.correct].concat(q.wrongs);
+        out.kinds[tr + " " + q.kind] = 1; out.variants[tr + " " + q.ex] = 1;
+        if (opts.length !== 4 || new Set(opts.map(o => o.toLowerCase())).size !== 4 || q.whyNot.length !== 3 || q.whyNot.some(w => !w) || !q.ex) out.bad.push(id + ": 4 options, a why-not for each wrong one, an explanation");
+        if (q.c !== tr || q.scen !== "sub" || !BRAHMASTRA_STEPS[tr].includes(q.s) || !les[q.l] || les[q.l].t !== tr || les[q.l].m !== q.t || !q.comp.startsWith(tr.toUpperCase() + "-") || !BRAHMASTRA_COMPETENCIES.some(k => k.id === q.comp)) out.bad.push(id + ": step, lesson, module and skill of its own track");
+        if (/—|undefined|NaN|\$-|\[object/.test(JSON.stringify(q))) out.bad.push(id + ": em dash or broken text");
+        (q.q + " " + q.correct).replace(/\$([\d,]+\.\d\d)/g, (m, n) => { out.amounts.push(+n.replace(/,/g, "")); return m; });
+      }); }
+    const a1 = JSON.stringify(S.make("submission", 6, 5)), a2 = JSON.stringify(S.make("submission", 6, 5)), a3 = JSON.stringify(S.make("submission", 6, 6));
+    out.seeded = a1 === a2 && a1 !== a3;
+    out.about = braLive().filter(c => c.id === "submission" || c.id === "subsup").map(c => braAbout(c));
+    /* the facts the scenarios rest on are taught in the lessons they link to */
+    const txt = id => { const l = BRAHMASTRA_TRACKS.flatMap(t => t.modules.flatMap(m => m.lessons)).find(x => x.id === id) || {}; return [l.line, l.remember].concat(l.body || []).join(" "); };
+    out.facts = [[/Rejection code/, "bra-sub-complete"], [/Pending-Collectible Insurance, bucket Payer/, "bra-sub-complete"], [/Sent to Submission by mistake/, "bra-sub-handoff"], [/AR notes missing/, "bra-sub-handoff"],
+      [/No payer ID \/ address/, "bra-sub-choices"], [/Client answered/, "bra-sub-choices"], [/Payer has no record yet/, "bra-sub-recheck"], [/Rejected - fix and resubmit/, "bra-sub-ledger"], [/only a Fresh claim is added by itself/, "bra-sub-ledger"],
+      [/Waiting on a portal or the clearinghouse/, "bra-ss-handoffs"], [/Share evenly/, "bra-ss-rows"], [/a Location that is one of the client's/, "bra-ss-ledger"]].filter(([re, l]) => !re.test(txt(l))).map(x => x[1]);
+    return out;
+  });
+  t.check(!ss.bad.length && !ss.repeat.length, "every Submission claim scenario: 4 options, a why-not for each wrong one, an explanation, a step, lesson, module and skill of its own track, no skill twice in one set", ss.bad.concat(ss.repeat).slice(0, 8));
+  t.check(["submission desk", "submission back", "submission recheck", "submission ledger", "subsup lead"].every(k => ss.kinds[k]) && Object.keys(ss.variants).filter(k => k.startsWith("submission ")).length >= 15 && Object.keys(ss.variants).filter(k => k.startsWith("subsup ")).length >= 8, "Submission claim scenarios cover hand-offs, the desk choices, the recheck and the ledger for submitters, and holds and ledger rows for the lead", { kinds: Object.keys(ss.kinds) });
+  t.check(ss.amounts.length > 100 && ss.amounts.every(x => x > 0 && x < 2000) && new Set(ss.amounts).size > 30 && ss.seeded, "Submission claim amounts are made up, varied and new each time (the same only with the same seed)", { n: ss.amounts.length, seeded: ss.seeded });
+  t.check(ss.about.length === 2 && ss.about.every(x => /6 of them claim scenarios made fresh each time/.test(x)), "the Submission certificate panes say 6 of the 30 are claim scenarios made fresh each time", ss.about);
+  t.check(!ss.facts.length, "the facts the Submission claim scenarios rest on are in the lessons they link to", ss.facts);
   /* ── 1b3. Posting facts checked against Brahmastra (worker.js ledgerJudge / ledgerSupAct, handoffs.close, LEDGER_EOB_MISSING,
      docs/rules/09 Return to biller, app.jsx PLEAD_TABS and navFor) ── */
   const pf = await page.evaluate(() => {
@@ -792,13 +821,14 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     await p.click('#certTiles .certtile[data-t="bra"]'); await p.waitForTimeout(100);
     const st = await p.evaluate(() => ({ row: !document.getElementById("certBraRow").hidden,
       tiles: [...document.querySelectorAll("#certBra .certtile")].map(b => ({ t: b.querySelector("b").textContent, dis: b.disabled, soon: /Coming soon/.test(b.textContent) })),
-      pane: (document.querySelector(".certpane:not([hidden])") || { dataset: {} }).dataset.k || null, pick: !document.getElementById("certBraPick").hidden, ask: document.querySelector("#certBraRow > label").textContent, keys: CERT_DEFS.map(d => d.k).filter(k => /^bra:/.test(k)),
+      pane: (document.querySelector(".certpane:not([hidden])") || { dataset: {} }).dataset.k || null, pick: !document.getElementById("certBraPick").hidden, ask: document.querySelector("#certBraRow > label").textContent, hint: document.querySelector("#certBraRow > span").textContent, keys: CERT_DEFS.map(d => d.k).filter(k => /^bra:/.test(k)),
       guide: document.getElementById("certBraGuide").textContent, guideOpen: !!document.querySelector("#certBraGuide details[open]"), tile: document.querySelector('#certTiles .certtile[data-t="bra"] .cts').textContent }));
     t.check(!st.guideOpen, "on Certification the guide starts closed, so the track tiles come first", st.guideOpen);
     t.check(/Which Brahmastra certificate do I take\?/.test(st.guide) && /AR backups: “Brahmastra: AR user”, then “Brahmastra: AR supervisor, account leader and AR backup”/.test(st.guide), "the Certification Brahmastra row shows the certificate guide, with AR backups taking both", st.guide);
     t.check(/AR user Not started · AR supervisor Not started/.test(st.tile), "the main Brahmastra tile shows the status of both role tracks", st.tile);
     t.check(st.row && st.pane === null && st.pick && /Which certificate do you want to start\?/.test(st.ask), "the Brahmastra tile asks which certificate to start and opens none until one is picked", st);
     t.check(st.tiles.filter(x => !x.soon).map(x => x.t).join() === "AR user,AR supervisor,Posting user,Posting supervisor,Submission user,Submission supervisor", "the six choices are AR user, AR supervisor, Posting user, Posting supervisor, Submission user and Submission supervisor", st.tiles);
+    t.check(st.hint === "Pick one: AR user, AR supervisor, Posting user, Posting supervisor, Submission user or Submission supervisor.", "the hint under the question names all six certificates", st.hint);
     await p.click('#certBra .certtile[data-bra="ar"]'); await p.waitForTimeout(80);
     t.check(await p.evaluate(() => document.querySelector(".certpane:not([hidden])").dataset.k === "bra:ar" && document.getElementById("certBraPick").hidden), "picking AR user shows its test and hides the pick hint");
     const soon = st.tiles.filter(x => x.soon);
@@ -838,7 +868,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     const res = await C.takeTest(p, "Asha Rao", "all"); await p.waitForTimeout(800);
     const tr = await p.evaluate(k => certLoad().train[k], "bra:" + id);
     const gen = await p.evaluate(b => (window.__qs || []).filter(q => q.gen === b).length, id);
-    const wantGen = { ar: 9, sup: 7, posting: 6, postsup: 6, submission: 0, subsup: 0 }[id];
+    const wantGen = { ar: 9, sup: 7, posting: 6, postsup: 6, submission: 6, subsup: 6 }[id];
     t.check(gen === wantGen, title + ": the paper taken to the certificate has " + wantGen + " fresh claim scenarios", gen);
     t.check(res.n === 30 && tr && tr.pct === 100 && /^GK-B-[A-Z0-9]+-[A-Z0-9]{6}$/.test(tr.id) && tr.ver === r.version.server && /\d+\/\d+/.test(tr.areas || ""), title + ": 30 of 30 issues a certificate with a number, the Brahmastra version and the score by step", tr);
     const logs = a.calls.filter(c => c.action === "cert-log"), mails = a.calls.filter(c => c.action === "cert-mail");

@@ -266,6 +266,25 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
     t.check(totalOdd === "5", "odd data: an unknown key still counts in the total shown (5), so the total can be larger than the six tiles", totalOdd + " vs tiles " + (await d.page.$$eval("#dashStats b", e => e.reduce((x, y) => x + +y.textContent, 0))));
     await d.browser.close();
   }
+  /* ── the Submission certificates: counted in the Brahmastra tile, bars, project table and summary ── */
+  {
+    const a = await open({ seed: false });
+    const set = (k, n, ids) => a.g.props.set("CERTS_" + k, JSON.stringify({ n, people: people(...ids) }));
+    set("bra:ar", 1, [1]); set("bra:submission", 3, [1, 2, 3]); set("bra:subsup", 2, [2, 4]);
+    await go(a);
+    const p = a.page;
+    const d = await p.evaluate(() => ({ tile: [...document.querySelectorAll("#dashStats .dstat")].map(e => [e.querySelector(".dl").textContent, e.querySelector("b").textContent, e.querySelector("em").textContent]).find(x => x[0] === "Brahmastra"),
+      bars: [...document.querySelectorAll("#dashCerts .drow")].map(e => [e.querySelector(".dn").textContent, e.querySelector("b").textContent]).filter(x => /Brahmastra/.test(x[0])),
+      row: [...document.querySelectorAll("#dashByProject tbody tr")].map(e => [...e.children].map(c => c.textContent)).find(x => x[0] === "Brahmastra"),
+      card: (document.querySelector('.dcard[data-id="brahmastra"]') || {}).textContent || "", sum: dashSummaryText() }));
+    t.check(d.tile && d.tile[1] === "6" && d.tile[2] === "4 people", "Submission: the Brahmastra tile counts AR 1 + Submission user 3 + Submission supervisor 2 = 6, held by 4 people", d.tile);
+    const bar = n => (d.bars.find(x => x[0] === "Brahmastra: " + n) || [])[1];
+    t.check(bar("Submission user") === "3" && bar("Submission supervisor") === "2" && bar("AR user") === "1" && d.bars.length === 6, "Submission: By step has a bar for Submission user (3) and Submission supervisor (2), one bar for each of the six tracks", d.bars);
+    t.check(d.row && d.row[4] === "6" && /Submission user/.test(d.card) && /Submission supervisor/.test(d.card), "Submission: the project table's Brahmastra column says 6 and the Brahmastra card names both Submission tracks", { row: d.row, card: d.card.slice(0, 300) });
+    t.check(/Brahmastra 6\)/.test(d.sum), "Submission: the summary text counts them in Brahmastra", d.sum.split("\n")[1]);
+    t.check(!a.errors.length, "Submission: no page errors", a.errors);
+    await a.browser.close();
+  }
   /* ── a certificate taken in the app shows up on the dashboard ── */
   {
     const a = await C.openCert({ trainee: "Isha Rao" });

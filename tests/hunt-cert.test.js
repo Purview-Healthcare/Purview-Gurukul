@@ -50,7 +50,7 @@ const { suite, openApp } = require("./helpers");
         /* Brahmastra papers follow the work day: every step (shown as the category) and every module of the track */
         /* claim scenarios made fresh from the SAAG matrix (q.gen) are not in the bank: they carry their track and module */
         if (d.bra) { const got = new Set(p.map(q => q.cat)), tm = new Set(p.map(q => q.gen ? q.mod : ((qsrc[q.q] || []).find(e => e.src === "bra") || { x: {} }).x.t));
-          const gen = p.filter(q => q.gen).length; if (gen !== ({ ar: 9, sup: 7, posting: 6, postsup: 6, submission: 0, subsup: 0 })[d.bra.id]) note(d.k, "scenarioShare", String(gen)); if (BRAHMASTRA_STEPS[d.bra.id].some(st => p.filter(q => q.area === st).length < 2)) note(d.k, "stepUnder2");
+          const gen = p.filter(q => q.gen).length; if (gen !== ({ ar: 9, sup: 7, posting: 6, postsup: 6, submission: 6, subsup: 6 })[d.bra.id]) note(d.k, "scenarioShare", String(gen)); if (BRAHMASTRA_STEPS[d.bra.id].some(st => p.filter(q => q.area === st).length < 2)) note(d.k, "stepUnder2");
           const st = braSteps(d.bra), tl = new Set(p.map(q => q.l));
           st.forEach((s, i) => { if (!got.has("Step " + (i + 1) + " of " + st.length + " · " + s)) note(d.k, "moduleMissing:step " + s); });
           mods.forEach(m => { if (!tm.has(m)) note(d.k, "moduleMissing:" + m); });

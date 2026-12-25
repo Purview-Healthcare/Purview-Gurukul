@@ -106,7 +106,7 @@ const CERT_PASS = 80;          // percent: the pass mark of an assessment (the p
 
 const SIGN_RE = /^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/;   // a signature picture: PNG only
 const SIGN_MAX = 9000;         // characters
-const CERT_KEY_RE = /^(rcm|denials|final|proc:[a-z0-9-]+|qa:[a-z0-9-]+|spec:[a-z0-9-]+|bra:(?:ar|sup|posting|postsup|submission|subsup))$/;   // bra: a Brahmastra role track with an assessment. To open a Coming soon track, add its id here and redeploy
+const CERT_KEY_RE = /^(rcm|denials|final|proc:[a-z0-9-]+|qa:[a-z0-9-]+|spec:[a-z0-9-]+|bra:(?:ar|sup|posting|postsup|submission|subsup))$/;   // bra: a Brahmastra role track with an assessment (AR user, AR supervisor, Posting user and supervisor, Submission user and supervisor). Any other bra: key is refused. A new track: add its id here and redeploy
 const CERT_PDF_MAX = 3 * 1024 * 1024;   // bytes: one certificate PDF
 const CERT_MAIL_PER_HOUR = 30; // certificate emails to one email ID per hour
 const CERT_MAIL_BURST = 40;    // ...and for everyone together in any 10 minutes

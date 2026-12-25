@@ -11,7 +11,8 @@
    stackSubScore, stackSubTlScore, SUB_WORK_SQL, ADMIN_OPS).
    Update it the same way as brahmastra.js (its top comment): change the lessons, then the questions that test them,
    then the skills. Same rules: very simple English, no em dashes, no staff names, no email or web addresses, no
-   client contacts, no PHI, made-up amounts, dates and claim numbers only. */
+   client contacts, no PHI, made-up amounts, dates and claim numbers only.
+   Its end holds the Submission claim scenarios of both Submission certificates (6 of every 30, made fresh each time). */
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
@@ -755,4 +756,200 @@ add(M5,"bra-ss-setup",[
   ["There is no such switch.","It was removed for every client.","The fax ledger is not routing."],
   "Submission routing by payer was removed (2.207.0)."]
 ]);
+})();
+
+/* ══════════════ Submission claim scenarios (made fresh, for the two Submission certificates) ══════════════
+   A claim with a made-up claim number, DOS, billed amount and batch number. The submitter says what they pick and
+   what happens next: a Rejections hand-off, a Need to Resubmit hand-off, what goes back to AR by itself, the desk
+   choices when they cannot submit yet, the recheck and the Submission ledger Next step and its checks. The Submission
+   lead holds a late claim, decides Kept open rows, gives rows back, shares to-work rows and reads a rejected recheck.
+   BRAHMASTRA_SCEN.make("submission" or "subsup", n) gives them; share: 6 of every 30. Every fact here is in the lessons
+   they link to (bra-sub-handoff, -complete, -choices, -recheck, -ledger, -board; bra-ss-handoffs, -ledger, -rows). */
+(function(){
+if(typeof BRAHMASTRA_SCEN==="undefined") return;
+function rng(seed){ if(seed==null) return Math.random; let a=(seed>>>0)^0x5bd1e995; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
+const $=n=>"$"+n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+const fd=d=>String(d.getUTCMonth()+1).padStart(2,"0")+"/"+String(d.getUTCDate()).padStart(2,"0")+"/"+d.getUTCFullYear();
+const pick=(R,a)=>a[Math.floor(R()*a.length)];
+/* a made-up claim: claim number, DOS, billed amount, a clearinghouse batch number */
+function claim(R){ const ri=(a,b)=>a+Math.floor(R()*(b-a+1)), dos=new Date(Date.UTC(2026,ri(0,9),ri(1,28)));
+  const c={ri:ri,no:String(ri(1000000,9999999)),dos:fd(dos),dosD:dos,B:ri(24,360)*5,batch:"B"+ri(100000,999999),hrs:ri(2,20)};
+  c.head="Claim "+c.no+", DOS "+c.dos+", billed "+$(c.B)+". "; return c; }
+const plus=(d,n)=>fd(new Date(d.getTime()+n*86400000));   /* a date n days from d */
+const cid=(tr,n)=>{ const k=BRAHMASTRA_COMPETENCIES.find(c=>c.track===tr&&c.id.endsWith("-"+String(n).padStart(2,"0"))); return k?k.id:""; };
+const Q=(v,s,l,n,q,correct,wrongs,whyNot,ex)=>({v:v,s:s,l:l,n:n,q:q,correct:correct,wrongs:wrongs,whyNot:whyNot,ex:ex});
+const HR="Hand-offs and Rejections", CP="Completing a submission", CY="Cannot submit yet", RK="Rechecks", LW="Ledger work";
+const LH="bra-sub-handoff", LC="bra-sub-complete", LM="bra-sub-choices", LR="bra-sub-recheck", LG="bra-sub-ledger", LB="bra-sub-board";
+const RCODES=[["the subscriber ID","Subscriber / member ID invalid"],["the patient's date of birth","Patient name or DOB mismatch"],["the rendering NPI","Rendering / billing NPI invalid or missing"],["the place of service","Place of service invalid"],["a modifier","CPT or modifier invalid"]];
+
+/* the desk: what AR sends, Completed and what happens next */
+const DESK=[
+ R=>{ const c=claim(R), r=pick(R,RCODES); return Q("rej",CP,LC,18,c.head+"A Rejections hand-off: the clearinghouse rejected the claim for "+r[0]+". You fix it and send it again in batch "+c.batch+". You open Completed. What must you fill?",
+  "The Submitted date, the Batch or claim ID ("+c.batch+") and the Rejection code "+r[1],
+  ["Only the Submitted date: a Rejections hand-off needs nothing more","The Rejection code only: the batch number is for Submission hand-offs","Nothing: pick Other with the reason Rejection fixed"],
+  ["The Batch or claim ID is needed on every Completed.","A Rejections hand-off needs the date, the Batch or claim ID and the Rejection code.","Other keeps the claim on your desk with the TAT running. The claim went out, so it is Completed."],
+  "Completed always needs the Submitted date (today or before) and the Batch or claim ID. On a Rejections hand-off the Rejection code (what was wrong with the claim) is a must too."); },
+ R=>{ const c=claim(R); return Q("done",CP,LC,22,c.head+"AR sent it with Need to Resubmit. You send the corrected claim in batch "+c.batch+", attach the clearinghouse acceptance and save Completed. What happens next?",
+  "It becomes Pending-Collectible Insurance, bucket Payer, back with the biller with a 15-day follow-up, and a recheck opens after the client's recheck time",
+  ["It closes in AR as submitted, and nobody follows it up","It stays on your desk until the payer pays","It goes to the Rejections person to check the batch"],
+  ["Completed never closes the claim. The biller follows up the payment.","Payment follow-up is the biller's, not yours. It leaves your desk.","Only a rejected claim or a rejected recheck goes to the Rejections person."],
+  "Completed: Pending-Collectible Insurance, bucket Payer, back to the biller with a follow-up in 15 days (on a working day), then the recheck after the client's recheck time (48 working hours at most)."); },
+ R=>{ const c=claim(R); return Q("noid",CP,LC,20,c.head+"You submitted it on the payer's portal today and want to save Completed, but you left the Batch or claim ID empty. The Mode and the comment are filled. What happens?",
+  "It is not saved: the Submitted date and the Batch or claim ID are both needed; type the portal's claim ID, attach the screenshot as proof, then save",
+  ["It saves: the Mode Portal is enough","It saves, and the biller adds the ID later","It saves as In process until the ID is typed"],
+  ["Mode is optional. The Batch or claim ID is needed.","The ID is needed on Completed itself, so the follow-up starts from proof.","In process is a choice you pick, not what an empty box does."],
+  "Completed needs the Submitted date (today or before) and the Batch or claim ID. Mode, the comment and proof are optional, but proof (a portal screenshot) makes the biller's follow-up safe."); },
+ R=>{ const c=claim(R); return Q("misroute",HR,LH,13,c.head+"A hand-off reaches your desk with the AR action of a follow-up (not Need to submit or Need to Resubmit), and nothing in it says a team lead or a recheck sent it. What happens to it?",
+  "Within the hour it goes back to AR by itself as Sent to Submission by mistake, into the AR team lead's Sent back",
+  ["You must submit it, because it is on your desk","It stays on your desk until you pick Need assistance from AR","It goes to the Rejections person"],
+  ["Submission takes only Need to submit and Need to Resubmit.","It goes back by itself every hour. You do not need to send it.","Rejections get a Claim Rejected entry or a rejected recheck, not a follow-up."],
+  "A Submission hand-off with any other AR action goes back to AR by itself every hour ('Sent to Submission by mistake'), unless a team lead's review or a rejected recheck put it there."); },
+ R=>{ const c=claim(R); return Q("nonotes",HR,LH,14,c.head+"A Need to submit hand-off has no AR notes at all: no SAAG findings and no note from the sender. What happens, and what do you do?",
+  "Within the hour it goes back to AR with AR notes missing; do not guess what to fix",
+  ["Submit it as it is, the claim looks fine","Guess the fix from the claim history and submit","Pick Other with the reason No notes, and keep it"],
+  ["No notes, no desk: it goes back to AR every hour.","Never guess what AR wanted. AR writes the notes.","It goes back by itself. Other only keeps it on your desk with the TAT running."],
+  "No notes, no desk: an open Submission hand-off whose claim has no AR notes (findings of 8 or more characters) goes back to AR every hour with 'AR notes missing'."); }
+];
+/* More ▾: when you cannot submit yet */
+const BACK=[
+ R=>{ const c=claim(R); return Q("payerid",CY,LM,29,c.head+"A Need to submit hand-off: the payer ID and the claims address are missing, and you cannot find them in the claim. What do you pick?",
+  "Need assistance from AR, reason No payer ID / address, with a comment of what AR must add",
+  ["Need assistance from client, reason coding clarification","Pending with no comment, until AR sees it","Completed with an empty batch number"],
+  ["The payer details come from AR's work on the claim, not a coding question for the client.","Pending needs a comment, and AR would never know.","Nothing was sent. Completed needs a Batch or claim ID."],
+  "Need assistance from AR takes a reason and a comment of a few words. The claim goes first on the biller's list today and into the AR team lead's Sent back."); },
+ R=>{ const c=claim(R); return Q("auth",CY,LM,31,c.head+"The payer needs an authorization the practice has not sent yet. You need it from the client before you can submit. What do you pick, and what happens?",
+  "Need assistance from client, reason authorization / referral, with a comment: it waits under Waiting on client with the TAT running; press Client answered when it comes",
+  ["Need assistance from client: the TAT stops until the client answers","Submit it without the authorization and let the payer decide","Need assistance from EV to get the authorization"],
+  ["Waiting on client keeps the TAT running.","A claim sent without the authorization comes back denied.","EV checks coverage and eligibility. The authorization comes from the client."],
+  "Need assistance from client stays with Submission under Waiting on client; the AR team lead sends the request, Chase the client shows 3 working days after, and Client answered puts it back in Open."); },
+ R=>{ const c=claim(R); return Q("ev",CY,LM,32,c.head+"You think the patient's coverage ended before the DOS and want it checked before you submit. The claim is not waiting on the client. What do you pick?",
+  "Need assistance from EV, with what to check: it waits With EV and comes back as EV answered",
+  ["Need assistance from client, reason corrected demographics / insurance","Need assistance from AR, reason Not ready to submit","Other, reason coverage"],
+  ["The client is not asked to check coverage. EV does it.","AR did nothing wrong. Coverage on the DOS is what EV checks.","Other only keeps it on your desk. Nobody checks the coverage."],
+  "Need assistance from EV: a comment on what to check. The row waits With EV (the TAT keeps running), cannot go to EV twice or while it waits on the client, and comes back as EV answered."); },
+ R=>{ const c=claim(R); return Q("hold",CY,LM,34,c.head+"It is past the TAT because the payer's portal has been down since yesterday. You want to put it on hold with Can't close yet. What do you do?",
+  "You cannot: Can't close yet is only for a team lead with edit access to the client. Pick Pending with a comment, or ask your team lead",
+  ["Press Can't close yet with a date 30 days ahead","Press Can't close yet with no date","Pick Completed so the TAT stops"],
+  ["A submitter cannot put a claim on hold.","A submitter cannot put a claim on hold, with or without a date.","Nothing was sent. Completed needs a Batch or claim ID."],
+  "Can't close yet is only for a team lead with edit access to the client. A submitter finishes the claim, picks a desk choice or asks the team lead."); }
+];
+/* the recheck after a submission */
+const RECHECK=[
+ R=>{ const c=claim(R); return Q("acc",RK,LR,37,c.head+"You submitted it in batch "+c.batch+". The recheck is due now, and the payer's portal shows the claim accepted with a payer reference. What do you do?",
+  "Mark it Completed · accepted with the accepted date, the payer reference and a portal screenshot as proof; the biller still follows up the payment",
+  ["Mark it Completed · accepted, and close the claim in AR","Leave it: an accepted claim needs nothing","Mark it Rejected so the biller looks at it"],
+  ["The recheck does not close the claim. The biller follows up the payment after 15 days.","An open recheck stays on the list and gets reminders until it is marked.","It was accepted, not rejected."],
+  "Completed · accepted: the Accepted on date, the payer claim # or reference (optional), a note and proof. The claim shows Submission accepted; the biller still follows up on payment."); },
+ R=>{ const c=claim(R), r=pick(R,RCODES); return Q("rcrej",RK,LR,38,c.head+"On the recheck the payer shows the claim rejected for "+r[0]+". What do you do, and where does it go?",
+  "Mark it Rejected with the code "+r[1]+" and what was rejected: it goes to the client's Rejections person first, else the Submission team",
+  ["Mark it Rejected: it goes back to the biller first","Mark it Completed · accepted, then send AR a note","Fix it and submit it again with no mark"],
+  ["The Rejections person gets it first. The biller gets it only when nobody is set for Rejections or Submission.","It was not accepted. The biller would follow up a claim the payer never took.","Without a mark the recheck stays open and nobody sees the rejection."],
+  "Rejected on a recheck: pick the rejection code and write what was rejected. It goes to the client's Rejections person, else to Submission; with nobody set for either, back on the biller's list."); },
+ R=>{ const c=claim(R); return Q("early",RK,LR,36,c.head+"You completed it in batch "+c.batch+" "+c.hrs+" working hours ago. The client's recheck time is 48 working hours, and the row still says Recheck from. You want to mark it now. What happens?",
+  "You cannot mark it yet: the recheck opens after the client's recheck time (48 working hours at most); use N rechecks due now and Show rechecks to find the due ones",
+  ["You can mark it any time after Completed","It opens 15 days later, with the biller's follow-up","It never opens unless the payer rejects it"],
+  ["A Recheck from row cannot be marked before its time.","15 days is the biller's payment follow-up. The recheck comes much sooner.","Every Completed submission opens a recheck."],
+  "Every Completed submission opens a recheck after the client's recheck time, 48 working hours at most. Before then the row says Recheck from and nothing can be marked."); },
+ R=>{ const c=claim(R); return Q("norec",RK,LR,40,c.head+"The recheck is due, but the payer has no record of the claim yet. What do you pick?",
+  "Need assistance from AR with the recheck reason Payer has no record yet",
+  ["Mark it Rejected with the code Other","Mark it Completed · accepted, because it was sent","Delete the recheck row"],
+  ["The payer did not reject it. It has no record yet.","Nothing shows it was accepted. Accepted needs proof.","Nobody deletes a recheck."],
+  "On a recheck you may pick Need assistance from AR with a recheck reason: Payer has no record yet, Cannot reach the payer / portal, or Other."); }
+];
+/* the Submission ledger row: which Next step, and what Brahmastra does with it */
+const LEDGER=[
+ R=>{ const c=claim(R); return Q("lnext",LW,LG,42,c.head+"You type its row on the Submission ledger: the clearinghouse accepted batch "+c.batch+" today; Type, Mode, Status Accepted, Billed "+$(c.B)+" and your Emp ID are filled. Which Next step do you pick?",
+  "Submitted - AR follow up",["Submission to check","On hold","Need AR assistance"],
+  ["Submission to check is for a row that must be looked at. Nothing is unclear here.","On hold is for a claim you cannot move. This one went out.","AR does not need to do anything. The claim was accepted."],
+  "Submitted - AR follow up marks the claim submitted with a follow-up in 15 days (or the days you type) once its checks pass."); },
+ R=>{ const c=claim(R), back=c.ri(2,9); return Q("lbefore",LW,LG,43,c.head+"Your Submitted - AR follow up row has the Submission date "+plus(c.dosD,-back)+", "+back+" days before the DOS (a typing slip). What does Brahmastra do at the next read, and what do you fix?",
+  "It is Kept open with the problem in the row: fix the Submission date in the sheet, then Sync now",
+  ["It marks it submitted anyway, the date is only for show","It deletes the row","It sends the claim to the Rejections person"],
+  ["The Submission date cannot be before the DOS. A failed check keeps the claim open.","Nothing deletes a row.","A wrong date is a ledger check, not a payer rejection."],
+  "The checks of Submitted - AR follow up: Submission date filled, not in the future and not before the DOS; Type and Mode; Status Submitted or Accepted; Billed the same. A failed check is Kept open with the problem."); },
+ R=>{ const c=claim(R), d=c.ri(1,12)*5; return Q("lbilled",LW,LG,43,c.head+"Brahmastra has the claim billed "+$(c.B)+", but your Submitted - AR follow up row says billed "+$(c.B+d)+". Every other check passes. What happens?",
+  "It is Kept open: Billed must be the same as Brahmastra's; check the claim and fix the sheet",
+  ["It is marked submitted with the new amount","It is marked submitted and the old amount stays","It goes to Supervisor review as Posting rows do"],
+  ["The ledger does not change Brahmastra's billed amount.","A failed check never marks the claim submitted.","On the Submission ledger a failed check is Kept open."],
+  "Billed must be the same as Brahmastra's. A failed check keeps the claim open: the row says Kept open with the problem."); },
+ R=>{ const c=claim(R); return Q("lcorr",LW,LG,44,c.head+"On a Live ledger you type a row with Submission type Corrected claim and Submitted - AR follow up, but the claim is not in Brahmastra. What happens, and what do you pick?",
+  "It is Kept open: only a Fresh claim is added by itself; pick Need AR assistance with a Reason and a Comment",
+  ["It is added to AR as submitted, like a Fresh claim","Nothing happens until the next inventory file","It is added to AR and given to you"],
+  ["Only a Fresh claim not in Brahmastra is added by itself.","The row is read every 2 minutes and Kept open with the problem.","Only a Fresh claim is added, and it goes on nobody's list."],
+  "A Fresh claim not in Brahmastra is added to AR as submitted (with Patient name, DOS, Payer, Billed over $0 and a client Location). Any other type must already be in Brahmastra."); },
+ R=>{ const c=claim(R); return Q("lrej",LW,LG,42,c.head+"The clearinghouse rejected it for a wrong diagnosis code, and you will fix and send it again. Which Next step goes on its ledger row now?",
+  "Rejected - fix and resubmit, with a Reason and the Rejection code: it shows To check, and nothing changes in AR",
+  ["Submitted - AR follow up, because it was sent once","Need client assistance, with no Reason","On hold, so the biller does not see it"],
+  ["It was rejected, so it was not really submitted.","Need client assistance needs a Reason and a Comment, and you fix this yourself.","On hold is for a claim you cannot move. You can fix this one."],
+  "Rejected - fix and resubmit takes a Reason and a Rejection code. The row is To check, and nothing changes in AR."); },
+ R=>{ const c=claim(R); return Q("ltest",LW,LB,48,c.head+"A new client's Submission ledger has the badge Test mode. Your Submitted - AR follow up row passes every check. What happens to the claim in AR?",
+  "Nothing: Test mode only shows what Brahmastra would do; the admin turns the ledger Live",
+  ["It is marked submitted, like on a Live ledger","It is marked submitted when you press Sync now","You turn the ledger Live, then it is marked"],
+  ["In Test mode nothing changes in AR.","Sync now reads the sheet. It does not turn Test mode Live.","Only the admin turns a ledger Live."],
+  "Test mode: each row shows what Brahmastra would do and nothing changes in AR. Only the admin turns it Live."); }
+];
+/* the Submission lead: holds, what a team lead can close, a rejected recheck, and the Ledger board */
+const SH="Hand-offs that need you", SB="Ledger board", SR="Ledger rows", PH="bra-ss-handoffs", PG="bra-ss-ledger", PR="bra-ss-rows";
+const LEAD=[
+ R=>{ const c=claim(R), d=c.ri(5,25); return Q("hold",SH,PH,12,c.head+"It is past the TAT on your client's desk: the payer's portal is down and the submitter cannot send it. You expect it can go out in "+d+" days. What do you do?",
+  "Press Can't close yet: why Waiting on a portal or the clearinghouse, and the expected close date "+d+" days ahead",
+  ["Ask the submitter to press Can't close yet","Pick Completed so the past-TAT reminders stop","Press Can't close yet with a date 45 days ahead, to be safe"],
+  ["A submitter cannot put a claim on hold. A team lead with edit access does.","Nothing was sent. Completed needs a Batch or claim ID.","The expected close date can be at most 30 days ahead."],
+  "Can't close yet: a team lead with edit access, why and an expected close date up to 30 days. No past-TAT reminders until that date. Clear hold undoes it."); },
+ R=>{ const c=claim(R); return Q("noclose",SH,PH,8,c.head+"The client says the claim is not needed any more, but it is still open on the Submission desk. You want to close it in AR now. What is true?",
+  "You cannot while the desk still has it: close, exclude or reopen only after the desk finishes it or sends it back to AR",
+  ["You can close it at once, the desk step closes with it","Only the submitter can close the claim in AR","It closes by itself after the TAT"],
+  ["A team lead cannot close a claim the desk still has.","A submitter does not close claims in AR. The desk step must end first.","Nothing closes by itself after the TAT. It turns red as Past TAT."],
+  "A team lead can close, exclude or reopen a claim only once the desk finishes it or sends it back to AR, never while the desk still has it."); },
+ R=>{ const c=claim(R); return Q("rcnobody",SH,PH,10,c.head+"A recheck is marked Rejected on a client that has nobody active set for Rejections or Submission. Where does it go, and what do you fix?",
+  "Back on the biller's list, and you get a bell line: set an active Submission person on the client card",
+  ["To the Rejections person anyway","It waits on the recheck until someone is set","To you, as the team lead, to resubmit"],
+  ["Nobody active is set for Rejections.","It does not wait. It goes back on the biller's list.","A team lead is told in the bell. The claim goes to the biller."],
+  "A rejected recheck goes to the Rejections person, else Submission. With nobody active set for either, it goes back on the biller's list and the client's team lead gets a bell line."); },
+ R=>{ const c=claim(R); return Q("decide",SR,PR,19,c.head+"A Kept open row: a Corrected claim that is not in Brahmastra ('only a Fresh claim is added by itself'). AR must look at it. What do you do on the Ledger board?",
+  "Tick the row and pick Send to AR with a comment: it goes to the client's AR team lead",
+  ["Type Send to AR in the Supervisor column of the sheet","Pick Close with no comment","Change the Submission type to Fresh claim so it is added"],
+  ["The Supervisor columns are locked. You decide only on the board.","Close needs a comment, and AR must look at this claim.","A Corrected claim is not a Fresh claim. Changing the type adds a false claim to AR."],
+  "Decide Kept open, To check and On hold rows on the board: Close with a comment, Send to AR or Send to client, a comment always a must."); },
+ R=>{ const c=claim(R), n=c.ri(2,6); return Q("giveback",SR,PR,20,c.head+"A row of one submitter shows Needs fixing, and "+n+" more of their rows have the same typing slip. What do you do?",
+  "Tick them and Assign to… each to who worked it, with a note and a fix-by time; a row still wrong after the next read comes back to them",
+  ["Fix the dates in the sheet yourself and say nothing","Pick Close with a comment on each","Share evenly among the people in today"],
+  ["The person who made the slip should fix it and learn from it.","Close ends the row with the wrong date in it.","Share evenly is for rows nobody worked yet, not flagged rows."],
+  "Give flagged rows back with Assign to…: to who worked it (or one person), a note (a must) and a fix-by time. Mark done tells you; if the next read finds the problem, the row comes back (up to 3 times)."); },
+ R=>{ const c=claim(R), n=c.ri(40,280); return Q("share",SR,PR,21,"On a Live Submission ledger "+n+" AR submission rows have no Next step and nobody, and many show Late to work. Three Submission people of the client are in today. What do you do?",
+  "Tick them and Share evenly: the people in today (not the team lead) get the same number each, the longest waiting first",
+  ["Share evenly, and include yourself as the team lead","Assign them all to the newest submitter","Wait: rows are given out by the 5 PM allocation"],
+  ["The team lead is not in the share.","One person with all of them leaves them late. Share evenly spreads them.","The ledger rows are not part of AR's allocation."],
+  "Share evenly gives rows nobody worked yet to the client's Submission people in today, not the team lead, the same number each, the longest waiting first, at most 300 rows at a time."); },
+ R=>{ const c=claim(R); return Q("fresh",SB,PG,18,c.head+"On a Live ledger a row has Submission type Fresh claim and Submitted - AR follow up, but its Location is not one of the client's. The claim is not in Brahmastra. What happens?",
+  "It is Kept open with what is missing: a Fresh claim needs a Location that is one of the client's",
+  ["It is added to AR as submitted anyway","It is added with the client's first Location","It goes straight to the AR team lead"],
+  ["A Fresh claim is added only with every field it needs.","Brahmastra does not guess a Location.","A failed check is Kept open with the problem."],
+  "A Fresh claim not in Brahmastra is added to AR as submitted only with Patient name, DOS, Payer, Billed over $0 and a client Location; else it is Kept open with what is missing."); },
+ R=>{ const c=claim(R); return Q("ltest",SB,PG,16,c.head+"A new client's ledger shows a Kept open row. You try to pick Send to AR, but the badge says Test mode. What happens?",
+  "It is refused: in Test mode nothing changes in AR until the admin turns the ledger Live",
+  ["It goes to AR as usual","It waits and goes when the ledger turns Live","You turn the ledger Live first, then it goes"],
+  ["In Test mode each row only shows what Brahmastra would do.","A decision is refused, not kept for later.","Only the admin turns a ledger Live."],
+  "Test mode: nothing changes in AR, the board has no tick boxes and a decision is refused. Only the admin turns it Live."); }
+];
+const KINDS={desk:DESK,back:BACK,recheck:RECHECK,ledger:LEDGER,lead:LEAD};
+const MIX={submission:["desk","back","recheck","ledger","desk","ledger"],subsup:["lead","lead","lead","lead","lead","lead"]};
+const MOD={submission:{"bra-sub-handoff":"Brahmastra Submission hand-offs","bra-sub-complete":"Brahmastra Submission hand-offs","bra-sub-choices":"Brahmastra Submission hand-offs","bra-sub-recheck":"Brahmastra Submission hand-offs","bra-sub-ledger":"Brahmastra Submission ledger","bra-sub-board":"Brahmastra Submission ledger"},
+ subsup:{"bra-ss-handoffs":"Brahmastra Submission lead hand-offs","bra-ss-ledger":"Brahmastra Submission lead ledger","bra-ss-rows":"Brahmastra Submission lead ledger"}};
+function makeSub(track,n,seed){
+  const R=rng(seed), out=[], seen={}, comps={}, mix=MIX[track], off=Math.floor(R()*mix.length);
+  for(let i=off,tries=0;out.length<n&&tries<n*40;tries++){
+    const kind=mix[i%mix.length], x=pick(R,KINDS[kind])(R), comp=cid(track,x.n);
+    if(seen[x.v]||comps[comp]||new Set([x.correct].concat(x.wrongs).map(o=>o.toLowerCase())).size!==4) continue;
+    seen[x.v]=1; comps[comp]=1; i++;
+    out.push({c:track,scen:"sub",kind:kind,s:x.s,l:x.l,t:MOD[track][x.l],comp:comp,q:x.q,correct:x.correct,wrongs:x.wrongs,whyNot:x.whyNot,ex:x.ex});
+  }
+  return out;
+}
+const base=BRAHMASTRA_SCEN.make;
+BRAHMASTRA_SCEN.make=(track,n,seed)=>MIX[track]?makeSub(track,n,seed):base(track,n,seed);
+BRAHMASTRA_SCEN.share.submission=6; BRAHMASTRA_SCEN.share.subsup=6;
+BRAHMASTRA_SCEN.sub={desk:DESK,back:BACK,recheck:RECHECK,ledger:LEDGER,lead:LEAD};
+BRAHMASTRA_SCEN.what=Object.assign(BRAHMASTRA_SCEN.what||{},{submission:"claim scenarios made fresh each time (a Rejections or Need to Resubmit hand-off, what goes back to AR by itself, the desk choices, the recheck and the ledger Next step)",
+ subsup:"claim scenarios made fresh each time (a late claim on hold, a rejected recheck, and Kept open and to-work ledger rows)"});
 })();
