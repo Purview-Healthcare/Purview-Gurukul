@@ -1,8 +1,8 @@
 /* Purview Gurukul: the Brahmastra module (Purview's AR work tool).
 
    HOW TO UPDATE THIS FILE WHEN BRAHMASTRA CHANGES
-   1. Every Brahmastra fact and every Brahmastra question lives in this file, or in brahmastra-posting.js (Posting users)
-      and brahmastra-postsup.js (Posting supervisors and team leads). index.html only draws it. Do not copy facts into index.html.
+   1. Every Brahmastra fact and every Brahmastra question lives in this file, or in brahmastra-posting.js (Posting users),
+      brahmastra-postsup.js (Posting supervisors and team leads) and brahmastra-submission.js (Submission users). index.html only draws it. Do not copy facts into index.html.
    2. Change BRAHMASTRA_VERSION: the new server and page versions and the date you read the docs and made the
       update (the label also names the date of the docs). The module page shows it.
    3. Add one line at the TOP of BRAHMASTRA_UPDATES: date (YYYY-MM-DD), title, a short summary and
@@ -14,7 +14,7 @@
       must-know skill, critical:true).
    5. A track marked soon:true ("Coming soon") has lessons but no questions and no certificate.
       To open it: write at least 5 questions per module, then remove soon:true. Then add its id to
-      CERT_KEY_RE in tools/gurukul-email.gs (bra:(?:ar|sup|posting|postsup) today) and redeploy the script, or its
+      CERT_KEY_RE in tools/gurukul-email.gs (bra:(?:ar|sup|posting|postsup|submission) today) and redeploy the script, or its
       certificates are not counted or emailed. Redeploy the script FIRST, before the sw.js VER bump or the release that
       makes the track live: a pass under a key the live script does not know uses the trainee's one approval, but is
       not counted on the Dashboard and its email is refused.
@@ -63,7 +63,9 @@ const BRAHMASTRA_CERT_GUIDE=[
  {who:"Payment posters",take:["posting"],note:"You post hand-offs from AR and type the Posting ledger."},
  {who:"Posting backups 1 and 2",take:["posting","postsup"],note:"Take Posting user first, then the posting supervisor certificate. You post, and you also run the client's posting queue when the person is out."},
  {who:"Posting supervisors and team leads",take:["postsup"],also:["posting"],note:"So you know the poster's day."},
- {who:"Submission and Rejections people",take:["submission"]}
+ {who:"Submission and Rejections people",take:["submission"],note:"You submit and resubmit what AR sends you, fix rejections, do rechecks and type the Submission ledger."},
+ {who:"Submission backups 1 and 2",take:["submission"],note:"You submit too, and run the client's Submission queue when the person is out."},
+ {who:"Submission supervisors and team leads",take:["subsup"],also:["submission"],note:"So you know the submitter's day."}
 ];
 /* What a certified user can do in Brahmastra, skill by skill. The AR user certificate is built so that passing it means
    the person can use Brahmastra in full: every skill below is taught in its lessons (l) and asked by questions that name it
@@ -281,6 +283,9 @@ function BRAHMASTRA_SKILLS_HTML(picks){
 /* a must-know skill (critical): the test asks these before the others */
 function BRAHMASTRA_MUST(x){ const c=x&&x.comp&&BRAHMASTRA_COMPETENCIES.find(k=>k.id===x.comp); return !!(c&&c.critical); }
 const BRAHMASTRA_UPDATES=[
+ {date:"2026-12-25",by:"Gurukul",title:"New: the Submission user certificate (Brahmastra 2.232.0, page 2.268.0)",
+  summary:"The Submission users track is live, with its own certificate (Brahmastra: Submission user) for Submission and Rejections people, Submission backups and the follow-up person. It follows the submitter's day: the desk and its TAT, the hand-offs AR sends (and what goes back by itself), Rejections first, Completed with proof, the choices when you cannot submit yet, the recheck, the Submission ledger and its Ledger board, the Submission audit, the target, how work counts and the Submission stack. The team lead's own Submission work is now its own Coming soon track.",
+  lessons:["bra-sub-access","bra-sub-queue","bra-sub-handoff","bra-sub-complete","bra-sub-choices","bra-sub-recheck","bra-sub-ledger","bra-sub-board","bra-sub-quality","bra-sub-perf","bra-submission-soon"]},
  {date:"2026-12-25",by:"Gurukul",title:"The To do tab, feedback, Sarthi's feature list, a 9-step client profile, an auditor for each scope, assigning ledger rows and the Claims line (2.226.0 to 2.232.0, page 2.268.0)",
   summary:"The bell is now a tab called To do, for everyone: your own tasks, Reminders with a time (a pop-up 10 minutes before), tasks that repeat, Remind me on a claim (never a patient name), Notifications, a morning box and Done this week. Team leads write feedback on Reports › Feedback: daily for people on Observation, PIP, OJT or Training (by 6 PM IST the next working day) and weekly for everyone (by the second working day); a missed one is emailed. Billers and posters read it on My feedback and press I have read this. Sarthi has a new button, Everything you can do. Edit profile has 9 steps (RACI is step 5, Quality & Audit step 6, Files step 7; Must steps 1, 2, 4 and 5), and each scope has its own auditor. Claims has one line on top and lists only clients with AR. Posting ledger rows can be assigned to one person or shared evenly; the Emp ID goes in by itself, a Category column says AR posting or Regular posting, Waiting and Late to work show what is late, and the Posting person gets a morning bell line. Submission has the same, and a claim is the same only with the same insurance (still Coming soon).",
   lessons:["bra-biller-role","bra-screens","bra-routing","bra-audit-biller","bra-mystack","bra-roles","bra-tl-day","bra-client-setup","bra-raci","bra-claims-page","bra-stack","bra-audit-tl","bra-submission-soon","bra-post-access","bra-post-ledger","bra-post-board","bra-post-perf","bra-ps-day","bra-ps-rows","bra-ps-audit","bra-ps-reports","bra-ps-setup"]},
@@ -997,16 +1002,16 @@ const TRACKS=[
 ]}
 ]},
 /* ══════════════════════════════ Coming soon ══════════════════════════════ */
-{id:"submission",name:"Submission users",short:"Submission user",who:"Submission and Rejections people and desk leads",soon:true,cert:"Brahmastra: Submission user",
- blurb:"Coming soon. The Submission and Rejections desks are built in Brahmastra, and since 23 December 2026 Submission has its own audit and stack too. This training and its certificate are not ready yet. Below is only what is known today.",
+{id:"subsup",name:"Submission supervisors and team leads",short:"Submission supervisor",who:"Submission team leads and supervisors, and the Submission person and backups when they run the queue",soon:true,cert:"Brahmastra: Submission supervisor and team lead",first:"submission",
+ blurb:"Coming soon. The Submission user certificate is live: the submitter's own day is there. This is the Submission team lead's work (assigning, ledger decisions, targets, the Submission audit and the Submission stack). Its training and certificate are not ready yet. Below is only what is known today.",
  truth:"Coming soon: this section states only what the Brahmastra docs say today. It has no assessment yet.",
  modules:[
-{id:"bra-sub-a",short:"Brahmastra Submission",title:"Submission and Rejections desks: what is known",blurb:"Coming soon. Need to submit hand-offs, Completed and the recheck, and claims that go back to AR.",lessons:[
- {id:"bra-submission-soon",title:"Coming soon: the Submission and Rejections desks",upd:D,
+{id:"bra-subsup-a",short:"Brahmastra Submission lead",title:"The Submission team lead: what is known",blurb:"Coming soon. Assigning, ledger decisions, targets by day, the Submission audit and the Submission stack.",lessons:[
+ {id:"bra-submission-soon",title:"Coming soon: the Submission team lead's work",upd:D,
   keywords:["submission desk","rejections desk","resubmission","submission ledger","submission tat","submission daily target","claims a day","rejections person","misrouted claims","bulk choices","submission person","test mode","upload new submission claims","need assistance from ev","submission runs rejections","pip required","no ledger work","fax entry ledger","client box","assign to","share evenly","category","ar submission","regular submission","same insurance","late to work"],
-  line:"Coming soon. The Submission desk gets Need to submit (and Need to Resubmit) hand-offs. A rejected claim goes to the Rejections person first. Completed sends the claim back to the biller with a 15-day follow-up and a recheck within the client's recheck time (48 working hours at most).",
+  line:"Coming soon. The Submission team lead runs the Submission and Rejections desks: gives out work, decides ledger rows, sets targets, audits on 11 points and reads the Submission stack. The submitter's own day (the desk, Completed, the recheck, the ledger, quality) is the Submission user track, which is live.",
   body:[
-   "**Back to AR.** Claims with no AR notes go back every hour. Claims sent by mistake (any action other than Need to submit or Need to Resubmit) move at once to the AR team lead's Sent back to AR › By Submission.",
+   "**Back to AR.** Claims with no AR notes go back every hour. Claims sent by mistake (any action other than Need to submit or Need to Resubmit) also go back every hour, to the AR team lead's Sent back to AR › By Submission.",
    "**Desk list.** Tick claims (or all shown) and use the same choices each claim has, or Assign all to. Filters by payer, provider, patient, claim #, assigned to, location, AR status, AR action, sent by and balance.",
    "**Paper claims.** They belong to the client, not to Submission (since 2.143.0).",
    "**TAT.** Rejections and the recheck use the Submission TAT. Submission TAT % counts submissions, resubmissions and Rejections tasks, not rechecks.",
