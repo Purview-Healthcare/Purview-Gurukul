@@ -810,6 +810,45 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   const heads = [];
   for (const q of ["Brahmastra follow up date", "What is a deductible?", "CO 45", "what to ask the payer for CO 16"]) heads.push((await ask(q)).from);
   t.check(heads.every(h => h && !/—/.test(h)), "Ask: no em dash in the answer header", heads);
+  /* ── review of the two Submission tracks against Brahmastra 2.232.0 (page 2.268.0): holds, the AR bar, the recheck pool case,
+     the DOW filter, who audits, on-purpose hand-offs, who rechecks, Feedback inbox and the EV tab, the Updates list ── */
+  {
+    const rv = await page.evaluate(() => {
+      const L = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { L[l.id] = { body: (l.body || []).join(" "), line: l.line, remember: l.remember }; })));
+      const Q = BRAHMASTRA_QUIZ.filter(q => q.c === "submission" || q.c === "subsup");
+      const up = BRAHMASTRA_UPDATES.filter(u => u.date === "2026-12-25").map(u => u.summary);
+      return { L, Q: Q.map(q => ({ l: q.l, q: q.q, correct: q.correct, wrongs: q.wrongs, whyNot: q.whyNot || [], ex: q.ex })), up };
+    });
+    const h = rv.L["bra-ss-handoffs"], acc = rv.L["bra-sub-access"];
+    t.check(h && !/act on its Rejections claims \([^)]*Can't close yet/.test(h.body) && /Can't close yet stays with a team lead with edit access/.test(h.body),
+      "Submission lead: the Submission person and backups act on Rejections claims, but Can't close yet stays with a team lead with edit access (worker.js can_hold)", h && h.body.slice(0, 200));
+    t.check(acc && /department is AR/.test(acc.body) && /keep the AR bar/.test(acc.body) && /My day/.test(acc.body) && /\*\*Posting & submission\*\* tab at the end/.test(acc.body) && /recheck work is on that tab/.test(acc.body)
+      && /both Posting and Submission sees \*\*Posting & submission\*\* first, then \*\*My performance\*\*/.test(acc.body) && /Posting & submission/.test(acc.remember),
+      "Submission user: someone whose department is AR (an AR backup or the follow-up biller) keeps the AR bar and My day, with the desk and rechecks on Posting & submission; a both-desks person also gets My performance (app.jsx deskOf, navFor)");
+    const noDay = rv.Q.filter(q => /has no My day/.test(JSON.stringify(q)));
+    const noDayAt = s => s.split(/(?<=[.!?])\s+/).filter(x => /has no My day/.test(x));
+    t.check(noDay.length >= 1 && noDay.every(q => noDayAt([q.q, q.correct].concat(q.wrongs, q.whyNot, q.ex || "").join(" ")).every(x => /Submission-department person/.test(x))) && !rv.Q.some(q => /A submitter has no My day/.test(JSON.stringify(q))),
+      "Submission user questions say 'a Submission-department person has no My day', never 'a submitter' (an AR-department backup keeps My day)", noDay.map(q => q.q));
+    const arBarQ = rv.Q.filter(q => q.l === "bra-sub-access" && /Posting & submission/.test(q.correct));
+    t.check(arBarQ.length >= 1 && arBarQ.every(q => /department is AR|follow-up person/.test(q.q)), "Submission user: a question asks where an AR-department backup or follow-up biller finds the recheck (Posting & submission)", arBarQ.map(q => q.q));
+    const csv = rv.Q.find(q => q.l === "bra-sub-queue" && /today's completed claims/.test(q.q));
+    t.check(csv && /Completed chip and DOW: Today/.test(csv.correct) && !/and the dates/.test(csv.correct), "Submission user: today's completed claims are found with the Completed chip and DOW: Today, not the Sent to the desk dates", csv && csv.correct);
+    const rcU = rv.Q.find(q => q.l === "bra-sub-recheck" && /nobody active for Rejections or Submission/.test(q.q));
+    t.check(rcU && /biller still works the client/.test(rcU.q) && /back on the biller's list/.test(rcU.correct), "Submission user: the rejected-recheck-with-nobody-set question says the biller still works the client (else the claim would go to the pool)", rcU && rcU.q);
+    const SSRC = fs.readFileSync(path.join(ROOT, "brahmastra-subsup.js"), "utf8"), USRC = fs.readFileSync(path.join(ROOT, "brahmastra-submission.js"), "utf8");
+    t.check(/Q\("rcnobody",[^\n]*biller still works the client/.test(SSRC), "Submission lead: the rcnobody scenario says the claim's biller still works the client");
+    const au = rv.L["bra-ss-audit"];
+    t.check(au && /An SME audits only when picked as the auditor on the client card \(Edit profile step 6\) or set as the client's Submission supervisor/.test(au.body) && /always a team lead or an SME/.test(au.body),
+      "Submission lead: an SME audits only when picked on the client card or set as Submission supervisor (worker.js sqaAuditor)");
+    t.check(/or one EV sent back to the desk is never 'by mistake'/.test(rv.L["bra-sub-handoff"].body), "Submission user: a hand-off EV sent back is never 'by mistake' (DESK_ON_PURPOSE_SQL)");
+    t.check(/the follow-up person, the biller when the client says so, else whoever submitted/.test(rv.L["bra-ss-setup"].body) && /the biller when the client says so, or else whoever submitted/.test(rv.L["bra-ss-handoffs"].body),
+      "Submission lead: who rechecks names the biller mode too (submission_check_mode biller)");
+    t.check(/\*\*Feedback inbox\*\* shows on the bar only for someone chosen to read Feedback/.test(acc.body) && /\*\*Feedback inbox\*\* shows on the bar only for someone chosen to read Feedback/.test(rv.L["bra-ss-day"].body)
+      && /EV supervisor or EV backup of a client sees \*\*Eligibility Verification\*\* under Work/.test(rv.L["bra-ss-day"].body),
+      "Submission tracks: Feedback inbox only for a Feedback reader, and Eligibility Verification under Work for a lead who is EV supervisor or backup");
+    t.check(rv.up.length >= 3 && !rv.up.some(s => /Submission[^.]*Coming soon|Coming soon[^.]*Submission/.test(s)), "Updates list: no 25 December update says Submission is still Coming soon", rv.up.filter(s => /Coming soon/.test(s)).map(s => s.slice(-160)));
+    t.check(![USRC, SSRC].some(s => /—|onedrive/i.test(s)), "the Submission track files have no em dash and never name the cloud drive");
+  }
   t.check(!errors.length, "tab and Ask: no page errors", errors);
   await browser.close();
 
