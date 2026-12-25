@@ -3,7 +3,7 @@
    It loads right after brahmastra-postsup.js and adds to the same lists: BRAHMASTRA_STEPS, BRAHMASTRA_STEP_CAN,
    BRAHMASTRA_COMPETENCIES, BRAHMASTRA_TRACKS (before the Coming soon tracks) and BRAHMASTRA_QUIZ.
    Who: Submission people, Rejections people, Submission backups 1 and 2, and the Submission follow-up (recheck) person.
-   The Submission team lead's own work is the Coming soon track "subsup" in brahmastra.js.
+   The Submission team lead's own work is the track "subsup" in brahmastra-subsup.js, which loads right after this file.
    Update it the same way as brahmastra.js (its top comment): change the lessons, then the questions that test them,
    then the skills. Same rules: very simple English, no em dashes, no staff names, no email or web addresses, no
    client contacts, no PHI, made-up amounts, dates and claim numbers only. */

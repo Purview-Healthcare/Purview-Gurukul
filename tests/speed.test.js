@@ -29,7 +29,7 @@ const med = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s
   const t = suite("Speed and efficiency");
 
   /* ---------- file sizes ---------- */
-  const names = ["index.html", "basics.js", "scenarios.js", "calls.js", "sources.js", "sops.js", "sops-abw.js", "sops-hagion.js", "sops-titan.js", "sops-vec.js", "specialties.js", "spec-vision.js", "spec-dental.js", "spec-bh.js", "brahmastra-saag.js", "brahmastra.js", "brahmastra-posting.js", "brahmastra-postsup.js", "brahmastra-submission.js", "sw.js", "manifest.webmanifest", "purview-logo.png", "icon-192.png", "icon-512.png", "icon-180.png", "favicon-32.png"];
+  const names = ["index.html", "basics.js", "scenarios.js", "calls.js", "sources.js", "sops.js", "sops-abw.js", "sops-hagion.js", "sops-titan.js", "sops-vec.js", "specialties.js", "spec-vision.js", "spec-dental.js", "spec-bh.js", "brahmastra-saag.js", "brahmastra.js", "brahmastra-posting.js", "brahmastra-postsup.js", "brahmastra-submission.js", "brahmastra-subsup.js", "sw.js", "manifest.webmanifest", "purview-logo.png", "icon-192.png", "icon-512.png", "icon-180.png", "favicon-32.png"];
   let raw = 0, gz = 0; const rows = [];
   for (const n of names) { const b = fs.readFileSync(path.join(ROOT, n)); const g = zlib.gzipSync(b).length; raw += b.length; gz += g; rows.push(n + " " + Math.round(b.length / 1024) + " KB (" + Math.round(g / 1024) + " KB gzip)"); }
   info("file sizes: " + rows.join("; "));
