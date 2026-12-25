@@ -236,10 +236,10 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   const L221 = r221.L, oldText = r221.all;
   t.check(vn(r221.ver.server) >= vn("2.221.0") && vn(r221.ver.page) >= vn("2.252.0") && r221.ver.date >= "2026-12-24" && r221.up.date === "2026-12-24" && r221.up.by === "Gurukul" && !/—/.test(r221.up.summary)
     && ["bra-roles", "bra-biller-role", "bra-submission-soon", "bra-post-board", "bra-ps-day", "bra-ps-ledger"].every(id => r221.up.lessons.includes(id)), "the module follows Brahmastra 2.221.0 (page 2.252.0), dated 24 December 2026, with one Gurukul update entry naming the changed topics", r221.ver);
-  t.check(["bra-roles", "bra-post-board", "bra-ps-day", "bra-submission-soon"].every(id => /\(page \d+\.\d+\.\d+\), 24 December 2026\./.test(r221.S[id]) && / 2026-12-24$/.test(r221.S[id])), "the version and date line of every Brahmastra file reads 2.221.0 (page 2.252.0), 24 December 2026, and changed topics carry the new date");
+  t.check(["bra-roles", "bra-post-board", "bra-ps-day", "bra-submission-soon"].every(id => /\(page \d+\.\d+\.\d+\), 24 December 2026\./.test(r221.S[id]) && / 2026-12-2[45]$/.test(r221.S[id])), "the version and date line of every Brahmastra file reads 2.221.0 (page 2.252.0), 24 December 2026, and changed topics carry the new date");
   t.check(["bra-biller-role", "bra-roles", "bra-backup", "bra-post-access", "bra-ps-setup"].every(id => /above Feedback/.test(L221[id])) && r221.acc17 >= 2 && r221.qWf >= 2 && !r221.qWfBar && !/Workflow tab shows on your (top )?bar|Workflow on the top bar/.test(oldText),
     "Workflow is a side tab above Feedback, not a top bar tab (page 2.247.0), in every track, and asked");
-  t.check(/Work ▾ · Claims · Audit · Live · SLA · Reports · Manage ▾/.test(L221["bra-roles"]) && /SLA, Reports \(People - Stack Rank, Third Eye, Client 360 report, RACI\)/.test(r221.mf01) && !/Reports \(People - Stack Rank, SLA/.test(oldText),
+  t.check(/Work ▾ · Claims · Audit · Live · SLA · Reports · (\*\*To do\*\* · )?Manage ▾/.test(L221["bra-roles"]) && /SLA, Reports \(People - Stack Rank, Third Eye, Client 360 report, RACI\)/.test(r221.mf01) && !/Reports \(People - Stack Rank, SLA/.test(oldText),
     "one bar for every team lead (page 2.248.0): Work, Claims, Audit, Live, SLA, Reports, Manage");
   t.check(r221.qSla >= 1 && !r221.qSlaOld, "SLA is its own tab again, not Reports › SLA, and it is asked");
   t.check(/Manage › Files/.test(r221.rs11) && /Files \(moved from Work\)/.test(L221["bra-roles"]) && r221.qFiles >= 1 && !r221.qFilesOld, "Files moved from Work to Manage for team leads, and it is asked");
@@ -259,7 +259,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
   t.check(/Audit › Checks \(the first tab; then Dashboard, Rebuttals, Rework and Error list/.test(psAudit) && /Audit › Dashboard \(it was called Where it stands until page 2\.248\.0\)/.test(psAudit) && /Set target/.test(psAudit)
     && /client card and Audit › Dashboard show \*\*Set target\*\*/.test(L221["bra-ps-reports"]) && /client card or Audit › Dashboard › Set target/.test(psQ) && /Checks, Dashboard, Rebuttals, Rework and Error list/.test(psQ)
     && !/Where it stands/.test(psQ) && !/Where it stands/.test(Object.keys(L221).filter(id => /^bra-ps-/.test(id)).map(id => L221[id]).join(" ").replace("it was called Where it stands", "")) && !/Audit › Check-wise|"where it stands"/.test(psSrc)
-    && / 2026-12-24$/.test(r221.S["bra-ps-audit"]) && r221.up.lessons.includes("bra-ps-audit"),
+    && / 2026-12-2[45]$/.test(r221.S["bra-ps-audit"]) && r221.up.lessons.includes("bra-ps-audit"),
     "the Posting audit tabs are Checks, Dashboard, Rebuttals, Rework (page 2.248.0): Where it stands is now Audit › Dashboard, where Set target is, in lessons and questions");
   const scopeAll = [L221["bra-stack"], L221["bra-ps-reports"]].join(" ");
   t.check(/Stack Rank has All my people, AR & EV, Payment posting and Submission; Live has All my people, AR, Eligibility Verification, Payment posting and Submission; Audit has AR, Eligibility Verification, Payment posting and Submission, with no All my people/.test(L221["bra-stack"])
@@ -284,7 +284,7 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     const Q = BRAHMASTRA_QUIZ, qt = q => [q.q, q.correct].concat(q.wrongs, q.whyNot || [], q.ex || "").join(" "), comp = id => BRAHMASTRA_COMPETENCIES.find(c => c.id === id) || {}, nQ = id => Q.filter(q => q.comp === id).length;
     const pc = (tr, n) => (BRAHMASTRA_COMPETENCIES.find(c => c.track === tr && c.id.endsWith("-" + n)) || {});
     const sub = BRAHMASTRA_TRACKS.find(c => c.id === "submission") || {};
-    return { ver: BRAHMASTRA_VERSION, up: BRAHMASTRA_UPDATES[0], L, S, soon: !!sub.soon, subQ: Q.filter(q => q.c === "submission").length,
+    return { ver: BRAHMASTRA_VERSION, up: BRAHMASTRA_UPDATES.find(u => /2\.222\.0 to 2\.225\.0/.test(u.title)) || BRAHMASTRA_UPDATES[0], L, S, soon: !!sub.soon, subQ: Q.filter(q => q.c === "submission").length,
       allQ: Q.map(qt).join(" "), rs14: [comp("SUP-RS-14").critical, nQ("SUP-RS-14")], rs15: nQ("SUP-RS-15"), ps46: [pc("postsup", "46").critical, Q.filter(q => q.comp === pc("postsup", "46").id).length],
       ps47: Q.filter(q => q.comp === pc("postsup", "47").id).length, po06: pc("posting", "06").canDo || "", po06n: Q.filter(q => q.comp === pc("posting", "06").id && /client box/.test(q.correct)).length,
       qQual: Q.filter(q => q.c === "ar" && /average of your audits/.test(q.correct)).length, qQualSup: Q.filter(q => q.comp === "SUP-RS-01" && /refused: their Quality comes from the QA audits/.test(q.correct)).length,
@@ -296,9 +296,9 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
       rs09: comp("SUP-RS-09").canDo, rs01: comp("SUP-RS-01").canDo, eod04: comp("AR-EOD-04").canDo };
   });
   const L225 = r225.L, vn225 = v => v.split(".").map(Number).reduce((a, n) => a * 1000 + n, 0);
-  t.check(vn225(r225.ver.server) >= vn225("2.225.0") && vn225(r225.ver.page) >= vn225("2.258.0") && r225.ver.date >= "2026-12-24" && /2\.225\.0 \(page 2\.258\.0\)/.test(r225.ver.label)
+  t.check(vn225(r225.ver.server) >= vn225("2.225.0") && vn225(r225.ver.page) >= vn225("2.258.0") && r225.ver.date >= "2026-12-24" && /2\.2\d\d\.0 \(page 2\.2\d\d\.0\)/.test(r225.ver.label)
     && r225.up.date === "2026-12-24" && r225.up.by === "Gurukul" && !/—/.test(r225.up.summary + r225.up.title) && /2\.222\.0 to 2\.225\.0/.test(r225.up.title)
-    && ["bra-mystack", "bra-stack", "bra-claims-page", "bra-live", "bra-team", "bra-sla", "bra-submission-soon", "bra-post-queue", "bra-post-board", "bra-ps-day", "bra-ps-floor", "bra-ps-ledger", "bra-ps-reports"].every(id => r225.up.lessons.includes(id) && / 2026-12-24$/.test(r225.S[id]) && /24 December 2026\./.test(r225.S[id])),
+    && ["bra-mystack", "bra-stack", "bra-claims-page", "bra-live", "bra-team", "bra-sla", "bra-submission-soon", "bra-post-queue", "bra-post-board", "bra-ps-day", "bra-ps-floor", "bra-ps-ledger", "bra-ps-reports"].every(id => r225.up.lessons.includes(id) && / 2026-12-2[45]$/.test(r225.S[id]) && /24 December 2026\./.test(r225.S[id])),
     "the module follows Brahmastra 2.225.0 (page 2.258.0), dated 24 December 2026, with one Gurukul update entry naming every changed topic", r225.ver);
   t.check(/Your average audit score of the month/.test(L225["bra-mystack"]) && /Once an audit is in, a typed one no longer counts/.test(L225["bra-mystack"]) && /Quality from your audits/.test(r225.eod04) && r225.qQual === 1 && !/a typed value wins/.test(L225["bra-mystack"]),
     "AR user: Stack Quality comes from your audits; a typed one only with no audit (2.225.0), taught and asked");
@@ -348,6 +348,70 @@ const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
     "leads of both desks: a client's Fax entry ledger box shows only when that client is picked, with a button per client on All clients (page 2.257.0)");
   t.check(/shown when due in production within a week \(6 weeks from the start, or the date agreed on Team status\), past it, or \(OJT\) under 80% work or 90% quality/.test(rFix.L["bra-stack"]) && !/due in production 6 weeks from the start, or/.test(rFix.L["bra-stack"]),
     "Heads up: a Training or OJT row shows only when due within a week, past due, or (OJT) short of 80% / 90%");
+
+  /* 2.226.0 to 2.232.0 (page 2.259.0 to 2.268.0, docs of 24 December 2026, read 25 December 2026): one test per changed fact */
+  const r232 = await page.evaluate(() => {
+    const L = {}, S = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { L[l.id] = [l.title, l.line, l.remember].concat(l.body || [], l.tips || [], JSON.stringify(l.compare || "")).join(" "); S[l.id] = l.source + " " + l.upd; })));
+    const Q = BRAHMASTRA_QUIZ, qt = q => [q.q, q.correct].concat(q.wrongs, q.whyNot || [], q.ex || "").join(" "), comp = id => BRAHMASTRA_COMPETENCIES.find(c => c.id === id) || {};
+    const pc = (tr, n) => (BRAHMASTRA_COMPETENCIES.find(c => c.track === tr && c.id.endsWith("-" + n)) || {}), nQ = id => Q.filter(q => q.comp === id).length;
+    const sk = (tr, n) => { const c = pc(tr, n); return [!!c.critical, nQ(c.id), c.canDo || ""]; };
+    const sub = BRAHMASTRA_TRACKS.find(c => c.id === "submission") || {};
+    return { ver: BRAHMASTRA_VERSION, up: BRAHMASTRA_UPDATES[0], L, S, soon: !!sub.soon, subQ: Q.filter(q => q.c === "submission").length, allQ: Q.map(qt).join(" "),
+      acc20: [comp("AR-ACC-20").track, nQ("AR-ACC-20")], acc10: comp("AR-ACC-10").canDo, acc12: [comp("AR-ACC-12").canDo, Q.filter(q => q.comp === "AR-ACC-12" && /Everything you can do/.test(q.correct)).length],
+      eod05: nQ("AR-EOD-05"), hnd10: nQ("AR-HND-10"), rs16: [comp("SUP-RS-16").critical, nQ("SUP-RS-16")], rs17: nQ("SUP-RS-17"), cs18: [comp("SUP-CS-18").critical, nQ("SUP-CS-18")],
+      mf11: [comp("SUP-MF-11").canDo, Q.filter(q => q.comp === "SUP-MF-11" && /To do tab/.test(q.correct)).length], au08: [comp("SUP-AU-08").canDo, Q.filter(q => q.comp === "SUP-AU-08" && /Select the auditor|cannot pick them/.test(q.correct)).length],
+      cs05: [comp("SUP-CS-05").canDo, Q.filter(q => q.comp === "SUP-CS-05" && /up to 5/.test(q.correct)).length],
+      p66: sk("posting", "66"), p67: sk("posting", "67"), p68: sk("posting", "68"), s48: sk("postsup", "48"), s49: sk("postsup", "49"), s50: sk("postsup", "50"), s51: sk("postsup", "51"), s23: pc("postsup", "23").canDo || "" };
+  });
+  const L232 = r232.L, vn232 = v => v.split(".").map(Number).reduce((a, n) => a * 1000 + n, 0);
+  const changed232 = ["bra-biller-role", "bra-screens", "bra-routing", "bra-audit-biller", "bra-mystack", "bra-roles", "bra-tl-day", "bra-client-setup", "bra-raci", "bra-claims-page", "bra-stack", "bra-audit-tl", "bra-submission-soon",
+    "bra-post-access", "bra-post-ledger", "bra-post-board", "bra-post-perf", "bra-ps-day", "bra-ps-rows", "bra-ps-audit", "bra-ps-reports", "bra-ps-setup"];
+  t.check(vn232(r232.ver.server) >= vn232("2.232.0") && vn232(r232.ver.page) >= vn232("2.268.0") && r232.ver.date >= "2026-12-25" && /2\.232\.0 \(page 2\.268\.0\)/.test(r232.ver.label) && /read on 25 December 2026/.test(r232.ver.label)
+    && r232.up.date === "2026-12-25" && r232.up.by === "Gurukul" && /2\.226\.0 to 2\.232\.0/.test(r232.up.title) && !/—/.test(r232.up.title + r232.up.summary)
+    && changed232.every(id => r232.up.lessons.includes(id) && / 2026-12-25$/.test(r232.S[id])),
+    "the module follows Brahmastra 2.232.0 (page 2.268.0), dated 25 December 2026, with one Gurukul update entry naming every changed topic, each with the new date", r232.ver);
+  t.check(/The To do tab \(the bell, page 2\.263\.0\)/.test(L232["bra-screens"]) && /Remind me on a claim/.test(L232["bra-screens"]) && /never a patient name/.test(L232["bra-screens"]) && /every working day, every week, or on the last working day of the month/.test(L232["bra-screens"])
+    && /10 minutes before/.test(L232["bra-screens"]) && /morning box/.test(L232["bra-screens"]) && /To do tab/.test(r232.acc10) && r232.acc20[0] === "ar" && r232.acc20[1] >= 2,
+    "AR user: the bell is the To do tab with tasks, reminders (a pop-up 10 minutes before), repeat, Remind me on a claim and the morning box (page 2.263.0), taught and asked");
+  t.check(/The To do tab \(the bell, page 2\.263\.0\)/.test(L232["bra-tl-day"]) && /feedback, weekly reviews and one-on-ones still to send/.test(L232["bra-tl-day"]) && /red line for each team lead/.test(L232["bra-tl-day"]) && /To do/.test(r232.mf11[0]) && r232.mf11[1] >= 1
+    && /Reports · \*\*To do\*\* · Manage/.test(L232["bra-roles"]),
+    "AR supervisor: the To do tab sits before Manage and lists the feedback and one-on-ones to send (page 2.263.0), taught and asked");
+  t.check(/The To do tab \(page 2\.263\.0\)/.test(L232["bra-post-access"]) && /To do \(the bell, page 2\.263\.0\)/.test(L232["bra-post-access"]) && r232.p66[1] >= 2 && /The To do tab \(the bell, page 2\.263\.0\)/.test(L232["bra-ps-day"]) && r232.s50[1] >= 1,
+    "Posting users and leads: the To do tab, taught and asked in both Posting tracks");
+  t.check(/Everything you can do \(page 2\.264\.0\)/.test(L232["bra-biller-role"]) && /Everything you can do/.test(r232.acc12[0]) && r232.acc12[1] === 1 && /Everything you can do/.test(L232["bra-tl-day"]) && /Everything you can do/.test(L232["bra-post-access"]) && /Everything you can do/.test(L232["bra-ps-day"]),
+    "Sarthi's Everything you can do lists every feature a login can open (page 2.264.0), in all four tracks, and asked");
+  t.check(/My feedback \(2\.230\.0\)/.test(L232["bra-mystack"]) && /I have read this/.test(L232["bra-mystack"]) && /Training, OJT, Observation or PIP/.test(L232["bra-mystack"]) && /OJT: 80% and 90%/.test(L232["bra-mystack"]) && r232.eod05 >= 2
+    && /My feedback \(2\.230\.0\)/.test(L232["bra-post-perf"]) && r232.p67[1] >= 1,
+    "billers and posters read their daily or weekly feedback on My feedback and press I have read this (2.230.0), taught and asked");
+  t.check(/Reports › Feedback \(2\.230\.0/.test(L232["bra-stack"]) && /due the next working day by 6 PM IST/.test(L232["bra-stack"]) && /due the second working day after it by 6 PM IST/.test(L232["bra-stack"]) && /Training has no extra week/.test(L232["bra-stack"])
+    && /Consulted and Informed in CC/.test(L232["bra-stack"]) && /backup on the person's client card/.test(L232["bra-stack"]) && r232.rs16[0] === true && r232.rs16[1] >= 3
+    && /Reports › Feedback \(2\.230\.0\)/.test(L232["bra-ps-reports"]) && r232.s49[0] === true && r232.s49[1] >= 2 && /Feedback/.test(L232["bra-roles"]) && /Reports \(People - Stack Rank, Feedback/.test(L232["bra-ps-day"]),
+    "team leads: Reports › Feedback (daily by 6 PM IST next working day, weekly by the second working day, stage times, missed, cover on leave), a must-know skill in both lead tracks");
+  t.check(/Edit profile, 9 steps \(page 2\.260\.0\)/.test(L232["bra-client-setup"]) && /steps 1, 2, 4 and 5 carry a red \*\*Must\*\* tag/.test(L232["bra-client-setup"]) && !/Edit profile, 12 steps|Must steps 1, 2, 4, 6|\(step 12\)|Step 12, Ledgers/.test(L232["bra-client-setup"])
+    && /RACI is one step \(step 5\)/.test(L232["bra-client-setup"]) && /Files is one step \(step 7\)/.test(L232["bra-client-setup"]) && r232.cs18[0] === true && r232.cs18[1] >= 2 && !/Steps 1, 2, 4 and 6/.test(r232.allQ) && /9 steps/.test(L232["bra-ps-setup"]),
+    "Edit profile has 9 steps in a new order (RACI 5, Quality & Audit 6, Files 7; Must 1, 2, 4, 5; page 2.260.0), a must-know skill with questions");
+  t.check(/\*\*Consulted\*\* \(up to 5\)/.test(L232["bra-client-setup"]) && /C \(Consulted\) is up to 5 people/.test(L232["bra-raci"]) && /same for every desk/.test(L232["bra-raci"]) && /up to 5/.test(r232.cs05[0]) && r232.cs05[1] === 1,
+    "RACI is one step with tabs; Consulted up to 5 and Informed are the same for every desk, taught and asked");
+  t.check(/An auditor for each scope \(step 6, 2\.227\.0\)/.test(L232["bra-client-setup"]) && /an auditor for each scope/.test(L232["bra-audit-tl"]) && /AR the auditor is an SME or above/.test(L232["bra-audit-tl"]) && /Select the auditor/.test(r232.au08[0]) && r232.au08[1] >= 2
+    && /must be an SME or above/.test(L232["bra-audit-biller"]) && /keeps it/.test(L232["bra-audit-biller"]) && !/client card › Quality & Audit › QA people/.test(r232.allQ),
+    "an auditor is picked for each scope on Edit profile step 6 (AR: an SME or above, never who works the scope; 2.227.0), taught and asked");
+  t.check(/auditor picked for Payment posting on the client card/.test(L232["bra-ps-audit"]) && /auditor picked for Payment posting/.test(r232.s23) && r232.s51[1] >= 1,
+    "posting leads: the auditor picked for Payment posting on the client card audits posting too (2.227.0), taught and asked");
+  t.check(/One line on top \(page 2\.267\.0\)/.test(L232["bra-claims-page"]) && /\*\*Show\*\*, \*\*Client \/ Location\*\*, \*\*Priority\*\*, \*\*Upload\*\*, \*\*Download\*\*/.test(L232["bra-claims-page"]) && /Only clients with AR \(page 2\.265\.0\)/.test(L232["bra-claims-page"])
+    && /last 7 days to start/.test(L232["bra-claims-page"]) && r232.rs17 >= 2,
+    "Claims: one line on top in named groups (page 2.267.0), only clients with AR in the client box (page 2.265.0), Entries dates back, taught and asked");
+  t.check(/Category\*\* \(a locked column Brahmastra fills, 2\.229\.0/.test(L232["bra-post-ledger"]) && /Brahmastra writes your Emp ID into Posted by \(Emp ID\) for you/.test(L232["bra-post-ledger"]) && /Category AR posting/.test(L232["bra-post-ledger"]) && /Late to work/.test(L232["bra-post-board"])
+    && r232.p68[0] === true && r232.p68[1] >= 2,
+    "Posting users: ledger rows assigned to you get your Emp ID by themselves, and the locked Category says AR posting or Regular posting (2.229.0), a must-know skill with 2+ questions");
+  t.check(/Assign ledger claims \(2\.229\.0\)/.test(L232["bra-ps-rows"]) && /Share evenly/.test(L232["bra-ps-rows"]) && /never the team lead/.test(L232["bra-ps-rows"]) && /at most 300 rows/.test(L232["bra-ps-rows"]) && /Late to work/.test(L232["bra-ps-rows"])
+    && /The morning ledger line \(2\.229\.0\)/.test(L232["bra-ps-day"]) && /Counts by Category \(2\.229\.0\)/.test(L232["bra-ps-reports"]) && /give no points/.test(L232["bra-ps-reports"]) && r232.s48[0] === true && r232.s48[1] >= 3,
+    "posting leads: Assign to… one person or Share evenly, Category, Waiting and Late to work, the 9:00 bell line and counts by Category (2.229.0), a must-know skill with 3 questions");
+  t.check(/Your claim is a row in the desk's ledger \(2\.229\.0\)/.test(L232["bra-routing"]) && /AR submission/.test(L232["bra-routing"]) && /AR posting/.test(L232["bra-routing"]) && r232.hnd10 >= 1,
+    "AR users: a claim sent to Submission or Posting becomes a ledger row with Category AR submission or AR posting (2.229.0), taught and asked");
+  t.check(r232.soon && !r232.subQ && /Who gets the claims is never picked on the upload \(2\.226\.0\)/.test(L232["bra-submission-soon"]) && /Same claim = same claim number and same insurance \(2\.228\.0\)/.test(L232["bra-submission-soon"])
+    && /Assigning ledger claims and Category \(2\.229\.0\)/.test(L232["bra-submission-soon"]) && /AR submission or Regular submission/.test(L232["bra-submission-soon"]) && /it audits Rejections too, 2\.227\.0/.test(L232["bra-submission-soon"])
+    && !/among the people the team lead ticks/.test(L232["bra-submission-soon"]),
+    "Submission stays Coming soon (no questions); its known facts now name the upload going to the card's people, same claim = same insurance, ledger assigning with Category, and the picked Submission auditor");
 
   /* the Posting user track (22 December 2026): the owner's rules a poster must know */
   t.check(/never closes an AR claim/.test(r["L_bra-post-ledger"]) && /EOB folder/.test(r["L_bra-post-ledger"]) && !/Denial EOBs? folder/.test(r["L_bra-post-ledger"] + r["L_bra-post-board"]) && /Test mode/.test(r["L_bra-post-board"]) && /Supervisor review/.test(r["L_bra-post-board"]) && /cannot decide ledger rows/.test(r["L_bra-post-access"]) && /Allowed = Paid \+ Patient responsibility/.test(r["L_bra-post-complete"]), "Posting lessons: the ledger never closes an AR claim, the EOB folder (not Denial EOBs), Test mode, Supervisor review, a backup cannot decide ledger rows, the amounts check");
