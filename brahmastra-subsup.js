@@ -18,7 +18,7 @@
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
 const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 26 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
-const D=BRAHMASTRA_VERSION.date; /* every lesson of this track is new in this update */
+const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
 const D6="2026-12-25"; /* lessons last changed on 25 December 2026 */
 
 /* the Submission lead's work day, in order; every question names one of these steps in "s" */
@@ -774,7 +774,7 @@ add(M5,"bra-ss-setup",[
   "The badge then says Changes asked · waiting until the feedback people (or the admin) mark it done."],
  [8,52,"A Submission change you asked on a client's Workflow line was handled yesterday. The badge still says Changes asked · waiting. Who can mark it done?",
   "The people set to get Feedback, or the admin: Mark done on the card, or done in their Feedback inbox",["You, as the team lead who asked it","Any team lead of the client","Nobody: it turns done by itself"],
-  ["Asking is not handling it; the feedback people mark it done.","A team lead may ask a change, not mark it done.","Nothing turns done by itself."],
+  ["Unless you are one of the people set to get Feedback, you can ask a change but not mark it done.","A team lead can ask a change but marks it done only when also set to get Feedback.","Nothing turns done by itself."],
   "Done in the inbox is done on the card, and the other way round. The badge then says Standard + changes done."]
 ]);
 })();
