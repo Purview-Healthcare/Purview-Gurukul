@@ -16,9 +16,10 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 24 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 26 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* every lesson of this track is new in this update */
+const D6="2026-12-25"; /* lessons last changed on 25 December 2026 */
 
 /* the Submission lead's work day, in order; every question names one of these steps in "s" */
 BRAHMASTRA_STEPS.subsup=["Morning desk check","Floor and assigning","Hand-offs that need you","Ledger board","Ledger rows","Submission audit","Rebuttals and PIP","Reports and Stack","Team and client setup"];
@@ -88,6 +89,8 @@ const L={d:"bra-ss-day",f:"bra-ss-floor",h:"bra-ss-handoffs",g:"bra-ss-ledger",r
 [47,16,0,"s","Write the Submission note templates (only your own desk's) that submitters insert under the desk comment."],
 [48,1,0,"d","Download the desk CSV in the Submission production layout (Rejections has its own) with Desk status, Sent by, TAT, Within TAT, AR SAAG and AR note."],
 [49,0,1,"s","Know your limits: no Turn Live, import, reset or remove of ledgers, no typing Productivity or Quality, no own audit, rebuttal, target or stage, no PIP under 6 months."],
+[51,0,0,"d","Know the side tabs (Workflow, Feedback, My note) and that My note is each person's own sticky note: it saves by itself, and no team lead can open a submitter's."],
+[52,16,1,"s","Use the client card's Workflow line: the badge, Open the workflow and Ask a change; know a change goes by email to the people set to get Feedback, and only they or the admin mark it done."],
 [50,3,1,"f","Know what the client's Submission person and backups 1 and 2 do (assign, close, assign to-work ledger rows, NAEC upload, morning bell line) and what stays with a team lead."]
 ].forEach(x=>BRAHMASTRA_COMPETENCIES.push({id:"SUBSUP-"+K[x[1]]+"-"+String(x[0]).padStart(2,"0"),track:"subsup",area:A[x[1]],critical:!!x[2],l:x[3].split("").map(k=>L[k]),canDo:x[4]}));
 
@@ -98,7 +101,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
  modules:[
 {id:"bra-ss-a",short:"Brahmastra Submission lead desk",title:"Your bar, the morning check and the floor",blurb:"The pages a Submission lead has, the client box, the cards and Team numbers, Needs attention, Live, Share out, assigning and backups.",lessons:[
  {id:"bra-ss-day",title:"Your bar and your morning desk check",upd:D,
-  keywords:["submission team lead","submission supervisor","submission lead menus","needs attention","escalation tracker","note templates","clients & locations","workflow","client box","past tat","on hold","within tat","waiting on client","team numbers","by day person client","almost due","chase the client","open now","day summary","download csv","production format conso","08:30 email"],
+  keywords:["submission team lead","submission supervisor","submission lead menus","needs attention","escalation tracker","note templates","clients & locations","workflow","client box","past tat","on hold","within tat","waiting on client","team numbers","by day person client","almost due","chase the client","open now","day summary","download csv","production format conso","08:30 email","my note","sticky note","side tabs"],
   line:"A Submission team lead's bar (page 2.250.0): Submission first, then Work ▾ (Needs attention, Claims, Escalation tracker, My tasks when given one), Audit, Live, SLA, Reports, To do (the bell) and Manage ▾ (Team, Note templates, Clients & locations, Files). Start each day with the client box on top of the desk page.",
   body:[
    "**Your bar (pages 2.248.0 and 2.250.0).** Every team lead has the same tabs, filled with their own people. For a Submission lead the desk comes first: **Submission**, then **Work ▾**, **Audit** (the Submission audit), **Live**, **SLA**, **Reports** (People - Stack Rank, Feedback, Sasha's Third Eye, Client 360 report, RACI), **To do** (the bell, between Reports and Manage) and **Manage ▾**. Claims is inside Work: it is AR's list, and you need it little. A lead who is also the EV supervisor or EV backup of a client sees **Eligibility Verification** under Work too. **Feedback inbox** shows on the bar only for someone chosen to read Feedback. **Workflow** is a side tab on the right edge, above Feedback. Ctrl+K finds a sub tab by its name.",
@@ -109,11 +112,12 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
    "**Filters and pages.** Payer, Provider, Patient, Claim # / account, Assigned to (or nobody); More filters: Location, AR status (SAAG), AR action, Sent by, Balance from / to. The counts, pages and Download CSV follow them. 500 rows a page with Prev and Next; the counts on top always count every row.",
    "**Download CSV.** The claims the list shows, every page, in the Submission production file's layout (Production Format Conso, its rechecks too) or the Rejections file's, then Desk status, Sent by (AR), Sent at (IST), TAT, TAT due, Within TAT, AR SAAG and AR note. A list with both kinds of work has a button for each. A team lead downloads the hand-offs of their own clients.",
    "**Needs attention (page 2.248.0).** Work › Needs attention is yours, for your own desk, with one client box. **Claims**: the cards Past TAT, Almost due (under 4 hours left), Chase the client (no answer in 3 working days) and Open now, and the list of claims that cannot wait. **Team tasks**: the tasks you give or get. **Day summary**: how the day went. AR's lists (sent back to AR, repeat denials, TFL) stay AR's.",
-   "**The morning.** The past-TAT reminder email for Submission and Rejections comes at 08:30 IST, Monday to Friday (Shastra holidays left out). The bell and the red bar on other pages open the desk. Work the Past TAT rows first, then Almost due."
+   "**The morning.** The past-TAT reminder email for Submission and Rejections comes at 08:30 IST, Monday to Friday (Shastra holidays left out). The bell and the red bar on other pages open the desk. Work the Past TAT rows first, then Almost due.",
+   "**My note and the side tabs (2.235.0, page 2.272.0).** Every account, yours and each of your people's, has its own sticky note: the **My note** tab on the right edge, under Feedback. Workflow, Feedback and My note, top to bottom, are one set: the same size, shape and letters, in the theme's own colour. There is no Save button: it saves a moment after the typing stops, when it is closed, when the page is hidden or closed and before sign out; the bottom line says Saving, Saved, or Not saved yet, trying again. Only its own person sees it: no team lead, manager or admin can open anyone else's. It is the same on any computer, holds up to 10,000 characters, and is deleted with the account."
   ],
-  remember:"Bar: Submission, Work (Needs attention, Claims, Escalation tracker), Audit, Live, SLA, Reports, To do, Manage (Team, Note templates, Clients & locations, Files). Client box first: cards, Team numbers, list and Ledger board follow it. Hide claims waiting on the client shows the real late ones. No AR pool, inventory, allocation, From ledger, TFL or SAAG pages.",
+  remember:"Bar: Submission, Work (Needs attention, Claims, Escalation tracker), Audit, Live, SLA, Reports, To do, Manage (Team, Note templates, Clients & locations, Files). Client box first: cards, Team numbers, list and Ledger board follow it. Hide claims waiting on the client shows the real late ones. No AR pool, inventory, allocation, From ledger, TFL or SAAG pages. Side tabs: Workflow, Feedback, My note (each person's own sticky note, saves by itself).",
   source:S("app/app.jsx (navFor, DeskAttention, DeskDashboard) and docs/rules/02-dashboard-and-sla.md (Same in every scope), 04-desks-posting-submission-rejections.md (Past TAT inside the tabs, Filters, Download CSV, the client box on top)")},
- {id:"bra-ss-floor",title:"Live, Share out, assigning and backups",upd:D,
+ {id:"bra-ss-floor",title:"Live, Share out, assigning and backups",upd:D6,
   keywords:["floor now","out today","in after all","share out","goes to","oldest due first","coaching card","1:1 notes","assign all to","someone was just given it","backup 1","backup 2","submission person","whole queue","not a team lead","client box on live"],
   line:"Live › Floor now shows each Submission person in, working, idle or out, with their open desk claims. Mark someone Out today, then Share out their open desk claims to the client's people who are in. On the desk list, a hand-off goes only to a Submission person who works that client.",
   body:[
@@ -128,7 +132,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   source:S("worker.js (live.setOut, deskWho, deskShare, people.coach, handoffs.assign, ledgerWorkOk) and docs/rules/02 (Same in every scope: Live, Coaching card) and 04 (Assigning within the desk, Submission runs its Rejections too)")}
 ]},
 {id:"bra-ss-b",short:"Brahmastra Submission lead hand-offs",title:"Hand-offs that need you",blurb:"The desk choices, Can't close yet, Rejections, the recheck, what goes back to AR by itself and what a team lead cannot close.",lessons:[
- {id:"bra-ss-handoffs",title:"Desk choices, holds, Rejections and the recheck",upd:D,
+ {id:"bra-ss-handoffs",title:"Desk choices, holds, Rejections and the recheck",upd:D6,
   keywords:["completed","in process","pending","other","need assistance from ar","need assistance from client","need assistance from ev","with ev","ev answered","client answered","third return","can't close yet","clear hold","expected close date","30 days","rejections","rejection code","recheck","accepted","rejected again","48 working hours","ar notes missing","sent to submission by mistake","close exclude reopen","no submission person"],
   line:"Your desk works to the client's Submission TAT, not a claim count on the hand-off. When a claim cannot move, the right desk choice keeps it visible; a late one with a real reason goes on hold with Can't close yet. Rejections and the recheck are part of the Submission team.",
   body:[
@@ -144,7 +148,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   source:S("docs/rules/04-desks-posting-submission-rejections.md (the desk choices, Past TAT, Submission runs its Rejections too, EV, No notes no desk, Recheck by the biller, Submission routing removed) and worker.js (tat.hold, TAT_HOLD_REASONS, handoffs.close)")}
 ]},
 {id:"bra-ss-c",short:"Brahmastra Submission lead ledger",title:"The Ledger board, its decisions and its intake",blurb:"Test mode and Live, the checks, Fresh claims, Category and Waiting, deciding rows, giving rows back, assigning and sharing rows, NAEC's inventory and the Fax entry ledger.",lessons:[
- {id:"bra-ss-ledger",title:"The Ledger board: Test mode, checks, Fresh claims and Category",upd:D,
+ {id:"bra-ss-ledger",title:"The Ledger board: Test mode, checks, Fresh claims and Category",upd:D6,
   keywords:["ledger board","test mode","turn live","150 rows","sync now","2 minutes","20 seconds","closing checks","submitted - ar follow up","kept open","fresh claim","corrected claim","resubmission","secondary claim","appeal","location missing","ar submission","regular submission","late to work","morning bell","9:00","operations","audit tab","not submitted yet","needs fixing","mbc / office responsibility"],
   line:"Submission › Ledger shows this month's Submission ledger of the client picked: cards (All rows, Submitted, Not submitted yet, MBC / Office responsibility where used, Needs fixing, Late to work, AR submission, Regular submission), filters, then every row with Brahmastra's result. Check the badge first: Test mode or Live.",
   body:[
@@ -158,7 +162,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   ],
   remember:"Test mode: nothing changes in AR, no tick boxes, decisions refused; only the admin turns it Live. Every 2 minutes or Sync now. Failed check = Kept open with the problem. Only a Fresh claim is added by itself. Category AR or Regular submission; Waiting red past the TAT; 9:00 IST bell line.",
   source:S("docs/rules/04-desks-posting-submission-rejections.md (Ledgers, New submissions, Locked columns, Assigning Submission ledger claims, Ledger line history) and worker.js (ledger.setMode, ledger.decide, ledgerWaits, ledgerMorning) and app/app.jsx (LedgerBoard)")},
- {id:"bra-ss-rows",title:"Deciding rows, giving them back, and assigning to-work rows",upd:D,
+ {id:"bra-ss-rows",title:"Deciding rows, giving them back, and assigning to-work rows",upd:D6,
   keywords:["kept open","to check","on hold","close with a comment","send to ar","send to client","supervisor columns","give back","assign to","fix by","comes back","3 times","late told","mark done","assigned to me","to work","share evenly","300 rows","people in today","not the team lead","preview","submitted by (emp id)","going into the sheet","same person on the desk"],
   line:"Three jobs on the Ledger board: decide Kept open, To check and On hold rows; give flagged rows back to fix; and give rows nobody worked yet to one person or share them evenly. Deciding and giving back are for the client's Submission supervisor, a team lead or the admin.",
   body:[
@@ -171,7 +175,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   ],
   remember:"Decide: Close / Send to AR / Send to client, comment a must, supervisor or team lead only, Live only. Give back: note a must, fix-by time, comes back up to 3 times. To-work rows: one person (Emp ID into the sheet) or Share evenly (people in today, not the team lead, longest waiting first). At most 300 rows.",
   source:S("worker.js (ledgerSupervisorOk, ledgerWorkOk, ledger.decide, ledger.assign, ledgerSharePlan, ledger.assignDone) and docs/rules/04-desks-posting-submission-rejections.md (Give rows to someone, Assigning Submission ledger claims, Locked columns)")},
- {id:"bra-ss-intake",title:"NAEC's inventory upload and the Fax entry ledger",upd:D,
+ {id:"bra-ss-intake",title:"NAEC's inventory upload and the Fax entry ledger",upd:D6,
   keywords:["naec","upload inventory to the ledger","inventory into the ledger","raw submission inventory","client card responsible","split evenly by emp id","assign to column","same insurance","bcbs","blue cross","left out","new inventory: to work","please start working","no emp id","upload new submission claims","fax entry ledger","entered by","open ledger","sync now","rows to fix","half hour","3 months"],
   line:"Two ways new Submission work comes in besides AR: NAEC's raw inventory, uploaded into the month's Submission ledger, and the Fax entry ledger for clients that get claims by fax. Both end as work on your desk or ledger.",
   body:[
@@ -186,7 +190,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   source:S("docs/rules/04-desks-posting-submission-rejections.md (Submission inventory into the ledger, Fax entry ledger, Submission routing: removed) and app/app.jsx (the Submission desk, FaxLedgerStrip)")}
 ]},
 {id:"bra-ss-d",short:"Brahmastra Submission lead quality",title:"The Submission audit, rebuttals and PIP Required",blurb:"Who audits, the 11 points and the score, the error type, No error on many, rebuttals, rework, the dashboard and its Excel, and PIP Required.",lessons:[
- {id:"bra-ss-audit",title:"The Submission audit: who, the 11 points and the score",upd:D,
+ {id:"bra-ss-audit",title:"The Submission audit: who, the 11 points and the score",upd:D6,
   keywords:["submission audit","audit submission","to audit","audited","with an error","your own","who audits","submission supervisor","auditor picked","11 points","facility / location details","correct patient / dos","modifier validation","charges & unit validation","pdf in teams","0%","98%","error type","major","minor","sop reference","rca","remarks","no error on all","200","one claim at a time"],
   line:"Audit › Submission (server 2.220.0 / page 2.251.0): Claims, Dashboard, Rebuttals, Rework, Error list. One audit is one Submission ledger row (Emp ID and Date worked filled) on 11 points. A critical point wrong is 0%; else the right ones out of 11. Pass 98%.",
   body:[
@@ -200,7 +204,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   ],
   remember:"Auditors: the client's Submission team lead, its Submission supervisor, the picked auditor, the admin; never your own. 11 points, 3 critical. Critical wrong = 0%, else right / 11. Pass 98%. Error type Critical by itself, else Major or Minor. No error on many; errors one at a time.",
   source:S("worker.js (SQA_PARAMS, sqaScore, sqaAuditor, sqa.list, sqa.save, QA_PASS) and app/app.jsx (SubAudit, SqaClaims) and docs/rules/04-desks-posting-submission-rejections.md (Submission audit)")},
- {id:"bra-ss-answers",title:"Rebuttals, rework, the audit dashboard and PIP Required",upd:D,
+ {id:"bra-ss-answers",title:"Rebuttals, rework, the audit dashboard and PIP Required",upd:D6,
   keywords:["own rebuttal","48 working hours","fixed it","team score","audited of worked","clean","to fix","rebuttals waiting","by person","by day","what was wrong most","your tracker","master_scorecard","daily_lean_audit","daily_summary_tracker","user_monthly_summary","rebuttal_tracker","pip required","no (observation)","start pip","under 6 months"],
   line:"The person answers each error on My quality: Fixed it (with a note) or a rebuttal within 48 working hours. You answer rebuttals in Audit › Submission › Rebuttals and follow open errors in Rework. The Dashboard and its Excel show the team, and PIP Required.",
   body:[
@@ -214,7 +218,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   source:S("worker.js (sqa.fixed, sqa.rebut, sqa.verdict, sqa.deck, sqaPip, pipOk, qaa.setStage, QA_REBUT_HOURS) and docs/rules/04-desks-posting-submission-rejections.md (Submission audit, PIP Required)")}
 ]},
 {id:"bra-ss-e",short:"Brahmastra Submission lead reports",title:"Reports, the Submission stack, targets and setup",blurb:"The Submission stack, Heads up, Feedback, SLA, Third Eye, Client 360 and RACI, then targets, team tasks, escalations, the client card, templates, Files and your limits.",lessons:[
- {id:"bra-ss-reports",title:"The Submission stack, Heads up, Feedback and SLA",upd:D,
+ {id:"bra-ss-reports",title:"The Submission stack, Heads up, Feedback and SLA",upd:D6,
   keywords:["people - stack rank","submission stack","out of 40","team lead stack","out of 50","productivity","filed counts 1","0.5","no ledger work","no target","quality escalations","attendance","al + lwp","3.5 days","lwp half day","pkt","compare with","escalations in place of quality","expand all","collapse all","download excel","heads up","low week","dipping","may go to observation","may go to pip","give heads up","one-on-one done","start observation","start pip","back to production","feedback","daily","weekly","6 pm ist","missed","drishti","submission tat %","third eye","client 360 report","raci","counts by category"],
   line:"Reports › People - Stack Rank holds the Submission stack: each person out of 40, the team lead out of 50, with Heads up on top. Reports › Feedback is right after it. SLA is its own tab: the Drishti scorecard, read only.",
   body:[
@@ -230,7 +234,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   remember:"Person /40: Productivity from the ledger (filed 1, other 0.5) plus desk claims, never typed; Quality from escalations (none 10, 1-4 8, 5-8 6), never typed; Attendance AL + LWP. Team lead /50. PKT is typed. Heads up: Dipping, May go to Observation, May go to PIP. Feedback: daily by 6 PM next working day, weekly by the second working day. SLA: read only; TAT % leaves out the recheck.",
   source:S("docs/rules/02-dashboard-and-sla.md (Same in every scope: The Submission stack, Heads up, Feedback, To do, SLA) and worker.js (SSTACK_RULES, stackSubScore, stackSubTlScore, SUB_WORK_SQL, headsUpOf) and docs/rules/07 (Third Eye)")},
  {id:"bra-ss-setup",title:"Targets, team tasks, escalations, the client card and your limits",upd:D,
-  keywords:["manage team","usual target","day's target","claims a day","days present","shastra","half day","no target on a weekend","locked month","nobody sets their own","team tasks","add task","remind","escalation tracker","error y/n","note templates","for: submission","insert a template","clients & locations","client card","submission person","backups","submission tat","24 working hours","recheck time","follow-up person","files table","submission ledger","submission qa","rejection ledger","download the whole month","turn live","data health","send a whole desk back to ar"],
+  keywords:["manage team","usual target","day's target","claims a day","days present","shastra","half day","no target on a weekend","locked month","nobody sets their own","team tasks","add task","remind","escalation tracker","error y/n","note templates","for: submission","insert a template","clients & locations","client card","submission person","backups","submission tat","24 working hours","recheck time","follow-up person","files table","submission ledger","submission qa","rejection ledger","download the whole month","turn live","data health","send a whole desk back to ar","standard workflow","workflow line","ask a change","changes asked waiting","mark done"],
   line:"Manage › Team holds your people's targets in claims a day. Manage › Clients & locations holds the client card: the Submission person and backups, the Submission TAT, the recheck time and the Files table. Some things stay with the admin.",
   body:[
    "**Targets by day (2.218.0) on Manage › Team.** The client box on top shows the people of that client. A **usual target** (claims a day) holds from the picked day until changed; a **day's target** is for one day (or each working day up to a date) and wins over it; empty goes back to the usual one, 0 means nothing is expected. **Inflow**: type what came in, tick who works it, press Split. A comment is a must on every change; nobody sets their own; never in a month whose stack is locked; no target on a weekend or a holiday. Who sets it: the person's team lead or a manager above them, and the client's Submission supervisor and backups. Submission has no QA target.",
@@ -238,12 +242,13 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
    "**Team tasks.** Work › Needs attention › Team tasks › + Add task: the client, the scope, the task, a TAT, the count and who does it (the shares add up to the count). Remind, Can't close yet, Edit or reassign, Close. People see the task under My tasks.",
    "**Escalation tracker.** Work › Escalation tracker: one register per client; every field is needed to log one. Open over 24 hours, the team lead gives the reason and the expected close date. To close: Error (Y/N), root cause, corrective and preventive action. An escalation marked as the person's error counts against their Submission stack Quality.",
    "**The client card.** Manage › Clients & locations: the Submission person and up to two backups, the Submission TAT in working hours (24 to start; Saturday and Sunday not counted; Rejections and the recheck use it too), the recheck time (48 working hours at most) and who rechecks (the follow-up person, the biller when the client says so, else whoever submitted). A client with Submission in its scope cannot be saved without an active Submission person. The Files table has the Submission ledger, Submission QA and Rejection ledger lines, each with Open, Sync now or Copy path; **Edit** (the admin or the client's team lead) creates a new ledger or selects one from the cloud.",
+   "**The standard workflow on the client card (2.234.0, page 2.270.0).** Every client follows one standard workflow, the same chart as the Workflow tab with only the work the client has. Add client has a **Workflow** line (Standard workflow, no changes, or Changes needed with a few words, sent on Create client). The client card has a **Workflow** line above People and desks, with a badge: **Standard workflow**, **Changes asked · waiting** or **Standard + changes done**. Inside: every change asked (who, when, done by), **Open the workflow**, **Ask a change** (a team lead who may edit the client) and **Mark done** or **Open it again** (only the people set to get Feedback, and the admin). A change asked goes by email to the people set to get Feedback, with the client, its work, who asked and the change (no claim or patient data), and into their Feedback inbox as Workflow change for a client; done there is done on the card too.",
    "**Note templates.** Manage › Note templates, For: Submission. A Submission team lead writes and changes only their own desk's. Submitters pick one with Insert a template under the desk comment.",
    "**Files.** Manage › Files: a folder per client per month with Inventory and Production (AR, Posting, Submission, Rejections), each row with Source: Brahmastra or Manual; Download the whole month gives one Excel with a tab per team. A team lead sees the files of the clients they cover.",
    "**What you cannot do.** Turn a ledger Live or back to Test mode, import, reset or remove ledgers, open Data health or Roster, or send a whole desk back to AR (the admin). Type Productivity or Quality on the Submission stack. Audit your own work or judge your own rebuttal. Set your own target or your own stage. Put someone who joined under 6 months ago on PIP. Close, exclude or reopen a claim the desk still has. Upload new submission claims (off for every client). Switch Submission routing by payer back on (it was removed)."
   ],
-  remember:"Targets: claims a day, comment a must, never your own, not in a locked month. Expected = days present in Shastra x day's targets. Team tasks with a TAT and a count. Escalation marked the person's error = stack Quality. Client card: person + 2 backups, Submission TAT 24 working hours to start, recheck 48 at most. Limits: no Turn Live, no import or reset, nothing of your own.",
-  source:S("docs/rules/02-dashboard-and-sla.md (Targets by day: Manage › Team, Days present from Shastra), 03 (client card), 04 (Each client's TAT, Files, Note templates for posters), 05 (Team tasks, Escalation tracker), 07 (Files table on the client card) and worker.js (ADMIN_OPS)")}
+  remember:"Targets: claims a day, comment a must, never your own, not in a locked month. Expected = days present in Shastra x day's targets. Team tasks with a TAT and a count. Escalation marked the person's error = stack Quality. Client card: person + 2 backups, Submission TAT 24 working hours to start, recheck 48 at most. Limits: no Turn Live, no import or reset, nothing of your own. Workflow line on the card: Ask a change goes by email to the people set to get Feedback; only they or the admin mark it done.",
+  source:S("docs/rules/02-dashboard-and-sla.md (Targets by day: Manage › Team, Days present from Shastra), 03 (client card), 04 (Each client's TAT, Files, Note templates for posters), 05 (Team tasks, Escalation tracker), 07 (Files table on the client card, My note) and worker.js (ADMIN_OPS, clients.wfAsk, clients.wfDone)")}
 ]}
 ]};
 const at=BRAHMASTRA_TRACKS.findIndex(t=>t.soon);
@@ -755,6 +760,22 @@ add(M5,"bra-ss-setup",[
   "It was removed: every Submission claim goes to the client's Submission person and backups, who give it on",["Turn it on in the client card","Ask the admin to turn it on","Use the Fax entry ledger to route"],
   ["There is no such switch.","It was removed for every client.","The fax ledger is not routing."],
   "Submission routing by payer was removed (2.207.0)."]
+]);
+add(M1,"bra-ss-day",[
+ [0,51,"One of your submitters asks if you can read their My note to see what they planned for today. What do you tell them?",
+  "You cannot: My note is seen only by its own person, not by a team lead, a manager or the admin",["Yes, from Manage › Team","Yes, on Live, beside their row","Only after they press Save"],
+  ["Manage › Team has targets and accounts, never a note.","Live shows the work, never a note.","There is no Save button, and nobody else can open it."],
+  "My note is the tab under Feedback on the right edge (page 2.271.0). It saves by itself and is the same on any computer."]
+]);
+add(M5,"bra-ss-setup",[
+ [8,52,"A client's Submission work needs a step the standard workflow does not have. You may edit the client. What do you do?",
+  "On the client card open the Workflow line, press Ask a change and write it: it goes by email to the people set to get Feedback and into their Feedback inbox",["Draw a new chart in the Workflow tab","Tell the team on chat and change nothing","Change the client's scope of work"],
+  ["There is one standard workflow; nobody draws their own chart.","Ask it on the card, so the feedback people get it and it is kept.","The scope says what Purview does, not how the work runs."],
+  "The badge then says Changes asked · waiting until the feedback people (or the admin) mark it done."],
+ [8,52,"A Submission change you asked on a client's Workflow line was handled yesterday. The badge still says Changes asked · waiting. Who can mark it done?",
+  "The people set to get Feedback, or the admin: Mark done on the card, or done in their Feedback inbox",["You, as the team lead who asked it","Any team lead of the client","Nobody: it turns done by itself"],
+  ["Asking is not handling it; the feedback people mark it done.","A team lead may ask a change, not mark it done.","Nothing turns done by itself."],
+  "Done in the inbox is done on the card, and the other way round. The badge then says Standard + changes done."]
 ]);
 })();
 

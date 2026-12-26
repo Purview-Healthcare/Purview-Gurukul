@@ -10,10 +10,11 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 24 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 26 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D="2026-12-22"; /* lessons last changed on 22 December 2026 */
 const DN=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D6="2026-12-25"; /* lessons last changed on 25 December 2026 */
 const D5="2026-12-24"; /* lessons last changed on 24 December 2026 */
 
 /* the posting lead's work day, in order; every question names one of these steps in "s" */
@@ -84,6 +85,8 @@ const L={d:"bra-ps-day",f:"bra-ps-floor",h:"bra-ps-handoffs",g:"bra-ps-ledger",r
 [48,4,1,"gw","Assign Posting ledger rows nobody worked yet: Assign to… one person or Share evenly (people in today, never the team lead, the same number each, longest waiting first, at most 300); the Emp ID goes into Posted by; read Category (AR posting, Regular posting), Waiting and Late to work, and the 9:00 morning bell line."],
 [49,11,1,"p","Use Reports › Feedback for posters: daily for Observation, PIP, OJT and Training by 6 PM IST the next working day, weekly for everyone by the second working day, the marks, missed ones, stage times and Extend or close."],
 [50,0,0,"d","Use the To do tab (the bell, before Manage): your tasks and the feedback still to send, Reminders, repeat, Remind me on a claim, Notifications, the morning box; and Sarthi's Everything you can do."],
+[52,0,0,"d","Know the side tabs (Workflow, Feedback, My note) and that My note is each person's own sticky note: it saves by itself, and no team lead can open a poster's."],
+[53,18,1,"s","Use the client card's Workflow line: the badge, Open the workflow and Ask a change; know a change goes by email to the people set to get Feedback, and only they or the admin mark it done."],
 [51,18,0,"su","Know Edit profile's 9 steps (RACI step 5 with C up to 5, Quality & Audit step 6 with an auditor for each scope, Files step 7) and that the picked Payment posting auditor audits posting too."]
 ].forEach(x=>BRAHMASTRA_COMPETENCIES.push({id:"POSTSUP-"+K[x[1]]+"-"+String(x[0]).padStart(2,"0"),track:"postsup",area:A[x[1]],critical:!!x[2],l:x[3].split("").map(k=>L[k]),canDo:x[4]}));
 
@@ -94,7 +97,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
  modules:[
 {id:"bra-ps-a",short:"Brahmastra Posting lead desk",title:"Your bar, the morning check and the floor",blurb:"The pages a posting lead has, the desk cards and TAT, the morning emails, Live, Share out, assigning, holds and backups.",lessons:[
  {id:"bra-ps-day",title:"Your bar and your morning desk check",upd:DN,
-  keywords:["posting team lead","posting supervisor","posting lead menus","to do tab","reminders","morning box","morning ledger line","everything you can do","raci","sla","third eye","reports","needs attention","payment posting tab","work menu","audit posting","team tasks","escalation tracker","files","note templates","clients & locations","claims tab","08:30 email","10:00 reminder","past tat","hide claims waiting on the client","desk filters","download csv"],
+  keywords:["posting team lead","posting supervisor","posting lead menus","to do tab","reminders","morning box","morning ledger line","everything you can do","raci","sla","third eye","reports","needs attention","payment posting tab","work menu","audit posting","team tasks","escalation tracker","files","note templates","clients & locations","claims tab","08:30 email","10:00 reminder","past tat","hide claims waiting on the client","desk filters","download csv","my note","sticky note","side tabs"],
   line:"A posting lead's bar (page 2.250.0): Payment posting first, then Work ▾ (Needs attention, Claims, Escalation tracker, My tasks when given one), Audit (the Posting audit), Live, SLA, Reports (People - Stack Rank, Feedback, Sasha's Third Eye, Client 360 report, RACI), To do (the bell, page 2.263.0) and Manage ▾ (Team, Note templates, Clients & locations, Files).",
   body:[
    "**Your bar (pages 2.248.0 and 2.250.0).** Since 23 December 2026 every team lead has the same tabs, dashboards and reports, filled with their own people. For a posting lead the desk comes first: **Payment posting**, then **Work ▾** (Needs attention, Claims, Escalation tracker), **Audit**, **Live**, **SLA**, **Reports**, **To do** and **Manage ▾**. Claims is inside Work: it is AR's list, and you need it little. Audit opens the Posting audit, not AR's; it shows AR on a scope switch only when you are picked as a client's AR QA person or saved as A, C or I on its RACI. You still have no Inventory & allocation, From ledger, repeat denials, TFL / AFL or SAAG reference: those are AR's own pages.",
@@ -107,9 +110,10 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
    "**Past TAT.** Each hand-off has the client's Payment posting TAT in working hours (24 to start; Saturday and Sunday not counted). Past TAT rows are on top in red. A row on hold goes after the rest and is not counted or shown red as past the TAT. **Hide claims waiting on the client** takes those out of Open and of the Past TAT count, so you see the real late ones.",
    "**Filters and CSV.** Payer, Provider, Patient, Claim # / account, Assigned to (or nobody); More filters: Location, AR status (SAAG), AR action, Sent by, Balance from / to. The counts, pages and Download CSV follow them. The CSV has the production file's columns, then Desk status, Sent by (AR), Sent at (IST), TAT, TAT due, Within TAT, AR SAAG and AR note.",
    "**No claim-count target.** Only AR has a claim-count target. Posting hand-offs work to the TAT, and each poster works to a $ posted a day target.",
-   "**Claims.** The Claims tab lists the claims that were ever sent to the Payment posting desk, and every claim of a client you are responsible for. Search and filter it, and open a claim to read its details and history. A claim the AR team lead gave to an AR person is hidden until it comes to the desk again. Claims is for reading: you cannot exclude, reprioritise, reopen or Return to biller there. To act on a hand-off, use Payment posting."
+   "**Claims.** The Claims tab lists the claims that were ever sent to the Payment posting desk, and every claim of a client you are responsible for. Search and filter it, and open a claim to read its details and history. A claim the AR team lead gave to an AR person is hidden until it comes to the desk again. Claims is for reading: you cannot exclude, reprioritise, reopen or Return to biller there. To act on a hand-off, use Payment posting.",
+   "**My note and the side tabs (2.235.0, page 2.272.0).** Every account, yours and each of your people's, has its own sticky note: the **My note** tab on the right edge, under Feedback. Workflow, Feedback and My note, top to bottom, are one set: the same size, shape and letters, in the theme's own colour. There is no Save button: it saves a moment after the typing stops, when it is closed, when the page is hidden or closed and before sign out; the bottom line says Saving, Saved, or Not saved yet, trying again. Only its own person sees it: no team lead, manager or admin can open anyone else's. It is the same on any computer, holds up to 10,000 characters, and is deleted with the account."
   ],
-  remember:"Bar: Payment posting, Work (Needs attention, Claims, Escalation tracker), Audit, Live, SLA, Reports (with Feedback), To do (the bell), Manage (Files). Workflow = side tab. 08:30 IST past-TAT email, 10:00 IST reminder. The client box on top moves the cards, list and Ledger board. Cards follow the filters; counts count every row. Hide claims waiting on the client shows the real late ones. TAT in working hours.",
+  remember:"Bar: Payment posting, Work (Needs attention, Claims, Escalation tracker), Audit, Live, SLA, Reports (with Feedback), To do (the bell), Manage (Files). Workflow, Feedback and My note = the side tabs; My note is each person's own and saves by itself. 08:30 IST past-TAT email, 10:00 IST reminder. The client box on top moves the cards, list and Ledger board. Cards follow the filters; counts count every row. Hide claims waiting on the client shows the real late ones. TAT in working hours.",
   source:S("app/app.jsx (navFor, DeskAttention) and docs/rules/02 (Same in every scope), 04-desks-posting-submission-rejections.md (Past TAT inside the tabs, Filters, Download CSV), 05 (Daily task reminder) and 07 (who audits)")},
  {id:"bra-ps-floor",title:"Live, assigning, holds and backups",upd:D5,
   keywords:["live","floor now","out today","share out","working idle out not started","coaching card","team status","assign","assign all to","someone was just given it","can't close yet","clear hold","30 days","team numbers","desk dashboard","needs you now","backup 1","backup 2","posting person","whole queue","client box","on this client"],
@@ -170,7 +174,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   ],
   remember:"Action + comment on every row. Send to AR / client: poster's reason and note + your comment, to the AR team lead. Close: no help needed, the AR biller closes. As the poster said: only for rows the poster sent on. Read the skipped list.",
   source:S("docs/rules/04 (Supervisor review, Sending a ledger claim to AR, Ledger claim to AR: reopen and details), worker.js (ledger.decide)")},
- {id:"bra-ps-rows",title:"Assign ledger claims, give rows to fix and Return to poster",upd:DN,
+ {id:"bra-ps-rows",title:"Assign ledger claims, give rows to fix and Return to poster",upd:D6,
   keywords:["assign to","share evenly","late to work","waiting","category","ar posting","regular posting","going into the sheet","give rows to someone","to check","needs fixing","on hold","emp id","one person","note","fix by","assigned to me","done","comes back","3 times","late rows","return to poster","error","no error","new update","audit categories","fix by time","by column"],
   line:"Rows nobody worked yet: tick them and press Assign to… (one person, or Share evenly); the Emp ID goes into Posted by (Emp ID). Rows to fix: tick To check, Needs fixing or On hold rows, then Give rows to someone: each to who worked it (the row's Emp ID) or all to one person, with a note and a fix-by time.",
   body:[
@@ -185,7 +189,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   source:S("docs/rules/04 (Give rows to someone, Return to poster), worker.js (ledger.assign, pqa.returnLine)")}
 ]},
 {id:"bra-ps-d",short:"Brahmastra Posting lead quality",title:"Posting audit, reports and the Posting Stack",blurb:"The check-wise audit, scores, sampling, rework and rebuttals, Team status, targets, the Posting Stack, SLA and Third Eye.",lessons:[
- {id:"bra-ps-audit",title:"The check-wise posting audit, rework and rebuttals",upd:DN,
+ {id:"bra-ps-audit",title:"The check-wise posting audit, rework and rebuttals",upd:D6,
   keywords:["posting audit","check-wise","suggested to audit","my audit set","check amount","matches","short","over","20 categories","yes no fyi","what is wrong","submit audit","save draft","fatal","major","non-fatal","line score","check score","average line score","98%","sample","own posting","rework","fixed it","rebuttal","agree","disagree","checks","dashboard","set target","error list","third eye"],
   line:"Audit › Checks (the first tab; then Dashboard, Rebuttals, Rework and Error list; page 2.248.0): one row is one check or EFT. Type the true check amount from the EOB or the bank, mark every line on the 20 categories Yes, No or FYI, write what is wrong on every Yes, and submit.",
   body:[
@@ -199,7 +203,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   ],
   remember:"Type the true check amount. Every line Yes / No / FYI; words on every Yes. Line = 100% minus weights, fatal = 0%, FYI = 0 off; check = average; pass 98%. Never your own posting. Rebuttal to you: Agree or Disagree, with why.",
   source:S("docs/rules/07 (The posting audit, check-wise; Drishti and Sasha's Third Eye) and 04 (Posting audit, check-wise), worker.js (PQA_CATS, pqa.save, pqa.verdict)")},
- {id:"bra-ps-reports",title:"Team status & Stack Rank, Feedback, targets by day and SLA",upd:DN,
+ {id:"bra-ps-reports",title:"Team status & Stack Rank, Feedback, targets by day and SLA",upd:D6,
   keywords:["team status & stack rank","team status","manage team targets","usual target","target for the day","inflow split","target comment","compare with","$ target","$ posted","attainment","poster's own target","set target","client target","posting stack","poster stack","team lead stack","out of 35","out of 50","pkt","team player","quality fallback","lock","unlock","team compare","day summary","monday digest","sla","escalations kpi","threshold 0","heads up","dipping","may go to observation","may go to pip","give heads up","feedback","daily feedback","weekly review","stage times","counts by category"],
   line:"Reports › People - Stack Rank holds the posting Team status & Stack Rank (one page since page 2.243.0; under Reports since page 2.248.0): one filter bar and one row a poster: rank, Stack and total, then the work for the dates picked ($ target, $ posted, lines, attainment, desk work, quality, floor time, attendance, escalations, your comment), then the month's points and the cells you type. CSV, Download Excel and suggestions for 1:1s.",
   body:[
@@ -231,7 +235,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   remember:"Team task: client, scope Payment posting, TAT, count split that adds up, people. Escalation: every field; over 24 hours the team lead gives reason and date; close with Error (Y/N), root cause, corrective and preventive. Files: month folders. Templates For: Posters.",
   source:S("docs/rules/05 (Team tasks, Escalation tracker), 02 (Same in every scope), 04 (Files, Note templates for posters) and 07 (Files table on the client card)")},
  {id:"bra-ps-setup",title:"The client card, RACI, your team and your limits",upd:DN,
-  keywords:["client card","posting person","backups","payment posting tat","daily target","this month's ledger","first month","1st of the month","eob folder","raci","accountable","responsible","back to shastra","missed tasks","manage team","sync from purview shastra","taken off a client","limits","turn live","return to biller","exclude","unlock stack","own posting"],
+  keywords:["client card","posting person","backups","payment posting tat","daily target","this month's ledger","first month","1st of the month","eob folder","raci","accountable","responsible","back to shastra","missed tasks","manage team","sync from purview shastra","taken off a client","limits","turn live","return to biller","exclude","unlock stack","own posting","standard workflow","workflow line","ask a change","changes asked waiting","mark done"],
   line:"Manage › Clients & locations: each client card holds the Payment posting person and up to two backups, the Payment posting TAT in working hours, the $ target, and the Files table with the Posting ledger and the EOB folder.",
   body:[
    "**A posting client is ready when** the posting person and backups are set and active, the TAT is set (24 working hours to start), the $ target is set, this month's Posting ledger is made, its mode is right, and the EOB folder line is there. The admin or the client's team lead makes the first month's ledger on the client card; each month after that is made on the 1st, in the same mode.",
@@ -239,10 +243,11 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
    "**RACI.** RACI (Reports › RACI since page 2.248.0, for information) has one line per desk. For Payment posting, A is the desk team lead on the profile with up to two backups; R is filled from Purview Shastra (the people of that desk who report to A); **Edit** to change it, **Back to Shastra** to fill it again. Missed tasks for posting = hand-offs past their 24-hour TAT, still open or finished late in the last 30 days. Giving out a desk claim offers the R team first, then the team lead and backups, then others of that desk on the client.",
    "**Your team.** Manage › Team opens on Targets (your posters' $ targets by day); the accounts are on Accounts & sign-in, and **⟳ Sync from Purview Shastra** (at most once every 2 minutes) sits on top. Someone set on a client gets it at once; taking someone off a client takes away their access unless they have it another way.",
    "**What you cannot do.** Turn a ledger Live or back to Test mode, import, reset or remove past ledgers, or run Names to Emp IDs (the admin). Return to biller, exclude, reprioritise or reopen claims from Claims (AR team leads and up). Inventory & allocation and AR's own pages (From ledger, repeat denials, TFL / AFL, SAAG reference) are AR's. Audit your own posting or judge your own rebuttal. Lock the Posting Stack (a posting manager) or unlock it (the admin). Type decisions in the sheet. Add a note to a Posting-closed claim. Give a hand-off to someone outside the desk or the client. Post a reversal (the practice system). A claim that needs another team's decision, such as a duplicate claim to exclude, goes to AR with Need assistance from AR and a clear comment.",
-   "**Workflow (a side tab since page 2.247.0).** The Workflow tab sits on the right edge of every page, just above Feedback, not on the bar. A click opens a panel with a small button for each client you are set on and shows only your part of the work: green is your own step, white someone else's, grey the end; a click opens that page. It follows the client card: change the person, a backup or the scope there and the chart changes."
+   "**Workflow (a side tab since page 2.247.0).** The Workflow tab sits on the right edge of every page, just above Feedback, not on the bar. A click opens a panel with a small button for each client you are set on and shows only your part of the work: green is your own step, white someone else's, grey the end; a click opens that page. It follows the client card: change the person, a backup or the scope there and the chart changes.",
+   "**The standard workflow on the client card (2.234.0, page 2.270.0).** Every client follows one standard workflow, the same chart as the Workflow tab with only the work the client has. Add client has a **Workflow** line (Standard workflow, no changes, or Changes needed with a few words, sent on Create client). The client card has a **Workflow** line above People and desks, with a badge: **Standard workflow**, **Changes asked · waiting** or **Standard + changes done**. Inside: every change asked (who, when, done by), **Open the workflow**, **Ask a change** (a team lead who may edit the client) and **Mark done** or **Open it again** (only the people set to get Feedback, and the admin). A change asked goes by email to the people set to get Feedback, with the client, its work, who asked and the change (no claim or patient data), and into their Feedback inbox as Workflow change for a client; done there is done on the card too."
   ],
-  remember:"Ready client: person + backups, TAT, $ target, this month's ledger, mode, EOB folder. RACI: A + 2 backups, R from Shastra. Sync from Purview Shastra on Manage › Team. Limits: no Turn Live, no Return to biller or exclude, no own audit, no stack lock.",
-  source:S("docs/rules/03 (RACI, daily targets, backups), 04 (Ledgers), 05 (Straight from Purview Shastra), 01 and 09, docs/brahmastra-feature-checklist.csv (ROST-13, ROST-14)")}
+  remember:"Ready client: person + backups, TAT, $ target, this month's ledger, mode, EOB folder. RACI: A + 2 backups, R from Shastra. Sync from Purview Shastra on Manage › Team. Limits: no Turn Live, no Return to biller or exclude, no own audit, no stack lock. Workflow line on the card: Ask a change goes by email to the people set to get Feedback; only they or the admin mark it done.",
+  source:S("docs/rules/03 (RACI, daily targets, backups), 04 (Ledgers), 05 (Straight from Purview Shastra), 01 and 09, docs/brahmastra-feature-checklist.csv (ROST-13, ROST-14), worker.js (clients.wfAsk, clients.wfDone)")}
 ]}
 ]};
 const at=BRAHMASTRA_TRACKS.findIndex(t=>t.soon);
@@ -845,6 +850,22 @@ add(M4,"bra-ps-reports",[
   "Yes: Reports › Client 360 report opens for posting team leads too, for their own clients",["No: it is only for AR team leads","Only the admin can open it","Only from the client's SLA tab"],
   ["Since page 2.248.0 it opens for the desk and EV team leads too.","Team leads open it for their own clients.","It is its own report under Reports."],
   "Reports: People - Stack Rank, Feedback, Sasha's Third Eye, Client 360 report and RACI, the same for every team lead."]
+]);
+add(M1,"bra-ps-day",[
+ [0,52,"One of your posters asks if you can read their My note to see what they planned for today. What do you tell them?",
+  "You cannot: My note is seen only by its own person, not by a team lead, a manager or the admin",["Yes, from Manage › Team","Yes, on Live, beside their row","Only after they press Save"],
+  ["Manage › Team has targets and accounts, never a note.","Live shows the work, never a note.","There is no Save button, and nobody else can open it."],
+  "My note is the tab under Feedback on the right edge (page 2.271.0). It saves by itself and is the same on any computer."]
+]);
+add(M5,"bra-ps-setup",[
+ [8,53,"A client's posting needs a step the standard workflow does not have. You may edit the client. What do you do?",
+  "On the client card open the Workflow line, press Ask a change and write it: it goes by email to the people set to get Feedback and into their Feedback inbox",["Draw a new chart in the Workflow tab","Tell the team on chat and change nothing","Change the client's scope of work"],
+  ["There is one standard workflow; nobody draws their own chart.","Ask it on the card, so the feedback people get it and it is kept.","The scope says what Purview does, not how the work runs."],
+  "The badge then says Changes asked · waiting until the feedback people (or the admin) mark it done."],
+ [8,53,"The change you asked on a client's Workflow line was handled last week, but the badge still says Changes asked · waiting. Who can mark it done?",
+  "The people set to get Feedback, or the admin: Mark done on the card, or done in their Feedback inbox",["You, as the team lead who asked it","Any team lead of the client","Nobody: it turns done by itself"],
+  ["Asking is not handling it; the feedback people mark it done.","A team lead may ask a change, not mark it done.","Nothing turns done by itself."],
+  "Done in the inbox is done on the card, and the other way round. The badge then says Standard + changes done."]
 ]);
 })();
 

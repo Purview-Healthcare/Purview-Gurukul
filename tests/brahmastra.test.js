@@ -263,7 +263,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   const L221 = r221.L, oldText = r221.all;
   t.check(vn(r221.ver.server) >= vn("2.221.0") && vn(r221.ver.page) >= vn("2.252.0") && r221.ver.date >= "2026-12-24" && r221.up.date === "2026-12-24" && r221.up.by === "Gurukul" && !/—/.test(r221.up.summary)
     && ["bra-roles", "bra-biller-role", "bra-ss-audit", "bra-post-board", "bra-ps-day", "bra-ps-ledger"].every(id => r221.up.lessons.includes(id)), "the module follows Brahmastra 2.221.0 (page 2.252.0), dated 24 December 2026, with one Gurukul update entry naming the changed topics", r221.ver);
-  t.check(["bra-roles", "bra-post-board", "bra-ps-day", "bra-ss-audit"].every(id => /\(page \d+\.\d+\.\d+\), 24 December 2026\./.test(r221.S[id]) && / 2026-12-2[45]$/.test(r221.S[id])), "the version and date line of every Brahmastra file reads 2.221.0 (page 2.252.0), 24 December 2026, and changed topics carry the new date");
+  t.check(["bra-roles", "bra-post-board", "bra-ps-day", "bra-ss-audit"].every(id => /\(page \d+\.\d+\.\d+\), 2[4-6] December 2026\./.test(r221.S[id]) && / 2026-12-2[4-6]$/.test(r221.S[id])), "the version and date line of every Brahmastra file reads 2.221.0 (page 2.252.0), 24 December 2026, and changed topics carry the new date");
   t.check(["bra-biller-role", "bra-roles", "bra-backup", "bra-post-access", "bra-ps-setup"].every(id => /above Feedback/.test(L221[id])) && r221.acc17 >= 2 && r221.qWf >= 2 && !r221.qWfBar && !/Workflow tab shows on your (top )?bar|Workflow on the top bar/.test(oldText),
     "Workflow is a side tab above Feedback, not a top bar tab (page 2.247.0), in every track, and asked");
   t.check(/Work ▾ · Claims · Audit · Live · SLA · Reports · (\*\*To do\*\* · )?Manage ▾/.test(L221["bra-roles"]) && /SLA, Reports \(People - Stack Rank, Third Eye, Client 360 report, RACI\)/.test(r221.mf01) && !/Reports \(People - Stack Rank, SLA/.test(oldText),
@@ -325,7 +325,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   const L225 = r225.L, vn225 = v => v.split(".").map(Number).reduce((a, n) => a * 1000 + n, 0);
   t.check(vn225(r225.ver.server) >= vn225("2.225.0") && vn225(r225.ver.page) >= vn225("2.258.0") && r225.ver.date >= "2026-12-24" && /2\.2\d\d\.0 \(page 2\.2\d\d\.0\)/.test(r225.ver.label)
     && r225.up.date === "2026-12-24" && r225.up.by === "Gurukul" && !/—/.test(r225.up.summary + r225.up.title) && /2\.222\.0 to 2\.225\.0/.test(r225.up.title)
-    && ["bra-mystack", "bra-stack", "bra-claims-page", "bra-live", "bra-team", "bra-sla", "bra-ss-answers", "bra-post-queue", "bra-post-board", "bra-ps-day", "bra-ps-floor", "bra-ps-ledger", "bra-ps-reports"].every(id => r225.up.lessons.includes(id) && / 2026-12-2[45]$/.test(r225.S[id]) && /24 December 2026\./.test(r225.S[id])),
+    && ["bra-mystack", "bra-stack", "bra-claims-page", "bra-live", "bra-team", "bra-sla", "bra-ss-answers", "bra-post-queue", "bra-post-board", "bra-ps-day", "bra-ps-floor", "bra-ps-ledger", "bra-ps-reports"].every(id => r225.up.lessons.includes(id) && / 2026-12-2[4-6]$/.test(r225.S[id]) && /2[4-6] December 2026\./.test(r225.S[id])),
     "the module follows Brahmastra 2.225.0 (page 2.258.0), dated 24 December 2026, with one Gurukul update entry naming every changed topic", r225.ver);
   t.check(/Your average audit score of the month/.test(L225["bra-mystack"]) && /Once an audit is in, a typed one no longer counts/.test(L225["bra-mystack"]) && /Quality from your audits/.test(r225.eod04) && r225.qQual === 1 && !/a typed value wins/.test(L225["bra-mystack"]),
     "AR user: Stack Quality comes from your audits; a typed one only with no audit (2.225.0), taught and asked");
@@ -393,9 +393,9 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   const L232 = r232.L, vn232 = v => v.split(".").map(Number).reduce((a, n) => a * 1000 + n, 0);
   const changed232 = ["bra-biller-role", "bra-screens", "bra-routing", "bra-audit-biller", "bra-mystack", "bra-roles", "bra-tl-day", "bra-client-setup", "bra-raci", "bra-claims-page", "bra-stack", "bra-audit-tl", "bra-ss-rows",
     "bra-post-access", "bra-post-ledger", "bra-post-board", "bra-post-perf", "bra-ps-day", "bra-ps-rows", "bra-ps-audit", "bra-ps-reports", "bra-ps-setup"];
-  t.check(vn232(r232.ver.server) >= vn232("2.232.0") && vn232(r232.ver.page) >= vn232("2.268.0") && r232.ver.date >= "2026-12-25" && /2\.232\.0 \(page 2\.268\.0\)/.test(r232.ver.label) && /read on 25 December 2026/.test(r232.ver.label)
+  t.check(vn232(r232.ver.server) >= vn232("2.232.0") && vn232(r232.ver.page) >= vn232("2.268.0") && r232.ver.date >= "2026-12-25" && /2\.2\d\d\.0 \(page 2\.2\d\d\.0\)/.test(r232.ver.label) && /read on 2[56] December 2026/.test(r232.ver.label)
     && r232.up.date === "2026-12-25" && r232.up.by === "Gurukul" && /2\.226\.0 to 2\.232\.0/.test(r232.up.title) && !/—/.test(r232.up.title + r232.up.summary)
-    && changed232.every(id => r232.up.lessons.includes(id) && / 2026-12-25$/.test(r232.S[id])),
+    && changed232.every(id => r232.up.lessons.includes(id) && / 2026-12-2[56]$/.test(r232.S[id])),
     "the module follows Brahmastra 2.232.0 (page 2.268.0), dated 25 December 2026, with one Gurukul update entry naming every changed topic, each with the new date", r232.ver);
   t.check(/The To do tab \(the bell, page 2\.263\.0\)/.test(L232["bra-screens"]) && /Remind me on a claim/.test(L232["bra-screens"]) && /never a patient name/.test(L232["bra-screens"]) && /every working day, every week, or on the last working day of the month/.test(L232["bra-screens"])
     && /10 minutes before/.test(L232["bra-screens"]) && /morning box/.test(L232["bra-screens"]) && /To do tab/.test(r232.acc10) && r232.acc20[0] === "ar" && r232.acc20[1] >= 2,
@@ -439,6 +439,57 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && /Assigning ledger claims and Category \(2\.229\.0\)/.test(ssText(L232)) && /AR submission or Regular submission/.test(ssText(L232)) && /it audits Rejections too, 2\.227\.0/.test(ssText(L232))
     && !/among the people the team lead ticks/.test(ssText(L232)),
     "the Submission lead track is live (100+ questions); its lessons name the upload going to the card's people, same claim = same insurance, ledger assigning with Category, and the picked Submission auditor");
+
+  /* 2.233.0 to 2.235.0 (page 2.269.0 to 2.272.0, docs and owner notes of 25 and 26 December 2026, read 26 December 2026): one test per changed fact */
+  const r235 = await page.evaluate(() => {
+    const L = {}, S = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { L[l.id] = [l.title, l.line, l.remember].concat(l.body || [], l.tips || [], JSON.stringify(l.compare || ""), l.keywords || []).join(" "); S[l.id] = l.source + " " + l.upd; })));
+    const Q = BRAHMASTRA_QUIZ, comp = id => BRAHMASTRA_COMPETENCIES.find(c => c.id === id) || {};
+    const pc = (tr, n) => (/-/.test(n) ? comp(n) : BRAHMASTRA_COMPETENCIES.find(c => c.track === tr && c.id.endsWith("-" + n)) || {});
+    const sk = (tr, n) => { const c = pc(tr, n); return { crit: !!c.critical, n: Q.filter(q => q.comp === c.id).length, canDo: c.canDo || "", qs: Q.filter(q => q.comp === c.id).map(q => [q.q, q.correct, q.wrongs.length, (q.whyNot || []).length, q.ex || "", q.s, q.c]) }; };
+    const upd = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { upd[l.id] = l.upd; })));
+    return { ver: BRAHMASTRA_VERSION, up: BRAHMASTRA_UPDATES[0], L, S, upd,
+      ar: sk("ar", "AR-ACC-21"), mf: sk("sup", "SUP-MF-12"), cs: sk("sup", "SUP-CS-19"), p69: sk("posting", "69"), ps52: sk("postsup", "52"), ps53: sk("postsup", "53"), s71: sk("submission", "71"), ss51: sk("subsup", "51"), ss52: sk("subsup", "52"),
+      /* claim scenarios made fresh each test also ask some skills: count them too */
+      critLow: (() => { const gen = {}; ["ar", "sup", "posting", "postsup", "submission", "subsup"].forEach(k => { for (let i = 0; i < 60; i++) { try { (BRAHMASTRA_SCEN.make(k, 9, i + 1) || []).forEach(q => { gen[q.comp] = 1; }); } catch (e) {} } });
+        return BRAHMASTRA_COMPETENCIES.filter(c => c.critical && Q.filter(q => q.comp === c.id).length < 2 && !gen[c.id]).map(c => c.id); })(),
+      noQ: BRAHMASTRA_COMPETENCIES.filter(c => !Q.some(q => q.comp === c.id) && !/scen/.test((c.l || []).join())).map(c => c.id) };
+  });
+  const L235 = r235.L, vn235 = v => v.split(".").map(Number).reduce((a, n) => a * 1000 + n, 0);
+  const changed235 = ["bra-screens", "bra-tl-day", "bra-client-setup", "bra-post-access", "bra-ps-day", "bra-ps-setup", "bra-sub-access", "bra-ss-day", "bra-ss-setup"];
+  t.check(vn235(r235.ver.server) >= vn235("2.235.0") && vn235(r235.ver.page) >= vn235("2.272.0") && r235.ver.date >= "2026-12-26" && /2\.235\.0 \(page 2\.272\.0\)/.test(r235.ver.label)
+    && r235.up.date === "2026-12-26" && r235.up.by === "Gurukul" && /2\.233\.0 to 2\.235\.0/.test(r235.up.title) && !/—/.test(r235.up.title + r235.up.summary)
+    && changed235.every(id => r235.up.lessons.includes(id) && / 2026-12-26$/.test(r235.S[id]) && /26 December 2026\./.test(r235.S[id]))
+    && Object.keys(r235.upd).filter(id => r235.upd[id] === "2026-12-26").sort().join() === changed235.slice().sort().join(),
+    "the module follows Brahmastra 2.235.0 (page 2.272.0), dated 26 December 2026, with one Gurukul update naming every changed topic; only those topics carry the new date", r235.ver);
+  t.check(/My note, your own sticky note \(2\.235\.0, page 2\.271\.0\)/.test(L235["bra-screens"]) && /just under Feedback/.test(L235["bra-screens"]) && /There is no Save button/.test(L235["bra-screens"])
+    && /Not saved yet, trying again \(it tries again every 5 seconds\)/.test(L235["bra-screens"]) && /not your team lead, not the admin/.test(L235["bra-screens"]) && /the same on any computer/.test(L235["bra-screens"])
+    && /never kept on the computer itself/.test(L235["bra-screens"]) && /Up to 10,000 characters/.test(L235["bra-screens"]) && /both texts are kept, one under the other/.test(L235["bra-screens"]) && /Capture this screen and printing leave it out/.test(L235["bra-screens"]),
+    "AR user: My note is every account's own sticky note under Feedback; no Save button, saves by itself, retries every 5 seconds, only you see it, same on any computer, up to 10,000 characters (2.235.0)");
+  t.check(/The side tabs \(page 2\.272\.0\)/.test(L235["bra-screens"]) && /\*\*Workflow\*\* \(only when you are set on a client card\), \*\*Feedback\*\* and \*\*My note\*\*/.test(L235["bra-screens"]) && /one set: the same size, shape and letters, in your theme's own colour/.test(L235["bra-screens"])
+    && /The note itself stays yellow/.test(L235["bra-screens"]) && ["bra-post-access", "bra-sub-access"].every(id => /Workflow, when you have it, sits above Feedback; the three are one set/.test(L235[id]))
+    && ["bra-tl-day", "bra-ps-day", "bra-ss-day"].every(id => /Workflow, Feedback and My note, top to bottom/.test(L235[id])),
+    "every track: the side tabs Workflow, Feedback and My note are one set in the theme's colour, Workflow above Feedback, My note under it (page 2.272.0)");
+  t.check(["bra-tl-day", "bra-ps-day", "bra-ss-day"].every(id => /Only its own person sees it: (a team lead, a manager or the admin cannot open anyone else's|no team lead, manager or admin can open anyone else's)/.test(L235[id]) && /deleted with the account/.test(L235[id]))
+    && ["bra-post-access", "bra-sub-access"].every(id => /\*\*There is no Save button\*\*/.test(L235[id]) && /\*\*Only you can see it\*\*, not your team lead or the admin/.test(L235[id])),
+    "all six tracks teach My note: no Save button, only its own person sees it (a lead cannot open a team member's), deleted with the account");
+  const qok = k => k.qs.every(q => q[2] === 3 && q[3] === 3 && q[4]);
+  t.check(r235.ar.n >= 2 && !r235.ar.crit && /saves by itself/.test(r235.ar.canDo) && r235.ar.qs.some(q => /no Save button/.test(q[0]) && /saves by itself/.test(q[1])) && r235.ar.qs.some(q => /cannot open it/.test(q[1]))
+    && r235.mf.n >= 1 && r235.p69.n >= 1 && r235.s71.n >= 1 && r235.ps52.n >= 1 && r235.ss51.n >= 1
+    && [r235.ar, r235.mf, r235.p69, r235.s71, r235.ps52, r235.ss51].every(qok) && r235.p69.qs[0][6] === "posting" && r235.s71.qs[0][6] === "submission" && r235.ps52.qs[0][6] === "postsup" && r235.ss51.qs[0][6] === "subsup",
+    "My note is a skill with questions in all six tracks (4 options, why-nots and an explanation each)", [r235.ar.n, r235.mf.n, r235.p69.n, r235.s71.n, r235.ps52.n, r235.ss51.n]);
+  t.check(/One standard workflow \(2\.234\.0, page 2\.270\.0\)/.test(L235["bra-client-setup"]) && /first line under Optional is \*\*Workflow\*\*/.test(L235["bra-client-setup"]) && /\*\*See the standard workflow\*\* opens the chart for the work ticked/.test(L235["bra-client-setup"])
+    && /\*\*Standard workflow, no changes\*\* \(the default\) or \*\*Changes needed\*\*/.test(L235["bra-client-setup"]) && /sent when you press Create client/.test(L235["bra-client-setup"]) && /Changes needed with no words stops Create client with a message/.test(L235["bra-client-setup"]),
+    "AR supervisor: Add client's first Optional line is Workflow: See the standard workflow, Standard (default) or Changes needed with words, sent on Create client (2.234.0)");
+  t.check(/It sits above People and desks/.test(L235["bra-client-setup"]) && /\*\*Standard workflow\*\*, \*\*Changes asked · waiting\*\* or \*\*Standard \+ changes done\*\*/.test(L235["bra-client-setup"]) && /\*\*Ask a change\*\* \(team leads and up who may edit the client; at most 10 changes waiting/.test(L235["bra-client-setup"])
+    && /\*\*Mark done\*\* or \*\*Open it again\*\* \(only the people set to get Feedback, and the admin\)/.test(L235["bra-client-setup"]) && ["bra-ps-setup", "bra-ss-setup"].every(id => /Workflow\*\* line above People and desks/.test(L235[id]) && /\*\*Ask a change\*\* \(a team lead who may edit the client\)/.test(L235[id]) && /only the people set to get Feedback, and the admin/.test(L235[id])),
+    "AR, Posting and Submission leads: the client card's Workflow line sits above People and desks, with its badge, Ask a change (leads who may edit) and Mark done (feedback people and the admin)");
+  t.check(/goes by email to the people set to get Feedback/.test(L235["bra-client-setup"]) && /No claim or patient data/.test(L235["bra-client-setup"]) && /Feedback inbox as Workflow change for a client/.test(L235["bra-client-setup"]) && /Done in the inbox is done on the card, and the other way round/.test(L235["bra-client-setup"])
+    && ["bra-ps-setup", "bra-ss-setup"].every(id => /Feedback inbox as Workflow change for a client; done there is done on the card too/.test(L235[id])) && !/Shreya|Sweety/.test(Object.values(L235).join(" ")),
+    "a workflow change goes by email to the people set to get Feedback and into their Feedback inbox; done in one place is done in both (no names written)");
+  t.check(r235.cs.crit && r235.cs.n >= 2 && r235.cs.qs.some(q => /Changes needed/.test(q[1])) && r235.cs.qs.some(q => /Who can mark it done/.test(q[0]) && /people set to get Feedback, or the admin/.test(q[1]))
+    && r235.ps53.crit && r235.ps53.n >= 2 && r235.ss52.crit && r235.ss52.n >= 2 && [r235.cs, r235.ps53, r235.ss52].every(qok) && r235.ps53.qs.every(q => q[5] === "Team and client setup") && r235.ss52.qs.every(q => q[5] === "Team and client setup"),
+    "the standard workflow is a must-know skill with 2+ questions in all three lead tracks", [r235.cs.n, r235.ps53.n, r235.ss52.n]);
+  t.check(!r235.critLow.length && !r235.noQ.length, "every Brahmastra skill still has a question, and every must-know skill 2 or more", { critLow: r235.critLow, noQ: r235.noQ });
 
   /* the Posting user track (22 December 2026): the owner's rules a poster must know */
   t.check(/never closes an AR claim/.test(r["L_bra-post-ledger"]) && /EOB folder/.test(r["L_bra-post-ledger"]) && !/Denial EOBs? folder/.test(r["L_bra-post-ledger"] + r["L_bra-post-board"]) && /Test mode/.test(r["L_bra-post-board"]) && /Supervisor review/.test(r["L_bra-post-board"]) && /cannot decide ledger rows/.test(r["L_bra-post-access"]) && /Allowed = Paid \+ Patient responsibility/.test(r["L_bra-post-complete"]), "Posting lessons: the ledger never closes an AR claim, the EOB folder (not Denial EOBs), Test mode, Supervisor review, a backup cannot decide ledger rows, the amounts check");

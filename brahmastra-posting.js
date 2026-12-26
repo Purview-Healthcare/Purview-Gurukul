@@ -9,9 +9,10 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 24 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 26 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D6="2026-12-25"; /* lessons last changed on 25 December 2026 */
 const D3="2026-12-22"; /* lessons last changed on 22 December 2026 */
 const D4="2026-12-23"; /* lessons last changed on 23 December 2026 */
 const D5="2026-12-24"; /* lessons last changed on 24 December 2026 */
@@ -101,6 +102,7 @@ const L={a:"bra-post-access",q:"bra-post-queue",h:"bra-post-handoff",c:"bra-post
 [65,0,0,"a","Use the Workflow side tab (right edge, above Feedback) when you are set on a client card: how the client's posting work runs, your own step in green."],
 [66,0,0,"a","Use the To do tab (the bell, the last tab on your bar): your tasks, Reminders with a time (a pop-up 10 minutes before), repeat, Remind me on a claim with no patient name, Notifications, the morning box; and Sarthi's Everything you can do."],
 [67,11,0,"p","Read My feedback (or the top of My quality): weekly for everyone, daily on Training, OJT, Observation or PIP; know the marks and press I have read this."],
+[69,0,0,"a","Use My note, your own sticky note (right edge, under Feedback): no Save button, it saves by itself; only you see it; the same on any computer."],
 [68,8,1,"gb","Know the ledger's Category (AR posting or Regular posting, locked), that every open claim AR sent has a row, and that rows assigned to you get your Emp ID in Posted by (Emp ID) by themselves, with one bell line; work the longest waiting first."]
 ].forEach(x=>BRAHMASTRA_COMPETENCIES.push({id:"POSTING-"+K[x[1]]+"-"+String(x[0]).padStart(2,"0"),track:"posting",area:A[x[1]],critical:!!x[2],l:x[3].split("").map(k=>L[k]),canDo:x[4]}));
 
@@ -111,7 +113,7 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
  modules:[
 {id:"bra-post-a",short:"Brahmastra Posting desk",title:"Your desk and its queue",blurb:"Your menus, what you cannot open, what backups add, the desk cards, the TAT and the filters.",lessons:[
  {id:"bra-post-access",title:"Your menus, the To do tab and what a poster cannot do",upd:D,
-  keywords:["poster menus","payment posting tab","my performance","my quality","my work","my clients","files","posting backup","backup 1","backup 2","what can a poster do","desk person","escalation poster","ctrl k","to do","to do tab","reminders","remind me","morning box","everything you can do"],
+  keywords:["poster menus","payment posting tab","my performance","my quality","my work","my clients","files","posting backup","backup 1","backup 2","what can a poster do","desk person","escalation poster","ctrl k","to do","to do tab","reminders","remind me","morning box","everything you can do","my note","sticky note","no save button","side tabs"],
   line:"A poster's bar: Payment posting, My performance, My tasks (only when a team lead gave you a task), My work, My quality, My clients, Files and, last, To do (the bell, page 2.263.0). Claims shows only when you are responsible for a client; AR audit only when you are picked as an AR QA person. Workflow is not on the bar: it is a side tab above Feedback when you are set on a client card.",
   body:[
    "**Start of day.** Sign in. The morning box (once a day, at your first sign-in on a browser) shows what is late and your tasks with a time today; press Start my day. Then open the **To do** tab (the bell): new hand-offs, rows given to you, returned ledger lines, rework lines and task notices are its Notifications. Ctrl+K finds a page or a claim of yours.",
@@ -122,10 +124,11 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
    "**The client's Payment posting person and backups 1 and 2.** They see the client's whole posting queue and its count, may give a hand-off to a person of the desk who works the client, and may close any of its hand-offs. On amounts that do not add up, the person and backup 1 get the tick 'I checked the amounts' instead of Send to supervisor review. Backup 2 may see the tick too, but with a poster's role Brahmastra still sends the hand-off to supervisor review. A backup who is not a supervisor still cannot decide ledger rows, audit or hold.",
    "**Escalations.** A client escalation about your posting is logged by your team lead or SME (you cannot open the Escalation tracker). Escalations show on Team status and My performance.",
    "**Files, My work, My clients, Claims.** Files: the clients you post for, by month, with only your own team's Production file (Source: Brahmastra or Manual). My work: the hand-offs you closed and their history. My clients: who does each desk. Claims (when you are responsible for a client): read only.",
-   "**Workflow (a side tab since page 2.247.0).** When you are the client's Payment posting person or backup, a Workflow tab shows on the right edge of every page, just above Feedback (not on the top bar). A click opens a panel with how the client's posting work runs: your own step is green, someone else's white, the end grey. A click on a box opens that page. Ctrl+K and Sarthi open it too."
+   "**Workflow (a side tab since page 2.247.0).** When you are the client's Payment posting person or backup, a Workflow tab shows on the right edge of every page, just above Feedback (not on the top bar). A click opens a panel with how the client's posting work runs: your own step is green, someone else's white, the end grey. A click on a box opens that page. Ctrl+K and Sarthi open it too.",
+   "**My note and the side tabs (2.235.0, page 2.272.0).** Every account has its own sticky note: the **My note** tab on the right edge, just under Feedback (Workflow, when you have it, sits above Feedback; the three are one set, the same size, shape and letters, in your theme's colour). Write anything, such as a claim number to come back to. **There is no Save button**: it saves by itself a moment after you stop typing, when you close it, when you leave or hide the page and before you sign out; the bottom line says Saving, Saved, or Not saved yet, trying again. **Only you can see it**, not your team lead or the admin. It is the same on any computer, holds up to 10,000 characters, stays open from page to page, and Capture this screen leaves it out."
   ],
-  remember:"Your bar: Payment posting, My performance, My tasks, My work, My quality, My clients, Files, To do (the bell: tasks, reminders, notifications) (Workflow is the side tab above Feedback). No SAAG, no Needs attention, no Escalation tracker, no ledger decisions, no audit, no hold. Person and backups 1 and 2: whole queue, assign, close. Amounts tick: person and backup 1.",
-  source:S("app/app.jsx (navFor), worker.js (DESK_NOT, can_hold, ledgerSupervisorOk) and docs/rules/01, 04 and 05")},
+  remember:"Your bar: Payment posting, My performance, My tasks, My work, My quality, My clients, Files, To do (the bell: tasks, reminders, notifications) (Workflow is the side tab above Feedback; My note, under it, is your own sticky note that saves by itself). No SAAG, no Needs attention, no Escalation tracker, no ledger decisions, no audit, no hold. Person and backups 1 and 2: whole queue, assign, close. Amounts tick: person and backup 1.",
+  source:S("app/app.jsx (navFor), worker.js (DESK_NOT, can_hold, ledgerSupervisorOk) and docs/rules/01, 04, 05 and 07 (My note)")},
  {id:"bra-post-queue",title:"The desk list: cards, TAT, filters and holds",upd:D5,
   keywords:["desk list","open card","past tat","on hold","done 30 days","within tat","waiting on client","tat tag","under 4 hours left","assigned to me","assistance from ar","desk filters","sent to the desk","download csv desk","bulk choices","assign all to","can't close yet","08:30 reminder","client box"],
   line:"Payment posting › Desk (the desk list; the other board is Ledger) shows the claims AR sent you. Each has the client's Posting TAT in working hours (24 to start; Saturday, Sunday and Shastra holidays not counted). Work Past TAT first, then the ones marked 'under 4 hours left'.",
@@ -187,7 +190,7 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
   source:S("docs/rules/04 (Desk choices, Sent back to AR, EV, After Posting closes a claim) and 09, app/app.jsx (AR_REASONS_UI, CLIENT_REASONS_UI)")}
 ]},
 {id:"bra-post-c",short:"Brahmastra Posting ledger",title:"The Posting ledger",blurb:"Typing the month's ledger, the Next step, the closing checks, the EOB folder, Test mode, Supervisor review and rows given to you.",lessons:[
- {id:"bra-post-ledger",title:"Typing the Posting ledger",upd:D,
+ {id:"bra-post-ledger",title:"Typing the Posting ledger",upd:D6,
   keywords:["posting ledger","open ledger","ledger sheet","next step","posted - closed","posted - balance left","need ar assistance","need client assistance","denial","poster to check","credit / overpayment","closing checks","kept open","locked columns","row id","emp id","posted by","payment type","charge back","eob folder","claim # in the file name","from ar to work","ar to review and close","category","ar posting","regular posting","assigned rows","going into the sheet"],
   line:"Each client has one Posting ledger a month (all locations), a sheet in the cloud. Open it from the Ledger board (📒 Ledger › Open ledger) and type one row per line, using the dropdowns.",
   body:[
@@ -203,7 +206,7 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
   ],
   remember:"One ledger a client a month. Dropdowns, your own Emp ID (assigned rows get it by themselves). Category: AR posting or Regular posting, locked. Posted - closed must balance to $0.00. The ledger never closes an AR claim. Never type in purple, Supervisor or Balance left columns. Denial EOB: EOB folder, Claim # in the file name.",
   source:S("docs/rules/04 (Ledgers, closing checks, Locked columns, Ledger page and AR, EOB folder), 07 and 09, worker.js (LEDGER_LAYOUT, LEDGER_LISTS)")},
- {id:"bra-post-board",title:"Sync, Test mode, Supervisor review and rows given to you",upd:D,
+ {id:"bra-post-board",title:"Sync, Test mode, Supervisor review and rows given to you",upd:D6,
   keywords:["ledger board","sync now","brahmastra result","problem column","test mode","live ledger","supervisor review","as the poster said","send to ar","send to client","close no help needed","needs fixing","assigned to me","done","fix by","comes back","return to poster","no error","eob missing","to check list","line history","ledger cards","breakdown","client list"],
   line:"Brahmastra reads the ledger every 2 minutes, or on Sync now. Read the Brahmastra result and Problem of each row, and fix Kept open rows in the sheet.",
   body:[
@@ -233,7 +236,7 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
   ],
   remember:"Check-wise audit, 20 categories. Line = 100% minus weights; any fatal = 0%; FYI = nothing. Quality = average line score, pass 98%. Wrong audit: rebut within 48 working hours, before Fixed it. Right audit: fix the ledger, then Fixed it.",
   source:S("docs/rules/07 (The posting audit, check-wise), worker.js (PQA_CATS, pqa.fixed, pqa.rebut)")},
- {id:"bra-post-perf",title:"My performance, targets, the Posting Stack, feedback and tasks",upd:D,
+ {id:"bra-post-perf",title:"My performance, targets, the Posting Stack, feedback and tasks",upd:D6,
   keywords:["my performance","dollar target","$ a day","$ posted","attainment","own target","usual target","target for the day","target comment","my week","posting stack","my posting stack","productivity","stack out of 35","team task","my tasks","update task","need help from team lead","end of day","my feedback","i have read this","weekly review","daily feedback"],
   line:"Posting works to a $ a day target per person: your usual target and, on some days, a day's target, set by your team lead on Manage › Team with a comment. My performance shows your $ posted against it, and the Posting Stack counts the Paid on ledger rows with your Emp ID.",
   body:[
@@ -784,5 +787,11 @@ addP("Brahmastra Posting ledger","bra-post-board",[
   "Breakdown, next to Download CSV",["The Payments posted card","More filters › Posted month","Live"],
   ["A card filters the rows; it has no months.","That filter picks one month; it does not total them.","Live is a team lead page of who is working now."],
   "The months, top carriers and payment status are in the Breakdown popup only."]
+]);
+addP("Brahmastra Posting desk","bra-post-access",[
+ [0,69,"You keep a list of EOBs to post after lunch in My note, then close it and open another page. You never pressed Save. What happens to the list?",
+  "It is kept: My note saves by itself, and it is there when you open the tab again, on any computer",["It is lost: My note needs Save","It is kept only on this computer","Your team lead gets a copy"],
+  ["There is no Save button: it saves a moment after you stop typing and when you close it.","It is kept with your account, the same on any computer.","Only you can see your note."],
+  "My note is the tab under Feedback on the right edge (page 2.271.0). The bottom line says Saving, Saved, or Not saved yet, trying again."]
 ]);
 })();
