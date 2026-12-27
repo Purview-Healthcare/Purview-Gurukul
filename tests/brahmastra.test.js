@@ -540,7 +540,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && ["bra-client-setup", "bra-post-queue", "bra-ps-setup", "bra-sub-queue", "bra-ss-setup"].every(id => r242.upd[id] === "2026-12-26"),
     "the module follows Brahmastra 2.242.0 (page 2.282.0), dated 27 December 2026, with one Gurukul update naming every changed topic; unchanged topics keep their date", r242.ver);
   t.check(/Ask a doubt \(2\.237\.0, page 2\.274\.0\)/.test(L242["bra-screens"]) && /right after To do/.test(L242["bra-screens"]) && /\*\*Never a manager or above\*\*, even one you report to/.test(L242["bra-screens"])
-    && /up to 10 claims/.test(L242["bra-screens"]) && /\*\*Got it\*\*/.test(L242["bra-screens"]) && /\*\*Ask again\*\* \(it goes back to your team lead\)/.test(L242["bra-screens"]) && /not the admin\. There are no emails/.test(L242["bra-screens"])
+    && /up to 10 claims/.test(L242["bra-screens"]) && /\*\*Got it\*\*/.test(L242["bra-screens"]) && /\*\*Ask again\*\* \(it goes back to the person you first asked, not to a manager who answered\)/.test(L242["bra-screens"]) && /not the admin\. There are no emails/.test(L242["bra-screens"])
     && ["bra-post-access", "bra-sub-access"].every(id => /Ask a doubt \(2\.237\.0, page 2\.274\.0\)\.\*\* The last tab on your bar, right after To do/.test(L242[id]) && /\*\*never a manager or above\*\*/.test(L242[id])),
     "users: Ask a doubt is the tab after To do; ask about a claim (up to 10), the workflow or anything general; never a manager; Got it or Ask again; no emails, not the admin (2.237.0)");
   t.check(r242.ar22.crit && r242.ar22.n >= 2 && r242.p70.crit && r242.p70.n >= 2 && r242.s72.crit && r242.s72.n >= 2 && [r242.ar22, r242.p70, r242.s72].every(qok242)
@@ -570,6 +570,22 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && !/Tabs beside Claims: Team tasks, Day summary|Day summary is a tab of Needs attention|Day summary, Team tasks, From ledger and Repeat denials are tabs/.test(Object.values(L242).join(" ") + r242.allText)
     && /Preview the email/.test(L242["bra-sla"]) && /no Day summary tab since page 2\.273\.0/.test(r242.na15.canDo) && r242.na15.qs.some(q => /Preview the email/.test(q[1])),
     "AR supervisor: Needs attention has no Day summary tab (page 2.273.0); the day is read in the email or with Preview the email on the client card, and no answer still points to the tab");
+  /* review of 27 December 2026: the desk lead tracks, the AR remember line and canDo, Ask again, the four To do lists */
+  const dayTabText242 = Object.values(L242).join(" ") + r242.allText;
+  t.check(!/Team tasks and Day summary|Team tasks, Day summary|Day summary and From ledger are tabs|\*\*Day summary\*\*: how the day went|Team tasks and Day summary tabs/.test(dayTabText242)
+    && ["bra-ps-day", "bra-ss-day"].every(id => /no Day summary tab \(page 2\.273\.0\)/.test(L242[id]) && /Preview the email on the client card/.test(L242[id]))
+    && /no Day summary tab since page 2\.273\.0/.test(r242.allText.match(/Know the Needs attention layout[^]*?Download CSV on every list\./)[0])
+    && /From ledger is a tab here; no Day summary tab/.test(L242["bra-needs"]),
+    "lead tracks (posting and submission too): Needs attention has no Day summary tab in any lesson, skill or question; the lead is told to read the email or Preview the email (page 2.273.0)");
+  t.check(/To do \(the bell, page 2\.263\.0\), Ask a doubt and Manage ▾/.test(r242.L["bra-ps-day"]) && !/\(the bell, page 2\.263\.0\) and Manage/.test(dayTabText242),
+    "the posting lead's bar line names Ask a doubt between To do and Manage");
+  t.check(["bra-screens", "bra-post-access", "bra-sub-access"].every(id => /\*\*Ask again\*\* \(it goes back to the person you first asked/.test(L242[id]))
+    && !/Ask again\*\* \(it goes back to your team lead\)|Ask again goes back to your team lead\. Only|Ask again goes back to the team lead, not/.test(dayTabText242),
+    "users: Ask again goes back to the person first asked (worker.js: d.first_to), not always the team lead");
+  t.check(!/[Tt]hree parts: \*\*To do|with three parts: \*\*To do|To do has three parts/.test(dayTabText242)
+    && ["bra-screens", "bra-post-access", "bra-sub-access"].every(id => /[Ff]our lists: \*\*To do\*\*[^]*?\*\*Done\*\*/.test(L242[id])),
+    "users: the To do tab has four lists (To do, Reminders, Notifications and Done) everywhere, never three parts");
+  t.check(!/, ,/.test(Object.values(r242.S).join(" ")), "no lesson source line has an empty item (a double comma)");
   t.check(/Everyone with a supervisor is on the list \(2\.237\.0\)/.test(L242["bra-stack"]) && /their SMEs, also a team lead with nobody reporting to them in Shastra \(2\.238\.0\)/.test(L242["bra-stack"]) && /\*\*Stack not available\*\*/.test(L242["bra-stack"])
     && /\*\*Missed\*\* means the supervisor did not send it by its due time: the supervisor's miss, not the person's/.test(L242["bra-stack"])
     && ["bra-ps-reports", "bra-ss-reports"].every(id => /\*\*Missed\*\* means you did not send it by its due time/.test(L242[id]) && /\*\*Stack not available\*\*/.test(L242[id]))
