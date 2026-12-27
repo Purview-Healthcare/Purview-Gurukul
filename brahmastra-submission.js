@@ -10,10 +10,11 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 26 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 27 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
 const D6="2026-12-25"; /* lessons last changed on 25 December 2026 */
+const D7="2026-12-26"; /* lessons last changed on 26 December 2026 */
 
 /* the submitter's work day, in order; every question names one of these steps in "s" */
 BRAHMASTRA_STEPS.submission=["Desk start","Desk queue","Hand-offs and Rejections","Completing a submission","Cannot submit yet","Rechecks","Ledger work","Quality and day end"];
@@ -33,7 +34,7 @@ const A=["Navigation and access","Desk queue","Hand-offs from AR","Rejections","
 /* the id is SUBMISSION-<area code>-<n>; questions name a skill by its n alone */
 const K=["NAV","DSK","HND","REJ","CMP","CHO","SND","RCK","LED","BRD","FAX","QUA","PRF","STK","TSK","BKP","FIL"];
 const L={a:"bra-sub-access",q:"bra-sub-queue",h:"bra-sub-handoff",c:"bra-sub-complete",m:"bra-sub-choices",r:"bra-sub-recheck",g:"bra-sub-ledger",b:"bra-sub-board",u:"bra-sub-quality",p:"bra-sub-perf"};
-[[1,0,1,"a","Name a submitter's bar and find each page: Submission (first), My tasks (only when a team lead gave you a task), My work, My quality, My clients, Files and, last, To do (the bell); Claims only when you are responsible on a client, Eligibility Verification only with an EV role, AR audit only when picked as an AR QA person."],
+[[1,0,1,"a","Name a submitter's bar and find each page: Submission (first), My tasks (only when a team lead gave you a task), My work, My quality, My clients, Files, To do (the bell) and, last, Ask a doubt; Claims only when you are responsible on a client, Eligibility Verification only with an EV role, AR audit only when picked as an AR QA person."],
 [2,0,1,"a","Know what a submitter cannot open or do: no SAAG work entry, inventory, allocation, Needs attention, Live, SLA, Reports or Team pages; no ledger decisions, audits, holds or own target."],
 [3,0,0,"a","Use the To do tab (the bell): your tasks, Reminders with a time (a pop-up 10 minutes before), repeat, Remind me on a claim with no patient name, Notifications, the morning box; and Sarthi's Everything you can do."],
 [4,0,0,"a","Use the Workflow side tab (right edge, above Feedback) when you are set on a client card: how the client's Submission work runs, your own step in green."],
@@ -100,6 +101,8 @@ const L={a:"bra-sub-access",q:"bra-sub-queue",h:"bra-sub-handoff",c:"bra-sub-com
 [65,13,1,"p","Explain the Submission stack (out of 40): Productivity from the ledger, Quality 10 from escalations that are your error, Attendance bands, the rest as AR's; the audit score gives no points; My stack shows locked months."],
 [66,14,0,"p","Read My feedback (or the top of My quality): weekly for everyone, daily on Training, OJT, Observation or PIP; press I have read this."],
 [67,14,0,"p","Know what a Heads up (Dipping, May go to Observation) and PIP Required (Yes only after the steps; joined under 6 months never PIP) mean for you."],
+[72,0,1,"a","Use Ask a doubt (the last tab): ask about a claim, the workflow or anything general; ask your team lead or the client's Submission and Rejections people or backups, never a manager; read the answer there and in To do, then Got it or Ask again."],
+[73,0,0,"a","Use the To do tab's four lists and filters, and Delete a task you do not need (Undo for 8 seconds); lines Brahmastra adds by itself have no Delete."],
 [71,0,0,"a","Use My note, your own sticky note (right edge, under Feedback): no Save button, it saves by itself; only you see it; the same on any computer."],
 [68,16,0,"a","Use Files (your own team's Production file), My work, My clients and read-only Claims."],
 [69,0,0,"a","Know how escalations touch you: your team lead or SME logs them; one marked your error costs stack quality points."],
@@ -113,11 +116,14 @@ const TRACK={id:"submission",name:"Submission users",short:"Submission user",who
  modules:[
 {id:"bra-sub-a",short:"Brahmastra Submission desk",title:"Your desk and its queue",blurb:"Your menus, what you cannot open, the client box, the desk cards, the TAT, the chips and the filters.",lessons:[
  {id:"bra-sub-access",title:"Your menus, the To do tab and what a submitter cannot do",upd:D,
-  keywords:["submitter menus","submission tab","my quality","my work","my clients","files","submission backup","backup 1","backup 2","rejections person","what can a submitter do","to do","to do tab","reminders","remind me","morning box","everything you can do","workflow","escalation","my tasks","my note","sticky note","no save button","side tabs"],
-  line:"A submitter's bar: Submission (first), My tasks (only when a team lead gave you a task), My work, My quality, My clients, Files and, last, To do (the bell, page 2.263.0). Claims shows only when you are responsible on a client; Eligibility Verification only with an EV role; AR audit only when you are picked as an AR QA person. There is no My performance tab for Submission: your numbers are on My quality. Someone whose department is AR (an AR backup, or a biller set as the follow-up person) keeps the AR bar instead.",
+  keywords:["ask a doubt","delete a task","undo","took too long","submitter menus","submission tab","my quality","my work","my clients","files","submission backup","backup 1","backup 2","rejections person","what can a submitter do","to do","to do tab","reminders","remind me","morning box","everything you can do","workflow","escalation","my tasks","my note","sticky note","no save button","side tabs"],
+  line:"A submitter's bar: Submission (first), My tasks (only when a team lead gave you a task), My work, My quality, My clients, Files, To do (the bell, page 2.263.0) and, last, Ask a doubt (page 2.274.0). Claims shows only when you are responsible on a client; Eligibility Verification only with an EV role; AR audit only when you are picked as an AR QA person. There is no My performance tab for Submission: your numbers are on My quality. Someone whose department is AR (an AR backup, or a biller set as the follow-up person) keeps the AR bar instead.",
   body:[
    "**Start of day.** Sign in. The morning box (once a day, at your first sign-in in a browser) shows what is late and your tasks with a time today; press Start my day. Then open the **To do** tab (the bell): new hand-offs, ledger rows given to you, audit errors and notices are its Notifications. Ctrl+K finds a page or a claim of yours.",
-   "**The To do tab (page 2.263.0).** The bell is the last tab on your bar, To do, with three parts: **To do** (your own tasks; type one and press Add), **Reminders** (tasks with a time, India time; red once passed) and **Notifications** (what changed). Any line can go on your list (Add to to do) or get a time (Remind me); a claim has Remind me too (never a patient name). 10 minutes before its time a task shows on the screen. A task with a time can repeat every working day, every week or on the last working day of the month. Nobody else sees your own tasks.",
+   "**The To do tab (page 2.263.0).** The bell is a tab on your bar, To do, just before Ask a doubt, with three parts: **To do** (your own tasks; type one and press Add), **Reminders** (tasks with a time, India time; red once passed) and **Notifications** (what changed). Any line can go on your list (Add to to do) or get a time (Remind me); a claim has Remind me too (never a patient name). 10 minutes before its time a task shows on the screen. A task with a time can repeat every working day, every week or on the last working day of the month. Nobody else sees your own tasks.",
+   "**Four lists, filters and Delete (page 2.276.0 and 2.280.0).** To do has four lists: To do, Reminders, Notifications and Done; there is no All list. **Find** a name or a word, **Issue** (what the line is about) and **When** (Late, Today, Next 7 days, No date) filter the lines; **Scope** shows when you have lines of two scopes. The numbers never change with a filter. Every task you have on To do or Reminders has **Delete**: the line squeezes in and is gone, and **Undo** brings it back for 8 seconds. A deleted task is not in Done, and a repeating one does not come again. Lines Brahmastra adds by itself have no Delete: they go when the work is done.",
+   "**Ask a doubt (2.237.0, page 2.274.0).** The last tab on your bar, right after To do. Pick **A claim** (paste its link or type its number, up to 10), **Workflow** or **General**, type your doubt (up to 4 pictures or PDFs), pick who to ask and press Send. You can ask your team lead in Shastra and the client's Submission and Rejections people and backups on your clients' cards; **never a manager or above**. If they cannot answer, they send it up. The answer comes on the same page and in To do: press **Got it**, or **Ask again** (it goes back to your team lead). Only the people a doubt was with can read it, not the admin. No emails. What you typed and did not send stays while you look at another page, until the tab closes.",
+   "**Links and slow saves (2.240.0 to 2.242.0).** A link opened in a new tab (an email, a claim's Copy link) opens right after you sign in. While a page loads, grey lines show. A save with no answer in 3 minutes says it may still have been saved: **refresh and check before you do it again**. A save sent twice counts once. Too many requests in one minute: wait a minute, then try again.",
    "**Sarthi: Everything you can do (page 2.264.0).** The second button in Sarthi's box lists every feature your login can open, in groups, each with its steps and Take me there.",
    "**What a submitter cannot open.** No SAAG work entry, inventory, allocation or Needs attention (the server refuses them for desk people). No Escalation tracker, Live, SLA, Reports (Stack Rank, Feedback, Third Eye, RACI), Team or Note templates management, and no client setup.",
    "**What a submitter cannot do.** Decide ledger rows (Kept open, To check, On hold), audit Submission work, put a hand-off on hold (Can't close yet), set targets (yours or anyone's) or turn a ledger Live. Those belong to the Submission supervisor, a team lead or the admin.",
@@ -129,9 +135,9 @@ const TRACK={id:"submission",name:"Submission users",short:"Submission user",who
    "**A tab only some see.** **Feedback inbox** shows on the bar only for someone chosen to read Feedback.",
    "**My note and the side tabs (2.235.0, page 2.272.0).** Every account has its own sticky note: the **My note** tab on the right edge, just under Feedback (Workflow, when you have it, sits above Feedback; the three are one set, the same size, shape and letters, in your theme's colour). Write anything, such as a claim number to come back to. **There is no Save button**: it saves by itself a moment after you stop typing, when you close it, when you leave or hide the page and before you sign out; the bottom line says Saving, Saved, or Not saved yet, trying again. **Only you can see it**, not your team lead or the admin. It is the same on any computer, holds up to 10,000 characters, stays open from page to page, and Capture this screen leaves it out. On a computer, drag it by its top; on a phone it sits along the bottom. Sarthi › Everything you can do › Your own things lists it too."
   ],
-  remember:"Your bar: Submission, My tasks, My work, My quality, My clients, Files, To do (the bell). No SAAG, no Needs attention, no Live or Reports, no ledger decisions, no audit, no hold, no targets. Person and backups 1 and 2: whole queue (Rejections too), assign, close. Department AR (an AR backup or the follow-up biller): the AR bar, with the desk and rechecks on Posting & submission. My note (right edge, under Feedback) = your own sticky note: no Save button, only you see it.",
-  source:S("app/app.jsx (navFor, deskOf, HandoffsView), worker.js (deskActOn, deskSetFor, handoffs.assign) and docs/rules/02 (To do), 04 and 07 (My note)")},
- {id:"bra-sub-queue",title:"The desk list: client box, cards, TAT, chips and filters",upd:D,
+  remember:"Your bar: Submission, My tasks, My work, My quality, My clients, Files, To do (the bell; Delete with Undo on your own tasks), Ask a doubt (your team lead, never a manager). No SAAG, no Needs attention, no Live or Reports, no ledger decisions, no audit, no hold, no targets. Person and backups 1 and 2: whole queue (Rejections too), assign, close. Department AR (an AR backup or the follow-up biller): the AR bar, with the desk and rechecks on Posting & submission. My note (right edge, under Feedback) = your own sticky note: no Save button, only you see it.",
+  source:S("app/app.jsx (navFor, deskOf, HandoffsView), worker.js (deskActOn, deskSetFor, handoffs.assign) and docs/rules/02 (To do), 04 and 07 (My note), 02 (To do, Ask a doubt), 06 and 10")},
+ {id:"bra-sub-queue",title:"The desk list: client box, cards, TAT, chips and filters",upd:D7,
   keywords:["desk list","client box","open card","rejections first","past tat","on hold","done 30 days","within tat","waiting on client","tat tag","under 4 hours left","assigned to me","assistance from ar","all mine","desk filters","sent to the desk","dow","hide claims waiting on the client","download csv","production format conso","500 rows","08:30 reminder","my stack card"],
   line:"Submission › Desk shows the claims AR sent you (the other board is Ledger). Pick the client in the client box on top first. Each claim has the client's Submission TAT in working hours (24 to start; Saturday, Sunday and Shastra holidays not counted). Open Rejections and Past TAT claims sit on top: answer them first.",
   body:[
@@ -277,7 +283,7 @@ addS("Brahmastra Submission desk","bra-sub-access",[
  [0,1,"First day as a Submission-department person. Where do you find the claims AR sent you to submit?",
   "The Submission tab (its Desk board), first on your bar",["My day under Work","Needs attention","Inventory & allocation"],
   ["My day is the AR biller's list. A Submission-department person has no My day.","Needs attention is for AR team leads; the server refuses it for desk people.","Inventory & allocation is team lead work, closed to desk people."],
-  "A Submission-department person's bar: Submission, My tasks (when given one), My work, My quality, My clients, Files, To do."],
+  "A Submission-department person's bar: Submission, My tasks (when given one), My work, My quality, My clients, Files, To do, Ask a doubt."],
  [0,1,"Your department is AR, and you are set as a client's Submission follow-up person, so you do its rechecks. Your bar still starts with My day. Where is the recheck?",
   "On the Posting & submission tab at the end of your AR bar; you keep My day for your AR work",["There is none: ask to be moved to the Submission department","Under Needs attention","On the Submission tab, first on the bar"],
   ["Rechecks alone do not make a desk: they show under Posting & submission.","Needs attention is a team lead page.","Someone whose department is AR has no Submission tab first; their desk work sits on Posting & submission."],
@@ -806,5 +812,20 @@ addS("Brahmastra Submission desk","bra-sub-access",[
   "The same note: it saved by itself and is kept with your account, so it is the same on any computer",["An empty note: it was kept on the first computer","Nothing, unless you pressed Save","Your team lead's note"],
   ["Its words are never kept on the computer; they are kept with your account.","There is no Save button: it saves by itself.","Only you can see your own note, and nobody else's is shown to you."],
   "My note is the tab under Feedback on the right edge (page 2.271.0). Up to 10,000 characters; the bottom line says Saved."]
+]);
+/* 2.236.0 to 2.242.0 (page 2.273.0 to 2.282.0): Ask a doubt, To do Delete and filters */
+addS("Brahmastra Submission desk","bra-sub-access",[
+ [3,72,"A Rejection's reason is not clear to you, and you want to ask about claim 6612093. Who can you ask on Ask a doubt?",
+  "Your team lead, or the client's Submission or Rejections person or a backup; never a manager or above",["Your manager, if you report to them","The admin","The AR biller, by email"],
+  ["Ask a doubt never goes to a manager or above; your team lead sends it up when needed.","The admin is not on your list.","Ask a doubt sends no emails."],
+  "Pick A claim, paste its link (Copy link on the claim) or type its number, and press Send. The answer comes on Ask a doubt and in To do."],
+ [7,72,"Your team lead answered your doubt, but one point is still not clear. What do you do?",
+  "Press Ask again and write what is still not clear: it goes back to your team lead",["Send a new email to your manager","Delete the answer line on To do","Wait: the doubt opens again by itself"],
+  ["A submitter never asks a manager; Ask a doubt has no emails.","The answer line goes when you press Got it.","Nothing opens again by itself."],
+  "Press Got it when it is clear. Only the people a doubt was with can read it, not the admin."],
+ [0,73,"Your To do has many lines. You want only the ones due today. What do you use?",
+  "The When filter: Today (Clear filters brings all back)",["The All list","Delete the other lines","Reminders only"],
+  ["There is no All list: To do, Reminders, Notifications and Done.","Delete removes your own task; a filter only hides lines for now.","Reminders hold only tasks with a time."],
+  "Find, Issue and When filter the lines; the numbers on the tab never change with a filter. Delete has Undo for 8 seconds."]
 ]);
 })();

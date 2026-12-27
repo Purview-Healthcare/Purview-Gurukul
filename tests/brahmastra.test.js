@@ -271,7 +271,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(["bra-roles", "bra-post-board", "bra-ps-day", "bra-ss-audit"].every(id => verLine(r221.ver, r221.S[id]) && updIn(r221.S[id], "2026-12-24", r221.ver)), "the version and date line of every Brahmastra file reads 2.221.0 (page 2.252.0), 24 December 2026, and changed topics carry the new date");
   t.check(["bra-biller-role", "bra-roles", "bra-backup", "bra-post-access", "bra-ps-setup"].every(id => /above Feedback/.test(L221[id])) && r221.acc17 >= 2 && r221.qWf >= 2 && !r221.qWfBar && !/Workflow tab shows on your (top )?bar|Workflow on the top bar/.test(oldText),
     "Workflow is a side tab above Feedback, not a top bar tab (page 2.247.0), in every track, and asked");
-  t.check(/Work ▾ · Claims · Audit · Live · SLA · Reports · (\*\*To do\*\* · )?Manage ▾/.test(L221["bra-roles"]) && /SLA, Reports \(People - Stack Rank, Third Eye, Client 360 report, RACI\)/.test(r221.mf01) && !/Reports \(People - Stack Rank, SLA/.test(oldText),
+  t.check(/Work ▾ · Claims · Audit · Live · SLA · Reports · (\*\*To do\*\* · )?(\*\*Ask a doubt\*\* · )?Manage ▾/.test(L221["bra-roles"]) && /SLA, Reports \(People - Stack Rank, Third Eye, Client 360 report, RACI\)/.test(r221.mf01) && !/Reports \(People - Stack Rank, SLA/.test(oldText),
     "one bar for every team lead (page 2.248.0): Work, Claims, Audit, Live, SLA, Reports, Manage");
   t.check(r221.qSla >= 1 && !r221.qSlaOld, "SLA is its own tab again, not Reports › SLA, and it is asked");
   t.check(/Manage › Files/.test(r221.rs11) && /Files \(moved from Work\)/.test(L221["bra-roles"]) && r221.qFiles >= 1 && !r221.qFilesOld, "Files moved from Work to Manage for team leads, and it is asked");
@@ -283,7 +283,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(/^Find every page on a posting lead's bar: Payment posting first/.test(r221.ps41) && /Payment posting first/.test(L221["bra-ps-day"]) && !/RACI first|posting SME has no Live tab|Dashboard › Team status|Dashboard › Desk dashboard|Your Dashboard has/.test(r221.ps),
     "a posting lead's bar: the desk first, Claims inside Work, no Dashboard tab (pages 2.248.0 and 2.250.0)");
   t.check(r221.ps44[0] === true && r221.ps44[1] >= 2 && r221.qNa === 1 && /Chase the client/.test(L221["bra-ps-day"]) && !/no Needs attention|Needs attention is an AR team lead page|Needs attention and allocation are AR/.test(r221.ps),
-    "posting leads have Needs attention for their own desk (Claims, Team tasks, Day summary): a must-know skill with 2+ questions");
+    "posting leads have Needs attention for their own desk (Claims, Team tasks; no Day summary tab since page 2.273.0): a must-know skill with 2+ questions");
   t.check(/Team numbers/.test(L221["bra-ps-floor"]) && r221.qNum === 1, "the Desk dashboard is now the Team numbers box over the desk list (page 2.250.0)");
   t.check(r221.qStack >= 2 && /Reports › People - Stack Rank/.test(L221["bra-ps-reports"]), "posting leads find Team status & Stack Rank under Reports › People - Stack Rank");
   const psAudit = L221["bra-ps-audit"], psQ = await page.evaluate(() => BRAHMASTRA_QUIZ.filter(q => q.c === "postsup").map(q => [q.q, q.correct].concat(q.wrongs, q.whyNot || [], q.ex || "").join(" ")).join(" "));
@@ -406,7 +406,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && /10 minutes before/.test(L232["bra-screens"]) && /morning box/.test(L232["bra-screens"]) && /To do tab/.test(r232.acc10) && r232.acc20[0] === "ar" && r232.acc20[1] >= 2,
     "AR user: the bell is the To do tab with tasks, reminders (a pop-up 10 minutes before), repeat, Remind me on a claim and the morning box (page 2.263.0), taught and asked");
   t.check(/The To do tab \(the bell, page 2\.263\.0\)/.test(L232["bra-tl-day"]) && /feedback, weekly reviews and one-on-ones still to send/.test(L232["bra-tl-day"]) && /red line for each team lead/.test(L232["bra-tl-day"]) && /To do/.test(r232.mf11[0]) && r232.mf11[1] >= 1
-    && /Reports · \*\*To do\*\* · Manage/.test(L232["bra-roles"]),
+    && /Reports · \*\*To do\*\* · (\*\*Ask a doubt\*\* · )?Manage/.test(L232["bra-roles"]),
     "AR supervisor: the To do tab sits before Manage and lists the feedback and one-on-ones to send (page 2.263.0), taught and asked");
   t.check(/The To do tab \(page 2\.263\.0\)/.test(L232["bra-post-access"]) && /To do \(the bell, page 2\.263\.0\)/.test(L232["bra-post-access"]) && r232.p66[1] >= 2 && /The To do tab \(the bell, page 2\.263\.0\)/.test(L232["bra-ps-day"]) && r232.s50[1] >= 1,
     "Posting users and leads: the To do tab, taught and asked in both Posting tracks");
@@ -452,7 +452,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     const pc = (tr, n) => (/-/.test(n) ? comp(n) : BRAHMASTRA_COMPETENCIES.find(c => c.track === tr && c.id.endsWith("-" + n)) || {});
     const sk = (tr, n) => { const c = pc(tr, n); return { crit: !!c.critical, n: Q.filter(q => q.comp === c.id).length, canDo: c.canDo || "", qs: Q.filter(q => q.comp === c.id).map(q => [q.q, q.correct, q.wrongs.length, (q.whyNot || []).length, q.ex || "", q.s, q.c]) }; };
     const upd = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { upd[l.id] = l.upd; })));
-    return { ver: BRAHMASTRA_VERSION, up: BRAHMASTRA_UPDATES[0], L, S, upd,
+    return { ver: BRAHMASTRA_VERSION, up: BRAHMASTRA_UPDATES.find(u => /2\.233\.0 to 2\.235\.0/.test(u.title)) || BRAHMASTRA_UPDATES[0], L, S, upd,
       ar: sk("ar", "AR-ACC-21"), mf: sk("sup", "SUP-MF-12"), cs: sk("sup", "SUP-CS-19"), p69: sk("posting", "69"), ps52: sk("postsup", "52"), ps53: sk("postsup", "53"), s71: sk("submission", "71"), ss51: sk("subsup", "51"), ss52: sk("subsup", "52"),
       /* claim scenarios made fresh each test also ask some skills: count them too */
       critLow: (() => { const gen = {}; ["ar", "sup", "posting", "postsup", "submission", "subsup"].forEach(k => { for (let i = 0; i < 60; i++) { try { (BRAHMASTRA_SCEN.make(k, 9, i + 1) || []).forEach(q => { gen[q.comp] = 1; }); } catch (e) {} } });
@@ -461,10 +461,10 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   });
   const L235 = r235.L, vn235 = v => v.split(".").map(Number).reduce((a, n) => a * 1000 + n, 0);
   const changed235 = ["bra-screens", "bra-tl-day", "bra-client-setup", "bra-post-queue", "bra-post-access", "bra-ps-day", "bra-ps-setup", "bra-sub-queue", "bra-sub-access", "bra-ss-day", "bra-ss-setup"];
-  t.check(vn235(r235.ver.server) >= vn235("2.235.0") && vn235(r235.ver.page) >= vn235("2.272.0") && r235.ver.date >= "2026-12-26" && /2\.235\.0 \(page 2\.272\.0\)/.test(r235.ver.label)
+  t.check(vn235(r235.ver.server) >= vn235("2.235.0") && vn235(r235.ver.page) >= vn235("2.272.0") && r235.ver.date >= "2026-12-26" && verLabel(r235.ver)
     && r235.up.date === "2026-12-26" && r235.up.by === "Gurukul" && /2\.233\.0 to 2\.235\.0/.test(r235.up.title) && !/—/.test(r235.up.title + r235.up.summary)
-    && changed235.every(id => r235.up.lessons.includes(id) && / 2026-12-26$/.test(r235.S[id]) && /26 December 2026\./.test(r235.S[id]))
-    && Object.keys(r235.upd).filter(id => r235.upd[id] === "2026-12-26").sort().join() === changed235.slice().sort().join(),
+    && changed235.every(id => r235.up.lessons.includes(id) && updIn(r235.S[id], "2026-12-26", r235.ver) && /\d+ December 2026\./.test(r235.S[id]))
+    && Object.keys(r235.upd).filter(id => r235.upd[id] === "2026-12-26").every(id => changed235.includes(id)),
     "the module follows Brahmastra 2.235.0 (page 2.272.0), dated 26 December 2026, with one Gurukul update naming every changed topic; only those topics carry the new date", r235.ver);
   t.check(/My note, your own sticky note \(2\.235\.0, page 2\.271\.0\)/.test(L235["bra-screens"]) && /just under Feedback/.test(L235["bra-screens"]) && /There is no Save button/.test(L235["bra-screens"])
     && /Not saved yet, trying again \(it tries again every 5 seconds\)/.test(L235["bra-screens"]) && /not your team lead, not the admin/.test(L235["bra-screens"]) && /the same on any computer/.test(L235["bra-screens"])
@@ -500,7 +500,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   const r235b = await page.evaluate(() => {
     const L = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { L[l.id] = [l.title, l.line, l.remember].concat(l.body || [], l.tips || [], JSON.stringify(l.compare || "")).join(" "); })));
     const done = BRAHMASTRA_QUIZ.filter(q => /Who can mark it done/.test(q.q)).map(q => ({ c: q.c || "", wrongs: q.wrongs, whyNot: q.whyNot || [] }));
-    return { L, done, ver: BRAHMASTRA_VERSION, up: BRAHMASTRA_UPDATES[0] };
+    return { L, done, ver: BRAHMASTRA_VERSION, up: BRAHMASTRA_UPDATES.find(u => /2\.233\.0 to 2\.235\.0/.test(u.title)) || BRAHMASTRA_UPDATES[0] };
   });
   t.check(["bra-post-queue", "bra-sub-queue"].every(id => /\*\*A narrow window \(page 2\.269\.0\)\.\*\* On a narrow window, each row's buttons stay in view at the right edge of the list/.test(r235b.L[id]) && /On a narrow window the row's buttons stay in view/.test(r235b.L[id]))
     && /desk list's row buttons stay in view/.test(r235b.up.summary),
@@ -514,9 +514,67 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   const teamLeadWrong = r235b.done.flatMap(q => q.wrongs.map((w, i) => [w, q.whyNot[i]]).filter(([w]) => /team lead/i.test(w)));
   t.check(r235b.done.length >= 3 && teamLeadWrong.length >= 4 && teamLeadWrong.every(([, why]) => /set to get Feedback/.test(why || "")) && !r235b.done.some(q => q.whyNot.some(w => /^A team lead may ask a change, not mark it done\.$|^Asking is not handling it/.test(w))),
     "Who can mark it done: the why-nots for a team lead say a team lead can mark it done when also set to get Feedback, not that asking never lets them", teamLeadWrong);
-  t.check(/docs and owner notes of 25 and 26 December 2026/.test(r235b.ver.label), "the version label names the docs of 25 December (2.234.0, 2.235.0) and the owner note of 26 December (2.272.0)", r235b.ver.label);
+  t.check(/docs and owner notes of 25 and 26 December 2026/.test(r235b.ver.label) || r235b.ver.date > "2026-12-26", "the version label names the docs of 25 December (2.234.0, 2.235.0) and the owner note of 26 December (2.272.0)", r235b.ver.label);
   t.check(["brahmastra-submission.js", "brahmastra-subsup.js"].every(f => { const src = fs.readFileSync(path.join(ROOT, f), "utf8"); return !/every lesson of this track is new in this update/.test(src) && /const D=BRAHMASTRA_VERSION\.date; \/\* lessons changed in this update \*\//.test(src); }),
     "the Submission content files no longer say every lesson is new in this update");
+
+  /* 2.236.0 to 2.242.0 (page 2.273.0 to 2.282.0, docs and owner notes of 26 and 27 December 2026, read 27 December 2026): one test per changed fact */
+  const r242 = await page.evaluate(() => {
+    const L = {}, S = {}, upd = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { L[l.id] = [l.title, l.line, l.remember].concat(l.body || [], l.tips || [], JSON.stringify(l.compare || ""), l.keywords || []).join(" "); S[l.id] = l.source + " " + l.upd; upd[l.id] = l.upd; })));
+    const Q = BRAHMASTRA_QUIZ, comp = id => BRAHMASTRA_COMPETENCIES.find(c => c.id === id) || {};
+    const pc = (tr, n) => (/-/.test(n) ? comp(n) : BRAHMASTRA_COMPETENCIES.find(c => c.track === tr && c.id.endsWith("-" + n)) || {});
+    const sk = (tr, n) => { const c = pc(tr, n); return { crit: !!c.critical, n: Q.filter(q => q.comp === c.id).length, canDo: c.canDo || "", qs: Q.filter(q => q.comp === c.id).map(q => [q.q, q.correct, q.wrongs.length, (q.whyNot || []).length, q.ex || "", q.s, q.c]) }; };
+    return { ver: BRAHMASTRA_VERSION, up: BRAHMASTRA_UPDATES.find(u => /2\.236\.0 to 2\.242\.0/.test(u.title)) || {}, L, S, upd,
+      ar22: sk("ar", "AR-ACC-22"), ar20: sk("ar", "AR-ACC-20"), ar04: sk("ar", "AR-ACC-04"), ar23: sk("ar", "AR-ACC-23"), mf13: sk("sup", "SUP-MF-13"), mf11: sk("sup", "SUP-MF-11"), na15: sk("sup", "SUP-NA-15"), rs16: sk("sup", "SUP-RS-16"),
+      p70: sk("posting", "70"), p66: sk("posting", "66"), s72: sk("submission", "72"), s73: sk("submission", "73"), ps54: sk("postsup", "54"), ps49: sk("postsup", "49"), ss53: sk("subsup", "53"), ss41: sk("subsup", "41"),
+      dayTab: Q.filter(q => /Day summary tab|Needs attention › Day summary|the Day summary tab/.test(q.correct)).map(q => q.q),
+      dayWrong: Q.filter(q => q.wrongs.some(w => /Needs attention › Day summary|Day summary tab/.test(w))).map(q => [q.wrongs, q.whyNot]),
+      allText: Q.map(q => [q.q, q.correct, q.ex].concat(q.wrongs, q.whyNot || []).join(" ")).join(" ") + " " + BRAHMASTRA_COMPETENCIES.map(c => c.canDo).join(" ") };
+  });
+  const L242 = r242.L, vn242 = v => v.split(".").map(Number).reduce((a, n) => a * 1000 + n, 0), qok242 = k => k.qs.every(q => q[2] === 3 && q[3] === 3 && q[4]);
+  const changed242 = ["bra-signin", "bra-biller-role", "bra-screens", "bra-roles", "bra-tl-day", "bra-needs", "bra-sla", "bra-stack", "bra-post-access", "bra-ps-day", "bra-ps-reports", "bra-sub-access", "bra-ss-day", "bra-ss-reports"];
+  t.check(vn242(r242.ver.server) >= vn242("2.242.0") && vn242(r242.ver.page) >= vn242("2.282.0") && r242.ver.date >= "2026-12-27" && verLabel(r242.ver)
+    && r242.up.date === "2026-12-27" && r242.up.by === "Gurukul" && !/—/.test(r242.up.title + r242.up.summary)
+    && changed242.every(id => r242.up.lessons.includes(id) && updIn(r242.S[id], "2026-12-27", r242.ver))
+    && Object.keys(r242.upd).filter(id => r242.upd[id] === "2026-12-27").every(id => changed242.includes(id))
+    && ["bra-client-setup", "bra-post-queue", "bra-ps-setup", "bra-sub-queue", "bra-ss-setup"].every(id => r242.upd[id] === "2026-12-26"),
+    "the module follows Brahmastra 2.242.0 (page 2.282.0), dated 27 December 2026, with one Gurukul update naming every changed topic; unchanged topics keep their date", r242.ver);
+  t.check(/Ask a doubt \(2\.237\.0, page 2\.274\.0\)/.test(L242["bra-screens"]) && /right after To do/.test(L242["bra-screens"]) && /\*\*Never a manager or above\*\*, even one you report to/.test(L242["bra-screens"])
+    && /up to 10 claims/.test(L242["bra-screens"]) && /\*\*Got it\*\*/.test(L242["bra-screens"]) && /\*\*Ask again\*\* \(it goes back to your team lead\)/.test(L242["bra-screens"]) && /not the admin\. There are no emails/.test(L242["bra-screens"])
+    && ["bra-post-access", "bra-sub-access"].every(id => /Ask a doubt \(2\.237\.0, page 2\.274\.0\)\.\*\* The last tab on your bar, right after To do/.test(L242[id]) && /\*\*never a manager or above\*\*/.test(L242[id])),
+    "users: Ask a doubt is the tab after To do; ask about a claim (up to 10), the workflow or anything general; never a manager; Got it or Ask again; no emails, not the admin (2.237.0)");
+  t.check(r242.ar22.crit && r242.ar22.n >= 2 && r242.p70.crit && r242.p70.n >= 2 && r242.s72.crit && r242.s72.n >= 2 && [r242.ar22, r242.p70, r242.s72].every(qok242)
+    && [r242.ar22, r242.p70, r242.s72].every(k => k.qs.some(q => /never a manager or above/.test(q[1]))) && r242.p70.qs[0][6] === "posting" && r242.s72.qs[0][6] === "submission",
+    "Ask a doubt is a must-know skill with 2+ questions in the AR, Posting and Submission user tracks", [r242.ar22.n, r242.p70.n, r242.s72.n]);
+  t.check(/Four lists, filters and Delete \(page 2\.276\.0 and 2\.280\.0\)/.test(L242["bra-screens"]) && /There is no All list/.test(L242["bra-screens"]) && /\*\*Undo\*\* brings it back for 8 seconds/.test(L242["bra-screens"])
+    && /A deleted task is not in Done, and a repeating one does not come again/.test(L242["bra-screens"]) && /have no Delete: they go when the work is done/.test(L242["bra-screens"])
+    && ["bra-post-access", "bra-sub-access"].every(id => /\*\*Undo\*\* brings it back for 8 seconds/.test(L242[id]))
+    && r242.ar20.qs.some(q => /Undo/.test(q[1])) && r242.p66.qs.some(q => /Undo/.test(q[1])) && r242.s73.n >= 1 && /Delete/.test(r242.ar20.canDo),
+    "users: To do has four lists (no All), filters, and Delete with Undo for 8 seconds on their own tasks; automatic lines have no Delete (page 2.276.0, 2.280.0)");
+  t.check(/Find\*\* a name or a word/.test(L242["bra-screens"]) && /\*\*When\*\* \(Late, Today, Next 7 days, No date\)/.test(L242["bra-screens"]) && /never change with a filter/.test(L242["bra-screens"]) && r242.ar20.qs.some(q => /Find/.test(q[1]) && /When/.test(q[1])),
+    "users: the To do filters Find, Scope, Issue and When, and the numbers never change with a filter (page 2.276.0)");
+  t.check(["bra-tl-day", "bra-ps-day", "bra-ss-day"].every(id => /From my team/.test(L242[id]) && /red after 4 working hours/.test(L242[id]) && /\*\*Send up to\*\* the person you report to/.test(L242[id]) && /not the admin/.test(L242[id]) && /have no Delete: they go only when the work is done/.test(L242[id]))
+    && [r242.mf13, r242.ps54, r242.ss53].every(k => k.crit && k.n >= 2 && qok242(k)) && r242.mf11.qs.some(q => /^No: lines Brahmastra adds by itself have no Delete/.test(q[1])),
+    "all three lead tracks: answer doubts on From my team (red after 4 working hours) or Send up; Delete only on their own tasks, never on the feedback or doubt lines", [r242.mf13.n, r242.ps54.n, r242.ss53.n]);
+  t.check(/Reports · \*\*To do\*\* · \*\*Ask a doubt\*\* · Manage/.test(L242["bra-roles"]) && /Ask a doubt\*\* and Manage/.test(L242["bra-tl-day"]) && /\*\*To do\*\*, \*\*Ask a doubt\*\* and \*\*Manage ▾\*\*/.test(L242["bra-ps-day"]) && /Ask a doubt\*\* \(both between Reports and Manage\)/.test(L242["bra-ss-day"])
+    && /For a biller, only \*\*Ask a doubt\*\* \(page 2\.274\.0\) comes after it/.test(L242["bra-biller-role"]) && !/the last tab for a biller|The bell is now the last tab|The bell is the last tab|just before Manage|\(the bell, between Reports and Manage\)/.test(Object.values(L242).join(" ") + r242.allText),
+    "every bar names Ask a doubt right after To do; no text still says To do is the last tab or just before Manage");
+  t.check(/Links are kept \(page 2\.279\.0\)/.test(L242["bra-signin"]) && /that page or claim opens/.test(L242["bra-signin"]) && /After \*\*Sign out\*\*, the next person starts on their own start page/.test(L242["bra-signin"])
+    && r242.ar04.qs.some(q => /That claim opens/.test(q[1])) && /opens right after that sign-in/.test(r242.ar04.canDo),
+    "AR user: a link opened in a new tab is kept through the sign-in, and after Sign out the next person starts on their own page (page 2.279.0)");
+  t.check(/When the server is slow \(2\.242\.0, page 2\.281\.0\)/.test(L242["bra-screens"]) && /grey lines/.test(L242["bra-screens"]) && /one minute for a read and three minutes for a save/.test(L242["bra-screens"])
+    && /It may still have been saved: refresh and check before you do it again/.test(L242["bra-screens"]) && /A save sent twice counts once/.test(L242["bra-screens"]) && /Too many requests in one minute\. Wait a minute, then try again/.test(L242["bra-screens"])
+    && r242.ar23.n >= 1 && qok242(r242.ar23) && r242.ar23.qs.some(q => /Refresh and check/.test(q[1])) && ["bra-post-access", "bra-sub-access"].every(id => /refresh and check before you do it again/.test(L242[id])),
+    "users: grey lines while loading, a save with no answer may still have been saved (refresh and check), a save sent twice counts once, 600 requests a minute (2.242.0)");
+  t.check(!r242.dayTab.length && r242.dayWrong.every(([w, why]) => /2\.273\.0|gone/.test(why[w.findIndex(x => /Day summary/.test(x))] || "")) && /No Day summary tab \(page 2\.273\.0/.test(L242["bra-needs"]) && /Preview the email/.test(L242["bra-needs"])
+    && !/Tabs beside Claims: Team tasks, Day summary|Day summary is a tab of Needs attention|Day summary, Team tasks, From ledger and Repeat denials are tabs/.test(Object.values(L242).join(" ") + r242.allText)
+    && /Preview the email/.test(L242["bra-sla"]) && /no Day summary tab since page 2\.273\.0/.test(r242.na15.canDo) && r242.na15.qs.some(q => /Preview the email/.test(q[1])),
+    "AR supervisor: Needs attention has no Day summary tab (page 2.273.0); the day is read in the email or with Preview the email on the client card, and no answer still points to the tab");
+  t.check(/Everyone with a supervisor is on the list \(2\.237\.0\)/.test(L242["bra-stack"]) && /their SMEs, also a team lead with nobody reporting to them in Shastra \(2\.238\.0\)/.test(L242["bra-stack"]) && /\*\*Stack not available\*\*/.test(L242["bra-stack"])
+    && /\*\*Missed\*\* means the supervisor did not send it by its due time: the supervisor's miss, not the person's/.test(L242["bra-stack"])
+    && ["bra-ps-reports", "bra-ss-reports"].every(id => /\*\*Missed\*\* means you did not send it by its due time/.test(L242[id]) && /\*\*Stack not available\*\*/.test(L242[id]))
+    && r242.rs16.qs.some(q => /supervisor's miss/.test(q[1])) && r242.rs16.qs.some(q => /Stack not available/.test(q[1])) && r242.ps49.qs.some(q => /supervisor's/.test(q[1])) && r242.ss41.qs.some(q => /no work or quality is counted/.test(q[1])),
+    "lead tracks: Feedback lists everyone with a supervisor (SMEs and leads with nobody under them too), Stack not available where nothing is counted, and Missed is the supervisor's miss (2.237.0, 2.238.0)");
 
   /* the Posting user track (22 December 2026): the owner's rules a poster must know */
   t.check(/never closes an AR claim/.test(r["L_bra-post-ledger"]) && /EOB folder/.test(r["L_bra-post-ledger"]) && !/Denial EOBs? folder/.test(r["L_bra-post-ledger"] + r["L_bra-post-board"]) && /Test mode/.test(r["L_bra-post-board"]) && /Supervisor review/.test(r["L_bra-post-board"]) && /cannot decide ledger rows/.test(r["L_bra-post-access"]) && /Allowed = Paid \+ Patient responsibility/.test(r["L_bra-post-complete"]), "Posting lessons: the ledger never closes an AR claim, the EOB folder (not Denial EOBs), Test mode, Supervisor review, a backup cannot decide ledger rows, the amounts check");

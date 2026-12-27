@@ -9,13 +9,14 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 26 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 27 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
 const D6="2026-12-25"; /* lessons last changed on 25 December 2026 */
 const D3="2026-12-22"; /* lessons last changed on 22 December 2026 */
 const D4="2026-12-23"; /* lessons last changed on 23 December 2026 */
 const D5="2026-12-24"; /* lessons last changed on 24 December 2026 */
+const D7="2026-12-26"; /* lessons last changed on 26 December 2026 */
 
 /* the poster's work day, in order; every question names one of these steps in "s" */
 BRAHMASTRA_STEPS.posting=["Desk start","Desk queue","Posting a hand-off","Cannot post yet","Ledger rows","Sync and review","Posting quality","Performance and day end"];
@@ -100,8 +101,9 @@ const L={a:"bra-post-access",q:"bra-post-queue",h:"bra-post-handoff",c:"bra-post
 [63,17,0,"q","As a backup, give hand-offs to a person of the desk who works the client."],
 [64,17,0,"c","As the person or backup 1, do the amounts check with the tick 'I checked the amounts'; know that backup 2 with a poster's role sends it to supervisor review."],
 [65,0,0,"a","Use the Workflow side tab (right edge, above Feedback) when you are set on a client card: how the client's posting work runs, your own step in green."],
-[66,0,0,"a","Use the To do tab (the bell, the last tab on your bar): your tasks, Reminders with a time (a pop-up 10 minutes before), repeat, Remind me on a claim with no patient name, Notifications, the morning box; and Sarthi's Everything you can do."],
+[66,0,0,"a","Use the To do tab (the bell, just before Ask a doubt): its four lists and filters, Delete with Undo on your own tasks, your tasks, Reminders with a time (a pop-up 10 minutes before), repeat, Remind me on a claim with no patient name, Notifications, the morning box; and Sarthi's Everything you can do."],
 [67,11,0,"p","Read My feedback (or the top of My quality): weekly for everyone, daily on Training, OJT, Observation or PIP; know the marks and press I have read this."],
+[70,0,1,"a","Use Ask a doubt (the last tab): ask about a claim, the workflow or anything general; ask your team lead or the client's Payment posting person or backups, never a manager; read the answer there and in To do, then Got it or Ask again."],
 [69,0,0,"a","Use My note, your own sticky note (right edge, under Feedback): no Save button, it saves by itself; only you see it; the same on any computer."],
 [68,8,1,"gb","Know the ledger's Category (AR posting or Regular posting, locked), that every open claim AR sent has a row, and that rows assigned to you get your Emp ID in Posted by (Emp ID) by themselves, with one bell line; work the longest waiting first."]
 ].forEach(x=>BRAHMASTRA_COMPETENCIES.push({id:"POSTING-"+K[x[1]]+"-"+String(x[0]).padStart(2,"0"),track:"posting",area:A[x[1]],critical:!!x[2],l:x[3].split("").map(k=>L[k]),canDo:x[4]}));
@@ -113,11 +115,14 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
  modules:[
 {id:"bra-post-a",short:"Brahmastra Posting desk",title:"Your desk and its queue",blurb:"Your menus, what you cannot open, what backups add, the desk cards, the TAT and the filters.",lessons:[
  {id:"bra-post-access",title:"Your menus, the To do tab and what a poster cannot do",upd:D,
-  keywords:["poster menus","payment posting tab","my performance","my quality","my work","my clients","files","posting backup","backup 1","backup 2","what can a poster do","desk person","escalation poster","ctrl k","to do","to do tab","reminders","remind me","morning box","everything you can do","my note","sticky note","no save button","side tabs"],
-  line:"A poster's bar: Payment posting, My performance, My tasks (only when a team lead gave you a task), My work, My quality, My clients, Files and, last, To do (the bell, page 2.263.0). Claims shows only when you are responsible for a client; AR audit only when you are picked as an AR QA person. Workflow is not on the bar: it is a side tab above Feedback when you are set on a client card.",
+  keywords:["poster menus","payment posting tab","my performance","my quality","my work","my clients","files","posting backup","backup 1","backup 2","what can a poster do","desk person","escalation poster","ctrl k","to do","to do tab","reminders","remind me","morning box","everything you can do","my note","sticky note","no save button","side tabs","ask a doubt","delete a task","undo","took too long"],
+  line:"A poster's bar: Payment posting, My performance, My tasks (only when a team lead gave you a task), My work, My quality, My clients, Files, To do (the bell, page 2.263.0) and, last, Ask a doubt (page 2.274.0). Claims shows only when you are responsible for a client; AR audit only when you are picked as an AR QA person. Workflow is not on the bar: it is a side tab above Feedback when you are set on a client card.",
   body:[
    "**Start of day.** Sign in. The morning box (once a day, at your first sign-in on a browser) shows what is late and your tasks with a time today; press Start my day. Then open the **To do** tab (the bell): new hand-offs, rows given to you, returned ledger lines, rework lines and task notices are its Notifications. Ctrl+K finds a page or a claim of yours.",
-   "**The To do tab (page 2.263.0).** The bell is now the last tab on your bar, To do, with three parts: **To do** (your own tasks; type one and press Add), **Reminders** (tasks with a time, India time; red once passed) and **Notifications** (what changed). Any line can go on your list (Add to to do) or get a time (Remind me); a claim has ⏰ Remind me too (never a patient name). 10 minutes before its time a task pops up on any page: Done, Open, Reschedule or OK. A task can repeat every working day, every week or on the last working day of the month. Done shows this week's finished tasks. Nobody else sees your own tasks.",
+   "**The To do tab (page 2.263.0).** The bell is a tab on your bar, To do, just before Ask a doubt, with three parts: **To do** (your own tasks; type one and press Add), **Reminders** (tasks with a time, India time; red once passed) and **Notifications** (what changed). Any line can go on your list (Add to to do) or get a time (Remind me); a claim has ⏰ Remind me too (never a patient name). 10 minutes before its time a task pops up on any page: Done, Open, Reschedule or OK. A task can repeat every working day, every week or on the last working day of the month. Done shows this week's finished tasks. Nobody else sees your own tasks.",
+   "**Four lists, filters and Delete (page 2.276.0 and 2.280.0).** To do has four lists: To do, Reminders, Notifications and Done; there is no All list. **Find** a name or a word, **Issue** (what the line is about) and **When** (Late, Today, Next 7 days, No date) filter the lines; **Scope** shows when you have lines of two scopes. The numbers never change with a filter. Every task you have on To do or Reminders has **Delete**: the line squeezes in and is gone, and **Undo** brings it back for 8 seconds. A deleted task is not in Done, and a repeating one does not come again. Lines Brahmastra adds by itself have no Delete: they go when the work is done.",
+   "**Ask a doubt (2.237.0, page 2.274.0).** The last tab on your bar, right after To do. Pick **A claim** (paste its link or type its number, up to 10), **Workflow** or **General**, type your doubt (up to 4 pictures or PDFs), pick who to ask and press Send. You can ask your team lead in Shastra and the client's Payment posting person and backups on your clients' cards; **never a manager or above**. If they cannot answer, they send it up. The answer comes on the same page and in To do: press **Got it**, or **Ask again** (it goes back to your team lead). Only the people a doubt was with can read it, not the admin. No emails. What you typed and did not send stays while you look at another page, until the tab closes.",
+   "**Links and slow saves (2.240.0 to 2.242.0).** A link opened in a new tab (an email, a claim's Copy link) opens right after you sign in. While a page loads, grey lines show. A save with no answer in 3 minutes says it may still have been saved: **refresh and check before you do it again**. A save sent twice counts once. Too many requests in one minute: wait a minute, then try again.",
    "**Sarthi: Everything you can do (page 2.264.0).** The second button in Sarthi's box lists every feature your login can open, in groups, each with its steps and Take me there.",
    "**What a poster cannot open.** No SAAG work entry, inventory, allocation or Needs attention (the server refuses them for desk people). No Escalation tracker, Live, SLA or Reports team pages (Stack Rank, Third Eye, RACI), no Team or Note templates management and no client setup.",
    "**What a poster cannot do.** Decide ledger rows (Supervisor review), audit posting, put a hand-off on hold (Can't close yet), set targets or see coaching cards. Those belong to the posting supervisor, a team lead or the admin.",
@@ -127,9 +132,9 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
    "**Workflow (a side tab since page 2.247.0).** When you are the client's Payment posting person or backup, a Workflow tab shows on the right edge of every page, just above Feedback (not on the top bar). A click opens a panel with how the client's posting work runs: your own step is green, someone else's white, the end grey. A click on a box opens that page. Ctrl+K and Sarthi open it too.",
    "**My note and the side tabs (2.235.0, page 2.272.0).** Every account has its own sticky note: the **My note** tab on the right edge, just under Feedback (Workflow, when you have it, sits above Feedback; the three are one set, the same size, shape and letters, in your theme's colour). Write anything, such as a claim number to come back to. **There is no Save button**: it saves by itself a moment after you stop typing, when you close it, when you leave or hide the page and before you sign out; the bottom line says Saving, Saved, or Not saved yet, trying again. **Only you can see it**, not your team lead or the admin. It is the same on any computer, holds up to 10,000 characters, stays open from page to page, and Capture this screen leaves it out. On a computer, drag it by its top; on a phone it sits along the bottom. Sarthi › Everything you can do › Your own things lists it too."
   ],
-  remember:"Your bar: Payment posting, My performance, My tasks, My work, My quality, My clients, Files, To do (the bell: tasks, reminders, notifications) (Workflow is the side tab above Feedback; My note, under it, is your own sticky note that saves by itself). No SAAG, no Needs attention, no Escalation tracker, no ledger decisions, no audit, no hold. Person and backups 1 and 2: whole queue, assign, close. Amounts tick: person and backup 1.",
-  source:S("app/app.jsx (navFor), worker.js (DESK_NOT, can_hold, ledgerSupervisorOk) and docs/rules/01, 04, 05 and 07 (My note)")},
- {id:"bra-post-queue",title:"The desk list: cards, TAT, filters and holds",upd:D,
+  remember:"Your bar: Payment posting, My performance, My tasks, My work, My quality, My clients, Files, To do (the bell: tasks, reminders, notifications; Delete with Undo on your own tasks), Ask a doubt (your team lead, never a manager) (Workflow is the side tab above Feedback; My note, under it, is your own sticky note that saves by itself). No SAAG, no Needs attention, no Escalation tracker, no ledger decisions, no audit, no hold. Person and backups 1 and 2: whole queue, assign, close. Amounts tick: person and backup 1.",
+  source:S("app/app.jsx (navFor), worker.js (DESK_NOT, can_hold, ledgerSupervisorOk) and docs/rules/01, 02 (To do, Ask a doubt), 04, 05, 06, 07 (My note) and 10")},
+ {id:"bra-post-queue",title:"The desk list: cards, TAT, filters and holds",upd:D7,
   keywords:["desk list","open card","past tat","on hold","done 30 days","within tat","waiting on client","tat tag","under 4 hours left","assigned to me","assistance from ar","desk filters","sent to the desk","download csv desk","bulk choices","assign all to","can't close yet","08:30 reminder","client box"],
   line:"Payment posting › Desk (the desk list; the other board is Ledger) shows the claims AR sent you. Each has the client's Posting TAT in working hours (24 to start; Saturday, Sunday and Shastra holidays not counted). Work Past TAT first, then the ones marked 'under 4 hours left'.",
   body:[
@@ -751,9 +756,24 @@ addP("Brahmastra Posting desk","bra-post-access",[
   ["Patient details never leave Brahmastra.","AR does not need to do anything.","Only a team lead or supervisor can hold a claim."],
   "The reminder sits on your To do tab, red once the time has passed, until you press Done or Reschedule."],
  [0,66,"Where is the bell now, and what does its number count?",
-  "It is the To do tab, the last tab on your bar; the number counts your open to dos and reminders and what is new",["Top right; only the new hand-offs","Inside Payment posting; your Past TAT claims","Inside My performance; your $ posted"],
+  "It is the To do tab, just before Ask a doubt on your bar; the number counts your open to dos and reminders and what is new",["Top right; only the new hand-offs","Inside Payment posting; your Past TAT claims","Inside My performance; your $ posted"],
   ["Since page 2.263.0 it is a tab of its own.","Past TAT is a card on the desk.","My performance has your numbers, not your tasks."],
   "To do has three parts: To do, Reminders and Notifications. Nobody else sees your own tasks."]
+]);
+/* 2.236.0 to 2.242.0 (page 2.273.0 to 2.282.0): Ask a doubt, To do Delete and filters */
+addP("Brahmastra Posting desk","bra-post-access",[
+ [3,70,"A hand-off from AR has an EOB you cannot read, and you are not sure what to post. Who can you ask on Ask a doubt?",
+  "Your team lead, or the client's Payment posting person or a backup; never a manager or above",["Your manager, if you report to them","The admin","The AR biller, by email"],
+  ["Ask a doubt never goes to a manager or above; your team lead sends it up when needed.","The admin is not on your list.","Ask a doubt sends no emails; Need assistance from AR is the desk choice for AR."],
+  "Pick A claim and paste its link or type its number, then press Send. The answer comes on Ask a doubt and in To do."],
+ [7,70,"Your doubt has a New answer, and now it is clear. What do you press?",
+  "Got it: it closes the doubt (Ask again if it is still not clear)",["Delete on the To do line","Nothing: it closes at midnight","Send up"],
+  ["The answer line goes when you close the doubt.","It stays until you press Got it.","Send up is for the person who answers, not the one who asked."],
+  "Ask again goes back to your team lead. Only the people a doubt was with can read it, not the admin."],
+ [7,66,"You added a task to To do that you no longer need, and press Delete. A second later you see it was the wrong one. What do you do?",
+  "Press Undo: it brings the task back for 8 seconds",["Find it in Done and press Put back","Ask your team lead to bring it back","Nothing: it comes back tomorrow"],
+  ["A deleted task is not in Done.","Your own tasks are yours alone.","A deleted task does not come again."],
+  "Delete is on every task you have on To do or Reminders; lines Brahmastra adds by itself have none."]
 ]);
 addP("Brahmastra Posting quality","bra-post-perf",[
  [7,67,"You are on Observation. Which feedback do you get, and how do you show you read it?",
