@@ -831,6 +831,67 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && hasU(KU4["56"], /^Type one row each in this month's Submission ledger/) && hasU(KU4["62"], /^Keep working/) && hasU(KU4["71"], /^My note/) && hasU(KU4["04"], /^The Workflow side tab/) && hasU(KU4["27"], /Insert a template/) && hasU(KU4["09"], /^The Rejections chip/) && hasU(KU4["05"], /^Pick REC in the client box/),
     "Submission user: the twelve trivia questions are now work moments with a claim, a row or a next step (paging, chips, fax box, templates, waiting on client, Test mode, routing, upload, target not set, stack, My note, Workflow)");
 
+  /* 2.243.0 to 2.244.0 (page 2.283.0 to 2.290.0), the Submission supervisor group of the owner's 28 December request: one test per changed fact */
+  const rSS4 = await page.evaluate(() => {
+    const L = {}, upd = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { L[l.id] = [l.title, l.line, l.remember].concat(l.body || [], l.keywords || []).join(" "); upd[l.id] = l.upd; })));
+    const Q = BRAHMASTRA_QUIZ.filter(q => q.c === "subsup" && !q.scen), comp = n => BRAHMASTRA_COMPETENCIES.find(c => c.track === "subsup" && c.id.endsWith("-" + n)) || {};
+    const sk = n => ({ crit: !!comp(n).critical, canDo: comp(n).canDo || "", qs: Q.filter(q => q.comp === comp(n).id).map(q => ({ q: q.q, correct: q.correct, wrongs: q.wrongs, whyNot: q.whyNot || [], ex: q.ex || "" })) });
+    const K = {}; ["01", "04", "13", "19", "22", "23", "25", "26", "29", "30", "32", "36", "39", "40", "41", "46", "49", "54", "55", "56"].forEach(n => { K[n] = sk(n); });
+    const S = BRAHMASTRA_SCEN.sub, gen = {}; for (let i = 1; i < 300; i++) { let a = i; const R = () => { a = (a * 1103515245 + 12345) % 2147483648; return a / 2147483648; }; ["lead", "audit", "rebut", "stackq"].forEach(k => S[k].forEach(f => { const x = f(R); (gen[x.v] = gen[x.v] || []).push(x); })); }
+    const sets = []; for (let i = 0; i < 60; i++) sets.push(BRAHMASTRA_SCEN.make("subsup", 6, i + 1).map(q => q.kind));
+    return { L, upd, K, gen, sets, qs: Q.map(q => q.q), n: Q.length, up: BRAHMASTRA_UPDATES.find(u => u.date === "2026-12-28") || {},
+      allText: Q.map(q => [q.q, q.correct, q.ex].concat(q.wrongs, q.whyNot || []).join(" ")).join(" ") + " " + BRAHMASTRA_COMPETENCIES.filter(c => c.track === "subsup").map(c => c.canDo).join(" ") };
+  });
+  const LS5 = rSS4.L, KS5 = rSS4.K, okSS = k => k.qs.length && k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && q.ex), hasSS = (k, re) => k.qs.some(q => re.test(q.correct)), ssL5 = ["bra-ss-day", "bra-ss-ledger", "bra-ss-rows", "bra-ss-answers", "bra-ss-reports"];
+  t.check(ssL5.every(id => rSS4.upd[id] === "2026-12-28" && rSS4.up.lessons.includes(id)) && /Submission supervisors:/.test(rSS4.up.summary) && !/—/.test(rSS4.up.summary) && rSS4.n >= 100,
+    "Submission supervisor: the five changed lessons are dated 28 December 2026 and named in the one Gurukul update of that day; the track keeps 100 or more questions", rSS4.n);
+  t.check(/Always shown: \*\*Search\*\*, \*\*Next step\*\*, \*\*Supervisor decision\*\*, \*\*Brahmastra result\*\* and \*\*Payer\*\*, each choice with its row count/.test(LS5["bra-ss-ledger"]) && /\*\*More filters\*\*: Submitted by, Date worked, DOS, Location/.test(LS5["bra-ss-ledger"])
+    && !/Filters: search, result, next step, location, worked by, Category/.test(LS5["bra-ss-ledger"]) && !/a card and a filter for each/.test(LS5["bra-ss-ledger"]) && /There is no Category filter since page 2\.289\.0/.test(LS5["bra-ss-ledger"])
+    && /five filters with their counts/.test(KS5["23"].canDo) && /there is no Category filter/.test(KS5["22"].canDo) && okSS(KS5["23"]) && okSS(KS5["22"]),
+    "Submission supervisor: the Ledger board's five filters with counts, Location and Submitted by under More filters, and no Category filter (page 2.289.0)");
+  t.check(hasSS(KS5["22"], /^The AR submission and Regular submission cards on the Ledger board/) && !rSS4.allText.includes("The Category cards and filter") && hasSS(KS5["23"], /^Pick the Needs fixing card, open More filters and pick the Location/),
+    "Submission supervisor: AR or Regular submission work is read on the two cards, and a location's file comes from More filters › Location then Download CSV");
+  t.check(hasSS(KS5["23"], /^Supervisor decision › Not decided yet \(N\)/) && /Not decided yet\*\* lists the rows still waiting for you/.test(LS5["bra-ss-rows"]) && /Not decided yet/.test(KS5["23"].canDo),
+    "Submission supervisor: Supervisor decision › Not decided yet finds every ledger row still waiting for the lead (app.jsx sel1 sup)");
+  t.check(/Do each row's action/.test(LS5["bra-ss-rows"]) && /\*\*✓ Close: no help needed\*\*/.test(LS5["bra-ss-rows"]) && /\*\*→ All to AR\*\*/.test(LS5["bra-ss-rows"]) && /Do each row's action/.test(KS5["19"].canDo)
+    && hasSS(KS5["19"], /^In each row's Supervisor decision box pick its action/) && KS5["19"].crit && KS5["19"].qs.length >= 4 && okSS(KS5["19"]),
+    "Submission supervisor: each ledger row's Supervisor decision box and Do each row's action, and the buttons for all ticked rows (app.jsx LEDGER_ACTS, page 2.289.0)");
+  t.check(!/Close with a comment/.test(rSS4.allText + LS5["bra-ss-rows"]) && /the AR biller confirms and closes it/.test(LS5["bra-ss-rows"]) && /'the claim is not in Brahmastra'/.test(LS5["bra-ss-rows"])
+    && KS5["19"].qs.some(q => q.whyNot.some(w => /the biller only confirms and closes/.test(w))) && !KS5["19"].qs.some(q => q.whyNot.includes("AR has nothing to do with them."))
+    && hasSS(KS5["19"], /^Decide it again with Send to AR/) && (rSS4.gen.decide || []).every(x => /skipped for a claim not in Brahmastra/.test(x.whyNot[1]) && !/Close with/.test(x.correct + x.ex)),
+    "Submission supervisor: Close is 'Close: no help needed': the AR biller confirms and closes, and it is skipped for a claim not in Brahmastra (worker.js ledgerSupAct, ledger.decide)");
+  t.check(/8 letters or more/.test(LS5["bra-ss-rows"]) && /8 letters or more/.test(KS5["19"].canDo) && hasSS(KS5["19"], /a comment of 8 letters or more is always a must/),
+    "Submission supervisor: a ledger decision's comment needs 8 letters or more (LedgerDecideModal)");
+  t.check(/\*\*Feedback inbox\*\* shows under Manage ▾/.test(LS5["bra-ss-day"]) && !/shows on the bar only for someone chosen/.test(LS5["bra-ss-day"]),
+    "Submission supervisor: Feedback inbox is under Manage for a team lead (app.jsx navFor manage)");
+  t.check(!rSS4.qs.some(q => /late claims, tasks and day summary/.test(q)) && KS5["13"].qs.some(q => /late claims and team tasks/.test(q.q) && /no Day summary tab/.test(q.ex)),
+    "Submission supervisor: the Needs attention question no longer names a day summary (no Day summary tab since page 2.273.0)");
+  t.check(/MBC responsibility, Office responsibility, Late to work, AR submission, Regular submission, Sent to AR, Sent to client, Needs fixing/.test(LS5["bra-ss-ledger"]) && !/MBC \/ Office responsibility where used/.test(LS5["bra-ss-ledger"]),
+    "Submission supervisor: the Ledger board's cards as on screen, Sent to AR and Sent to client too (app.jsx LEDGER_TABS)");
+  t.check(/Send says why it cannot send/.test(LS5["bra-ss-reports"]) && /Not sent yet\. Still needed:/.test(LS5["bra-ss-reports"]) && /at least 2 words and 8 letters/.test(KS5["41"].canDo) && hasSS(KS5["41"], /^Write a real goal in that box, at least 2 words and 8 letters or more/),
+    "Submission supervisor: Send on Feedback is never grey; it names what is still needed (page 2.290.0)");
+  t.check(/laid out like the stack Excel/.test(LS5["bra-ss-reports"]) && /month of its Thursday/.test(LS5["bra-ss-reports"]) && !KS5["55"].crit && KS5["55"].qs.length >= 2 && okSS(KS5["55"])
+    && hasSS(KS5["55"], /^It is December's own stack up to last Sunday/) && hasSS(KS5["55"], /^December: a week over two months counts in the month of its Thursday/),
+    "Submission supervisor: the weekly review email like the stack Excel, month so far, Not available counts 0, the month of its Thursday (server 2.244.0)");
+  t.check(/\*\*A stage's time \(Store Room\)\.\*\*/.test(LS5["bra-ss-reports"]) && /Observation 5 working days; PIP 2 weeks/.test(LS5["bra-ss-reports"]) && KS5["54"].crit && KS5["54"].qs.length >= 4 && okSS(KS5["54"])
+    && hasSS(KS5["54"], /the tick that the one-on-one is done/) && hasSS(KS5["54"], /who in Senior Management approved it/) && hasSS(KS5["54"], /^The policy's steps ask for one/) && hasSS(KS5["54"], /under Dates/),
+    "Submission supervisor: a stage's time (extend once, Senior Management or the one-on-one, Dates) and one-on-ones that come by themselves are taught and tested (app.jsx FbTime)");
+  t.check(KS5["56"].qs.length >= 1 && /Breakdown/.test(LS5["bra-ss-ledger"]) && /Assigned to me/.test(LS5["bra-ss-ledger"]) && KS5["04"].qs.length >= 2 && KS5["39"].qs.length >= 2,
+    "Submission supervisor: Breakdown and Assigned to me, Team numbers By day, person, client and the coaching card have questions");
+  const g5 = rSS4.gen;
+  t.check(["auditscore", "auditcrit", "rebutlate", "rebutin", "rebutfixed", "stackq", "tlstackq"].every(v => (g5[v] || []).length)
+    && g5.auditscore.every(x => /^(90\.91|81\.82)% \((10|9) of 11 right\)/.test(x.correct)) && g5.auditcrit.every(x => /^0%, and the error type is Critical by itself/.test(x.correct))
+    && g5.rebutlate.every(x => /within 48 working hours/.test(x.correct)) && g5.rebutin.some(x => /^Agree/.test(x.correct)) && g5.rebutin.some(x => /^Disagree/.test(x.correct))
+    && g5.stackq.every(x => { const n = +x.q.match(/has (\d+) escalation/)[1]; return x.correct.startsWith((n === 0 ? 10 : n <= 4 ? 8 : n <= 8 ? 6 : 0) + " points"); })
+    && g5.tlstackq.every(x => { const n = +x.q.match(/has (\d+) escalation/)[1]; return x.correct.startsWith((n === 0 ? 10 : n <= 8 ? 8 : n <= 16 ? 6 : 0) + " points"); }),
+    "Submission supervisor scenarios: the audit score and error type, rebuttals in time, late or after Fixed it, and stack Quality points follow worker.js (sqaScore, QA_REBUT_HOURS, sqa.rebut, SSTACK_RULES)");
+  t.check(rSS4.sets.every(k => k.length === 6) && rSS4.sets.some(k => k.includes("audit")) && rSS4.sets.some(k => k.includes("rebut")) && rSS4.sets.some(k => k.includes("stackq")) && rSS4.sets.every(k => k.includes("lead")),
+    "Submission supervisor: the 6 scenarios of a paper mix the lead's hand-offs and ledger with the audit, a rebuttal and stack Quality");
+  t.check(!rSS4.qs.some(q => /^(Who can audit a client's Submission claims\?|A new fax client needs a Fax entry ledger\. Who makes it\?|A client wants rechecks sooner\. On the client card you set the recheck time|Which of these can a Submission team lead do\?|A submitter asks you to switch on Submission routing by payer|The SLA tab shows a red Submission card\. Can you correct|A submitter asks why she cannot see the Heads up box|Where do you see errors still to fix|You are on the Submission audit Dashboard and try to set your own stage|Your first morning as a Submission team lead)/.test(q))
+    && hasSS(KS5["26"], /^Yes: it is not your own row/) && hasSS(KS5["25"], /^Ask the admin to make its Fax entry ledger/) && hasSS(KS5["46"], /^48 working hours or less: 72 is more than allowed/) && hasSS(KS5["49"], /^Can't close yet on claim 6610427/)
+    && hasSS(KS5["49"], /^Give it to her on the desk if she works the client/) && hasSS(KS5["40"], /^Sends to Submission/) && hasSS(KS5["36"], /^Your message came to her bell/) && hasSS(KS5["30"], /^She cannot: Fixed it accepts the error/) && hasSS(KS5["32"], /^She cannot: nobody sets their own stage/) && hasSS(KS5["01"], /^The Submission tab, first on your bar: the desk list/),
+    "Submission supervisor: the ten trivia questions are now work moments with a claim, a row or a next step");
+
   /* the Posting user track (22 December 2026): the owner's rules a poster must know */
   t.check(/never closes an AR claim/.test(r["L_bra-post-ledger"]) && /EOB folder/.test(r["L_bra-post-ledger"]) && !/Denial EOBs? folder/.test(r["L_bra-post-ledger"] + r["L_bra-post-board"]) && /Test mode/.test(r["L_bra-post-board"]) && /Supervisor review/.test(r["L_bra-post-board"]) && /cannot decide ledger rows/.test(r["L_bra-post-access"]) && /Allowed = Paid \+ Patient responsibility/.test(r["L_bra-post-complete"]), "Posting lessons: the ledger never closes an AR claim, the EOB folder (not Denial EOBs), Test mode, Supervisor review, a backup cannot decide ledger rows, the amounts check");
   t.check(Object.values(r.qNew).every(n => n >= 1), "questions test Without EOB, Return to biller, rebuttal to the auditor, Audit › Claims, AR backup claim powers and Need Portal Access", r.qNew);
@@ -1234,7 +1295,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     t.check(/or one EV sent back to the desk is never 'by mistake'/.test(rv.L["bra-sub-handoff"].body), "Submission user: a hand-off EV sent back is never 'by mistake' (DESK_ON_PURPOSE_SQL)");
     t.check(/the follow-up person, the biller when the client says so, else whoever submitted/.test(rv.L["bra-ss-setup"].body) && /the biller when the client says so, or else whoever submitted/.test(rv.L["bra-ss-handoffs"].body),
       "Submission lead: who rechecks names the biller mode too (submission_check_mode biller)");
-    t.check(/\*\*Feedback inbox\*\* shows on the bar only for someone chosen to read Feedback/.test(acc.body) && /\*\*Feedback inbox\*\* shows on the bar only for someone chosen to read Feedback/.test(rv.L["bra-ss-day"].body)
+    t.check(/\*\*Feedback inbox\*\* shows on the bar only for someone chosen to read Feedback/.test(acc.body) && /\*\*Feedback inbox\*\* shows under Manage ▾ only for someone chosen to read Feedback/.test(rv.L["bra-ss-day"].body)
       && /EV supervisor or EV backup of a client sees \*\*Eligibility Verification\*\* under Work/.test(rv.L["bra-ss-day"].body),
       "Submission tracks: Feedback inbox only for a Feedback reader, and Eligibility Verification under Work for a lead who is EV supervisor or backup");
     t.check(rv.up.length >= 3 && !rv.up.some(s => /Submission[^.]*Coming soon|Coming soon[^.]*Submission/.test(s)), "Updates list: no 25 December update says Submission is still Coming soon", rv.up.filter(s => /Coming soon/.test(s)).map(s => s.slice(-160)));

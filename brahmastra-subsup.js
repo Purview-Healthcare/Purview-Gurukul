@@ -4,7 +4,8 @@
    BRAHMASTRA_COMPETENCIES, BRAHMASTRA_TRACKS (before any Coming soon track) and BRAHMASTRA_QUIZ.
    Who: Submission team leads, the Submission supervisor named on a client card, and Submission backups 1 and 2
    (who take Submission user first). The submitter's own day is the track "submission" in brahmastra-submission.js.
-   Every fact was checked against Brahmastra 2.232.0 (page 2.268.0): docs/rules/02, 03, 04, 07, docs/handoff.md,
+   Every fact was checked against Brahmastra 2.232.0 (page 2.268.0); the day, ledger, rows and reports lessons and their
+   questions again against 2.244.0 (page 2.290.0) on 28 December 2026: docs/rules/02, 03, 04, 07, docs/handoff.md,
    app/app.jsx (navFor, DeskAttention, DeskDashboard, LedgerBoard, SubAudit, the Live page, Reports) and worker.js
    (ledgerSupervisorOk, ledgerWorkOk, ledger.decide, ledger.assign, ledgerSharePlan, handoffs.assign, tat.hold,
    live.setOut, deskShare, people.coach, SQA_PARAMS, sqaScore, sqaAuditor, sqa.*, sqaPip, pipOk, SSTACK_RULES,
@@ -60,11 +61,11 @@ const L={d:"bra-ss-day",f:"bra-ss-floor",h:"bra-ss-handoffs",g:"bra-ss-ledger",r
 [16,6,1,"g","Read Test mode against Live: Test mode only shows what Brahmastra would do, has no tick boxes and refuses decisions; only the admin turns a ledger Live."],
 [17,6,1,"g","Know the ledger is read every 2 minutes and on Sync now, and the checks of Submitted - AR follow up; a failed check is Kept open with the problem in the row."],
 [18,6,1,"g","Know only a Fresh claim not in Brahmastra is added to AR by itself (with Patient name, DOS, Payer, Billed over $0 and a client Location); any other type must already be in Brahmastra."],
-[19,7,1,"r","Decide Kept open, To check and On hold rows on the Ledger board (Close with a comment, Send to AR, Send to client), always with a comment, never in the locked sheet columns."],
+[19,7,1,"r","Decide Kept open, To check and On hold rows on the Ledger board: each row's Supervisor decision box (Send to AR, Send to client or Close: no help needed, and a comment), then Do each row's action; or tick rows and press one button for all. A comment of 8 letters or more always; Close leaves the claim for the AR biller to confirm and close, and is skipped for a claim not in Brahmastra; never in the locked sheet columns."],
 [20,7,1,"r","Give flagged rows back to who worked them (or one person) with a note and a fix-by time, and follow rows that come back after the next read."],
 [21,8,1,"r","Assign rows nobody worked yet to one person, or Share evenly among the people in today (not the team lead), at most 300 rows at a time."],
-[22,6,0,"g","Read Category (AR submission or Regular submission), Waiting (red past the TAT, card Late to work) and the 9:00 IST morning bell line."],
-[23,6,0,"g","Use the board's filters, a row's History and the filtered CSV."],
+[22,6,0,"g","Read Category (AR submission or Regular submission, each a card; there is no Category filter), Waiting (red past the TAT, card Late to work) and the 9:00 IST morning bell line."],
+[23,6,0,"g","Use the board's five filters with their counts (Search, Next step, Supervisor decision with Not decided yet, Brahmastra result, Payer), More filters (Location, Submitted by, Assigned to with Late to fix and the rest), a row's History and the filtered CSV with the Excel's titles."],
 [24,9,1,"i","Upload NAEC's raw submission inventory into this month's Submission ledger: the button shows only with NAEC picked, the claims go to who works Submission on the client card, and a claim is the same only with the same insurance."],
 [25,9,0,"i","Read the Fax entry ledger box for a fax client: Open ledger, Sync now, counts by Emp ID and rows to fix; Live sends good rows to the desk."],
 [26,10,1,"u","Know who audits Submission (the client's Submission team lead, its Submission supervisor, the auditor picked for Submission on the card, the admin) and that nobody audits their own work."],
@@ -82,7 +83,7 @@ const L={d:"bra-ss-day",f:"bra-ss-floor",h:"bra-ss-handoffs",g:"bra-ss-ledger",r
 [38,2,1,"f","On Live mark a Submission person Out today, then Share out their open desk claims to the client's people who are in, the same number each, oldest due first."],
 [39,2,0,"f","Open a person's coaching card: 30 days of work against the target, desk numbers, out days, Submission audit scores and 1:1 notes the person never sees."],
 [40,14,0,"p","Read the SLA tab (the Drishti scorecard, read only, with a Submission card) and know Submission TAT % leaves out the recheck."],
-[41,13,1,"p","Send Feedback on time: daily for Observation, PIP, OJT and Training, weekly for everyone with a supervisor (Stack not available where no work is counted); a missed one (your miss, not the person's) emails you and turns red on To do."],
+[41,13,1,"p","Send Feedback on time: daily for Observation, PIP, OJT and Training, weekly for everyone with a supervisor (Stack not available where no work is counted); a missed one (your miss, not the person's) emails you and turns red on To do. Each must box needs at least 2 words and 8 letters; Send pressed too early names what is still needed, in red."],
 [42,14,0,"p","Read Reports › RACI as information and know what Consulted and Informed see of feedback."],
 [43,14,0,"p","Know Sasha's Third Eye shows Quality only for a Submission lead and its audits are AR's; Submission quality is in Audit › Submission."],
 [44,14,0,"p","Open the Client 360 report for your own clients."],
@@ -94,7 +95,10 @@ const L={d:"bra-ss-day",f:"bra-ss-floor",h:"bra-ss-handoffs",g:"bra-ss-ledger",r
 [53,0,1,"d","Answer your submitters' doubts on Ask a doubt › From my team (a To do line each, red after 4 working hours): Send answer, or Send up to the person you report to; a submitter never asks a manager. Use the To do filters, and Delete with Undo on your own tasks only."],
 [51,0,0,"d","Know the side tabs (Workflow, Feedback, My note) and that My note is each person's own sticky note: it saves by itself, and no team lead can open a submitter's."],
 [52,16,1,"s","Use the client card's Workflow line: the badge, Open the workflow and Ask a change; know a change goes by email to the people set to get Feedback, and only they or the admin mark it done."],
-[50,3,1,"f","Know what the client's Submission person and backups 1 and 2 do (assign, close, assign to-work ledger rows, NAEC upload, morning bell line) and what stays with a team lead."]
+[50,3,1,"f","Know what the client's Submission person and backups 1 and 2 do (assign, close, assign to-work ledger rows, NAEC upload, morning bell line) and what stays with a team lead."],
+[54,13,1,"p","Run a stage's time on Reports › Feedback: Training 5 weeks (1 for an experienced hire), OJT 2 weeks (or 1), Observation 5 working days, PIP 2 weeks; extend OJT, Observation or PIP once by a week with why and what they must reach (OJT: the one-on-one held; Observation and PIP: who in Senior Management approved it); Close a stage; put a wrong start date right under Dates; one-on-ones come by themselves."],
+[55,12,0,"p","Read your people's weekly review email laid out like the stack Excel: this week, the month so far and the score for each part, then total, percentage and Stack; Not available counts 0; a week over two months counts in the month of its Thursday; Training, team leads and people with no stack keep the short email."],
+[56,6,0,"g","Use the Ledger board's Breakdown (by month, carrier and kind; a pick there filters the ledger) and the Assigned to me chip."]
 ].forEach(x=>BRAHMASTRA_COMPETENCIES.push({id:"SUBSUP-"+K[x[1]]+"-"+String(x[0]).padStart(2,"0"),track:"subsup",area:A[x[1]],critical:!!x[2],l:x[3].split("").map(k=>L[k]),canDo:x[4]}));
 
 /* the track: modules and lessons in work-day order */
@@ -103,11 +107,11 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
  truth:"Brahmastra itself and its docs are the source of truth. If the screen and this page differ, follow the screen and send Feedback.",
  modules:[
 {id:"bra-ss-a",short:"Brahmastra Submission lead desk",title:"Your bar, the morning check and the floor",blurb:"The pages a Submission lead has, the client box, the cards and Team numbers, Needs attention, Live, Share out, assigning and backups.",lessons:[
- {id:"bra-ss-day",title:"Your bar and your morning desk check",upd:D8,
-  keywords:["ask a doubt","from my team","send up","delete a task","submission team lead","submission supervisor","submission lead menus","needs attention","escalation tracker","note templates","clients & locations","workflow","client box","past tat","on hold","within tat","waiting on client","team numbers","by day person client","almost due","chase the client","open now","day summary","download csv","production format conso","08:30 email","my note","sticky note","side tabs"],
+ {id:"bra-ss-day",title:"Your bar and your morning desk check",upd:D,
+  keywords:["ask a doubt","from my team","send up","delete a task","submission team lead","submission supervisor","submission lead menus","needs attention","escalation tracker","note templates","clients & locations","workflow","client box","past tat","on hold","within tat","waiting on client","team numbers","by day person client","almost due","chase the client","open now","day summary","download csv","production format conso","08:30 email","my note","sticky note","side tabs","feedback inbox"],
   line:"A Submission team lead's bar (page 2.250.0): Submission first, then Work ▾ (Needs attention, Claims, Escalation tracker, My tasks when given one), Audit, Live, SLA, Reports, To do (the bell), Ask a doubt and Manage ▾ (Team, Note templates, Clients & locations, Files). Start each day with the client box on top of the desk page.",
   body:[
-   "**Your bar (pages 2.248.0 and 2.250.0).** Every team lead has the same tabs, filled with their own people. For a Submission lead the desk comes first: **Submission**, then **Work ▾**, **Audit** (the Submission audit), **Live**, **SLA**, **Reports** (People - Stack Rank, Feedback, Sasha's Third Eye, Client 360 report, RACI), **To do** (the bell), **Ask a doubt** (both between Reports and Manage) and **Manage ▾**. Claims is inside Work: it is AR's list, and you need it little. A lead who is also the EV supervisor or EV backup of a client sees **Eligibility Verification** under Work too. **Feedback inbox** shows on the bar only for someone chosen to read Feedback. **Workflow** is a side tab on the right edge, above Feedback. Ctrl+K finds a sub tab by its name.",
+   "**Your bar (pages 2.248.0 and 2.250.0).** Every team lead has the same tabs, filled with their own people. For a Submission lead the desk comes first: **Submission**, then **Work ▾**, **Audit** (the Submission audit), **Live**, **SLA**, **Reports** (People - Stack Rank, Feedback, Sasha's Third Eye, Client 360 report, RACI), **To do** (the bell), **Ask a doubt** (both between Reports and Manage) and **Manage ▾**. Claims is inside Work: it is AR's list, and you need it little. A lead who is also the EV supervisor or EV backup of a client sees **Eligibility Verification** under Work too. **Feedback inbox** shows under Manage ▾ only for someone chosen to read Feedback. **Workflow** is a side tab on the right edge, above Feedback. Ctrl+K finds a sub tab by its name.",
    "**What is not yours.** AR's claims pool, Inventory & allocation, From ledger, repeat denials, TFL / AFL and SAAG reference stay AR's: they hold AR's work and patients. Roster and Data health are the admin's.",
    "**The client box on top (page 2.257.0).** On the Submission tab the client box sits above the cards. Pick a client and the cards, the Team numbers box, the list and the Ledger board all move to it. A client's Fax entry ledger box opens only when that client is picked (or is your only client); on All clients there is a small button for each client that has one.",
    "**The cards.** Open, Past TAT, On hold, Done, Within TAT and Waiting on client. A card filters the list; the client and the Sent to the desk dates (All time, Today, This week, This month, Custom: the day the AR biller saved the entry) narrow the cards too. Past TAT claims are on top in red; a claim on hold goes after the rest and is not counted as past the TAT. **Hide claims waiting on the client** takes those out of Open and of the Past TAT count.",
@@ -152,33 +156,35 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   source:S("docs/rules/04-desks-posting-submission-rejections.md (the desk choices, Past TAT, Submission runs its Rejections too, EV, No notes no desk, Recheck by the biller, Submission routing removed) and worker.js (tat.hold, TAT_HOLD_REASONS, handoffs.close)")}
 ]},
 {id:"bra-ss-c",short:"Brahmastra Submission lead ledger",title:"The Ledger board, its decisions and its intake",blurb:"Test mode and Live, the checks, Fresh claims, Category and Waiting, deciding rows, giving rows back, assigning and sharing rows, NAEC's inventory and the Fax entry ledger.",lessons:[
- {id:"bra-ss-ledger",title:"The Ledger board: Test mode, checks, Fresh claims and Category",upd:D6,
-  keywords:["ledger board","test mode","turn live","150 rows","sync now","2 minutes","20 seconds","closing checks","submitted - ar follow up","kept open","fresh claim","corrected claim","resubmission","secondary claim","appeal","location missing","ar submission","regular submission","late to work","morning bell","9:00","operations","audit tab","not submitted yet","needs fixing","mbc / office responsibility"],
-  line:"Submission › Ledger shows this month's Submission ledger of the client picked: cards (All rows, Submitted, Not submitted yet, MBC / Office responsibility where used, Needs fixing, Late to work, AR submission, Regular submission), filters, then every row with Brahmastra's result. Check the badge first: Test mode or Live.",
+ {id:"bra-ss-ledger",title:"The Ledger board: Test mode, checks, Fresh claims and Category",upd:D,
+  keywords:["ledger board","test mode","turn live","150 rows","sync now","2 minutes","20 seconds","closing checks","submitted - ar follow up","kept open","fresh claim","corrected claim","resubmission","secondary claim","appeal","location missing","ar submission","regular submission","late to work","morning bell","9:00","operations","audit tab","not submitted yet","needs fixing","mbc responsibility","office responsibility","sent to ar","sent to client","supervisor decision","not decided yet","more filters","breakdown","assigned to me","late to fix","excel's titles"],
+  line:"Submission › Ledger shows this month's Submission ledger of the client picked: cards (All rows, Submitted, Not submitted yet, MBC responsibility, Office responsibility, Late to work, AR submission, Regular submission, Sent to AR, Sent to client, Needs fixing; a card that is not always there shows when the ledger has such rows), filters, then every row with Brahmastra's result. Check the badge first: Test mode or Live.",
   body:[
    "**Test mode and Live.** A new ledger is in **Test mode**: every row shows what Brahmastra would do and nothing changes in AR. The board shows no tick boxes, and a decision on a row is refused ('This ledger is in Test mode: nothing changes in AR until the admin turns it Live'). Only the admin turns it Live, with a note, on the client card's Ledgers (Turn Live). Live acts on 150 rows a sync; the rest wait for the next.",
    "**Reading.** Brahmastra reads each ledger every 2 minutes and on **Sync now** (at most every 20 seconds; one sync of a ledger at a time). Last month's ledger is still read for the first 5 days of a month. Each version of a row is acted on once. A deleted row undoes nothing; the team leads hear of it.",
    "**The checks of Submitted - AR follow up.** The claim is found; Submission date filled, not in the future and not before the DOS; Type and Mode picked; Status Submitted or Accepted; Billed the same as Brahmastra's; not twice on one day. All pass: the claim is marked submitted with its follow-up (15 days, or the days given). A failed check keeps it open: **Kept open**, with the problem written in the row.",
    "**Fresh claims (2.200.0).** On a Live month's ledger, a row with Submission type **Fresh claim** whose claim is not in Brahmastra is added to AR as submitted once its checks pass. It needs Patient name, DOS, Payer, Billed over $0 and a Location that is one of the client's; without them it is Kept open with what is missing. Any other type (Corrected claim, Resubmission, Secondary claim, Appeal) must already be in Brahmastra: Kept open, 'only a Fresh claim is added by itself', pick Need AR assistance.",
    "**Locked columns.** Brahmastra writes only the purple columns (result, problem, the AR / team lead answer, synced on, Row ID), the Category and the Supervisor columns; nobody types there, and a decision typed in the sheet is not read. A row is known by its Row ID, so sorting is safe.",
-   "**Assigning ledger claims and Category (2.229.0).** Every claim AR sent that is open with Submission or Rejections has a row (From AR: to work). The locked **Category** says AR submission or Regular submission; the board has a card and a filter for each. **Waiting** shows the working days a row nobody worked yet has waited, red past the client's Submission TAT (card Late to work). From 9:00 India time on a working day the client's Submission person and backups get one bell line a ledger: how many claims have nobody and how many are late (counts only).",
-   "**History and CSV.** History under a row number shows two tabs: Operations (read, decided, given to fix, done, came back, sent to AR) and Audit (the Submission audits of the line). Filters: search, result, next step, location, worked by, Category, More filters; the CSV has the filtered rows."
+   "**Assigning ledger claims and Category (2.229.0).** Every claim AR sent that is open with Submission or Rejections has a row (From AR: to work). The locked **Category** says AR submission or Regular submission; the board has a card for each (**AR submission**, **Regular submission**). There is no Category filter since page 2.289.0: use the cards. **Waiting** shows the working days a row nobody worked yet has waited, red past the client's Submission TAT (card Late to work). From 9:00 India time on a working day the client's Submission person and backups get one bell line a ledger: how many claims have nobody and how many are late (counts only).",
+   "**Filters (page 2.289.0, 28 December 2026).** Few filters, with the Excel's own titles. Always shown: **Search**, **Next step**, **Supervisor decision**, **Brahmastra result** and **Payer**, each choice with its row count (for example Need AR assistance (5)). **Supervisor decision › Not decided yet (N)** lists every row still waiting for your decision; the other choices are the decisions saved. **More filters**: Submitted by, Date worked, DOS, Location, Reason, Status, Submission type, Mode, Responsibility, Claim kind, Rejection code, Submission month, AR / TL answer, In AR inventory, Assigned to (with Late to fix) and Show rows deleted in Excel. A list with nothing to choose between is not shown. Each filter is a chip with ×, and Clear all. Category: use the AR submission and Regular submission cards.",
+   "**Breakdown and Assigned to me.** **Breakdown** opens the rows by month, carrier and kind; it follows the filters, and a month, carrier or kind picked there filters the ledger. The **Assigned to me** chip shows when you have rows given to you that are not done yet.",
+   "**History and CSV.** History under a row number shows two tabs: Operations (read, decided, given to fix, done, came back, sent to AR) and Audit (the Submission audits of the line). **Download CSV** has the filtered rows; its headings, like the table's, are the Excel's titles, with Supervisor decision and Supervisor comment."
   ],
-  remember:"Test mode: nothing changes in AR, no tick boxes, decisions refused; only the admin turns it Live. Every 2 minutes or Sync now. Failed check = Kept open with the problem. Only a Fresh claim is added by itself. Category AR or Regular submission; Waiting red past the TAT; 9:00 IST bell line.",
+  remember:"Test mode: nothing changes in AR, no tick boxes, decisions refused; only the admin turns it Live. Every 2 minutes or Sync now. Failed check = Kept open with the problem. Only a Fresh claim is added by itself. Category AR or Regular submission: cards only, no filter. Filters: Search, Next step, Supervisor decision (Not decided yet), Brahmastra result, Payer; Location and Submitted by under More filters. Waiting red past the TAT; 9:00 IST bell line.",
   source:S("docs/rules/04-desks-posting-submission-rejections.md (Ledgers, New submissions, Locked columns, Assigning Submission ledger claims, Ledger line history) and worker.js (ledger.setMode, ledger.decide, ledgerWaits, ledgerMorning) and app/app.jsx (LedgerBoard)")},
- {id:"bra-ss-rows",title:"Deciding rows, giving them back, and assigning to-work rows",upd:D6,
-  keywords:["kept open","to check","on hold","close with a comment","send to ar","send to client","supervisor columns","give back","assign to","fix by","comes back","3 times","late told","mark done","assigned to me","to work","share evenly","300 rows","people in today","not the team lead","preview","submitted by (emp id)","going into the sheet","same person on the desk"],
+ {id:"bra-ss-rows",title:"Deciding rows, giving them back, and assigning to-work rows",upd:D,
+  keywords:["kept open","to check","on hold","close: no help needed","all to ar","all to client","send to ar","send to client","do each row's action","supervisor decision box","not decided yet","8 letters","not in brahmastra","ar biller confirms and closes","supervisor columns","give back","assign to","fix by","comes back","3 times","late told","mark done","assigned to me","to work","share evenly","300 rows","people in today","not the team lead","preview","submitted by (emp id)","going into the sheet","same person on the desk"],
   line:"Three jobs on the Ledger board: decide Kept open, To check and On hold rows; give flagged rows back to fix; and give rows nobody worked yet to one person or share them evenly. Deciding and giving back are for the client's Submission supervisor, a team lead or the admin.",
   body:[
-   "**Decide a row.** Tick Kept open, To check or On hold rows and pick **Close with a comment**, **Send to AR** or **Send to client**, with a comment (always a must). Send to AR or client sends the claim to the client's AR team lead with your comment. Only the client's Submission supervisor, a team lead of the client or the admin may decide; the sheet's Supervisor columns are locked and only show what was decided.",
+   "**Decide a row (page 2.289.0).** Every Kept open, To check or On hold row has its own box in the **Supervisor decision** column: pick an action (**→ Send to AR**, **✉ Send to client** or **✓ Close: no help needed**) and type a comment. Tick the rows and press **Do each row's action**: each row goes where its own box says, and a row with no comment of its own takes the comment you type in the pop-up. Or tick rows and press one button for all of them: **Close: no help needed**, **→ All to AR** or **✉ All to client**. A comment is always a must: 8 letters or more. Send to AR goes to the client's AR team lead with your comment; Send to client goes to the client through the AR team lead. **Close: no help needed** does not end the claim: the claim waits as AR to review and close, and the AR biller confirms and closes it. Close does not work for a claim that is not in Brahmastra: that row is skipped ('the claim is not in Brahmastra'); use Send to AR. Only the client's Submission supervisor, a team lead of the client or the admin may decide; the sheet's Supervisor columns are locked and only show what was decided. **Supervisor decision › Not decided yet** lists the rows still waiting for you.",
    "**Give rows back to fix.** Tick To check, Needs fixing or On hold rows and press **Assign to…**: each to who worked it (the row's Emp ID) or all to one person, with a note (a must) and a fix-by time. The person gets a bell (claim number only) and sees the row on Assigned to me; they press Mark done with what they fixed, and you and the backups are told. After the next read of the sheet, a row that still has its problem **comes back** to the person (up to 3 times), with a bell. A row not done by its time tells the supervisor and backups once.",
    "**Assign rows nobody worked yet (2.229.0).** Rows with no Next step have a tick box. **Assign to…** one person: someone on Submission who works the client and has an Emp ID. No note is needed. The Emp ID goes into Submitted by (Emp ID) of the sheet; when the file is busy or open in the Excel app it goes in at a later sync and the board says 'going into the sheet'. For an AR submission the desk hand-off goes to the same person. The person gets one bell line.",
    "**Share evenly.** In the same box: the rows go to the client's Submission people who are in today (not marked out, not out in Shastra, not the team lead), the same number each, the longest waiting first; who has the fewest to work gets the odd one; the lines of one claim stay with one person. The box shows who gets how many before it is done. Share evenly is only for rows still to work: tick no flagged row with them. With nobody in today, pick one person instead.",
    "**At most 300 rows a time.** More are refused: narrow with the cards (Late to work first) or the filters.",
    "**Who may.** The client's Submission person and backups may assign rows nobody worked yet, like the team lead; giving worked rows back and deciding them stay with the supervisor, a team lead or the admin."
   ],
-  remember:"Decide: Close / Send to AR / Send to client, comment a must, supervisor or team lead only, Live only. Give back: note a must, fix-by time, comes back up to 3 times. To-work rows: one person (Emp ID into the sheet) or Share evenly (people in today, not the team lead, longest waiting first). At most 300 rows.",
-  source:S("worker.js (ledgerSupervisorOk, ledgerWorkOk, ledger.decide, ledger.assign, ledgerSharePlan, ledger.assignDone) and docs/rules/04-desks-posting-submission-rejections.md (Give rows to someone, Assigning Submission ledger claims, Locked columns)")},
+  remember:"Decide: each row's box then Do each row's action, or one button for all (Close: no help needed, All to AR, All to client); comment 8 letters or more; Close leaves the claim for the AR biller to close and is skipped for a claim not in Brahmastra; supervisor or team lead only, Live only. Give back: note a must, fix-by time, comes back up to 3 times. To-work rows: one person (Emp ID into the sheet) or Share evenly (people in today, not the team lead, longest waiting first). At most 300 rows.",
+  source:S("worker.js (ledgerSupervisorOk, ledgerWorkOk, ledger.decide, ledgerSupAct, ledger.assign, ledgerSharePlan, ledger.assignDone), app/app.jsx (LEDGER_ACTS, LedgerBoard, LedgerDecideModal) and docs/rules/04-desks-posting-submission-rejections.md (Give rows to someone, Assigning Submission ledger claims, Locked columns, Few filters)")},
  {id:"bra-ss-intake",title:"NAEC's inventory upload and the Fax entry ledger",upd:D6,
   keywords:["naec","upload inventory to the ledger","inventory into the ledger","raw submission inventory","client card responsible","split evenly by emp id","assign to column","same insurance","bcbs","blue cross","left out","new inventory: to work","please start working","no emp id","upload new submission claims","fax entry ledger","entered by","open ledger","sync now","rows to fix","half hour","3 months"],
   line:"Two ways new Submission work comes in besides AR: NAEC's raw inventory, uploaded into the month's Submission ledger, and the Fax entry ledger for clients that get claims by fax. Both end as work on your desk or ledger.",
@@ -208,12 +214,12 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   ],
   remember:"Auditors: the client's Submission team lead, its Submission supervisor, the picked auditor, the admin; never your own. 11 points, 3 critical. Critical wrong = 0%, else right / 11. Pass 98%. Error type Critical by itself, else Major or Minor. No error on many; errors one at a time.",
   source:S("worker.js (SQA_PARAMS, sqaScore, sqaAuditor, sqa.list, sqa.save, QA_PASS) and app/app.jsx (SubAudit, SqaClaims) and docs/rules/04-desks-posting-submission-rejections.md (Submission audit)")},
- {id:"bra-ss-answers",title:"Rebuttals, rework, the audit dashboard and PIP Required",upd:D6,
+ {id:"bra-ss-answers",title:"Rebuttals, rework, the audit dashboard and PIP Required",upd:D,
   keywords:["own rebuttal","48 working hours","fixed it","team score","audited of worked","clean","to fix","rebuttals waiting","by person","by day","what was wrong most","your tracker","master_scorecard","daily_lean_audit","daily_summary_tracker","user_monthly_summary","rebuttal_tracker","pip required","no (observation)","start pip","under 6 months"],
   line:"The person answers each error on My quality: Fixed it (with a note) or a rebuttal within 48 working hours. You answer rebuttals in Audit › Submission › Rebuttals and follow open errors in Rework. The Dashboard and its Excel show the team, and PIP Required.",
   body:[
    "**Rebuttals.** A rebuttal goes to the auditor's Rebuttals tab (a bell line too). Read the why and the claim, then **Agree** (the error is taken off: the score is 100% again) or **Disagree** (the error stays and the person fixes the claim), with a why (a must). The person is told on the bell. Nobody judges their own rebuttal. After 48 working hours from the audit the person can no longer rebut: they can only fix it.",
-   "**Rework.** Errors still to fix. When the person presses Fixed it with a note, the auditor is told and it shows done.",
+   "**Rework.** Errors still to fix. When the person presses Fixed it with a note, the auditor is told and it shows done. Fixed it accepts the error: it stays in the score, and a rebuttal after it is refused. Only a rebuttal you Agree takes an error off.",
    "**Dashboard.** Team score, audited of worked, Clean %, Critical, To fix, Rebuttals waiting, each person and each day, and What was wrong most. **Excel (your tracker)** gives the tracker's sheets filled from Brahmastra: Master_Scorecard, Daily_Lean_Audit, Daily_Summary_Tracker, User_Monthly_Summary and Rebuttal_Tracker.",
    "**PIP required (2.222.0).** On the dashboard and in the Excel, by the company policy's steps. **Yes**: the team lead put the person on PIP, which needs a tick that feedback, 3 days of monitoring, a one-on-one and 5 days of Observation are done. **No (Observation)**: on Observation. **Review**: under 95% in each of the last 2 full weeks (a past month: the 2 weeks before its end); start the steps. Else **No**. Joined under 6 months: Observation, never PIP. The mark is the person's stage now.",
    "**Setting a stage.** From the dashboard's stage pop-up pick PIP, OJT, Observation or Production, with a why. PIP is refused without the steps tick, and refused for someone who joined under 6 months ago. Nobody sets their own stage."
@@ -222,8 +228,8 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   source:S("worker.js (sqa.fixed, sqa.rebut, sqa.verdict, sqa.deck, sqaPip, pipOk, qaa.setStage, QA_REBUT_HOURS) and docs/rules/04-desks-posting-submission-rejections.md (Submission audit, PIP Required)")}
 ]},
 {id:"bra-ss-e",short:"Brahmastra Submission lead reports",title:"Reports, the Submission stack, targets and setup",blurb:"The Submission stack, Heads up, Feedback, SLA, Third Eye, Client 360 and RACI, then targets, team tasks, escalations, the client card, templates, Files and your limits.",lessons:[
- {id:"bra-ss-reports",title:"The Submission stack, Heads up, Feedback and SLA",upd:D8,
-  keywords:["stack not available","what missed means","people - stack rank","submission stack","out of 40","team lead stack","out of 50","productivity","filed counts 1","0.5","no ledger work","no target","quality escalations","attendance","al + lwp","3.5 days","lwp half day","pkt","compare with","escalations in place of quality","expand all","collapse all","download excel","heads up","low week","dipping","may go to observation","may go to pip","give heads up","one-on-one done","start observation","start pip","back to production","feedback","daily","weekly","6 pm ist","missed","drishti","submission tat %","third eye","client 360 report","raci","counts by category"],
+ {id:"bra-ss-reports",title:"The Submission stack, Heads up, Feedback and SLA",upd:D,
+  keywords:["stack not available","what missed means","people - stack rank","submission stack","out of 40","team lead stack","out of 50","productivity","filed counts 1","0.5","no ledger work","no target","quality escalations","attendance","al + lwp","3.5 days","lwp half day","pkt","compare with","escalations in place of quality","expand all","collapse all","download excel","heads up","low week","dipping","may go to observation","may go to pip","give heads up","one-on-one done","start observation","start pip","back to production","feedback","daily","weekly","6 pm ist","missed","drishti","submission tat %","third eye","client 360 report","raci","counts by category","not sent yet","still needed","2 words","8 letters","weekly email","month so far","not available","month of its thursday","stage time","extend 1 week","senior management","dates","one-on-one comes by itself"],
   line:"Reports › People - Stack Rank holds the Submission stack: each person out of 40, the team lead out of 50, with Heads up on top. Reports › Feedback is right after it. SLA is its own tab: the Drishti scorecard, read only.",
   body:[
    "**The Submission stack (2.220.0).** Out of 40 a person. **Productivity**: the Submission ledger by Emp ID and Date worked (a claim filed, Next step Submitted, counts 1; any other row worked 0.5) plus the Submission and Rejections claims the person completed on the desk that day (a claim on both counts once), against Expected. **Productivity is never typed (2.224.0)**: with no ledger row the cell says no ledger work, with no target it says no target. **Quality** (10): the month's escalations that are the person's error: none 10, 1 to 4 8, 5 to 8 6, more 0; never typed. The Submission audit's score is shown under it and gives no points. **Attendance**: AL + LWP up to 2 days 10, up to 3 8, up to 4 6, up to 5 4, more 2 (3.5 days count as 4); LWP of half a day or more 0. Late login, breaks, Team player, PKT and time on system as AR's. Under each person's productivity: claims worked in the ledger, AR and Regular (no points).",
@@ -231,12 +237,15 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
    "**On the page.** People sit under their team lead: Expand all, Collapse all. **PKT** is the yellow cell you type for your own people until the month is locked. **Compare with**: Last month, Pick month or Custom dates; Escalations show in place of Quality. Download Excel.",
    "**Heads up (2.222.0).** On top of People - Stack Rank, your own people only. A low week is a full week, Monday to Sunday, with work under 95% of the target or quality under 95%; a week with nothing recorded is skipped, never 0%. **Dipping**: 1 low week. **May go to Observation**: 2 or more in a row. **May go to PIP**: still short on Observation or after it. **On Observation**, **On PIP**, **Training** and **OJT** show what to decide. Buttons: Give heads up (to the person's bell and coaching card), One-on-one done, Start Observation, Start PIP, Back to production. Joined under 6 months: Observation then Senior Management, never PIP. On the week's first working day from 10:00 IST your bell names who needs a look.",
    "**Reports › Feedback (2.230.0).** **Daily** for everyone on Observation, PIP, OJT or Training, for the last working day, due the next working day by 6 PM IST. **Weekly** for everyone, Monday to Sunday, due the second working day after it by 6 PM IST: what went well, what to improve, the goal. The numbers fill in by themselves. One review goes to several ticked people only when each met every mark. **Missed** means you did not send it by its due time: the supervisor's miss, not the submitter's; every Feedback tab says so in words. A missed one emails you, with the clients' Consulted and Informed in CC, and shows red on your To do. Everyone with a supervisor is on the list; a team lead or SME with nobody under them in Shastra is reviewed by their manager, and where no work is counted the row says **Stack not available** (2.237.0, 2.238.0). When you are on leave, what is still to send goes to the backup on the person's client card, else your manager.",
+   "**Send says why it cannot send (page 2.290.0, 28 December 2026).** Each must box (What went well, What to improve, Goal for next week, Your feedback, What was agreed) needs a few words: at least 2 words, 8 letters or more, and says so under it. **Send** is never grey for that: pressed too early it says, in red, **Not sent yet. Still needed:** and the boxes, and goes to the first one. The same on one-on-ones, comments, a stage's time and Heads up.",
+   "**The weekly review email (server 2.244.0, 28 December 2026).** It is laid out like the stack Excel: Productivity, Quality, Attendance (working and present days, AL, LWP), Others (late login, breaks, Team player, PKT) and TOS, each with this week, the month so far and its score, then the total, percentage and **Stack**. The score is the month's own stack up to that week's Sunday (a locked month: as locked), by the Stack Rank rules of the person's desk. What is not there says **Not available** (PKT too, until you type it) and counts 0. So your people see their month so far before the month is locked. A week over two months counts in the month of its Thursday. Training, team leads and people with no stack keep the short email.",
+   "**A stage's time (Store Room).** Training 5 weeks for a fresher, 1 for an experienced hire; OJT 2 weeks (or 1); Observation 5 working days; PIP 2 weeks. On the person's Feedback row the time pop-up has **Extend 1 week** (only once, not for Training): why and what they must reach by the new last day are a must, OJT also needs the tick that the one-on-one is done, Observation and PIP also who in Senior Management approved it. **Close** the stage (what is next and why), or put a wrong start date or an experienced hire right under **Dates** with a reason. **One-on-ones** come by themselves when the policy's steps ask for one: still short after 3 days of monitoring, or OJT not cleared.",
    "**To do (the bell).** Your own tasks, Reminders with a time (a pop-up 10 minutes before), and by themselves the feedback, reviews and one-on-ones still to send. Your own tasks have Delete (Undo for 8 seconds); the feedback lines have none: they go when it is sent.",
    "**SLA.** The SLA tab is the Drishti scorecard, read only in Brahmastra: green 90 and above, amber 80 to 89, red under 80, a card per scope (Submission too) and the Monday digest. **Submission TAT %** counts every send to Submission (a first submission or a resubmission) and the Rejections tasks, not the recheck after submitting.",
    "**Sasha's Third Eye, Client 360, RACI.** Sasha's Third Eye opens with Quality only for a Submission lead; its audits are AR's, and Submission quality is in Audit › Submission. The **Client 360 report** opens for your own clients, to present or send its PDF. **RACI** sits in Reports, for information: Consulted reads feedback and may comment; Informed sees the numbers and sent or missed, never the words."
   ],
   remember:"Person /40: Productivity from the ledger (filed 1, other 0.5) plus desk claims, never typed; Quality from escalations (none 10, 1-4 8, 5-8 6), never typed; Attendance AL + LWP. Team lead /50. PKT is typed. Heads up: Dipping, May go to Observation, May go to PIP. Feedback: daily by 6 PM next working day, weekly by the second working day. SLA: read only; TAT % leaves out the recheck.",
-  source:S("docs/rules/02-dashboard-and-sla.md (Same in every scope: The Submission stack, Heads up, Feedback, To do, SLA) and worker.js (SSTACK_RULES, stackSubScore, stackSubTlScore, SUB_WORK_SQL, headsUpOf) and docs/rules/07 (Third Eye)")},
+  source:S("docs/rules/02-dashboard-and-sla.md (Same in every scope: The Submission stack, Heads up, Feedback (It says why it can't send, The weekly email, Stage times), To do, SLA), app/app.jsx (FbArea, useFbMust, FbTime) and worker.js (SSTACK_RULES, stackSubScore, stackSubTlScore, SUB_WORK_SQL, headsUpOf) and docs/rules/07 (Third Eye)")},
  {id:"bra-ss-setup",title:"Targets, team tasks, escalations, the client card and your limits",upd:D7,
   keywords:["manage team","usual target","day's target","claims a day","days present","shastra","half day","no target on a weekend","locked month","nobody sets their own","team tasks","add task","remind","escalation tracker","error y/n","note templates","for: submission","insert a template","clients & locations","client card","submission person","backups","submission tat","24 working hours","recheck time","follow-up person","files table","submission ledger","submission qa","rejection ledger","download the whole month","turn live","data health","send a whole desk back to ar","standard workflow","workflow line","ask a change","changes asked waiting","mark done"],
   line:"Manage › Team holds your people's targets in claims a day. Manage › Clients & locations holds the client card: the Submission person and backups, the Submission TAT, the recheck time and the Files table. Some things stay with the admin.",
@@ -266,9 +275,9 @@ const add=(t,l,list)=>list.forEach(a=>BRAHMASTRA_QUIZ.push({c:"subsup",t:t,l:l,s
 const M1="Brahmastra Submission lead desk", M2="Brahmastra Submission lead hand-offs", M3="Brahmastra Submission lead ledger", M4="Brahmastra Submission lead quality", M5="Brahmastra Submission lead reports";
 
 add(M1,"bra-ss-day",[
- [0,1,"Your first morning as a Submission team lead. Where do you start to see the claims AR sent to your desk?",
-  "The Submission tab, first on your bar",["Work › Claims","Live › Floor now","Reports › People - Stack Rank"],
-  ["Claims is AR's list inside Work; the desk's hand-offs are on the Submission tab.","Live shows your people, not the desk's claims.","Stack Rank is the month's scores, not today's queue."],
+ [0,1,"10:05. An AR biller sent claim 7730415 to Submission with Need to submit. Your submitter says she cannot find it. Where do you look first?",
+  "The Submission tab, first on your bar: the desk list of the client picked in the client box, where you can give it to her",["Work › Claims","Live › Floor now","Reports › People - Stack Rank"],
+  ["Claims is AR's list inside Work; the desk's hand-offs are on the Submission tab.","Live shows your people, not the desk's claims.","Stack Rank is the month's scores, not today's hand-offs."],
   "A Submission lead's bar: Submission first, then Work ▾, Audit, Live, SLA, Reports, To do, Ask a doubt and Manage ▾."],
  [0,1,"You want to give a team task to two submitters and later see Past TAT and Almost due claims in one place. Where do you go?",
   "Work ▾ › Needs attention (its Claims and Team tasks tabs)",["Manage ▾ › Team","Reports › Feedback","The Workflow side tab"],
@@ -306,10 +315,10 @@ add(M1,"bra-ss-day",[
   "Almost due: under 4 hours left on the TAT. Chase the client: waiting on the client with no answer in 3 working days",["Almost due: due tomorrow. Chase the client: sent to the client today","Both are claims sent back to AR","Both are rows of the Ledger board"],
   ["Almost due means under 4 hours left, not tomorrow.","These are desk claims still with your team.","Needs attention's Claims tab is the desk's hand-offs."],
   "Needs attention for the desk: Past TAT, Almost due (under 4 hours), Chase the client (no answer in 3 working days), Open now."],
- [0,13,"You lead three clients and want Needs attention to show only one client's late claims, tasks and day summary. What do you use?",
+ [0,13,"You lead three clients and want Needs attention to show only one client's late claims and team tasks. What do you use?",
   "The one client box on Needs attention: it narrows its lists and cards",["A separate Needs attention page per client","The Sent to the desk date filter","Reports › Client 360 report"],
   ["There is one page with one client box.","Dates do not pick a client.","Client 360 is the client's report, not your work list."],
-  "Needs attention has one client filter for all its lists and cards."],
+  "Needs attention has one client box for its Claims and Team tasks tabs; there is no Day summary tab."],
  [0,13,"The 08:30 IST email lists 5 Submission claims past their TAT. Where do you act on them?",
   "Open the Submission tab (or Needs attention › Past TAT): work them, pick a desk choice, or hold a real one with Can't close yet",["Reply to the email with the reason","Wait for the 18:30 email","Forward it to the AR team lead"],
   ["The email only points to the desk; nothing is saved by replying.","18:30 IST is AR's email; Submission's is at 08:30.","These are your desk's claims, not AR's."],
@@ -473,27 +482,43 @@ add(M3,"bra-ss-ledger",[
   ["Late to work is about rows not worked yet.","Rows given back have their own fix-by time.","The follow-up is AR's, not the ledger's waiting time."],
   "Waiting shows working days since AR sent it (or since first read), red past the client's TAT; card Late to work."],
  [3,22,"A client asks how much of this month's work came from AR and how much was the client's own. Where do you look?",
-  "The Category cards and filter on the Ledger board: AR submission and Regular submission",["Ask each submitter","The Rejections CSV","Team numbers' back to AR"],
+  "The AR submission and Regular submission cards on the Ledger board (the Category column says which each row is)",["Ask each submitter","The Rejections CSV","Team numbers' back to AR"],
   ["Category is filled by Brahmastra on every row.","Rejections is a different file.","Back to AR counts returns, not where work came from."],
-  "Category is a locked column: AR submission for a claim AR sent, Regular submission for every other row."],
+  "Category is a locked column: AR submission for a claim AR sent, Regular submission for every other row. Since page 2.289.0 there is no Category filter: the two cards do it."],
  [3,23,"A submitter says row 214 changed twice and she does not know who gave it to her. Where do you check?",
   "History under the row number: the Operations tab lists reads, decisions, who gave it, fix-by, done and came back",["The claim's AR notes","Reports › RACI","The sheet's purple columns only"],
   ["AR notes do not hold the ledger's steps.","RACI says who does what, not this row's story.","The purple columns hold only the latest result."],
   "Ledger line history: Operations and Audit tabs."],
  [3,23,"You need a file of only this month's Needs fixing rows of one location. How do you get it?",
-  "Pick the Needs fixing card and the location filter, then download the CSV: it has the filtered rows",["Download the whole ledger and sort it","Ask the admin for an export","Use the desk CSV"],
+  "Pick the Needs fixing card, open More filters and pick the Location, then Download CSV: it has the filtered rows, with the Excel's titles",["Download the whole ledger and sort it","Ask the admin for an export","Use the desk CSV"],
   ["The board's CSV already follows the filters.","The board does it for you.","The desk CSV is hand-offs, not ledger rows."],
-  "Each filter is a chip; the CSV has the filtered rows."]
+  "Location is under More filters (page 2.289.0). Each filter is a chip; the CSV has the filtered rows."],
+ [3,23,"9:15. You want every ledger row that still waits for your decision, on all cards. What do you pick?",
+  "Supervisor decision › Not decided yet (N): every Kept open, To check and On hold row still waiting for you",["Brahmastra result › Kept open only","The Needs fixing card and then Payer","More filters › AR / TL answer › Waiting"],
+  ["Kept open leaves out To check and On hold rows that also wait for you.","Payer narrows by payer; it does not find what waits for you.","AR / TL answer is AR's answer to a row already sent, not your decision."],
+  "The board's five filters: Search, Next step, Supervisor decision, Brahmastra result, Payer, each choice with its count (page 2.289.0)."],
+ [3,56,"Your manager asks which carrier gave most of this month's Submission ledger rows, and wants to see only that carrier's rows. What do you use?",
+  "Breakdown on the Ledger board: rows by month, carrier and kind; pick the carrier there and the ledger filters to it",["Download CSV and count by hand","Sasha's Third Eye","The Team numbers box on the desk"],
+  ["Breakdown counts it for you and follows the filters.","Third Eye's audits are AR's.","Team numbers counts desk hand-offs, not ledger rows by carrier."],
+  "Breakdown follows the filters. A month, carrier or kind picked there filters the ledger."]
 ]);
 add(M3,"bra-ss-rows",[
- [4,19,"A Live ledger has 9 rows On hold. The claims need nothing from AR now. How do you clear them?",
-  "Tick them, pick Close with a comment, write why, and confirm",["Type Close in the sheet's Supervisor column","Delete the rows from the sheet","Send them to AR to close"],
-  ["The Supervisor columns are locked and not read.","A deleted row undoes nothing.","AR has nothing to do with them."],
-  "Kept open, To check and On hold rows are decided on the board: Close with a comment, Send to AR or Send to client."],
- [4,19,"You tick 6 Kept open rows and pick Send to AR, but leave the comment empty. What happens?",
-  "It is refused: a comment is always a must",["They go to AR without a note","Brahmastra writes a comment for you","Only the first row goes"],
+ [4,19,"A Live ledger has 9 rows On hold. Their claims are in Brahmastra and need no help from AR or the client. How do you clear them?",
+  "Tick them, press Close: no help needed, write why (8 letters or more) and confirm: the AR biller then confirms and closes each claim",["Type Close in the sheet's Supervisor column","Delete the rows from the sheet","Press → All to AR so AR closes them"],
+  ["The Supervisor columns are locked and not read.","A deleted row undoes nothing.","Send to AR asks the AR team lead for help; these need none, so Close: no help needed (the biller only confirms and closes)."],
+  "Kept open, To check and On hold rows are decided on the board: Close: no help needed, Send to AR or Send to client. Close leaves the claim as AR to review and close."],
+ [4,19,"You tick 6 Kept open rows and press → All to AR, but leave the comment empty. What happens?",
+  "It does not go: a comment of 8 letters or more is always a must",["They go to AR without a note","Brahmastra writes a comment for you","Only the first row goes"],
   ["Nothing goes without a comment.","Brahmastra never writes your reason.","No row goes without a comment."],
-  "A comment is always needed on a ledger decision."],
+  "A comment is always needed on a ledger decision: it goes on each claim and into the ledger."],
+ [4,19,"Five To check rows: two need AR to look at the claim, one needs the client, and two need no help. You want it done in one go. What do you do?",
+  "In each row's Supervisor decision box pick its action (Send to AR, Send to client, Close: no help needed) and a comment, tick the five and press Do each row's action",["Press → All to AR for all five","Do it in the sheet's Supervisor columns","Close all five, then email AR and the client"],
+  ["All to AR sends every ticked row the same way; three of them do not need AR.","The Supervisor columns are locked and not read.","Close sends nothing to AR or the client; the claims that need help would wait with nobody."],
+  "Do each row's action: each row goes where its own box says; a row with no comment takes the one typed in the pop-up (page 2.289.0)."],
+ [4,19,"You pick Close: no help needed on 4 Kept open rows. The result says 3 rows done; row 57 skipped: the claim is not in Brahmastra. What do you do with row 57?",
+  "Decide it again with Send to AR and a comment: Close works only for a claim in Brahmastra",["Nothing: skipped means closed","Close it again until it goes","Type Closed in the sheet's result column"],
+  ["Skipped means nothing was done to that row.","Close is skipped again for the same reason.","The purple columns are Brahmastra's; nobody types there."],
+  "Close leaves the claim for the AR biller to confirm and close, so it needs a claim in Brahmastra."],
  [4,19,"A submitter who is backup 1 on the client asks to decide To check rows while you are away. What do you tell her?",
   "No: only the client's Submission supervisor, a team lead or the admin decides those rows",["Yes, a backup has the lead's access","Yes, with a comment","Yes, in Test mode"],
   ["A backup assigns and closes hand-offs but does not decide flagged rows unless she is a supervisor.","A comment does not change who may decide.","Test mode refuses decisions for everyone."],
@@ -548,16 +573,16 @@ add(M3,"bra-ss-intake",[
   "Not until fixed: Live sends only good rows to the Submission desk",["Yes, at the next sync","Yes, as Kept open hand-offs","Only in Test mode"],
   ["A bad row is not sent.","The desk gets claims only from good rows.","Test mode only checks rows and sends nothing."],
   "Fax entry ledger: Test mode checks only; Live sends each good row to the desk."],
- [4,25,"A new fax client needs a Fax entry ledger. Who makes it?",
-  "The admin, on the client card",["The Submission team lead from the desk","Data entry, by saving a file","It is made by itself on the 1st"],
-  ["The team lead does not make it.","A file alone is not a ledger.","It is made by the admin."],
-  "The admin makes it on the client card; it sits in the client's Submission folder."]
+ [4,25,"A new client starts sending claims by fax on Monday. You pick it in the client box, but no Fax entry ledger box shows. Data entry asks where to type the claims. What do you do?",
+  "Ask the admin to make its Fax entry ledger on the client card; then the box shows with the client picked",["Make a fax ledger file yourself and tell data entry to type there","Tell data entry to type the claims into the Submission ledger","Wait: it is made by itself on the 1st of the month"],
+  ["A file you make is not a Fax entry ledger; Brahmastra reads only one the admin made.","The Submission ledger is for submitted work; fax claims are entered in the Fax entry ledger.","Nothing makes it by itself; the admin does."],
+  "The admin makes the Fax entry ledger on the client card. Live sends each good row to the Submission desk."]
 ]);
 add(M4,"bra-ss-audit",[
- [5,26,"Who can audit a client's Submission claims?",
-  "The client's Submission team lead, its Submission supervisor, the auditor picked for Submission on the card, and the admin",["Any submitter of the client","Only the AR QA person","Only the admin"],
-  ["Submitters do not audit Submission work.","The AR QA person audits AR.","Team leads, the supervisor and a picked auditor do too."],
-  "Nobody audits their own work."],
+ [5,26,"Claim 4471203's ledger row was submitted by the client's other Submission team lead. You are a Submission team lead of the same client. Can you audit it, and who else could?",
+  "Yes: it is not your own row. The client's Submission supervisor, the auditor picked for Submission on the card and the admin could too",["No: a team lead's rows go only to the admin","No: only the AR QA person audits a team lead","Yes, but only its 3 critical points"],
+  ["Any auditor of the client may audit it, as long as it is not their own work.","The AR QA person audits AR work, not Submission ledger rows.","Every audit is on all 11 points."],
+  "Auditors: the client's Submission team lead, its Submission supervisor, the picked auditor, the admin. Nobody audits their own work."],
  [5,26,"You also submitted 10 claims yourself last week. They show 'Your own' in the audit list. What do you do?",
   "Leave them for another auditor (the client's Submission supervisor, another Submission team lead, a picked auditor or the admin)",["Tick them and press No error","Ask a submitter to audit them","Audit them and tell your manager"],
   ["They have no tick box; the server refuses your own.","Submitters do not audit.","Nobody audits their own work."],
@@ -612,10 +637,10 @@ add(M4,"bra-ss-answers",[
   "The rebuttal window is 48 working hours from the audit; now she can only fix it (Fixed it with a note)",["Re-audit to reopen it","Agree informally","Rebut it for her"],
   ["Re-auditing does not give her a new rebuttal window.","Without a record nothing changes.","Only the person rebuts."],
   "A rebuttal is raised within 48 working hours of the audit."],
- [6,30,"Where do you see errors still to fix, and how do you know one was fixed?",
-  "Audit › Submission › Rework; when the person presses Fixed it with a note, you are told",["Ledger board › Needs fixing","My quality","Reports › Feedback"],
-  ["Needs fixing is ledger rows, not audit errors.","My quality is the person's own page.","Feedback is written reviews."],
-  "Rework lists errors still to fix."],
+ [6,30,"Rework shows claim 5520918 as fixed: the submitter pressed Fixed it with the note 'location put right'. Now she wants to rebut the same error. What is true?",
+  "She cannot: Fixed it accepts the error, so a rebuttal is refused and the error stays in her score",["She can rebut within 48 working hours anyway","Fixed it took the error off, so her score is 100% again","You press Agree on Rework to take it off"],
+  ["Fixing first means she accepted it; Brahmastra refuses the rebuttal.","Only Agree on a rebuttal takes an error off; a fix does not.","Agree is for a rebuttal, and there is none."],
+  "Rework lists errors still to fix; Fixed it with a note tells the auditor. Only a rebuttal you Agree takes an error off."],
  [6,31,"Your manager asks for this month's Submission quality in the tracker's own sheets. What do you give?",
   "Audit › Submission › Dashboard › Excel (your tracker): Master_Scorecard, Daily_Lean_Audit, Daily_Summary_Tracker, User_Monthly_Summary, Rebuttal_Tracker",["The Ledger board CSV","Sasha's Third Eye","The desk CSV"],
   ["The ledger CSV has no audit scores.","Third Eye's audits are AR's.","The desk CSV is hand-offs."],
@@ -632,10 +657,10 @@ add(M4,"bra-ss-answers",[
   "Set PIP with a why and tick that feedback, 3 days of monitoring, a one-on-one and 5 days of Observation are done",["Just press PIP","Ask the person to agree","Wait for PIP Required to say Yes by itself"],
   ["PIP is refused without the steps tick.","His agreement is not the rule.","Yes shows only after you put him on PIP."],
   "PIP Required Yes: the team lead put the person on PIP after the steps."],
- [6,32,"You are on the Submission audit Dashboard and try to set your own stage to Production. What happens?",
-  "It is refused: nobody sets their own stage",["It saves","It saves with your manager's tick","Only on a Monday"],
-  ["Your stage is set by someone above you.","No tick allows it.","No day allows it."],
-  "Nobody sets their own stage."]
+ [6,32,"A submitter on Observation is above 95% again and asks to press Back to production herself on her My quality page. What is true?",
+  "She cannot: nobody sets their own stage. You press Back to production in Heads up (or set Production with a why in the audit Dashboard's stage pop-up)",["She can, once her week is over 95%","She can, with your comment","Only the admin can end Observation"],
+  ["Nobody sets their own stage, whatever the numbers.","A comment does not let a person set their own stage.","The team lead sets it; the admin is not needed."],
+  "Nobody sets their own stage; the team lead does, with a why."]
 ]);
 add(M5,"bra-ss-reports",[
  [7,33,"Month end. A submitter's Productivity on the stack says 'no ledger work' though she worked all month. What do you check?",
@@ -670,14 +695,14 @@ add(M5,"bra-ss-reports",[
   "Give heads up (feedback within 2 working days); it reaches her bell and coaching card",["Start PIP","Start Observation","Do nothing for a month"],
   ["PIP is far later.","Observation comes after 2 low weeks and watching.","Feedback is due within 2 working days."],
   "Dipping is 1 low week; give feedback and pair them with a strong teammate."],
- [7,36,"A submitter asks why she cannot see the Heads up box you talked about. What is true?",
-  "Heads up sits on top of People - Stack Rank for team leads, for their own people only; she sees a heads up you give on her bell",["It is on her My quality, under the audit","Only the admin can see it","She must ask for Reports access"],
-  ["My quality has her audits and feedback, not the Heads up box.","Every team lead sees it for their own people.","Submitters do not get Reports or the Heads up box."],
+ [7,36,"At 11:00 you press Give heads up for a dipping submitter with a short message. At 11:30 she says she cannot find any Heads up box. What do you tell her?",
+  "Your message came to her bell (To do); the Heads up box itself is only on your People - Stack Rank, and the message is kept on her coaching card",["It is on her My quality, under the audit","She must ask for Reports access to read it","It goes out by email at the end of the week"],
+  ["My quality has her audits and feedback, not the Heads up box.","Submitters do not get Reports or the Heads up box; the message reaches her bell.","Give heads up goes to the bell at once, not as a weekly email."],
   "On the week's first working day from 10:00 IST the bell names who needs a look."],
- [7,40,"The SLA tab shows a red Submission card. Can you correct a figure from Brahmastra?",
-  "No: the scorecard is read only; values come from Drishti's own pages",["Yes, click the KPI and type","Yes, if you add a comment","Only on Mondays"],
-  ["Nothing is typed on Brahmastra's scorecard.","Comments do not change values.","Never."],
-  "SLA: green 90 and above, amber 80 to 89, red under 80."],
+ [7,40,"The Submission card on the SLA tab is red at 78. Which desk work raises it?",
+  "Sends to Submission (first submissions and resubmissions) and Rejections tasks done within the client's TAT; the recheck is not counted",["Typing the right figure on the card","Closing rechecks faster","Higher Submission audit scores"],
+  ["The scorecard is read only in Brahmastra; values come from Drishti.","Submission TAT % leaves out the recheck.","Audit scores are quality, not the TAT."],
+  "SLA: green 90 and above, amber 80 to 89, red under 80. Submission TAT % counts every send to Submission and the Rejections tasks."],
  [7,41,"It is Tuesday 7 PM IST. Reports › Feedback shows two weekly reviews still to send for last week. What is true, and what do you do?",
   "They were due the second working day by 6 PM, so they are missed (you got the email, red on To do); send them now",["Skip them: the time passed","Send one review to both people","Wait for next week"],
   ["A missed one is still sent.","One review to several only when each met every mark.","Next week's is another review."],
@@ -736,9 +761,9 @@ add(M5,"bra-ss-setup",[
   "It is refused: a client with Submission in scope needs an active Submission person",["It saves; claims stay on the desk","It saves with a warning","It moves the work to AR"],
   ["It cannot save.","There is no warning-only save.","Nothing moves; it is refused."],
   "A client with Submission in its scope cannot be saved without an active Submission person."],
- [8,46,"A client wants rechecks sooner. On the client card you set the recheck time. What is the most it can be?",
-  "48 working hours (it can be less)",["72 working hours","15 days","No limit"],
-  ["Never later than 48.","15 days is the biller's follow-up.","48 is the most."],
+ [8,46,"A client asks for rechecks at 72 working hours after submission. What do you set on the client card, and when do Monday's Completed claims get their recheck?",
+  "48 working hours or less: 72 is more than allowed. Monday's claims open their recheck after the time you set, never later than 48 working hours",["72 working hours, as the client asked","15 days, the same as the follow-up","Nothing: the recheck opens the next Monday"],
+  ["The recheck time is never more than 48 working hours.","15 days is the biller's follow-up, not the recheck.","The recheck opens after the client's recheck time, not a week later."],
   "The recheck opens after the client's recheck time, never later than 48 working hours."],
  [8,46,"Your client's ledger file was replaced by a new file in the cloud. How do you point Brahmastra at it?",
   "Client card › Files table › Submission ledger › Edit › Select ledger (the admin or the client's team lead)",["Re-type the rows","Ask each submitter to sync","Make a new client"],
@@ -756,13 +781,13 @@ add(M5,"bra-ss-setup",[
   "The admin: reset, import and remove of ledgers are admin steps",["You, from the Ledger board","Any submitter with Sync now","The client"],
   ["The server refuses it for a team lead.","Sync now only reads.","Clients do not use Brahmastra."],
   "ledger.import, setMode, reset and remove are admin only."],
- [8,49,"Which of these can a Submission team lead do?",
-  "Put a late hand-off on hold with Can't close yet",["Turn a ledger Live","Type Quality on the Submission stack","Put a submitter who joined 3 months ago on PIP"],
-  ["Only the admin turns it Live.","Quality comes from escalations.","Under 6 months: Observation, never PIP."],
+ [8,49,"A busy morning. You try four things in Brahmastra. Which one goes through?",
+  "Can't close yet on claim 6610427, past its TAT and waiting on the payer's portal, with a close date 5 days ahead",["Turn the new client's ledger Live so its Fresh claims are added","Type 8 in a submitter's Quality cell on the stack","Press Start PIP for a submitter who joined 3 months ago"],
+  ["Only the admin turns a ledger Live.","Quality comes from escalations and is never typed.","Under 6 months: Observation, never PIP."],
   "Your limits: no Turn Live, no typing Productivity or Quality, nothing of your own, no PIP under 6 months."],
- [8,49,"A submitter asks you to switch on Submission routing by payer, as before. What do you say?",
-  "It was removed: every Submission claim goes to the client's Submission person and backups, who give it on",["Turn it on in the client card","Ask the admin to turn it on","Use the Fax entry ledger to route"],
-  ["There is no such switch.","It was removed for every client.","The fax ledger is not routing."],
+ [8,49,"Claim 4410982 (a Blue Cross claim) came to the client's Submission person. A submitter says Blue Cross claims always came to her before and asks you to set that again. What do you do?",
+  "Give it to her on the desk if she works the client: routing by payer was removed, so the Submission person, a backup or you give claims out",["Turn on routing by payer on the client card","Ask the admin to turn routing by payer back on","Route it through the Fax entry ledger"],
+  ["There is no such switch on the card.","It was removed for every client (2.207.0).","The fax ledger is for fax claims, not routing."],
   "Submission routing by payer was removed (2.207.0)."]
 ]);
 add(M1,"bra-ss-day",[
@@ -798,15 +823,60 @@ add(M5,"bra-ss-reports",[
   ["People who left are switched off and leave the list.","Nothing counted is never shown as 0%.","A locked month is about the Stack report, not Feedback."],
   "Everyone with a supervisor gets a weekly review, team leads and SMEs too (2.237.0, 2.238.0). Missed means the supervisor did not send it in time."]
 ]);
+/* 2.243.0 to 2.244.0 (page 2.283.0 to 2.290.0), 28 December 2026: Feedback says why it cannot send, the weekly email like the stack Excel,
+   a stage's time, the desk numbers and the coaching card, as work moments */
+add(M5,"bra-ss-reports",[
+ [7,41,"You write a weekly review and press Send review. Under the boxes it says in red: Not sent yet. Still needed: Goal for next week. You typed 'ok' there. What do you do?",
+  "Write a real goal in that box, at least 2 words and 8 letters or more, then press Send again",["Wait: Send turns on by itself after a minute","Ask the admin: the Send button is broken","Leave the goal empty and send it as daily feedback"],
+  ["Nothing waits; Send says what is still needed and goes to that box.","It is not broken: it names the box that is too short.","A weekly review has three musts: what went well, what to improve and the goal."],
+  "Each must box needs a few words (2 words, 8 letters or more) and says so under it. Send is never grey for that (page 2.290.0)."],
+ [7,55,"On Monday 14 December a submitter asks why her weekly review email already shows a Stack for December, and her PKT says Not available. What do you tell her?",
+  "It is December's own stack up to last Sunday, by the Submission Stack Rank rules; PKT you have not typed yet says Not available and counts 0, so you type it on Stack Rank before the month is locked",["It is November's locked stack","The email made it up: only Stack Rank is real","Not available means her PKT is 10 until it is typed"],
+  ["It is the month so far, not last month.","The email uses the same rules as Stack Rank.","Not available counts 0, not full marks."],
+  "The weekly email is laid out like the stack Excel: this week, month so far and the score, then total, percentage and Stack (server 2.244.0)."],
+ [7,55,"The week of Monday 28 December 2026 to Sunday 3 January 2027 ends. In which month's stack does it count in the weekly email?",
+  "December: a week over two months counts in the month of its Thursday (31 December)",["January, the month of its Sunday","Half in each month","Neither: a split week is skipped"],
+  ["The Sunday does not decide it; the Thursday does.","The week is not split.","A split week is counted, in the month of its Thursday."],
+  "A week over two months counts in the month of its Thursday."],
+ [7,54,"A fresher's OJT of 2 weeks is over and she has not cleared it. You want 1 more week. What must the Extend 1 week pop-up have?",
+  "Why it is extended, what she must reach by the new last day, and the tick that the one-on-one is done",["Only a new last day","Who in Senior Management approved it, and nothing else","Nothing: OJT extends by itself"],
+  ["Why and what she must reach are a must.","Senior Management approval is for Observation and PIP; OJT needs the one-on-one held.","A stage is extended only by the team lead, once."],
+  "OJT, Observation and PIP can be extended once by a week; Training has no extra week."],
+ [7,54,"A submitter on Observation is still short on day 5 of 5 working days. You want to extend it by a week. What must you have?",
+  "Why, what he must reach by the new last day, and who in Senior Management approved it; it can be extended only once",["Only your own why","His agreement in writing","Nothing: press Extend as often as needed"],
+  ["Why is not enough; the goal and the approval are a must too.","His agreement is not a step of the policy.","It can be extended only once, by one week."],
+  "Observation 5 working days, PIP 2 weeks: extend once with why, what they must reach and Senior Management's approval."],
+ [7,54,"A one-on-one line for a submitter came to your To do by itself. You did not ask for it. Why?",
+  "The policy's steps ask for one: she is still short after 3 days of monitoring (or OJT not cleared); hold it and write what was agreed",["Brahmastra adds one each Monday for everyone","Her client asked for it","It is a mistake: delete it"],
+  ["One-on-ones come only when the steps ask for one.","Clients do not add one-on-ones.","Lines Brahmastra adds have no Delete; they go when the work is done."],
+  "One-on-ones come by themselves when the policy's steps ask for one."],
+ [7,54,"A new hire's Training time on Reports › Feedback says 5 weeks, but he joined as an experienced hire, whose Training is 1 week. What do you do?",
+  "Open the stage's time and put it right under Dates: Hired as Experienced, with a reason",["Extend Training by a week","Close Training and start PIP","Leave it: the time cannot change"],
+  ["Training has no extra week, and the problem is the dates.","Training goes to OJT or Production, never straight to PIP.","Dates can be put right with a reason."],
+  "Training 5 weeks for a fresher, 1 for an experienced hire; a wrong start date or an experienced hire is put right under Dates."]
+]);
+add(M1,"bra-ss-day",[
+ [0,4,"Team numbers shows 120 received and 92 done within TAT this week for one client. Your manager asks which submitter has the most late. Where do you look?",
+  "By day, person, client under the Team numbers box: the same numbers for each person",["Reports › Client 360 report","The SLA tab","Ask each submitter"],
+  ["Client 360 is the client's report, not your people's desk numbers.","SLA is the scorecard by scope, not by person.","Brahmastra splits it by person for you."],
+  "Team numbers gives received, done, within TAT, the average and back to AR; By day, person, client opens the rest."]
+]);
+add(M1,"bra-ss-floor",[
+ [1,39,"A submitter of REC has 14 open desk claims, 6 past TAT, and her audit score fell this week. You want her last 30 days before you talk. What do you open?",
+  "Her coaching card from Live: work by day against the target, desk numbers, out days, Submission audit scores and your 1:1 notes",["Her My note","Manage › Team","The desk CSV"],
+  ["My note is hers alone; nobody else can open it.","Manage › Team holds targets and accounts.","The CSV is today's hand-offs, not her 30 days."],
+  "The coaching card: 30 days against the target and 1:1 notes the person never sees. Pick REC in Live's client box to see only its people."]
+]);
 })();
 
 /* ══════════════ Submission claim scenarios (made fresh, for the two Submission certificates) ══════════════
    A claim with a made-up claim number, DOS, billed amount and batch number. The submitter says what they pick and
    what happens next: a Rejections hand-off, a Need to Resubmit hand-off, what goes back to AR by itself, the desk
    choices when they cannot submit yet, the recheck and the Submission ledger Next step and its checks. The Submission
-   lead holds a late claim, decides Kept open rows, gives rows back, shares to-work rows and reads a rejected recheck.
+   lead holds a late claim, decides Kept open rows, gives rows back, shares to-work rows, reads a rejected recheck, scores an
+   audit, answers a rebuttal and works out the stack's Quality points.
    BRAHMASTRA_SCEN.make("submission" or "subsup", n) gives them; share: 6 of every 30. Every fact here is in the lessons
-   they link to (bra-sub-handoff, -complete, -choices, -recheck, -ledger, -board; bra-ss-handoffs, -ledger, -rows). */
+   they link to (bra-sub-handoff, -complete, -choices, -recheck, -ledger, -board; bra-ss-handoffs, -ledger, -rows, -audit, -answers, -reports). */
 (function(){
 if(typeof BRAHMASTRA_SCEN==="undefined") return;
 function rng(seed){ if(seed==null) return Math.random; let a=(seed>>>0)^0x5bd1e995; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
@@ -979,10 +1049,10 @@ const LEAD=[
   ["Nobody active is set for Rejections.","It does not wait. It goes back on the biller's list.","A team lead is told in the bell. The claim goes to the biller."],
   "A rejected recheck goes to the Rejections person, else Submission. With nobody active set for either, it goes back on the biller's list and the client's team lead gets a bell line."); },
  R=>{ const c=claim(R); return Q("decide",SR,PR,19,c.head+"A Kept open row: a Corrected claim that is not in Brahmastra ('only a Fresh claim is added by itself'). AR must look at it. What do you do on the Ledger board?",
-  "Tick the row and pick Send to AR with a comment: it goes to the client's AR team lead",
-  ["Type Send to AR in the Supervisor column of the sheet","Pick Close with no comment","Change the Submission type to Fresh claim so it is added"],
-  ["The Supervisor columns are locked. You decide only on the board.","Close needs a comment, and AR must look at this claim.","A Corrected claim is not a Fresh claim. Changing the type adds a false claim to AR."],
-  "Decide Kept open, To check and On hold rows on the board: Close with a comment, Send to AR or Send to client, a comment always a must."); },
+  "Pick Send to AR in the row's Supervisor decision box with a comment (8 letters or more), then Do each row's action: it goes to the client's AR team lead",
+  ["Type Send to AR in the Supervisor column of the sheet","Pick Close: no help needed with a short comment","Change the Submission type to Fresh claim so it is added"],
+  ["The Supervisor columns are locked. You decide only on the board.","Close is skipped for a claim not in Brahmastra ('the claim is not in Brahmastra'), and AR must look at this claim.","A Corrected claim is not a Fresh claim. Changing the type adds a false claim to AR."],
+  "Decide Kept open, To check and On hold rows on the board: Send to AR, Send to client or Close: no help needed (the AR biller confirms and closes), a comment always a must."); },
  R=>{ const c=claim(R), n=c.ri(2,6); return Q("giveback",SR,PR,20,c.head+"A row of one submitter shows Needs fixing, and "+n+" more of their rows have the same typing slip. What do you do?",
   "Tick them and Assign to… each to who worked it, with a note and a fix-by time; a row still wrong after the next read comes back to them",
   ["Fix the dates in the sheet yourself and say nothing","Pick Close with a comment on each","Share evenly among the people in today"],
@@ -1004,10 +1074,63 @@ const LEAD=[
   ["In Test mode each row only shows what Brahmastra would do.","A decision is refused, not kept for later.","Only the admin turns a ledger Live."],
   "Test mode: nothing changes in AR, the board has no tick boxes and a decision is refused. Only the admin turns it Live."); }
 ];
-const KINDS={desk:DESK,back:BACK,recheck:RECHECK,ledger:LEDGER,lead:LEAD};
-const MIX={submission:["desk","back","recheck","ledger","desk","ledger"],subsup:["lead","lead","lead","lead","lead","lead"]};
+/* the Submission lead's quality work: an audit's score and error type, a rebuttal and the stack's Quality points (28 December 2026) */
+const SA="Submission audit", SQ="Rebuttals and PIP", SK="Reports and Stack", PU="bra-ss-audit", PA="bra-ss-answers", PP="bra-ss-reports";
+const NONCRIT=["Provider","CPT / Procedure Codes","ICD / Diagnosis Codes","Modifier Validation","Charges & Unit Validation","Demographics","Notes","PDF in Teams"];
+const CRIT=["Facility / Location Details","Insurance","Correct patient / DOS"];
+const pct=k=>(Math.round((11-k)/11*10000)/100).toFixed(2)+"%";
+const AUDIT=[
+ R=>{ const c=claim(R), k=c.ri(1,2), a=pick(R,NONCRIT), b=pick(R,NONCRIT.filter(x=>x!==a)), wrong=k===1?a:a+" and "+b;
+  return Q("auditscore",SA,PU,27,c.head+"You audit its ledger row on the 11 points. "+wrong+(k===1?" is":" are")+" wrong; every other point is right. What is the score, and what else must you set?",
+  pct(k)+" ("+(11-k)+" of 11 right): it fails the 98% pass. Write what is wrong on "+(k===1?"the wrong point":"each wrong point")+" and pick Major or Minor",
+  ["0%, and the error type is Critical by itself",pct(k===1?2:1)+", and the error type is Minor by itself","100%: small points do not count, so press No error"],
+  ["Only Facility / Location Details, Insurance and Correct patient / DOS are critical; "+wrong+" "+(k===1?"is":"are")+" not.","The score is the right points out of 11: "+(11-k)+" of 11. And Major or Minor is yours to pick.","Every wrong point lowers the score; No error is only for a clean claim."],
+  "Not critical: the right points out of 11 (one wrong 90.91%, two wrong 81.82%). Pass 98%, so any error fails. Pick Major or Minor; save is refused until you do."); },
+ R=>{ const c=claim(R), a=pick(R,CRIT), b=pick(R,NONCRIT), two=R()<0.5, wrong=two?a+" and "+b:a;
+  return Q("auditcrit",SA,PU,28,c.head+"You audit its ledger row. "+wrong+(two?" are":" is")+" wrong; every other point is right. What is the score and the error type?",
+  "0%, and the error type is Critical by itself, because "+a+" is a critical point",
+  [pct(two?2:1)+", and you pick Major",pct(two?2:1)+", and you pick Minor","100%: press No error and give feedback instead"],
+  [a+" is critical: one critical point wrong makes the score 0%.","A critical point wrong cannot be Minor: Critical sets itself.","A wrong point is an error; No error is only for a clean claim."],
+  "Facility / Location Details, Insurance and Correct patient / DOS are critical: any of them wrong is 0% and Critical by itself."); }
+];
+const REBUT=[
+ R=>{ const c=claim(R), h=c.ri(52,96); return Q("rebutlate",SQ,PA,30,c.head+"You audited it with an Insurance error. "+h+" working hours later the submitter tries to rebut it. What happens?",
+  "Brahmastra refuses it: a rebuttal is raised within 48 working hours of the audit. She can only fix it now (Fixed it with a note)",
+  ["It reaches your Rebuttals tab as usual","It goes to the admin to judge","You can Agree on it from Rework"],
+  [h+" working hours is past the 48 working hours to rebut.","Rebuttals go to the auditor, and only within 48 working hours.","There is no rebuttal to Agree; Rework lists errors still to fix."],
+  "The person rebuts within 48 working hours of the audit. After that they can only fix it."); },
+ R=>{ const c=claim(R), h=c.ri(3,40), right=R()<0.5;
+  return Q("rebutin",SQ,PA,30,c.head+"You marked Insurance wrong. "+h+" working hours later the submitter rebuts: 'the payer on the row matches the insurance card on file'. You check: "+(right?"she is right, the card matches.":"the card shows a different payer.")+" What do you do?",
+  right?"Agree, with a why: the error is taken off and the score is 100% again":"Disagree, with a why: the error stays and she fixes the claim",
+  right?["Disagree, then tell her it is fine","Edit the audit to remove the error","Leave it: it closes by itself after 48 working hours"]:["Agree to keep her happy","Edit the audit to change the point","Leave it: it closes by itself after 48 working hours"],
+  right?["Disagree keeps the error even when she is right.","An answered audit is closed; answer the rebuttal.","A rebuttal waits for your answer; nothing closes it by itself."]:["Agree takes a real error off her score.","An answered audit is closed; answer the rebuttal.","A rebuttal waits for your answer; nothing closes it by itself."],
+  "Rebuttals: Agree takes the error off (100%), Disagree keeps it; a why is a must; nobody judges their own rebuttal."); },
+ R=>{ const c=claim(R); return Q("rebutfixed",SQ,PA,29,c.head+"Your audit found a Modifier Validation error. The submitter pressed Fixed it with a note, and now wants to rebut it, and you want to add a wrong Demographics point. What is true?",
+  "Neither: Fixed it accepted the error, so the rebuttal is refused, and an audit the person answered is closed",
+  ["She can rebut, and you can change the audit","She can rebut, but you cannot change it","You can change it, and she cannot rebut"],
+  ["A fixed audit cannot be rebutted, and an answered audit is closed.","Fixed it means she accepted the error; the rebuttal is refused.","An answered audit (fixed or rebutted) is closed for the auditor too."],
+  "An answered audit is closed. Fixed it accepts the error: only a rebuttal you Agree takes an error off."); }
+];
+const STACKQ=[
+ R=>{ const c=claim(R), n=c.ri(0,12), p=n===0?10:n<=4?8:n<=8?6:0, band=n===0?"none":n<=4?"1 to 4":n<=8?"5 to 8":"more than 8", aud=c.ri(96,100);
+  const all=[10,8,6,0], o=all.filter(x=>x!==p);
+  return Q("stackq",SK,PP,33,"Month end. A submitter has "+n+" escalation"+(n===1?"":"s")+" on the Escalation tracker marked as her own error this month, and a Submission audit score of "+aud+"%. What are her stack Quality points?",
+  p+" points ("+band+" own-error escalations); the audit score shows under it but gives no points",
+  o.map(x=>x+" points"+(x===10?", because her audit is "+aud+"%":"")),
+  o.map(x=>x===10?"10 is only for no own-error escalations, and the audit gives no points.":x===8?"8 is for 1 to 4 own-error escalations.":x===6?"6 is for 5 to 8 own-error escalations.":"0 is for more than 8 own-error escalations."),
+  "Submission stack Quality (10): none 10, 1 to 4 8, 5 to 8 6, more 0; never typed."); },
+ R=>{ const c=claim(R), n=c.ri(0,22), p=n===0?10:n<=8?8:n<=16?6:0, band=n===0?"none":n<=8?"1 to 8":n<=16?"9 to 16":"more than 16";
+  const o=[10,8,6,0].filter(x=>x!==p);
+  return Q("tlstackq",SK,PP,34,"Your whole team is Submission. This month the Escalation tracker has "+n+" escalation"+(n===1?"":"s")+" marked as your team's own error. What is your team lead stack Quality?",
+  p+" points ("+band+" for the team)",
+  o.map(x=>x+" points"),
+  o.map(x=>x===10?"10 is only for no escalations.":x===8?"8 is for 1 to 8 for the team.":x===6?"6 is for 9 to 16 for the team.":"0 is for more than 16 for the team."),
+  "Team lead stack (out of 50): Quality from the team's escalations: none 10, 1 to 8 8, 9 to 16 6, more 0."); }
+];
+const KINDS={desk:DESK,back:BACK,recheck:RECHECK,ledger:LEDGER,lead:LEAD,audit:AUDIT,rebut:REBUT,stackq:STACKQ};
+const MIX={submission:["desk","back","recheck","ledger","desk","ledger"],subsup:["lead","audit","lead","rebut","lead","stackq"]};
 const MOD={submission:{"bra-sub-handoff":"Brahmastra Submission hand-offs","bra-sub-complete":"Brahmastra Submission hand-offs","bra-sub-choices":"Brahmastra Submission hand-offs","bra-sub-recheck":"Brahmastra Submission hand-offs","bra-sub-ledger":"Brahmastra Submission ledger","bra-sub-board":"Brahmastra Submission ledger"},
- subsup:{"bra-ss-handoffs":"Brahmastra Submission lead hand-offs","bra-ss-ledger":"Brahmastra Submission lead ledger","bra-ss-rows":"Brahmastra Submission lead ledger"}};
+ subsup:{"bra-ss-handoffs":"Brahmastra Submission lead hand-offs","bra-ss-ledger":"Brahmastra Submission lead ledger","bra-ss-rows":"Brahmastra Submission lead ledger","bra-ss-audit":"Brahmastra Submission lead quality","bra-ss-answers":"Brahmastra Submission lead quality","bra-ss-reports":"Brahmastra Submission lead reports"}};
 function makeSub(track,n,seed){
   const R=rng(seed), out=[], seen={}, comps={}, mix=MIX[track], off=Math.floor(R()*mix.length);
   for(let i=off,tries=0;out.length<n&&tries<n*40;tries++){
@@ -1021,7 +1144,7 @@ function makeSub(track,n,seed){
 const base=BRAHMASTRA_SCEN.make;
 BRAHMASTRA_SCEN.make=(track,n,seed)=>MIX[track]?makeSub(track,n,seed):base(track,n,seed);
 BRAHMASTRA_SCEN.share.submission=6; BRAHMASTRA_SCEN.share.subsup=6;
-BRAHMASTRA_SCEN.sub={desk:DESK,back:BACK,recheck:RECHECK,ledger:LEDGER,lead:LEAD};
+BRAHMASTRA_SCEN.sub={desk:DESK,back:BACK,recheck:RECHECK,ledger:LEDGER,lead:LEAD,audit:AUDIT,rebut:REBUT,stackq:STACKQ};
 BRAHMASTRA_SCEN.what=Object.assign(BRAHMASTRA_SCEN.what||{},{submission:"claim scenarios made fresh each time (a Rejections or Need to Resubmit hand-off, what goes back to AR by itself, the desk choices, the recheck and the ledger Next step)",
- subsup:"claim scenarios made fresh each time (a late claim on hold, a rejected recheck, and Kept open and to-work ledger rows)"});
+ subsup:"claim scenarios made fresh each time (a late claim on hold, a rejected recheck, Kept open and to-work ledger rows, an audit's score and error type, a rebuttal and the stack's Quality points)"});
 })();
