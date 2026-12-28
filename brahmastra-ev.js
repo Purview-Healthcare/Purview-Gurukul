@@ -4,7 +4,8 @@
    BRAHMASTRA_COMPETENCIES, BRAHMASTRA_TRACKS (before any Coming soon track) and BRAHMASTRA_QUIZ.
    Who: the verifiers of the dental Eligibility Verification (EV) team, and anyone whose Shastra department is EV and who is on no
    AR, Posting, Submission, Subcheck or Rejection department. The EV team lead's own work is not in this track.
-   There are no claim scenarios made fresh for this track: all 30 questions of the test come from its own bank.
+   6 of the 30 questions of the test are EV scenarios made fresh each time (made at the end of brahmastra-evsup.js);
+   the other 24 come from its own bank.
    Update it the same way as brahmastra.js (its top comment): change the lessons, then the questions that test them,
    then the skills. Same rules: very simple English, no em dashes, no staff names, no email or web addresses, no
    client contacts, no PHI, made-up dates, patients, claim numbers and employee IDs only. Say "the cloud folder", never the

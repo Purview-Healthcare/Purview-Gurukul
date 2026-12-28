@@ -997,12 +997,12 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     const ssT = braLive().find(c => c.id === "subsup"); out.ssRuns = [];
     for (let i = 0; i < 100; i++) { const qs = buildBraCert(ssT), own = qs.filter(q => !q.gen), cs = own.map(q => q.comp).filter(Boolean);
       out.ssRuns.push({ n: qs.length, comp: qs.every(q => ids.has(q.comp) && q.comp.startsWith("SUBSUP-")), dup: dupOf(qs, cs), must: own.filter(q => BRAHMASTRA_MUST(q)).length, own: own.length, gen: qs.filter(q => q.gen).length }); }
-    /* the EV user certificate: every verifier skill taught and asked, tests of 30 from its own bank (no fresh scenarios), must-know first */
+    /* the EV user certificate: every verifier skill taught and asked, tests of 30 with 6 fresh EV scenarios, must-know first */
     const EV = C.filter(c => c.track === "ev"); out.ev = { n: EV.length, critical: EV.filter(c => c.critical).length, weak: EV.filter(c => fixed.filter(q => q.comp === c.id).length < (c.critical ? 2 : 1) || !c.l.length).map(c => c.id) };
     const evT = braLive().find(c => c.id === "ev"); out.evRuns = [];
     for (let i = 0; i < 100; i++) { const qs = buildBraCert(evT), own = qs.filter(q => !q.gen), cs = own.map(q => q.comp).filter(Boolean);
       out.evRuns.push({ n: qs.length, comp: qs.every(q => ids.has(q.comp) && q.comp.startsWith("EV-")), dup: dupOf(qs, cs), must: own.filter(q => BRAHMASTRA_MUST(q)).length, own: own.length, gen: qs.filter(q => q.gen).length }); }
-    /* the EV supervisor certificate: every EV lead skill taught and asked, tests of 30 from its own bank (no fresh scenarios), must-know first */
+    /* the EV supervisor certificate: every EV lead skill taught and asked, tests of 30 with 6 fresh EV scenarios, must-know first */
     const ES = C.filter(c => c.track === "evsup"); out.evsup = { n: ES.length, critical: ES.filter(c => c.critical).length, weak: ES.filter(c => fixed.filter(q => q.comp === c.id).length < (c.critical ? 2 : 1) || !c.l.length).map(c => c.id) };
     const esT = braLive().find(c => c.id === "evsup"); out.esRuns = [];
     for (let i = 0; i < 100; i++) { const qs = buildBraCert(esT), own = qs.filter(q => !q.gen), cs = own.map(q => q.comp).filter(Boolean);
@@ -1030,9 +1030,9 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(!cp.none && cp.ssup && cp.ssup.n >= 45 && cp.ssup.critical >= 30 && !cp.ssup.weak.length, "the Submission supervisor skills cover the Submission lead's whole day (45+ skills, 30+ must-know); every must-know skill has a lesson and 2+ questions, every skill 1+", cp.ssup);
   t.check(!cp.none && cp.ssRuns.every(r => r.n === 30 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own) && r.gen === 6), "each Submission supervisor test of 30 names a Submission lead skill on every question, asks no skill twice (a fresh claim scenario counts) and asks must-know skills first, with 6 fresh claim scenarios (no SAAG)", (cp.ssRuns || []).filter(r => !(r.n === 30 && r.comp && r.dup === 0 && r.must >= 10)).slice(0, 3));
   t.check(!cp.none && cp.ev && cp.ev.n >= 50 && cp.ev.critical >= 25 && !cp.ev.weak.length, "the EV user skills cover the verifier's whole day (50+ skills, 25+ must-know); every must-know skill has a lesson and 2+ questions, every skill 1+", cp.ev);
-  t.check(!cp.none && cp.evRuns.every(r => r.n === 30 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own) && r.gen === 0), "each EV user test of 30 names a verifier skill on every question, asks no skill twice and asks must-know skills first, all from its own bank", (cp.evRuns || []).filter(r => !(r.n === 30 && r.comp && r.dup === 0 && r.must >= 10 && r.gen === 0)).slice(0, 3));
+  t.check(!cp.none && cp.evRuns.every(r => r.n === 30 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own) && r.gen === 6), "each EV user test of 30 names a verifier skill on every question, asks no skill twice (a fresh EV scenario counts) and asks must-know skills first, with 6 fresh EV scenarios", (cp.evRuns || []).filter(r => !(r.n === 30 && r.comp && r.dup === 0 && r.must >= 10 && r.gen === 6)).slice(0, 3));
   t.check(!cp.none && cp.evsup && cp.evsup.n >= 50 && cp.evsup.critical >= 30 && !cp.evsup.weak.length, "the EV supervisor skills cover the EV lead's whole day (50+ skills, 30+ must-know); every must-know skill has a lesson and 2+ questions, every skill 1+", cp.evsup);
-  t.check(!cp.none && cp.esRuns.every(r => r.n === 30 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own) && r.gen === 0), "each EV supervisor test of 30 names an EV lead skill on every question, asks no skill twice and asks must-know skills first, all from its own bank", (cp.esRuns || []).filter(r => !(r.n === 30 && r.comp && r.dup === 0 && r.must >= 10 && r.gen === 0)).slice(0, 3));
+  t.check(!cp.none && cp.esRuns.every(r => r.n === 30 && r.comp && r.dup === 0 && r.must >= Math.min(10, r.own) && r.gen === 6), "each EV supervisor test of 30 names an EV lead skill on every question, asks no skill twice (a fresh EV scenario counts) and asks must-know skills first, with 6 fresh EV scenarios", (cp.esRuns || []).filter(r => !(r.n === 30 && r.comp && r.dup === 0 && r.must >= 10 && r.gen === 6)).slice(0, 3));
   /* facts the skill review found: billers have no Email section in Settings; nobody deletes their own account; DOW is not a My day filter */
   t.check(!/Monday digest off or on/.test(r["L_bra-biller-role"]) && /Billers have no Email section/.test(r["L_bra-biller-role"]) && !/state and DOW/.test(r["L_bra-myday"]) && /Continue my open claim/.test(r["L_bra-myday"]) && /call start and end time/.test(r["L_bra-entry"]) && /TFL or AFL deadline/.test(r["L_bra-priority"]), "lessons match the app: no digest switch for billers, the real My day filters, Continue my open claim, call times, and TFL / AFL deadline points");
 
@@ -1084,7 +1084,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(sc.amounts.length > 100 && sc.amounts.every(n => n > 0 && n < 6000) && new Set(sc.amounts).size > 50 && sc.seeded && sc.fresh, "amounts and dates are made up: positive, varied, new each time (the same only with the same seed)", { n: sc.amounts.length, kinds: new Set(sc.amounts).size, seeded: sc.seeded, fresh: sc.fresh });
   t.check(sc.static[0] >= 20 && sc.static[1] >= 15 && sc.nextIn, "the bank holds a fixed sample of claim scenarios for the module assessment, with every next-step case", { static: sc.static, next: sc.next });
   t.check(sc.lessons.every(x => x === "Claim scenarios: picking SAAG and what happens next"), "each track has the topic Claim scenarios: picking SAAG and what happens next", sc.lessons);
-  t.check(sc.share.find(x => x.id === "ar").runs.join() === "9" && sc.share.find(x => x.id === "sup").runs.join() === "7" && sc.share.filter(x => x.id === "ar" || x.id === "sup").every(x => x.practice >= 7) && sc.share.filter(x => x.id === "submission" || x.id === "subsup").every(x => x.runs.join() === "6" && x.practice === 6) && sc.share.find(x => x.id === "posting").runs.join() === "6" && sc.share.find(x => x.id === "postsup").runs.join() === "6" && sc.share.filter(x => x.id === "posting" || x.id === "postsup").every(x => x.practice === 6), "each certificate test has a fixed share of fresh claim scenarios (9 of 30 for AR user, 7 of 30 for the supervisor, 6 of 30 EOB scenarios for each Posting certificate, 6 of 30 claim scenarios for each Submission certificate), and the practice round has them too", sc.share);
+  t.check(sc.share.find(x => x.id === "ar").runs.join() === "9" && sc.share.find(x => x.id === "sup").runs.join() === "7" && sc.share.filter(x => x.id === "ar" || x.id === "sup").every(x => x.practice >= 7) && sc.share.filter(x => x.id === "submission" || x.id === "subsup").every(x => x.runs.join() === "6" && x.practice === 6) && sc.share.find(x => x.id === "posting").runs.join() === "6" && sc.share.find(x => x.id === "postsup").runs.join() === "6" && sc.share.filter(x => x.id === "posting" || x.id === "postsup").every(x => x.practice === 6) && sc.share.filter(x => x.id === "ev" || x.id === "evsup").every(x => x.runs.join() === "6" && x.practice === 6), "each certificate test has a fixed share of fresh claim scenarios (9 of 30 for AR user, 7 of 30 for the supervisor, 6 of 30 EOB scenarios for each Posting certificate, 6 of 30 claim scenarios for each Submission certificate, 6 of 30 EV scenarios for each EV certificate), and the practice round has them too", sc.share);
   t.check(sc.differ, "the claim scenarios of two tests are not the same (drawn fresh each time)");
 
   /* ── 1b2. Posting EOB scenarios (brahmastra-postsup.js): an EOB with made-up amounts, then what the poster or the
@@ -1142,6 +1142,49 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(ss.amounts.length > 100 && ss.amounts.every(x => x > 0 && x < 2000) && new Set(ss.amounts).size > 30 && ss.seeded, "Submission claim amounts are made up, varied and new each time (the same only with the same seed)", { n: ss.amounts.length, seeded: ss.seeded });
   t.check(ss.about.length === 2 && ss.about.every(x => /6 of them claim scenarios made fresh each time/.test(x)), "the Submission certificate panes say 6 of the 30 are claim scenarios made fresh each time", ss.about);
   t.check(!ss.facts.length, "the facts the Submission claim scenarios rest on are in the lessons they link to", ss.facts);
+  /* ── 1b2c. EV scenarios (made at the end of brahmastra-evsup.js): an appointment row, a day's rows, a claim sent to EV or a
+     verifier's month, with made-up dates, counts and EMP IDs, then what the verifier or the EV lead picks. They link to the
+     track's own lessons and skills, and the numbers they ask for are worked out right. ── */
+  const es = await page.evaluate(() => {
+    const S = BRAHMASTRA_SCEN, out = { bad: [], kinds: {}, variants: {}, repeat: [], math: [] }, les = {};
+    BRAHMASTRA_TRACKS.forEach(t => t.modules.forEach(m => m.lessons.forEach(l => { les[l.id] = { t: t.id, m: m.short }; })));
+    for (const tr of ["ev", "evsup"]) for (let i = 0; i < 300; i++) { const qs = S.make(tr, 6), comps = qs.map(q => q.comp); if (qs.length !== 6) out.bad.push(tr + ": a set of " + qs.length);
+      if (new Set(comps).size !== comps.length) out.repeat.push(tr + ": " + comps.join(","));
+      qs.forEach(q => { const id = tr + ": " + q.q.slice(0, 80), opts = [q.correct].concat(q.wrongs);
+        out.kinds[tr + " " + q.kind] = 1; out.variants[tr + " " + q.ex] = 1;
+        if (opts.length !== 4 || new Set(opts.map(o => o.toLowerCase())).size !== 4 || q.whyNot.length !== 3 || q.whyNot.some(w => !w) || !q.ex) out.bad.push(id + ": 4 options, a why-not for each wrong one, an explanation");
+        if (q.c !== tr || q.scen !== "ev" || !BRAHMASTRA_STEPS[tr].includes(q.s) || !les[q.l] || les[q.l].t !== tr || les[q.l].m !== q.t || !q.comp.startsWith(tr.toUpperCase() + "-") || !BRAHMASTRA_COMPETENCIES.some(k => k.id === q.comp)) out.bad.push(id + ": step, lesson, module and skill of its own track");
+        if (/—|undefined|NaN|\[object|onedrive/i.test(JSON.stringify(q))) out.bad.push(id + ": em dash or broken text");
+        /* the numbers: incl. and excl. RV, the 5% sample rounded up, Expected with half days 0.5 and leave 0 */
+        let m = q.q.match(/worked (\d+) rows as Full Breakdown, (\d+) as Short Form and (\d+) as Recently Verified/);
+        if (m) { const [a, b, c] = m.slice(1).map(Number); if (q.correct !== (a + b + c) + " incl. RV and " + (a + b) + " excl. RV") out.math.push(id); }
+        m = q.q.match(/has (\d+) verifications counted this month and (\d+) audits? done/);
+        if (m) { const P = +m[1], a = +m[2], need = Math.ceil(P * 0.05); if (q.correct.indexOf((need - a) + " more: " + need + " needed") !== 0) out.math.push(id); }
+        m = q.q.match(/present (\d+) full days and (\d+) half days? in Shastra, and on leave (\d+) days?\. (?:Her target is (\d+) a day|She has no target of her own)/);
+        if (m) { const E = (+m[1] + m[2] / 2) * (m[4] ? +m[4] : 25); if (q.correct.indexOf(E + " (") !== 0) out.math.push(id); }
+        m = q.q.match(/sent claim \d+ to EV (\d+) working hours ago/);
+        if (m && (+m[1] > 24) !== /^It is late/.test(q.correct)) out.math.push(id);
+      }); }
+    const a1 = JSON.stringify(S.make("ev", 6, 5)), a2 = JSON.stringify(S.make("ev", 6, 5)), a3 = JSON.stringify(S.make("ev", 6, 6));
+    out.seeded = a1 === a2 && a1 !== a3;
+    out.about = braLive().filter(c => c.id === "ev" || c.id === "evsup").map(c => braAbout(c));
+    /* the facts the scenarios rest on are taught in the lessons they link to */
+    const txt = id => { const l = BRAHMASTRA_TRACKS.flatMap(t => t.modules.flatMap(m => m.lessons)).find(x => x.id === id) || {}; return [l.line, l.remember].concat(l.body || []).join(" "); };
+    out.facts = [[/Form Type Terminated, Status Not Eligible/, "bra-ev-sheet"], [/never on the appointment date/, "bra-ev-sheet"], [/exactly \*\*one\*\* person/, "bra-ev-sheet"], [/'PHC 245' or 'phc-245'/, "bra-ev-sheet"],
+      [/excl\. RV/, "bra-ev-count"], [/the same work twice/, "bra-ev-count"], [/two appointments/, "bra-ev-count"], [/no Status and no DOW/, "bra-ev-count"], [/Urgent \(FYI\)/, "bra-ev-count"], [/no sheet has changed/, "bra-ev-count"],
+      [/EV: needs AR/, "bra-ev-claims"], [/Another desk is refused while one desk still has the claim/, "bra-ev-claims"], [/A Due in red is already late/, "bra-ev-claims"], [/under 8 characters/, "bra-ev-claims"],
+      [/DOW after today/, "bra-ev-issues"], [/Fix in the sheet, never in Brahmastra/, "bra-ev-issues"],
+      [/rounded up/, "bra-evs-quality"], [/never 0%/, "bra-evs-quality"], [/3 points or more/, "bra-evs-quality"], [/2 or more times/, "bra-evs-quality"],
+      [/half day counts 0\.5, a day on leave 0/, "bra-evs-floor"], [/Targets of people from another desk/, "bra-evs-floor"], [/one day's target/, "bra-evs-floor"],
+      [/no audit is an empty quality and scores 0/, "bra-evs-people"], [/Dipping/, "bra-evs-people"], [/excl\. RV/, "bra-evs-emails"], [/24 working hours/, "bra-evs-claims"],
+      [/get their record fixed in Shastra/, "bra-evs-issues"], [/a second copy of a day's sheet is removed from the folder/, "bra-evs-issues"], [/never on the appointment date/, "bra-evs-count"]].filter(([re, l]) => !re.test(txt(l))).map(x => x[1] + " " + x[0]);
+    return out;
+  });
+  t.check(!es.bad.length && !es.repeat.length, "every EV scenario: 4 options, a why-not for each wrong one, an explanation, a step, lesson, module and skill of its own track, no skill twice in one set", es.bad.concat(es.repeat).slice(0, 8));
+  t.check(["ev row", "ev count", "ev claim", "ev issue", "evsup qual", "evsup team", "evsup stack", "evsup lclaim", "evsup lrows"].every(k => es.kinds[k]) && Object.keys(es.variants).filter(k => k.startsWith("ev ")).length >= 14 && Object.keys(es.variants).filter(k => k.startsWith("evsup ")).length >= 14, "EV scenarios cover the appointment row, counting, claims sent to EV and data issues for verifiers, and the sample, targets, stack, claims and rows for the EV lead", { kinds: Object.keys(es.kinds), n: Object.keys(es.variants).length });
+  t.check(!es.math.length && es.seeded, "EV scenario numbers are worked out right (incl. and excl. RV, the 5% sample rounded up, Expected, the 24 working hour TAT) and new each time (the same only with the same seed)", { math: es.math.slice(0, 4), seeded: es.seeded });
+  t.check(es.about.length === 2 && es.about.every(x => /6 of them EV scenarios made fresh each time/.test(x)), "the EV certificate panes say 6 of the 30 are EV scenarios made fresh each time", es.about);
+  t.check(!es.facts.length, "the facts the EV scenarios rest on are in the lessons they link to", es.facts);
   /* ── 1b3. Posting facts checked against Brahmastra (worker.js ledgerJudge / ledgerSupAct, handoffs.close, LEDGER_EOB_MISSING,
      docs/rules/09 Return to biller, app.jsx PLEAD_TABS and navFor) ── */
   const pf = await page.evaluate(() => {
@@ -1386,7 +1429,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     const res = await C.takeTest(p, "Asha Rao", "all"); await p.waitForTimeout(800);
     const tr = await p.evaluate(k => certLoad().train[k], "bra:" + id);
     const gen = await p.evaluate(b => (window.__qs || []).filter(q => q.gen === b).length, id);
-    const wantGen = { ar: 9, sup: 7, posting: 6, postsup: 6, submission: 6, subsup: 6, ev: 0, evsup: 0 }[id];
+    const wantGen = { ar: 9, sup: 7, posting: 6, postsup: 6, submission: 6, subsup: 6, ev: 6, evsup: 6 }[id];
     t.check(gen === wantGen, title + ": the paper taken to the certificate has " + wantGen + " fresh claim scenarios", gen);
     t.check(res.n === 30 && tr && tr.pct === 100 && /^GK-B-[A-Z0-9]+-[A-Z0-9]{6}$/.test(tr.id) && tr.ver === r.version.server && /\d+\/\d+/.test(tr.areas || ""), title + ": 30 of 30 issues a certificate with a number, the Brahmastra version and the score by step", tr);
     const logs = a.calls.filter(c => c.action === "cert-log"), mails = a.calls.filter(c => c.action === "cert-mail");

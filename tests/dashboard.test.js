@@ -285,6 +285,25 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
     t.check(!a.errors.length, "Submission: no page errors", a.errors);
     await a.browser.close();
   }
+  /* ── the EV certificates: counted in the Brahmastra tile, bars, project table and summary ── */
+  {
+    const a = await open({ seed: false });
+    const set = (k, n, ids) => a.g.props.set("CERTS_" + k, JSON.stringify({ n, people: people(...ids) }));
+    set("bra:sup", 1, [1]); set("bra:ev", 4, [2, 3, 4, 5]); set("bra:evsup", 2, [1, 5]);
+    await go(a);
+    const p = a.page;
+    const d = await p.evaluate(() => ({ tile: [...document.querySelectorAll("#dashStats .dstat")].map(e => [e.querySelector(".dl").textContent, e.querySelector("b").textContent, e.querySelector("em").textContent]).find(x => x[0] === "Brahmastra"),
+      bars: [...document.querySelectorAll("#dashCerts .drow")].map(e => [e.querySelector(".dn").textContent, e.querySelector("b").textContent]).filter(x => /Brahmastra/.test(x[0])),
+      row: [...document.querySelectorAll("#dashByProject tbody tr")].map(e => [...e.children].map(c => c.textContent)).find(x => x[0] === "Brahmastra"),
+      card: (document.querySelector('.dcard[data-id="brahmastra"]') || {}).textContent || "", sum: dashSummaryText() }));
+    t.check(d.tile && d.tile[1] === "7" && d.tile[2] === "5 people", "EV: the Brahmastra tile counts AR supervisor 1 + EV user 4 + EV supervisor 2 = 7, held by 5 people", d.tile);
+    const bar = n => (d.bars.find(x => x[0] === "Brahmastra: " + n) || [])[1];
+    t.check(bar("EV user") === "4" && bar("EV supervisor") === "2" && bar("AR supervisor") === "1" && d.bars.length === 8, "EV: By step has a bar for EV user (4) and EV supervisor (2), one bar for each of the eight tracks", d.bars);
+    t.check(d.row && d.row[4] === "7" && /EV user/.test(d.card) && /EV supervisor/.test(d.card), "EV: the project table's Brahmastra column says 7 and the Brahmastra card names both EV tracks", { row: d.row, card: d.card.slice(0, 300) });
+    t.check(/Brahmastra 7\)/.test(d.sum), "EV: the summary text counts them in Brahmastra", d.sum.split("\n")[1]);
+    t.check(!a.errors.length, "EV: no page errors", a.errors);
+    await a.browser.close();
+  }
   /* ── a certificate taken in the app shows up on the dashboard ── */
   {
     const a = await C.openCert({ trainee: "Isha Rao" });

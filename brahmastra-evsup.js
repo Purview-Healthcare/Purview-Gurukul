@@ -10,7 +10,8 @@
    FilesView, EvClaimChecks, EvDoneModal, ClientDaySummary, useScopePick) and worker.js (evLeads, evCanEdit, evMine, EV_ALLOWED,
    EV_LEAD_ALLOWED, evClaimSql, tatDepts, EV_ISSUE, evEmpKey, evFolderCron, evFoldersDue, dentalev.setTarget, dentalev.board,
    dentalev.sync, the refusal for someone only on EV).
-   There are no claim scenarios made fresh for this track: all 30 questions of the test come from its own bank.
+   6 of the 30 questions of the test are EV scenarios made fresh each time (made at the end of brahmastra-evsup.js);
+   the other 24 come from its own bank.
    Update it the same way as brahmastra.js (its top comment): change the lessons, then the questions that test them,
    then the skills. Same rules: very simple English, no em dashes, no staff names, no email or web addresses, no
    client contacts, no PHI, made-up dates, numbers, claim numbers and employee IDs only. Say "the cloud folder", never the
@@ -846,4 +847,266 @@ addS(T7,"bra-evs-pms",[
   ["Verifiers work the sheet.","The client does not sign in.","It is EV's."],
   "Verifiers open the month's sheet from the sheet card: Open sheet, Open folder."]
 ]);
+})();
+
+/* ══════════════ EV scenarios (made fresh, for the two EV certificates) ══════════════
+   An appointment row, a day's rows, a claim sent to EV or a verifier's month, with made-up dates, counts, claim numbers and
+   EMP IDs (no patient names). The verifier says what goes in the row, what counts, how a data issue is fixed and where a claim
+   goes back. The EV lead plans the 5% sample, reads QA not done and the stack's Quality, works out Expected, reads Heads up,
+   the day summary and the TAT of a claim sent to EV, and gets rows fixed at source.
+   BRAHMASTRA_SCEN.make("ev" or "evsup", n) gives them; share: 6 of every 30. Every fact here is in the lessons they link to
+   (bra-ev-sheet, -count, -claims, -issues; bra-evs-count, -issues, -claims, -quality, -floor, -people, -emails). */
+(function(){
+if(typeof BRAHMASTRA_SCEN==="undefined"||typeof BRAHMASTRA_TRACKS==="undefined") return;
+function rng(seed){ if(seed==null) return Math.random; let a=(seed>>>0)^0x5bd1e995; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
+const fd=d=>String(d.getUTCMonth()+1).padStart(2,"0")+"/"+String(d.getUTCDate()).padStart(2,"0")+"/"+d.getUTCFullYear();
+const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const pick=(R,a)=>a[Math.floor(R()*a.length)];
+const ri=(R,a,b)=>a+Math.floor(R()*(b-a+1));
+const day=(y,m,d)=>new Date(Date.UTC(y,m,d));
+const plus=(d,n)=>new Date(d.getTime()+n*86400000);
+const emp=R=>"PHC"+ri(R,101,989);
+const claimNo=R=>String(ri(R,1000000,9999999));
+const cid=(tr,n)=>{ const k=BRAHMASTRA_COMPETENCIES.find(c=>c.track===tr&&c.id.endsWith("-"+String(n).padStart(2,"0"))); return k?k.id:""; };
+const MODS={}; BRAHMASTRA_TRACKS.forEach(t=>(t.modules||[]).forEach(m=>m.lessons.forEach(l=>{ MODS[l.id]=m.short; })));
+const Q=(v,s,l,n,q,correct,wrongs,whyNot,ex)=>({v:v,s:s,l:l,n:n,q:q,correct:correct,wrongs:wrongs,whyNot:whyNot,ex:ex});
+/* a work day (DOW) and today, in the made-up year 2026 */
+function workDay(R){ const d=day(2026,ri(R,0,10),ri(R,2,26)); return {d:d,s:fd(d),mon:MON[d.getUTCMonth()]}; }
+
+/* ── the verifier (track ev) ── */
+const WS="Working the sheet", SC="Sync and counting", CL="Claims sent to EV", DI="Data issues";
+const LS="bra-ev-sheet", LN="bra-ev-count", LC="bra-ev-claims", LI="bra-ev-issues";
+const ROW=[
+ R=>{ const w=workDay(R), ap=plus(w.d,ri(R,2,12)), end=plus(w.d,-ri(R,10,90)), id=emp(R);
+  return Q("term",WS,LS,20,"An appointment on "+fd(ap)+" on Brahmastra's default sheet. Today ("+w.s+") you check the payer portal: the patient's plan ended on "+fd(end)+". Your EMP ID is "+id+". What do you fill in the row?",
+  "Form Type Terminated, Status Not Eligible, Verifier's EMP ID "+id+" and DOW "+w.s,
+  ["Form Type Full Breakdown, Status Eligible, Verifier's EMP ID "+id+" and DOW "+w.s,"Form Type Terminated, Status Not Eligible, your name and DOW "+fd(ap),"Form Type N/A, Status N/A, Verifier's EMP ID "+id+" and no DOW"],
+  ["The plan has ended, so the patient is not eligible.","Type your EMP ID, never your name, and the DOW is the day you did the work, not the appointment date.","A Status with no DOW is not counted, and a plan that ended is Terminated, Not Eligible."],
+  "Pick Form Type and Status from the sheet's lists. A patient whose plan has ended: Form Type Terminated, Status Not Eligible. Then your EMP ID and the DOW (the day you worked it)."); },
+ R=>{ const m=ri(R,0,10), w=day(2026,m,ri(R,15,27)), ap=day(2026,m+1,ri(R,2,20)), n=ri(R,6,30);
+  return Q("dow",WS,LS,19,"On "+fd(w)+" you work ahead: you verify "+n+" appointments dated "+fd(ap)+" in next month's sheet. What DOW do you type, and in which month do these rows count?",
+  "DOW "+fd(w)+": they count on "+fd(w)+", in "+MON[m],
+  ["DOW "+fd(ap)+": they count in "+MON[m+1],"DOW "+fd(w)+", but they count on the appointment date, in "+MON[m+1],"No DOW: Brahmastra takes the appointment date"],
+  ["The DOW is the day you did the work, not the appointment date.","Rows count on the DOW, in the DOW's month, never on the appointment date.","A Status with no DOW is a data issue (No DOW) and is not counted."],
+  "Production counts on the DOW, in the DOW's month, never on the appointment date. Work done ahead on next month's sheet counts now."); },
+ R=>{ const id=emp(R), k=ri(R,5,40);
+  return Q("twoname",WS,LS,22,"Today you worked "+k+" rows and typed your first name in the Verifier's EMP ID column, not your EMP ID "+id+". Another person under the client's EV supervisor has the same first name. What happens to the rows?",
+  "They are not counted and wait under Data issues: a name two people share is never guessed; type "+id+" in the sheet",
+  ["They count for you, because it is your own name","They are split between the two people with that name","They count for whoever of the two is first in Shastra"],
+  ["A name counts only when exactly one person has it.","Brahmastra never splits or guesses rows.","A name two people share is never guessed."],
+  "With no EMP ID, a first name counts only when exactly one person under the client's EV supervisor has it. An EMP ID typed always wins. So type your EMP ID."); },
+ R=>{ const n=ri(R,101,989), k=ri(R,8,40), dash=R()<0.5, typed=dash?"phc-"+n:"PHC "+n;
+  return Q("empfmt",WS,LS,18,"You typed your EMP ID as '"+typed+"' on "+k+" rows today. Your EMP ID is PHC"+n+". What happens?",
+  "It is read as PHC"+n+" and the rows count: nothing to fix",
+  ["The rows wait under Data issues until you retype PHC"+n,"Only the first row counts","Your team lead must approve the rows first"],
+  ["A space or a dash is read as the same EMP ID.","Every worked row counts.","Nothing needs approval."],
+  "'PHC 245' or 'phc-245' (a space or a dash) is read as PHC245: nothing to fix."); }
+];
+const COUNT=[
+ R=>{ const w=workDay(R), a=ri(R,6,18), b=ri(R,2,9), c=ri(R,2,8);
+  return Q("rv",SC,LN,32,"On "+w.s+" you worked "+a+" rows as Full Breakdown, "+b+" as Short Form and "+c+" as Recently Verified, each with a Status, your EMP ID and the DOW. What does your day count incl. RV and excl. RV?",
+  (a+b+c)+" incl. RV and "+(a+b)+" excl. RV",
+  [(a+b+c)+" both ways: RV counts like any other form type",(a+b)+" both ways: RV rows are not counted at all",(a+b+c)+" incl. RV and "+a+" excl. RV"],
+  ["RV is counted, but kept out of the excl. RV totals.","RV is counted: it shows in the incl. RV totals.","Only RV is left out of excl. RV. Short Form is a fresh verification."],
+  "Recently Verified is counted but is not a fresh verification, so it is kept out of the excl. RV totals. The EV day summary's Production % is without RV."); },
+ R=>{ const w=workDay(R), id=emp(R), t1=ri(R,8,11)+":"+pick(R,["00","15","30","45"]), t2=ri(R,13,16)+":"+pick(R,["00","15","30","45"]), same=R()<0.5, f=pick(R,["Full Breakdown","Short Form"]);
+  return Q(same?"twice":"twoappt",SC,LN,34,"Your sheet has two rows for one patient, both with DOW "+w.s+", EMP ID "+id+" and Form Type "+f+": "+(same?"both for the same "+t1+" appointment.":"one for the "+t1+" appointment and one for the "+t2+" appointment."+" You worked both.")+" How many count?",
+  same?"One: the second is the same work twice, not counted, and waits under Data issues until the extra row is removed":"Two: two appointments worked on one DOW are two pieces of work",
+  same?["Two: every row with an EMP ID counts","None: both wait under Data issues","One and a half: the second counts as half"]:["One: one patient on one DOW counts once","None: both wait under Data issues as the same work twice","Two, but only if one is Recently Verified"],
+  same?["The same EMP ID, day, patient and form type twice is the same work twice.","The first row counts; only the extra one waits.","There are no half counts."]:["Two appointments are two pieces of work.","It is the same work twice only for the same appointment.","Both count, whatever the form type."],
+  "The same EMP ID, day, patient and form type (and appointment) a second time is the same work twice: not counted. One patient with two appointments worked on the same DOW is two pieces of work: both count."); },
+ R=>{ const k=ri(R,3,25), id=emp(R);
+  return Q("pending",SC,LN,35,k+" rows in a sheet have your EMP ID "+id+" but no Status and no DOW. What are they?",
+  "Pending: not a data issue and not counted; the Pending appointments card counts them, so work them, oldest date first",
+  ["Data issues of the kind No DOW, in the red box","Counted, because your EMP ID is on them","Thrown away at the next read"],
+  ["No DOW is a Status with an empty DOW. No Status and no DOW is pending.","A row counts only with its Status and DOW.","Nothing is ever thrown away."],
+  "A row with no Status and no DOW is pending (with or without an Emp ID). It is not a data issue and not in that count."); },
+ R=>{ const a=ri(R,10,30), u=ri(R,2,6);
+  return Q("urgent",SC,LN,33,"Today you worked "+a+" rows, each with a Status, your EMP ID and the DOW. "+u+" of them say Urgent Yes. How many count?",
+  a+": Urgent is for information only, and an urgent row counts once like any other",
+  [(a+u)+": an urgent row counts twice",(a-u)+": urgent rows count on another day",u+": only urgent rows count today"],
+  ["An urgent row counts once.","Every row counts on its DOW.","Every worked row counts, urgent or not."],
+  "Urgent (FYI) is the last column of the breakdown, for information. An urgent row counts once, like any other."); }
+];
+const CLAIMS=[
+ R=>{ const no=claimNo(R), from=pick(R,["Submission","Payment posting","Rejections"]), mid=ri(R,1000,9999);
+  return Q("back",CL,LC,14,"Claim "+no+" is in Claims from AR / Submission, from "+from+": 'check coverage on the DOS'. "+from+" still has the claim. On the portal the plan is active and primary, member ID ending "+mid+". You press Done ▾. What do you do?",
+  "Leave Back to who sent it and write a note with the eligibility dates, the member ID, primary and a reference, then Send back: "+from+" sees EV answered",
+  ["Pick Posting, because Posting always gets EV's answer","Write 'ok' and Send back: the portal shows the rest","Add an AR note on the claim with what you found"],
+  ["Back to who sent it is the default and goes to the desk that asked.","Send back stays grey under 8 characters; write what EV found.","Open claim is read only: your answer goes in the Done note."],
+  "Done ▾: Send it to (Back to who sent it by default) and a note of a few words: the eligibility dates, the member ID, primary or secondary, and a reference. The desk sees EV answered."); },
+ R=>{ const no=claimNo(R);
+  return Q("toar",CL,LC,15,"Claim "+no+" came from Submission, which still has it. The portal shows the patient's plan ended before the DOS, so the insurance on the claim must be fixed by AR. You pick Send it to: AR biller, with your note. What happens?",
+  "It goes first on the AR biller's list today, and Submission closes its step as 'EV: needs AR'",
+  ["It goes back to Submission with EV answered","It waits With EV until the AR biller opens it","It is refused: Submission still has the claim"],
+  ["Back to who sent it does that, not AR biller.","Send back answers it at once.","Only another desk (Submission or Posting) is refused while one still has it."],
+  "AR biller: first on the AR biller's list today; a desk that still had the claim closes its step as 'EV: needs AR'."); },
+ R=>{ const no=claimNo(R);
+  return Q("other",CL,LC,15,"Claim "+no+" came from Submission, which still has it. You want Posting to look at it too, so you pick Send it to: Posting. What happens?",
+  "It is refused: another desk is refused while one desk still has the claim",
+  ["Posting gets a new step and Submission keeps its step","Posting gets it and Submission's step closes","It goes to the AR biller instead"],
+  ["Another desk is refused while one desk still has the claim.","Submission still has the claim, so another desk is refused.","AR biller is a choice you pick, not what happens by itself."],
+  "Submission or Posting: a new step for that desk, or its open step goes on. Another desk is refused while one desk still has the claim."); },
+ R=>{ const a=claimNo(R), b=claimNo(R), k=ri(R,10,40);
+  return Q("late",CL,LC,16,"Claims from AR / Submission has claim "+a+" with its Due in red and claim "+b+" due tomorrow. Your sheet has "+k+" rows left. What do you do first?",
+  "Answer claim "+a+": a red Due is already late, and the sending desk's TAT keeps running while it is With EV",
+  ["Finish the "+k+" rows first: claims can wait","Answer claim "+b+" first, so it never turns red","Send claim "+a+" back with no check, to stop the clock"],
+  ["A red Due is late: answer it before you go on with the sheet.","The red one is already late.","Check first, then Done with a real note."],
+  "While the claim is With EV the sending desk's step stays open and its TAT keeps running. A Due in red is already late: answer it before you go on with the sheet."); }
+];
+const ISS=[["a Status of Eligible but the DOW cell is empty","No DOW: fill the DOW with the day you worked it"],
+ ["a DOW of TOMORROW, after today","DOW after today: correct it to the day you worked it"],
+ ["no appointment date","No date: add the appointment date"],
+ ["no EMP ID and no name in the Verifier's EMP ID column","No name or employee ID: type your EMP ID"],
+ ["your EMP ID, typed right, but Shastra does not know you on the EV team","Not on the EV team in Shastra: check the EMP ID, and as it is right, tell your team lead so Shastra is put right"]];
+const ISSUES=[
+ R=>{ const w=workDay(R), i=ri(R,0,ISS.length-1), x=ISS[i], o=ISS.filter((_,j)=>j!==i).sort(()=>R()-0.5).slice(0,3);
+  const fix=y=>y[1].replace("TOMORROW",fd(plus(w.d,1)));
+  return Q("issue"+i,DI,LI,42,"Today is "+w.s+". Data issues lists a row of yours with "+x[0].replace("TOMORROW",fd(plus(w.d,1)))+". What is wrong, and what do you do?",
+  fix(x)+", in the sheet, then Sync now",
+  o.map(y=>fix(y)+", in the sheet, then Sync now"),
+  o.map(y=>"That is the fix for '"+y[1].split(":")[0]+"', not for this row."),
+  "Each kind has its fix: no date, no name or employee ID, not on the EV team in Shastra, the same work twice, no DOW, DOW after today, not worked. Fix it in the sheet, then Sync now."); },
+ R=>{ const k=ri(R,3,30);
+  return Q("where",DI,LI,43,"The red box on Data issues says "+k+" of your rows are not counted. You know what is wrong with them. Where do you fix them?",
+  "In the appointment sheet: Open sheet, correct the rows, then Sync now; they count at that read",
+  ["On Data issues in Brahmastra: edit each row there","Ask your team lead to delete the rows in Brahmastra","Type the rows again on a new line, so they count"],
+  ["There is nothing to edit in Brahmastra.","Nothing is deleted in Brahmastra: rows are fixed in the sheet.","A row typed again can be the same work twice."],
+  "Fix in the sheet, never in Brahmastra: Open sheet, correct the row, then Sync now (or wait for the next read). Nothing is thrown away."); },
+ R=>{ const k=ri(R,2,12);
+  return Q("nosync",SC,LN,31,"You fixed "+k+" rows in the sheet and pressed Sync now. It says 'Synced: no sheet has changed.' What do you do?",
+  "Make sure the sheet is saved, wait a minute, then press Sync now again",
+  ["Type the rows again, because the fix was lost","Ask your team lead to upload the sheet by hand","Nothing: the rows never count this month"],
+  ["The fix is in the sheet; the cloud folder has not got it yet.","Uploading by hand is only for a client with no folder.","The rows count once the change is read."],
+  "'Synced: no sheet has changed.' means the cloud folder has not got your change yet: make sure the sheet is saved, wait a minute, press Sync now again."); }
+];
+
+/* ── the EV lead (track evsup) ── */
+const QA="Quality and audits", LT="Live, targets and tasks", SF="Stack, feedback and emails", CE="Claims sent to EV", DS="Data issues", SY="Sync and counting";
+const LQ="bra-evs-quality", LF="bra-evs-floor", LP="bra-evs-people", LE="bra-evs-emails", LCL="bra-evs-claims", LIS="bra-evs-issues", LCN="bra-evs-count";
+/* four different numbers: the right one first, then three others from the list (more made up when needed) */
+function nums(R,right,cands){ const seen=new Set([right]), out=[]; cands.forEach(x=>{ if(x>=0&&!seen.has(x)&&out.length<3){ seen.add(x); out.push(x); } });
+  for(let d=1;out.length<3;d++) [right+d,right-d].forEach(x=>{ if(x>=0&&!seen.has(x)&&out.length<3){ seen.add(x); out.push(x); } }); return out; }
+const QUAL=[
+ R=>{ let P=ri(R,120,620); if(P%20===0) P+=ri(R,1,19); const need=Math.ceil(P*0.05), a=ri(R,0,need-1), still=need-a, id=emp(R);
+  const w=nums(R,still,[Math.floor(P*0.05)-a,need,still+1]);
+  return Q("sample",QA,LQ,27,"On Quality, "+id+" has "+P+" verifications counted this month and "+a+" audit"+(a===1?"":"s")+" done. How many more audits does the 5% sample need?",
+  still+" more: "+need+" needed (5% of "+P+", rounded up), "+a+" done",
+  w.map(x=>x+" more"),
+  w.map(x=>x===need?"That forgets the "+a+" done: Still to audit is what is needed minus what is done.":x===Math.floor(P*0.05)-a?"Needed at 5% is rounded up, not down.":"5% of "+P+" rounded up is "+need+", and "+a+" are done."),
+  "Needed = 5% of the person's counted work, rounded up (340 verifications need 17 audits). Send the number to the client's EV auditor; nobody audits their own work."); },
+ R=>{ let P=ri(R,80,500); const id=emp(R), need=Math.ceil(P*0.05);
+  return Q("qanot",QA,LQ,24,"On Quality, "+id+" has "+P+" verifications this month and a red row: 'QA not done · no quality score'. What does it mean, and what do you do?",
+  "No audit yet, never 0%: get the "+need+" audits of the 5% sample done by the client's EV auditor, and give no feedback for a 0% score",
+  ["Her QA score is 0%: give her feedback for a fail","She passed: no audit means no errors","Nothing: the row goes away by itself at month end"],
+  ["QA not done is an auditing gap, never 0%.","No audit is no score, not a pass.","It stays red and listed first until she is audited."],
+  "A verifier with production and no audit gets a red row 'QA not done · no quality score', listed first. It is an auditing gap, never 0%."); },
+ R=>{ const x=ri(R,88,99), d=ri(R,0,6), y=R()<0.5?x-d:Math.min(100,x+d), gap=Math.abs(x-y);
+  return Q("calib",QA,LQ,28,"This month the client's two EV auditors' average scores are "+x+"% and "+y+"%. What do QA insights say, and what do you do?",
+  gap>=3?"'Auditors score differently': worth a calibration round, where both mark the same rows on the 9 checks and agree how each is marked":"Nothing on calibration: they are under 3 points apart",
+  gap>=3?["Nothing on calibration: they are under 5 points apart","Take the lower auditor off the client","Average the two scores and change the QA sheet"]:["'Auditors score differently': worth a calibration round","Take the lower auditor off the client","Average the two scores and change the QA sheet"],
+  gap>=3?["The line shows from 3 points apart.","A calibration round, not a change of auditor.","Final Score % is never typed or changed in Brahmastra."]:["The line shows only from 3 points apart.","There is nothing wrong to act on.","Final Score % is never typed or changed in Brahmastra."],
+  "'Auditors score differently' (3 points or more apart) says 'Worth a calibration round': both auditors mark the same rows on the 9 checks and agree how each is marked."); },
+ R=>{ const id=emp(R), k=ri(R,1,4), ck=pick(R,["Form Uploaded in PMS","TAT Maintained","Dual Coverage Verified"]);
+  return Q("repeat",QA,LQ,28,"On the Dental QA sheet this month, "+id+" has the check "+ck+" marked as an error "+k+" time"+(k>1?"s":"")+". What do QA insights say?",
+  k>=2?"A repeat error: 'Needs one-on-one feedback'":"Not a repeat error yet: one mark is not a repeat",
+  k>=2?["Not a repeat error yet: it needs 3 marks","'Worth a calibration round'","Nothing: fatal checks are not in insights"]:["A repeat error: 'Needs one-on-one feedback'","'Worth a calibration round'","Nothing: fatal checks are not in insights"],
+  k>=2?["A repeat error is one check marked 2 or more times.","Calibration is for auditors who score differently.","Every check is in the insights."]:["A repeat error needs 2 or more marks of one check.","Calibration is for auditors who score differently.","Every check is in the insights."],
+  "A repeat error (one check marked 2 or more times for a person) says 'Needs one-on-one feedback'."); }
+];
+const TEAM=[
+ R=>{ const f=ri(R,8,16), h=ri(R,1,3), l=ri(R,1,3), own=R()<0.6, T=own?pick(R,[20,22,28,30,32,35]):25, E=(f+h/2)*T, id=emp(R);
+  const w=nums(R,E,[(f+h)*T,(f+h+l)*T,f*T]);
+  return Q("expected",LT,LF,32,"Before today this month "+id+" was present "+f+" full days and "+h+" half day"+(h>1?"s":"")+" in Shastra, and on leave "+l+" day"+(l>1?"s":"")+". "+(own?"Her target is "+T+" a day.":"She has no target of her own, and the client's EV default is not set.")+" What is her Expected?",
+  E+" ("+(f+h/2)+" days x "+T+")",
+  w.map(x=>String(x)),
+  w.map(x=>x===(f+h)*T?"A half day counts 0.5, not 1.":x===(f+h+l)*T?"A day on leave counts 0.":x===f*T?"A half day counts 0.5, not 0.":"Expected is the days present (a half day 0.5, leave 0) times the day's target"+(own?".":" (25 a day when the client has none).")),
+  "Expected: the working days present in Shastra before today (a half day counts 0.5, a day on leave 0) times each day's target. The client's EV default counts until a person has a target: 25 a day when the client has none."); },
+ R=>{ const T=pick(R,[20,22,25,28,30]), T2=ri(R,10,18), w=workDay(R);
+  return Q("daytgt",LT,LF,30,"A verifier spends "+w.s+" in training. On Manage › Team you set one day's target of "+T2+" for that day (her usual target is "+T+"). What must you add, and what holds the next day?",
+  "A comment, which is a must and shows under the target, in History and to her; her usual "+T+" holds again the next day",
+  ["Nothing more; and "+T2+" is her usual target from now on","A comment only if she asks; and "+T2+" holds for the rest of the month","A comment, but it is seen only by you; and "+T+" holds again the next day"],
+  ["A comment is a must, and one day's target wins only for that day.","A comment is a must on every change.","The comment shows to the person too."],
+  "A usual target holds from the day picked until changed; one day's target wins for that day (0 = nothing expected). A comment is a must on every change: it shows under the target, in History and to the person."); },
+ R=>{ const T=pick(R,[15,20,25,30]), dept=pick(R,["Payment posting","Submission","AR"]);
+  return Q("helper",LT,LF,31,"Someone from the "+dept+" desk helps on EV this month and is not on your Manage › Team. Where do you set their EV target of "+T+" a day?",
+  "EV › Data issues › Files › Targets of people from another desk › Change, with a Why",
+  ["Manage › Team: add them to your team first","They set it themselves on their own Production row","Nowhere: a helper always has the client default"],
+  ["Someone not on the EV team is not on your Manage › Team.","Nobody sets their own target.","A lead can set a helper's EV target, with a Why."],
+  "A helper from another desk: EV › Data issues › Files › Targets of people from another desk › Change, with a Why (Save stays off without it). Every target change made there is kept."); }
+];
+const STACK=[
+ R=>{ const k=ri(R,1,5), d=ri(R,2,8);
+  return Q("stackq",SF,LP,36,"The month closes in "+d+" days. "+k+" of your verifiers have production but no audit this month. If nothing changes, what is their Quality on the EV stack?",
+  "0: no audit is an empty quality and scores 0, so get their audits done before the month closes",
+  ["Full marks, because no audit found no error","The team's average quality","Left out until they are audited"],
+  ["No audit is not a clean audit.","Quality is the person's own average dental QA score.","An empty quality scores 0 on the stack."],
+  "EV stack Quality is the month's average dental QA score: no audit is an empty quality and scores 0, so get the audits done before the month closes."); },
+ R=>{ const low=()=>ri(R,70,94), ok=()=>ri(R,95,112), c=ri(R,0,2), w1=c===0?low():ok(), w2=c===2?ok():low(), q1=ri(R,95,100), q2=ri(R,95,100);
+  const ans=c===0?"May go to Observation: 2 low weeks in a row":c===1?"Dipping: 1 low week":"Nothing: neither week is low";
+  const all=["May go to Observation: 2 low weeks in a row","Dipping: 1 low week","Nothing: neither week is low","Put on PIP at once"].filter(x=>x!==ans);
+  return Q("headsup",SF,LP,38,"Heads up: a verifier's last two full weeks were "+w1+"% and then "+w2+"% of her Manage › Team target, with quality "+q1+"% and "+q2+"%. What does Heads up show?",
+  ans, all,
+  all.map(x=>/PIP/.test(x)?"PIP comes only after feedback, watching, a one-on-one and Observation.":/Observation/.test(x)?"May go to Observation needs 2 or more low weeks in a row.":/Dipping/.test(x)?"Dipping is 1 low week: count the weeks under 95%.":"A week under 95% of the target is a low week."),
+  "A low week is a full week with work under 95% of the Manage › Team target or quality under 95%. Dipping: 1 low week. May go to Observation: 2 or more in a row."); },
+ R=>{ const T=pick(R,[20,25,30]), r=ri(R,3,8), a=T-r+ri(R,-2,2), incl=Math.round((a+r)/T*100), excl=Math.round(a/T*100);
+  return Q("summary",SF,LE,42,"Today a verifier's target is "+T+". She did "+a+" fresh verifications and "+r+" Recently Verified. Production shows "+incl+"% incl. RV, but the EV day summary's subject says Production "+excl+"%. Why?",
+  "The day summary's Production % is excl. RV: RV is counted but is not a fresh verification",
+  ["The email went out before the sheets were read","The email counts only Full Breakdown rows","A form type filter on Production changed the email"],
+  ["The gap is exactly her RV rows.","Every form type but RV is in excl. RV.","Filters change the page, never the day summary."],
+  "The dashboard can show 100% incl. RV while the email says 82%: the subject's Production % is excl. RV, because recently verified work is not a fresh verification."); }
+];
+const LEADCLAIM=[
+ R=>{ const no=claimNo(R), from=pick(R,["Payment posting","Submission","Rejections"]), h=ri(R,6,40), late=h>24;
+  return Q("tat",CE,LCL,55,from+" sent claim "+no+" to EV "+h+" working hours ago. It is still With EV. What is true?",
+  late?"It is late: "+from+"'s step has 24 working hours, and its clock kept running while the claim was With EV":"Not late yet: "+(24-h)+" working hours are left of "+from+"'s 24, and the clock keeps running while it is With EV",
+  late?["Not late: the clock stopped when it went to EV","Not late: EV has its own 48 working hours","It is late, but only EV's clock counts now"]:["It is late: EV must answer within 4 working hours","The clock stopped when it went to EV, so there is no hurry","Not late, and it never will be while it is With EV"],
+  late?["The sending desk's clock keeps running With EV.","Each hand-off has 24 working hours.","It is the sending desk's step and TAT."]:["Each hand-off has 24 working hours.","The clock keeps running With EV.","The clock keeps running With EV, so it can turn late."],
+  "Each hand-off has 24 working hours. While the claim is With EV the sending desk's step stays open and its clock keeps running."); },
+ R=>{ const no=claimNo(R);
+  return Q("twice",CE,LCL,54,"Claim "+no+": Submission still has it. You check the portal and want Posting to have it next, not Submission. You pick Send it to: Posting. What happens?",
+  "It is refused: another desk is refused while one desk still has the claim",
+  ["Posting gets a step and Submission's step closes","Both desks work it at the same time","It goes to the AR biller instead"],
+  ["Another desk is refused while one still has the claim.","Another desk is refused while one still has the claim.","AR biller is a choice you pick, not what happens by itself."],
+  "Submission or Posting: a new step for that desk, or its open step goes on. Another desk is refused while one still has the claim."); }
+];
+const LEADROWS=[
+ R=>{ const id=emp(R), k=ri(R,5,40);
+  return Q("shastra",DS,LIS,20,"The red box says: "+k+" rows, not on the EV team in Shastra, for "+id+". The EMP ID is right; the person is not on the EV team in Shastra. What do you do?",
+  "Get the person's record fixed in Shastra: the roster is read every hour, and the rows count with nothing typed again",
+  ["Retype the "+k+" rows under your own EMP ID","Delete the rows in Brahmastra and ask for new ones","Lower the person's target so the shortfall does not show"],
+  ["Never retype rows under another person's EMP ID.","There is nothing to delete in Brahmastra.","Never change a target to hide a shortfall."],
+  "Not on the EV team in Shastra: the ID is right but the person is not on the EV team; get their record fixed in Shastra and the rows count with nothing typed again."); },
+ R=>{ const w=workDay(R), k=ri(R,10,45);
+  return Q("dupfile",DS,LIS,23,"A second copy of the "+w.s+" appointment sheet is in the client's cloud folder, and "+k+" rows now show as the same work twice. What do you do?",
+  "Remove the extra copy from the cloud folder: a file taken out takes its rows out at the next read",
+  ["Leave it: Brahmastra sorts out the copies by itself","Ask each verifier to delete their rows in the copy, one by one","Lower the targets for that day"],
+  ["A copy left in the folder is read as more rows.","Removing the copy takes all its rows out at once.","Never change a target to hide a data problem."],
+  "A file taken out of the cloud folder takes its rows out at the next read. So a second copy of a day's sheet is removed from the folder."); },
+ R=>{ const m=ri(R,0,10), w=day(2026,m,ri(R,24,28)), ap=day(2026,m+1,ri(R,3,20));
+  return Q("dowlead",SY,LCN,13,"A verifier's rows for appointments on "+fd(ap)+" have DOW "+fd(w)+". In which month's production do they count?",
+  MON[m]+", on "+fd(w)+": a row counts on its DOW, in the DOW's month",
+  [MON[m+1]+", on the appointment date","Both months, once each","Neither, until the appointment date has passed"],
+  ["Never on the appointment date.","A row counts once.","Work done ahead counts now, on its DOW."],
+  "A row counts on its DOW, in the DOW's month, never on the appointment date."); }
+];
+
+const KINDS={row:ROW,count:COUNT,claim:CLAIMS,issue:ISSUES,qual:QUAL,team:TEAM,stack:STACK,lclaim:LEADCLAIM,lrows:LEADROWS};
+const MIX={ev:["row","count","claim","issue","row","count"],evsup:["qual","team","stack","lclaim","lrows","qual"]};
+function makeEv(track,n,seed){
+  const R=rng(seed), out=[], seen={}, comps={}, mix=MIX[track], off=Math.floor(R()*mix.length);
+  for(let i=off,tries=0;out.length<n&&tries<n*40;tries++){
+    const kind=mix[i%mix.length], x=pick(R,KINDS[kind])(R), comp=cid(track,x.n);
+    if(!comp||seen[x.v]||comps[comp]||new Set([x.correct].concat(x.wrongs).map(o=>o.toLowerCase())).size!==4) continue;
+    seen[x.v]=1; comps[comp]=1; i++;
+    out.push({c:track,scen:"ev",kind:kind,s:x.s,l:x.l,t:MODS[x.l],comp:comp,q:x.q,correct:x.correct,wrongs:x.wrongs,whyNot:x.whyNot,ex:x.ex});
+  }
+  return out;
+}
+const base=BRAHMASTRA_SCEN.make;
+BRAHMASTRA_SCEN.make=(track,n,seed)=>MIX[track]?makeEv(track,n,seed):base(track,n,seed);
+BRAHMASTRA_SCEN.share.ev=6; BRAHMASTRA_SCEN.share.evsup=6;
+BRAHMASTRA_SCEN.ev=KINDS;
+BRAHMASTRA_SCEN.what=Object.assign(BRAHMASTRA_SCEN.what||{},{ev:"EV scenarios made fresh each time (what goes in an appointment row, the DOW, what counts with RV, twice and pending, a claim sent to EV and a data issue's fix)",
+ evsup:"EV scenarios made fresh each time (the 5% sample, QA not done, calibration, Expected and targets, Heads up, the day summary, a claim's TAT With EV and rows fixed at source)"});
 })();
