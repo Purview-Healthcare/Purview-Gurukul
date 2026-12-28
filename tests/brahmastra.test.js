@@ -297,7 +297,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(/Audit › Checks \(the first tab; then Dashboard, Rebuttals, Rework and Error list/.test(psAudit) && /Audit › Dashboard \(it was called Where it stands until page 2\.248\.0\)/.test(psAudit) && /Set target/.test(psAudit)
     && /client card and Audit › Dashboard show \*\*Set target\*\*/.test(L221["bra-ps-reports"]) && /client card or Audit › Dashboard › Set target/.test(psQ) && /Checks, Dashboard, Rebuttals, Rework and Error list/.test(psQ)
     && !/Where it stands/.test(psQ) && !/Where it stands/.test(Object.keys(L221).filter(id => /^bra-ps-/.test(id)).map(id => L221[id]).join(" ").replace("it was called Where it stands", "")) && !/Audit › Check-wise|"where it stands"/.test(psSrc)
-    && / 2026-12-2[45]$/.test(r221.S["bra-ps-audit"]) && r221.up.lessons.includes("bra-ps-audit"),
+    && / 2026-12-2[458]$/.test(r221.S["bra-ps-audit"]) && r221.up.lessons.includes("bra-ps-audit"),
     "the Posting audit tabs are Checks, Dashboard, Rebuttals, Rework (page 2.248.0): Where it stands is now Audit › Dashboard, where Set target is, in lessons and questions");
   const scopeAll = [L221["bra-stack"], L221["bra-ps-reports"]].join(" ");
   t.check(/Stack Rank has All my people, AR & EV, Payment posting and Submission; Live has All my people, AR, Eligibility Verification, Payment posting and Submission; Audit has AR, Eligibility Verification, Payment posting and Submission, with no All my people/.test(L221["bra-stack"])
@@ -731,6 +731,55 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(hasP(KP["POSTING-LED-68"], /^The AR posting card/) && KP["POSTING-LED-68"].qs.some(q => q.wrongs.includes("More filters › Category"))
     && !rP244.qs.some(q => /^(Where is the bell now|A claim arrives on your desk with action Posting Correction\. What is it\?|A With EOB hand-off is open\. Where is the EOB\?|How is your Posting Stack productivity worked out\?|A Without EOB entry had 3 service lines\. How many rows|The board's badge says Live\. What changes\?)/.test(q)),
     "Posting user: the trivia questions are now work moments (a returned line at lunch, a Posting Correction note, a wrong EOB, the productivity sum, 3 Without EOB rows, a Live ledger)");
+
+  /* 2.243.0 to 2.244.0 (page 2.283.0 to 2.290.0), the Posting supervisor group of the owner's 28 December request: one test per changed fact */
+  const rS244 = await page.evaluate(() => {
+    const L = {}, upd = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { L[l.id] = [l.title, l.line, l.remember].concat(l.body || [], l.keywords || []).join(" "); upd[l.id] = l.upd; })));
+    const Q = BRAHMASTRA_QUIZ.filter(q => q.c === "postsup" && !q.scen), comp = n => BRAHMASTRA_COMPETENCIES.find(c => c.track === "postsup" && c.id.endsWith("-" + n)) || {};
+    const sk = n => ({ crit: !!comp(n).critical, canDo: comp(n).canDo || "", qs: Q.filter(q => q.comp === comp(n).id).map(q => ({ q: q.q, correct: q.correct, wrongs: q.wrongs, whyNot: q.whyNot || [], ex: q.ex || "" })) });
+    const K = {}; ["10", "11", "15", "17", "18", "20", "23", "25", "41", "48", "49", "52", "54", "08", "09", "01"].forEach(n => { K[n] = sk(n); }); K["55"] = sk("55");
+    let a = 11; const R = () => { a = (a * 1103515245 + 12345) % 2147483648; return a / 2147483648; };
+    const lead = BRAHMASTRA_SCEN.post.lead.map(f => f(R));
+    return { L, upd, K, lead, qs: Q.map(q => q.q), n: Q.length, up: BRAHMASTRA_UPDATES.find(u => u.date === "2026-12-28") || {},
+      allText: Q.map(q => [q.q, q.correct, q.ex].concat(q.wrongs, q.whyNot || []).join(" ")).join(" ") + " " + BRAHMASTRA_COMPETENCIES.filter(c => c.track === "postsup").map(c => c.canDo).join(" ") };
+  });
+  const LS4 = rS244.L, KS4 = rS244.K, okS = k => k.qs.length && k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && q.ex), hasS = (k, re) => k.qs.some(q => re.test(q.correct)), psL = ["bra-ps-ledger", "bra-ps-review", "bra-ps-rows", "bra-ps-audit", "bra-ps-reports"];
+  t.check(psL.every(id => rS244.upd[id] === "2026-12-28" && rS244.up.lessons.includes(id)) && /Posting supervisors:/.test(rS244.up.summary) && !/—/.test(rS244.up.summary) && rS244.n >= 100,
+    "Posting supervisor: the five changed lessons are dated 28 December 2026 and named in the one Gurukul update of that day; the track keeps 100 or more questions", rS244.n);
+  t.check(/Five always show, with the Excel's titles: \*\*Search\*\* \(it finds a patient too\), \*\*Next step\*\*, \*\*Supervisor decision\*\*/.test(LS4["bra-ps-ledger"]) && /Assigned to \(with Late to fix\) and Show rows deleted in Excel/.test(LS4["bra-ps-ledger"])
+    && !/Filters as chips|has a problem, assigned to|assignment open/.test(LS4["bra-ps-ledger"] + rS244.allText) && /five filters with their counts/.test(KS4["10"].canDo)
+    && hasS(KS4["10"], /^Next step = Need AR assistance \(its row count shows\) and Supervisor decision = Not decided yet/) && hasS(KS4["10"], /^Type the patient's name in Search/) && okS(KS4["10"]),
+    "Posting supervisor: the Ledger board's five filters with counts and the new More filters; Patient, Has a problem and Assignment are gone (page 2.288.0 / 2.289.0)");
+  t.check(/Late to work, AR posting, Regular posting, Supervisor review/.test(LS4["bra-ps-ledger"]) && /All rows, Payments posted and Needs fixing always show/.test(LS4["bra-ps-ledger"]) && /Late to work, AR posting, Regular posting/.test(KS4["11"].canDo)
+    && KS4["11"].qs.some(q => /Late to work, AR posting, Regular posting/.test(q.ex)),
+    "Posting supervisor: the ledger cards include Late to work, AR posting and Regular posting; three always show (app.jsx LEDGER_TABS)");
+  t.check(/with a card for each \(AR posting, Regular posting\)/.test(LS4["bra-ps-rows"]) && !/a card and a filter for each|You filter by it; you do not set it/.test(LS4["bra-ps-rows"] + rS244.allText),
+    "Posting supervisor: Category has a card each but no filter now (page 2.288.0)");
+  t.check(/\*\*Posted by\*\* column of the Ledger board/.test(LS4["bra-ps-rows"]) && !/By column/.test(LS4["bra-ps-rows"] + rS244.allText) && hasS(KS4["20"], /^Posted by column › Return to poster › Error/)
+    && hasS(KS4["20"], /^It has no Emp ID, so there is no poster to return it to/) && !rS244.qs.some(q => /you try Return to poster/.test(q)) && okS(KS4["20"]),
+    "Posting supervisor: Return to poster sits under the Posted by column and shows only on a line with an Emp ID (app.jsx byWord, r.emp_id)");
+  t.check(/\*\*Supervisor decision\*\* column \(Pick an action…\)/.test(LS4["bra-ps-review"]) && /Supervisor decision › Not decided yet\*\* lists every row still waiting for you/.test(LS4["bra-ps-review"]) && /Not decided yet/.test(KS4["17"].canDo)
+    && !/You pick an Action and write a comment|Action \+ comment on every row/.test(LS4["bra-ps-review"]) && rS244.lead.some(x => /Not decided yet/.test(x.ex)),
+    "Posting supervisor: the column is Supervisor decision, and its Not decided yet filter lists every row still waiting (page 2.288.0)");
+  t.check(/offered only on rows in Supervisor review, and there it is set already/.test(LS4["bra-ps-review"]) && /Amounts approved by supervisor/.test(LS4["bra-ps-review"]) && /held only for its sums, closes it with your OK of the amounts/.test(KS4["18"].canDo)
+    && hasS(KS4["18"], /^The poster did not send it on: pick Send to AR, Send to client or Close/) && hasS(KS4["18"], /^It closes as posted with your OK of the amounts/) && !rS244.qs.some(q => /on a Poster to check row\. It is skipped/.test(q)) && okS(KS4["18"]),
+    "Posting supervisor: As the poster said is offered only on review rows, set already, and closes a sums-only Posted - closed row with the supervisor's OK (worker.js ledgerSupAct)");
+  t.check(/Close on a Supervisor review row whose claim is not in AR is recorded only; on any other row it is skipped/.test(LS4["bra-ps-review"]) && rS244.qs.some(q => /^A Supervisor review row \(the poster sent it to AR\) is for a claim not in Brahmastra/.test(q)),
+    "Posting supervisor: Close on a claim not in AR is recorded only on a review row and skipped on others (worker.js ledger.decide)");
+  t.check(/desk hand-off goes to the same person too/.test(LS4["bra-ps-rows"]) && /desk hand-off goes to the same person/.test(KS4["48"].canDo) && hasS(KS4["48"], /^It is given to poster Y too; do not give it again on the desk/) && /Late to fix shows them/.test(LS4["bra-ps-rows"]) && KS4["48"].qs.length >= 2,
+    "Posting supervisor: assigning an AR posting ledger row also gives its desk hand-off to the same person (worker.js ledger.assign)");
+  t.check(/More filters › Assigned to › Late to fix shows them/.test(rS244.allText) && /Show rows deleted in Excel/.test(KS4["15"].canDo) && hasS(KS4["15"], /^Ledger board › More filters › Show rows deleted in Excel/) && okS(KS4["15"]),
+    "Posting supervisor: late assigned rows are found with Assigned to › Late to fix, and deleted rows with Show rows deleted in Excel");
+  t.check(/a posting team lead of the client \(not an SME\)/.test(LS4["bra-ps-audit"]) && /Your clean lines on a check do not stop you/.test(LS4["bra-ps-audit"]) && /not an SME/.test(KS4["23"].canDo) && KS4["23"].qs.some(q => /clean lines on a check do not stop you/.test(q.ex)),
+    "Posting supervisor: a posting team lead audits only if not an SME, and your clean line on a check does not stop you (worker.js pqaAuditor, pqa.save)");
+  t.check(/The weekly email with the stack \(2\.244\.0\) and Send \(page 2\.290\.0\)/.test(LS4["bra-ps-reports"]) && /\*\*Not available\*\* and counts 0, PKT too/.test(LS4["bra-ps-reports"]) && /month of its Thursday/.test(LS4["bra-ps-reports"]) && /at least 2 words and 8 letters/.test(LS4["bra-ps-reports"])
+    && KS4["55"].canDo && KS4["55"].qs.length >= 2 && okS(KS4["55"]) && hasS(KS4["55"], /^Their PKT is not typed yet, so it counts 0/) && hasS(KS4["55"], /month of its Thursday \(1 October\)/) && hasS(KS4["49"], /^It does not send: it says in red under that box/),
+    "Posting supervisor: a poster's weekly review email shows the stack month so far (Not available counts 0, the month of its Thursday), and Send says what is missing (server 2.244.0, page 2.290.0)");
+  t.check(KS4["41"].qs.some(q => /Reports, To do, Ask a doubt, Manage/.test(q.ex)) && !/Reports, Manage\. Claims went/.test(rS244.allText),
+    "Posting supervisor: the bar in the first-day question has To do and Ask a doubt before Manage (app.jsx navFor)");
+  t.check(!rS244.qs.some(q => /^(A poster asks you to hold a hand-off for 45 days|On a client card you set a posting backup 2 but leave backup 1 empty|You press Sync now and are told a sync is busy|A poster asks why their stack counts out of 35|A poster's total is 33 of 35 \(94\.29%\)\. What Stack|Every value for the month is typed\. A poster asks you to unlock|Your own team lead stack row \(out of 50\): when|One of your posters asks if you can read their My note|Who can read the words of a doubt|Client C has 1,240 open hand-offs\. The list shows 500 rows\. A poster says)/.test(q))
+    && rS244.qs.some(q => /PKT is still empty on Stack Rank/.test(q)) && rS244.qs.some(q => /Backup 2 box is not there/.test(q)) && rS244.qs.some(q => /Your manager asks you to give them one more week of Training/.test(q)),
+    "Posting supervisor: the rule and number trivia are now work moments with a next step (hold, backup 2, sync, stack, unlock, My note, doubts, paging, Training)");
 
   /* the Posting user track (22 December 2026): the owner's rules a poster must know */
   t.check(/never closes an AR claim/.test(r["L_bra-post-ledger"]) && /EOB folder/.test(r["L_bra-post-ledger"]) && !/Denial EOBs? folder/.test(r["L_bra-post-ledger"] + r["L_bra-post-board"]) && /Test mode/.test(r["L_bra-post-board"]) && /Supervisor review/.test(r["L_bra-post-board"]) && /cannot decide ledger rows/.test(r["L_bra-post-access"]) && /Allowed = Paid \+ Patient responsibility/.test(r["L_bra-post-complete"]), "Posting lessons: the ledger never closes an AR claim, the EOB folder (not Denial EOBs), Test mode, Supervisor review, a backup cannot decide ledger rows, the amounts check");
