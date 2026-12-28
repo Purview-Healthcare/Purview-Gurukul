@@ -10,10 +10,11 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 27 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 28 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D="2026-12-22"; /* lessons last changed on 22 December 2026 */
 const DN=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D8="2026-12-27"; /* lessons last changed on 27 December 2026 */
 const D6="2026-12-25"; /* lessons last changed on 25 December 2026 */
 const D5="2026-12-24"; /* lessons last changed on 24 December 2026 */
 const D7="2026-12-26"; /* lessons last changed on 26 December 2026 */
@@ -98,7 +99,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
  truth:"Brahmastra itself and its docs are the source of truth. If the screen and this page differ, follow the screen and send Feedback.",
  modules:[
 {id:"bra-ps-a",short:"Brahmastra Posting lead desk",title:"Your bar, the morning check and the floor",blurb:"The pages a posting lead has, the desk cards and TAT, the morning emails, Live, Share out, assigning, holds and backups.",lessons:[
- {id:"bra-ps-day",title:"Your bar and your morning desk check",upd:DN,
+ {id:"bra-ps-day",title:"Your bar and your morning desk check",upd:D8,
   keywords:["ask a doubt","from my team","send up","delete a task","posting team lead","posting supervisor","posting lead menus","to do tab","reminders","morning box","morning ledger line","everything you can do","raci","sla","third eye","reports","needs attention","payment posting tab","work menu","audit posting","team tasks","escalation tracker","files","note templates","clients & locations","claims tab","08:30 email","10:00 reminder","past tat","hide claims waiting on the client","desk filters","download csv","my note","sticky note","side tabs"],
   line:"A posting lead's bar (page 2.250.0): Payment posting first, then Work ▾ (Needs attention, Claims, Escalation tracker, My tasks when given one), Audit (the Posting audit), Live, SLA, Reports (People - Stack Rank, Feedback, Sasha's Third Eye, Client 360 report, RACI), To do (the bell, page 2.263.0), Ask a doubt and Manage ▾ (Team, Note templates, Clients & locations, Files).",
   body:[
@@ -206,7 +207,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   ],
   remember:"Type the true check amount. Every line Yes / No / FYI; words on every Yes. Line = 100% minus weights, fatal = 0%, FYI = 0 off; check = average; pass 98%. Never your own posting. Rebuttal to you: Agree or Disagree, with why.",
   source:S("docs/rules/07 (The posting audit, check-wise; Drishti and Sasha's Third Eye) and 04 (Posting audit, check-wise), worker.js (PQA_CATS, pqa.save, pqa.verdict)")},
- {id:"bra-ps-reports",title:"Team status & Stack Rank, Feedback, targets by day and SLA",upd:DN,
+ {id:"bra-ps-reports",title:"Team status & Stack Rank, Feedback, targets by day and SLA",upd:D8,
   keywords:["stack not available","what missed means","team status & stack rank","team status","manage team targets","usual target","target for the day","inflow split","target comment","compare with","$ target","$ posted","attainment","poster's own target","set target","client target","posting stack","poster stack","team lead stack","out of 35","out of 50","pkt","team player","quality fallback","lock","unlock","team compare","day summary","monday digest","sla","escalations kpi","threshold 0","heads up","dipping","may go to observation","may go to pip","give heads up","feedback","daily feedback","weekly review","stage times","counts by category"],
   line:"Reports › People - Stack Rank holds the posting Team status & Stack Rank (one page since page 2.243.0; under Reports since page 2.248.0): one filter bar and one row a poster: rank, Stack and total, then the work for the dates picked ($ target, $ posted, lines, attainment, desk work, quality, floor time, attendance, escalations, your comment), then the month's points and the cells you type. CSV, Download Excel and suggestions for 1:1s.",
   body:[

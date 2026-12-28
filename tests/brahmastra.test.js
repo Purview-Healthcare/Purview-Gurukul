@@ -136,7 +136,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(!r.bad.length, "every lesson has an upd date, a source line with a doc file and version, and keywords; every question has 4 different options, one right, a why-not for each wrong one, and names a lesson of its own track and module", r.bad.slice(0, 8));
   t.check(!r.mixed.length, "no question gives the SAAG-combination answer for the note template (or the other way round)", r.mixed);
   t.check(/Insert a template/.test(r.entryBody) && /Manage › Note templates/.test(r.entryBody) && !/template[^.]*3 SAAG combinations/i.test(r.entryBody) && /Suggested SAAG/.test(r.entryBody), "the work-entry lesson keeps note templates and suggested SAAG as two facts", r.entryBody.slice(0, 200));
-  t.check(/one email per client/.test(r.slaLine) && !/one email per person/.test(r.slaLine), "the Monday digest is one email per client (2.137.0), not one per person", r.slaLine);
+  t.check(/one email for each manager's span, and each person gets one digest/.test(r.slaLine) && !/one email per client/.test(r.slaLine), "the Monday digest is one email for each manager's span, one digest a person (worker.js digestSpans; it was one email per client at 2.137.0)", r.slaLine);
   const vnum = v => v.split(".").map(Number).reduce((a, n) => a * 1000 + n, 0);
   t.check(vnum(r.version.server) >= vnum("2.185.0") && vnum(r.version.page) >= vnum("2.201.0"), "the module follows Brahmastra 2.185.0 (page 2.201.0) or later", r.version);
   t.check(vnum(r.version.server) >= vnum("2.191.0") && vnum(r.version.page) >= vnum("2.207.0") && r.version.date >= "2026-12-18", "the module follows Brahmastra 2.191.0 (page 2.207.0) of 18 December 2026 or later", r.version);
@@ -264,9 +264,9 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     return { ver: BRAHMASTRA_VERSION, up: BRAHMASTRA_UPDATES.find(u => /2\.219\.0 to 2\.221\.0/.test(u.title)) || BRAHMASTRA_UPDATES[0], L, S, ps, all, live: !!BRAHMASTRA_TRACKS.find(c => c.id === "subsup" && !c.soon),
       mf01: comp("SUP-MF-01").canDo, rs11: comp("SUP-RS-11").canDo, rs13: [comp("SUP-RS-13").track, nQ("SUP-RS-13")], ps41: comp("POSTSUP-NAV-41").canDo, ps44: [comp("POSTSUP-QUE-44").critical, nQ("POSTSUP-QUE-44")], ps45: nQ("POSTSUP-DSH-45"),
       acc17: nQ("AR-ACC-17"), post45: nQ("POSTING-BRD-45"), au11: comp("SUP-AU-11").canDo,
-      qSla: has(/^SLA, its own tab on the bar$/, "sup"), qSlaOld: has(/Reports › SLA/), qFiles: has(/^Manage › Files$/, "sup"), qFilesOld: has(/Work › Files/), qRaci: has(/^Reports › RACI/, "sup"), qRaciOld: has(/Manage › RACI/),
+      qSla: has(/^SLA \(its own tab on the bar\)/, "sup"), qSlaOld: has(/Reports › SLA/), qFiles: has(/^Manage › Files: /, "sup"), qFilesOld: has(/Work › Files/), qRaci: has(/^Reports › RACI/, "sup"), qRaciOld: has(/Manage › RACI/),
       qWf: Q.filter(q => q.comp === "SUP-CS-17" && /side tab/.test(q.correct)).length + Q.filter(q => q.comp === "POSTSUP-CLI-43" && /side tab/.test(q.correct)).length, qWfBar: has(/Workflow on the (top )?bar/),
-      qHealth: Q.filter(q => /Data health/.test(q.q) && /admin only/.test(q.correct)).length, qEv: Q.filter(q => q.comp === "SUP-AU-11" && /scope switch/.test(q.q + q.correct)).length,
+      qHealth: Q.filter(q => /Data health/.test(q.q + q.correct) && /admin only|admin's only/.test(q.correct)).length, qEv: Q.filter(q => q.comp === "SUP-AU-11" && /scope switch/.test(q.q + q.correct)).length,
       qNa: has(/^Work › Needs attention, its Claims tab$/, "postsup"), qTasks: has(/^Work › Needs attention › Team tasks › \+ Add task/, "postsup"), qTasksOld: has(/^Work › Team tasks/),
       qNum: has(/^The Team numbers box over the desk list/, "postsup"), qStack: has(/^Reports › People - Stack Rank/, "postsup"), qC360: has(/Client 360 report opens for posting team leads/, "postsup"),
       qCards: has(/card/i, "postsup") + has(/card/i, "posting"), qConsole: has(/console/i) };
@@ -560,7 +560,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(/Find\*\* a name or a word/.test(L242["bra-screens"]) && /\*\*When\*\* \(Late, Today, Next 7 days, No date\)/.test(L242["bra-screens"]) && /never change with a filter/.test(L242["bra-screens"]) && r242.ar20.qs.some(q => /Find/.test(q[1]) && /When/.test(q[1])),
     "users: the To do filters Find, Scope, Issue and When, and the numbers never change with a filter (page 2.276.0)");
   t.check(["bra-tl-day", "bra-ps-day", "bra-ss-day"].every(id => /From my team/.test(L242[id]) && /red after 4 working hours/.test(L242[id]) && /\*\*Send up to\*\* the person you report to/.test(L242[id]) && /not the admin/.test(L242[id]) && /have no Delete: they go only when the work is done/.test(L242[id]))
-    && [r242.mf13, r242.ps54, r242.ss53].every(k => k.crit && k.n >= 2 && qok242(k)) && r242.mf11.qs.some(q => /^No: lines Brahmastra adds by itself have no Delete/.test(q[1])),
+    && [r242.mf13, r242.ps54, r242.ss53].every(k => k.crit && k.n >= 2 && qok242(k)) && r242.mf11.qs.some(q => /[Ll]ines Brahmastra adds by itself have no Delete/.test(q[1])),
     "all three lead tracks: answer doubts on From my team (red after 4 working hours) or Send up; Delete only on their own tasks, never on the feedback or doubt lines", [r242.mf13.n, r242.ps54.n, r242.ss53.n]);
   t.check(/Reports · \*\*To do\*\* · \*\*Ask a doubt\*\* · Manage/.test(L242["bra-roles"]) && /Ask a doubt\*\* and Manage/.test(L242["bra-tl-day"]) && /\*\*To do\*\*, \*\*Ask a doubt\*\* and \*\*Manage ▾\*\*/.test(L242["bra-ps-day"]) && /Ask a doubt\*\* \(both between Reports and Manage\)/.test(L242["bra-ss-day"])
     && /For a biller, only \*\*Ask a doubt\*\* \(page 2\.274\.0\) comes after it/.test(L242["bra-biller-role"]) && !/the last tab for a biller|The bell is now the last tab|The bell is the last tab|just before Manage|\(the bell, between Reports and Manage\)/.test(Object.values(L242).join(" ") + r242.allText),
@@ -597,6 +597,94 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && ["bra-ps-reports", "bra-ss-reports"].every(id => /\*\*Missed\*\* means you did not send it by its due time/.test(L242[id]) && /\*\*Stack not available\*\*/.test(L242[id]))
     && r242.rs16.qs.some(q => /supervisor's miss/.test(q[1])) && r242.rs16.qs.some(q => /Stack not available/.test(q[1])) && r242.ps49.qs.some(q => /supervisor's/.test(q[1])) && r242.ss41.qs.some(q => /no work or quality is counted/.test(q[1])),
     "lead tracks: Feedback lists everyone with a supervisor (SMEs and leads with nobody under them too), Stack not available where nothing is counted, and Missed is the supervisor's miss (2.237.0, 2.238.0)");
+
+  /* 2.243.0 to 2.244.0 (page 2.283.0 to 2.290.0, docs and owner notes of 28 December 2026, read 28 December 2026): the owner's
+     "update the MCQs of all the scopes, for users and supervisors". Workflow scenarios, and one test per changed fact (AR user and AR supervisor). */
+  const r244 = await page.evaluate(() => {
+    const L = {}, S = {}, upd = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { L[l.id] = [l.title, l.line, l.remember].concat(l.body || [], l.tips || [], JSON.stringify(l.compare || ""), l.keywords || []).join(" "); S[l.id] = l.source + " " + l.upd; upd[l.id] = l.upd; })));
+    const Q = BRAHMASTRA_QUIZ, comp = id => BRAHMASTRA_COMPETENCIES.find(c => c.id === id) || {};
+    const sk = id => ({ crit: !!comp(id).critical, canDo: comp(id).canDo || "", qs: Q.filter(q => q.comp === id).map(q => ({ q: q.q, correct: q.correct, wrongs: q.wrongs, whyNot: q.whyNot || [], ex: q.ex || "", c: q.c, scen: !!q.scen })) });
+    const ids = ["AR-ACC-04", "AR-ACC-08", "AR-ACC-09", "AR-ACC-10", "AR-ACC-17", "AR-ACC-18", "AR-SOD-02", "AR-SAV-03", "AR-SAV-09", "AR-SAV-10", "AR-HND-01", "AR-HND-05", "AR-WRK-07", "AR-WRK-09", "AR-REC-04", "AR-REC-05", "AR-EOD-04", "AR-EOD-05",
+      "SUP-RS-06", "SUP-NA-09", "SUP-NA-08", "SUP-NA-03", "SUP-RS-16", "SUP-AU-06", "SUP-MF-01", "SUP-CS-05"], K = {}; ids.forEach(id => { K[id] = sk(id); });
+    const eob = []; for (let s = 1; s < 120; s++) BRAHMASTRA_SCEN.make("sup", 30, s).filter(x => x.kind === "eob").forEach(x => eob.push([x.q.replace(/^A biller on your team asks you for help: /, ""), x.correct].concat(x.wrongs, x.whyNot, [x.ex]).join(" | ")));
+    const own = tr => Q.filter(q => q.c === tr && !q.scen);
+    return { ver: BRAHMASTRA_VERSION, up: BRAHMASTRA_UPDATES.find(u => u.date === "2026-12-28") || {}, L, S, upd, K, eob, next: BRAHMASTRA_SCEN.next.map(n => ({ c: n.c, q: n.q, correct: n.correct, comp: n.comp || "" })),
+      dupAr: own("ar").map(q => q.q).filter((q, i, a) => a.indexOf(q) !== i), dupSup: own("sup").map(q => q.q).filter((q, i, a) => a.indexOf(q) !== i),
+      arQ: own("ar").map(q => q.q), supQ: own("sup").map(q => q.q),
+      allText: Q.map(q => [q.q, q.correct, q.ex].concat(q.wrongs, q.whyNot || []).join(" ")).join(" ") + " " + BRAHMASTRA_COMPETENCIES.map(c => c.canDo).join(" ") };
+  });
+  const L244 = r244.L, K244 = r244.K, vn244 = v => v.split(".").map(Number).reduce((a, n) => a * 1000 + n, 0), lessonText244 = Object.values(L244).join(" ");
+  const qok244 = k => k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && q.ex);
+  const has244 = (k, re, field) => k.qs.some(q => re.test(q[field || "correct"]));
+  const changed244 = ["bra-signin", "bra-biller-role", "bra-screens", "bra-myday", "bra-recheck", "bra-stuck", "bra-mystack", "bra-roles", "bra-needs", "bra-stack", "bra-sla", "bra-audit-tl"];
+  t.check(vn244(r244.ver.server) >= vn244("2.244.0") && vn244(r244.ver.page) >= vn244("2.290.0") && r244.ver.date >= "2026-12-28" && verLabel(r244.ver)
+    && r244.up.by === "Gurukul" && !/—/.test(r244.up.title + r244.up.summary) && !/onedrive/i.test(r244.up.summary)
+    && changed244.every(id => r244.up.lessons.includes(id) && updIn(r244.S[id], "2026-12-28", r244.ver))
+    && Object.keys(r244.upd).filter(id => r244.upd[id] === "2026-12-28").every(id => r244.up.lessons.includes(id))
+    && ["bra-tl-day", "bra-entry", "bra-routing", "bra-raci"].every(id => r244.upd[id] < "2026-12-28"),
+    "the module follows Brahmastra 2.244.0 (page 2.290.0), dated 28 December 2026, with one Gurukul update naming every changed topic; unchanged topics keep their date", r244.ver);
+  t.check(/Your stack in the weekly email \(2\.244\.0\)/.test(L244["bra-mystack"]) && /this week and the month so far/.test(L244["bra-mystack"]) && /\*\*Not available\*\* \(PKT too\) counts 0/.test(L244["bra-mystack"]) && /month of its Thursday/.test(L244["bra-mystack"])
+    && /weekly review email \(2\.244\.0\)/.test(K244["AR-EOD-05"].canDo) && has244(K244["AR-EOD-05"], /^In your weekly review email/) && has244(K244["AR-EOD-04"], /Not available counts 0/)
+    && has244(K244["AR-EOD-04"], /Your weekly review email shows the month so far/) && qok244(K244["AR-EOD-05"]) && qok244(K244["AR-EOD-04"]),
+    "AR user: the weekly review email shows the stack for this week and the month so far (Not available counts 0), and My stack still shows locked months only (2.244.0)");
+  t.check(/The weekly email is laid out like the stack sheet \(2\.244\.0\)/.test(L244["bra-stack"]) && /a PKT you have not typed shows as 0/.test(L244["bra-stack"]) && /Send says why \(page 2\.290\.0\)/.test(L244["bra-stack"]) && /at least 2 words and 8 letters/.test(L244["bra-stack"])
+    && has244(K244["SUP-RS-16"], /^PKT: Not available/) && has244(K244["SUP-RS-16"], /Send names in red what is still needed/) && /Not available \(a PKT not typed too\) counts 0/.test(K244["SUP-RS-16"].canDo) && qok244(K244["SUP-RS-16"]),
+    "AR supervisor: a PKT not typed counts 0 in the weekly email, and Send says why it cannot send (2.244.0, page 2.290.0)");
+  t.check(K244["AR-HND-05"].crit && K244["AR-HND-05"].qs.filter(q => !q.scen).length >= 2 && has244(K244["AR-HND-05"], /^To the client's Submission person: a rejected claim goes to Rejections first only when the client has one/),
+    "AR user: the must-know skill on a client with no desk person (AR-HND-05) has 2 static questions, one on a client with Submission but no Rejections person");
+  t.check(!/Bucket Closed, or Effective status Processing-Closed or Payment-Cash In Bank/.test(r244.allText) && has244(K244["AR-SAV-03"], /^Claim Paid › EOB Available › Need to Post\/Posting Correction, With EOB attached: AR Closed-Pending Posting, bucket Closed \(locked\)/)
+    && K244["AR-SAV-03"].qs.some(q => q.wrongs.some(w => /Moved To Closed\/Non Workable/.test(w))) && has244(K244["AR-SAV-03"], /^The bucket is locked on Need to submit/),
+    "AR user: a paid claim is sent to Posting with Need to Post (With EOB), never closed in AR because the money is in the bank; the bucket lock is a scenario (Need Medical Records)");
+  t.check(has244(K244["AR-HND-01"], /^Claim Rejected › Incorrect Mem ID\/DOB\/Demo\/Eligibility › Need to submit/) && K244["AR-HND-01"].qs.some(q => /clearinghouse rejected/.test(q.q) && q.wrongs.some(w => /Need Assistance/.test(w)) && q.wrongs.some(w => /^Claim Denied/.test(w)))
+    && !/Save the rejection entry with clear notes on what to fix/.test(r244.allText),
+    "AR user: a clearinghouse rejection is saved as Claim Rejected › ... › Need to submit (Rejections person first); the wrong options are real SAAG picks");
+  const under244 = r244.next.find(n => /^A part payment came, and one CPT was paid less/.test(n.q)) || {};
+  t.check(/^Partially Paid › Under Paid › Recon\/Appeal In Process with the letter attached: bucket Payer/.test(under244.correct || "") && !/separate step| or Need to Appeal/.test(under244.correct || "") && under244.comp === "AR-SAV-15",
+    "AR user: the underpayment case has one right action (Recon/Appeal In Process, letter attached, bucket Payer), with no separate posting step", under244);
+  t.check(!r244.dupAr.length && !r244.dupSup.length && !r244.arQ.some(q => /^One EFT paid three claims of the same patient|^On a Without EOB line you type allowed \$80/.test(q))
+    && has244(K244["AR-SAV-10"], /EOB is attached to each, and all three go to Payment posting/) && has244(K244["AR-SAV-09"], /bulk amount must be at least the paid total/),
+    "AR user: no static question repeats a generated EOB case; the With EOB entry applied to siblings and the Bulk amount are asked instead", [r244.dupAr, r244.dupSup]);
+  t.check(/claims Posting closed on their clients \(marked posted · closed\)/.test(K244["AR-ACC-09"].canDo) && /claims Posting closed on their clients \(marked \*\*posted · closed\*\*, to read\)/.test(L244["bra-screens"]) && !/finds only claims on their list/.test(lessonText244)
+    && has244(K244["AR-ACC-09"], /Search finds claims Posting closed on your clients, marked posted · closed/),
+    "AR user: Search also finds claims Posting closed on the biller's clients (posted · closed, read only) and a responsible client's claims (worker.js search.global)");
+  t.check(/no new note can be added \(a file still can\)/.test(L244["bra-recheck"]) && /Return to biller/.test(L244["bra-recheck"]) && !/Notes are then locked for everyone, and the claim is read only/.test(lessonText244)
+    && has244(K244["AR-WRK-09"], /no new note can be added/),
+    "AR user: after Posting closes a claim no new note can be added (a file still can), and only Return to biller or a later file opens it again");
+  t.check(!/Skip for now with a reason/.test(lessonText244 + r244.allText) && /The box is optional, but type it/.test(L244["bra-stuck"]) && /optional/.test(K244["AR-WRK-07"].canDo) && has244(K244["AR-WRK-07"], /the box is optional, but your team lead sees it/),
+    "AR user: Skip for now asks why, but the box is optional (app.jsx queue.skip)");
+  t.check(/\*\*1-minute warning\*\*/.test(L244["bra-signin"]) && /payer portal/.test(L244["bra-signin"]) && /a 1-minute warning shows first/.test(K244["AR-ACC-04"].canDo) && /opens right after that sign-in/.test(K244["AR-ACC-04"].canDo)
+    && K244["AR-ACC-04"].qs.some(q => /payer call/.test(q.q) && /type the note again/.test(q.correct)) && !/left Brahmastra open in a meeting/.test(r244.arQ.join(" ")),
+    "AR user: the idle sign-out warns 1 minute before, and a payer portal or a call does not count as use (app.jsx IDLE_MIN, IDLE_WARN_SEC)");
+  t.check(/\*\*Fix by\*\* time/.test(L244["bra-myday"]) && /red \*\*late\*\*/.test(L244["bra-myday"]) && /Fix by time \(red late once past\)/.test(K244["AR-REC-05"].canDo) && has244(K244["AR-REC-05"], /^It shows red late/),
+    "AR user: Return to biller can carry a Fix by time, red late once past (docs/rules/04)");
+  t.check(/Close claim: all CPTs paid\*\*, or \*\*Not all paid: keep open\*\* with a reason \(for example Underpaid\)/.test(L244["bra-recheck"]) && K244["AR-REC-04"].qs.some(q => /Posted · balance left · pending AR review/.test(q.q) && /^Press Not all paid: keep open, pick Underpaid/.test(q.correct)),
+    "AR user: the Balance left and Credit tags use the ledger card (Close claim or Not all paid: keep open with a reason), and it is asked");
+  t.check(/\*\*Eligibility Verification\*\* when you are set as EV supervisor, EV backup or Consulted on an EV client/.test(L244["bra-biller-role"]) && /\*\*Feedback inbox\*\* when you are set to get Feedback/.test(L244["bra-biller-role"])
+    && /Eligibility Verification when set as EV supervisor/.test(K244["AR-ACC-17"].canDo) && /Feedback inbox/.test(K244["AR-ACC-17"].canDo) && has244(K244["AR-ACC-17"], /^You were set as EV supervisor, EV backup or Consulted on an EV client/),
+    "AR user: a biller's bar can show Eligibility Verification (EV supervisor, backup or Consulted) and Feedback inbox (app.jsx navFor, evTab)");
+  t.check(K244["AR-EOD-05"].qs.some(q => /Heads up/.test(q.q) && /next 3 working days are watched/.test(q.correct)) && /Heads up/.test(K244["AR-EOD-05"].canDo),
+    "AR user: a Heads up from the team lead is a skill line and a question");
+  t.check(!r244.arQ.some(q => /Can you open a second one|How many new claims will allocation give you|Can you change the bucket\?|How does the Stack count it\?|What does the number count\?|delete your own Brahmastra account/.test(q))
+    && has244(K244["AR-SOD-02"], /^A goes back on your list exactly as it was/) && has244(K244["AR-ACC-08"], /In after all/) && has244(K244["AR-ACC-10"], /open To do and read them/) && has244(K244["AR-ACC-18"], /^Nothing for you to do: the roster sync switches you off/),
+    "AR user: the rule-only questions are now moments of the day (open claim B, Out today by mistake, the To do number, the last day)");
+  t.check(!/one email per client|To the Accountable desk (team )?lead/.test(lessonText244 + r244.allText) && /each person gets one digest/.test(L244["bra-sla"]) && /Clients without a manager/.test(L244["bra-sla"]) && /\*\*Email me a copy\*\*/.test(L244["bra-sla"])
+    && /one digest a person, by manager's span/.test(K244["SUP-RS-06"].canDo) && has244(K244["SUP-RS-06"], /^One: your manager's span, with only your own clients in it/) && /Team leads and up turn their own digest off/.test(L244["bra-sla"]),
+    "AR supervisor: the Monday digest is one email a person, by manager's span, with only a team lead's own clients (worker.js digestSpans)");
+  t.check(/comes back on the department's Open list \(Posting, Submission or Rejections\) as \*\*Chase the client\*\*/.test(L244["bra-needs"]) && /the department chases/.test(K244["SUP-NA-09"].canDo)
+    && has244(K244["SUP-NA-09"], /Posting desk's Open list as Chase the client/) && !/Follow up with the client again/.test(r244.allText),
+    "AR supervisor: Chase the client comes back on the department's Open list, not the AR team lead's (worker.js CHASE_HOURS)");
+  t.check(!r244.next.some(n => /^As posting supervisor/.test(n.q)) && r244.next.some(n => n.c === "sup" && /From ledger/.test(n.q) && n.comp === "SUP-NA-08" && /Not all paid: keep open, pick Underpaid/.test(n.correct)),
+    "AR supervisor: the posting supervisor's amounts case left the AR lead's next steps; a From ledger balance-left case took its place");
+  t.check(r244.eob.length > 20 && !r244.eob.some(x => /\byour (claim|list|numbers|Need to Post claim)\b|\b[Yy]ou (save|pick|type|press|have not|download)|How do the biller|reopens for you\b/.test(x)) && r244.eob.some(x => /the biller/.test(x)),
+    "AR supervisor: the EOB scenarios speak of the biller in the third person (the lead is 'you')", r244.eob.filter(x => /\byour claim\b|\byou save\b/.test(x)).slice(0, 2));
+  t.check(K244["SUP-CS-05"].qs.some(q => /C \(Consulted\) up to 5, the managers at first/.test(q.ex)) && !K244["SUP-NA-03"].qs.some(q => q.wrongs.includes("Give it to a biller to save Need to Resubmit again")),
+    "AR supervisor: the RACI explanation says Consulted is up to 5 (managers at first), and the Review question has no wrong option that also works");
+  t.check(!r244.supQ.some(q => /Who can unlock it\?|Who can make them one\?|What must be set first\?|When do they get access\?|Which notes are needed\?|When does it turn red\?|Which colour, and what does it mean\?|What do you need\?$|Which number do you type for SR No\?|Where is Files now\?|Where do you open RACI\?|Can you open Manage › Data health\?|Who can read the words of a doubt your biller sent you\?|Can you Delete that line\?/.test(q) && !/Posting asked for an EOB|Client K's Payment posting person|Monday morning a claim lands/.test(q)),
+    "AR supervisor: the 23 rule-only questions are now work moments with a next step", r244.supQ.filter(q => /Who can unlock it\?|Where is Files now\?|Which colour/.test(q)));
+  t.check(/within 48 working hours of the audit/.test(L244["bra-audit-tl"]) && /rebuts within 48 working hours/.test(K244["SUP-AU-06"].canDo) && has244(K244["SUP-AU-06"], /within 48 working hours of the audit/),
+    "AR supervisor: a biller rebuts within 48 working hours (docs/rules/07)");
+  t.check(/The Eligibility Verification page \(page 2\.286\.0\)/.test(L244["bra-roles"]) && /no Today block/i.test(L244["bra-roles"]) && /no Today block; a red Needs attention line on top of Production/.test(K244["SUP-MF-01"].canDo) && has244(K244["SUP-MF-01"], /red Needs attention line on top of Production/),
+    "AR supervisor: the EV page has no Today block and a red Needs attention line on top of Production (page 2.286.0)");
 
   /* the Posting user track (22 December 2026): the owner's rules a poster must know */
   t.check(/never closes an AR claim/.test(r["L_bra-post-ledger"]) && /EOB folder/.test(r["L_bra-post-ledger"]) && !/Denial EOBs? folder/.test(r["L_bra-post-ledger"] + r["L_bra-post-board"]) && /Test mode/.test(r["L_bra-post-board"]) && /Supervisor review/.test(r["L_bra-post-board"]) && /cannot decide ledger rows/.test(r["L_bra-post-access"]) && /Allowed = Paid \+ Patient responsibility/.test(r["L_bra-post-complete"]), "Posting lessons: the ledger never closes an AR claim, the EOB folder (not Denial EOBs), Test mode, Supervisor review, a backup cannot decide ledger rows, the amounts check");

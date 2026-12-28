@@ -9,9 +9,10 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 27 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 28 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D8="2026-12-27"; /* lessons last changed on 27 December 2026 */
 const D6="2026-12-25"; /* lessons last changed on 25 December 2026 */
 const D3="2026-12-22"; /* lessons last changed on 22 December 2026 */
 const D4="2026-12-23"; /* lessons last changed on 23 December 2026 */
@@ -114,7 +115,7 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
  truth:"Brahmastra itself and its docs are the source of truth. If the screen and this page differ, follow the screen and send Feedback.",
  modules:[
 {id:"bra-post-a",short:"Brahmastra Posting desk",title:"Your desk and its queue",blurb:"Your menus, what you cannot open, what backups add, the desk cards, the TAT and the filters.",lessons:[
- {id:"bra-post-access",title:"Your menus, the To do tab and what a poster cannot do",upd:D,
+ {id:"bra-post-access",title:"Your menus, the To do tab and what a poster cannot do",upd:D8,
   keywords:["poster menus","payment posting tab","my performance","my quality","my work","my clients","files","posting backup","backup 1","backup 2","what can a poster do","desk person","escalation poster","ctrl k","to do","to do tab","reminders","remind me","morning box","everything you can do","my note","sticky note","no save button","side tabs","ask a doubt","delete a task","undo","took too long"],
   line:"A poster's bar: Payment posting, My performance, My tasks (only when a team lead gave you a task), My work, My quality, My clients, Files, To do (the bell, page 2.263.0) and, last, Ask a doubt (page 2.274.0). Claims shows only when you are responsible for a client; AR audit only when you are picked as an AR QA person. Workflow is not on the bar: it is a side tab above Feedback when you are set on a client card.",
   body:[

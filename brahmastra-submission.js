@@ -10,9 +10,10 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 27 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 28 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D8="2026-12-27"; /* lessons last changed on 27 December 2026 */
 const D6="2026-12-25"; /* lessons last changed on 25 December 2026 */
 const D7="2026-12-26"; /* lessons last changed on 26 December 2026 */
 
@@ -115,7 +116,7 @@ const TRACK={id:"submission",name:"Submission users",short:"Submission user",who
  truth:"Brahmastra itself and its docs are the source of truth. If the screen and this page differ, follow the screen and send Feedback.",
  modules:[
 {id:"bra-sub-a",short:"Brahmastra Submission desk",title:"Your desk and its queue",blurb:"Your menus, what you cannot open, the client box, the desk cards, the TAT, the chips and the filters.",lessons:[
- {id:"bra-sub-access",title:"Your menus, the To do tab and what a submitter cannot do",upd:D,
+ {id:"bra-sub-access",title:"Your menus, the To do tab and what a submitter cannot do",upd:D8,
   keywords:["ask a doubt","delete a task","undo","took too long","submitter menus","submission tab","my quality","my work","my clients","files","submission backup","backup 1","backup 2","rejections person","what can a submitter do","to do","to do tab","reminders","remind me","morning box","everything you can do","workflow","escalation","my tasks","my note","sticky note","no save button","side tabs"],
   line:"A submitter's bar: Submission (first), My tasks (only when a team lead gave you a task), My work, My quality, My clients, Files, To do (the bell, page 2.263.0) and, last, Ask a doubt (page 2.274.0). Claims shows only when you are responsible on a client; Eligibility Verification only with an EV role; AR audit only when you are picked as an AR QA person. There is no My performance tab for Submission: your numbers are on My quality. Someone whose department is AR (an AR backup, or a biller set as the follow-up person) keeps the AR bar instead.",
   body:[

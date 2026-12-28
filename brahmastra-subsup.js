@@ -16,9 +16,10 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 27 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 28 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D8="2026-12-27"; /* lessons last changed on 27 December 2026 */
 const D6="2026-12-25"; /* lessons last changed on 25 December 2026 */
 const D7="2026-12-26"; /* lessons last changed on 26 December 2026 */
 
@@ -102,7 +103,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
  truth:"Brahmastra itself and its docs are the source of truth. If the screen and this page differ, follow the screen and send Feedback.",
  modules:[
 {id:"bra-ss-a",short:"Brahmastra Submission lead desk",title:"Your bar, the morning check and the floor",blurb:"The pages a Submission lead has, the client box, the cards and Team numbers, Needs attention, Live, Share out, assigning and backups.",lessons:[
- {id:"bra-ss-day",title:"Your bar and your morning desk check",upd:D,
+ {id:"bra-ss-day",title:"Your bar and your morning desk check",upd:D8,
   keywords:["ask a doubt","from my team","send up","delete a task","submission team lead","submission supervisor","submission lead menus","needs attention","escalation tracker","note templates","clients & locations","workflow","client box","past tat","on hold","within tat","waiting on client","team numbers","by day person client","almost due","chase the client","open now","day summary","download csv","production format conso","08:30 email","my note","sticky note","side tabs"],
   line:"A Submission team lead's bar (page 2.250.0): Submission first, then Work ▾ (Needs attention, Claims, Escalation tracker, My tasks when given one), Audit, Live, SLA, Reports, To do (the bell), Ask a doubt and Manage ▾ (Team, Note templates, Clients & locations, Files). Start each day with the client box on top of the desk page.",
   body:[
@@ -221,7 +222,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   source:S("worker.js (sqa.fixed, sqa.rebut, sqa.verdict, sqa.deck, sqaPip, pipOk, qaa.setStage, QA_REBUT_HOURS) and docs/rules/04-desks-posting-submission-rejections.md (Submission audit, PIP Required)")}
 ]},
 {id:"bra-ss-e",short:"Brahmastra Submission lead reports",title:"Reports, the Submission stack, targets and setup",blurb:"The Submission stack, Heads up, Feedback, SLA, Third Eye, Client 360 and RACI, then targets, team tasks, escalations, the client card, templates, Files and your limits.",lessons:[
- {id:"bra-ss-reports",title:"The Submission stack, Heads up, Feedback and SLA",upd:D,
+ {id:"bra-ss-reports",title:"The Submission stack, Heads up, Feedback and SLA",upd:D8,
   keywords:["stack not available","what missed means","people - stack rank","submission stack","out of 40","team lead stack","out of 50","productivity","filed counts 1","0.5","no ledger work","no target","quality escalations","attendance","al + lwp","3.5 days","lwp half day","pkt","compare with","escalations in place of quality","expand all","collapse all","download excel","heads up","low week","dipping","may go to observation","may go to pip","give heads up","one-on-one done","start observation","start pip","back to production","feedback","daily","weekly","6 pm ist","missed","drishti","submission tat %","third eye","client 360 report","raci","counts by category"],
   line:"Reports › People - Stack Rank holds the Submission stack: each person out of 40, the team lead out of 50, with Heads up on top. Reports › Feedback is right after it. SLA is its own tab: the Drishti scorecard, read only.",
   body:[
