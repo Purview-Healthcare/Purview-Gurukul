@@ -279,7 +279,7 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
       card: (document.querySelector('.dcard[data-id="brahmastra"]') || {}).textContent || "", sum: dashSummaryText() }));
     t.check(d.tile && d.tile[1] === "6" && d.tile[2] === "4 people", "Submission: the Brahmastra tile counts AR 1 + Submission user 3 + Submission supervisor 2 = 6, held by 4 people", d.tile);
     const bar = n => (d.bars.find(x => x[0] === "Brahmastra: " + n) || [])[1];
-    t.check(bar("Submission user") === "3" && bar("Submission supervisor") === "2" && bar("AR user") === "1" && d.bars.length === 6, "Submission: By step has a bar for Submission user (3) and Submission supervisor (2), one bar for each of the six tracks", d.bars);
+    t.check(bar("Submission user") === "3" && bar("Submission supervisor") === "2" && bar("AR user") === "1" && d.bars.length === 7, "Submission: By step has a bar for Submission user (3) and Submission supervisor (2), one bar for each of the seven tracks", d.bars);
     t.check(d.row && d.row[4] === "6" && /Submission user/.test(d.card) && /Submission supervisor/.test(d.card), "Submission: the project table's Brahmastra column says 6 and the Brahmastra card names both Submission tracks", { row: d.row, card: d.card.slice(0, 300) });
     t.check(/Brahmastra 6\)/.test(d.sum), "Submission: the summary text counts them in Brahmastra", d.sum.split("\n")[1]);
     t.check(!a.errors.length, "Submission: no page errors", a.errors);

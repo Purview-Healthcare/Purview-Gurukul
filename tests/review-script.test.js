@@ -233,7 +233,7 @@ function seed(g, map) { Object.keys(map).forEach(k => g.props.set("CERTS_" + k, 
 {
   const g = fresh(); const tok = token(g);
   const log = k => g.post({ action: "cert-log", token: tok, k, name: "Asha", pct: 90 });
-  t.check(log("bra:ar").ok === true && log("bra:sup").ok === true && log("bra:posting").ok === true && log("bra:postsup").ok === true && log("bra:submission").ok === true && log("bra:subsup").ok === true, "cert-log accepts the Brahmastra AR, supervisor, Posting user, Posting supervisor, Submission user and Submission supervisor tracks");
+  t.check(log("bra:ar").ok === true && log("bra:sup").ok === true && log("bra:posting").ok === true && log("bra:postsup").ok === true && log("bra:submission").ok === true && log("bra:subsup").ok === true && log("bra:ev").ok === true, "cert-log accepts the Brahmastra AR, supervisor, Posting user, Posting supervisor, Submission user, Submission supervisor and EV user tracks");
   const soon = ["bra:evsup", "bra:x"].map(k => log(k).error);
   t.check(soon.every(e => e === "bad-key"), "cert-log refuses Coming soon Brahmastra tracks, which have no assessment", soon);
   t.check(!g.props.has("CERTS_bra:evsup"), "nothing is counted for a Coming soon track");
