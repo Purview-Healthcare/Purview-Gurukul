@@ -355,7 +355,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(/client box sits on top of Targets/.test(L225["bra-team"]) && /client box on top of Targets/.test(L225["bra-ps-reports"]), "Manage › Team › Targets has a client box on top; a target is still for the whole day (page 2.258.0)");
   t.check(/client box\*\* on top of the page \(page 2\.257\.0\) moves the cards, the Team numbers box, the list and the Ledger board/.test(L225["bra-ps-day"]) && /client in the client box on top/.test(L225["bra-ps-floor"]) && /Open picks that client in the \*\*client box\*\*/.test(L225["bra-ps-ledger"])
     && /Client box \(page 2\.257\.0\)/.test(L225["bra-post-queue"]) && /Open picks that client in the client box/.test(L225["bra-post-board"]) && !/the Client box switches|The client filter narrows the cards|client picked in the list/.test(L225["bra-ps-day"] + L225["bra-ps-floor"] + L225["bra-ps-ledger"] + L225["bra-post-board"] + r225.allQ)
-    && /client box on top/.test(r225.po06) && r225.po06n === 1 && r225.qLedger === 1 && r225.qCards === 1 && r225.ps47 >= 2,
+    && /client box on top/.test(r225.po06) && r225.po06n >= 1 && r225.qLedger === 1 && r225.qCards === 1 && r225.ps47 >= 2,
     "the desk page's client box on top moves the cards, Team numbers, the list and the Ledger board (page 2.257.0), in both Posting tracks, taught and asked");
   t.check(/only when the client has Eligibility Verification in its scope of work/.test(L225["bra-sla"]) && /asked only when the client has EV in its scope/.test(r225.rs09) && r225.qC360 === 1 && !r225.qC360old,
     "Client 360 report: the EV file is asked for only when the client has EV in its scope (2.225.0); no question says every client uploads EV");
@@ -543,7 +543,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && r242.up.date === "2026-12-27" && r242.up.by === "Gurukul" && !/—/.test(r242.up.title + r242.up.summary)
     && changed242.every(id => r242.up.lessons.includes(id) && updIn(r242.S[id], "2026-12-27", r242.ver))
     && Object.keys(r242.upd).filter(id => r242.upd[id] === "2026-12-27").every(id => changed242.includes(id))
-    && ["bra-client-setup", "bra-post-queue", "bra-ps-setup", "bra-sub-queue", "bra-ss-setup"].every(id => r242.upd[id] === "2026-12-26"),
+    && ["bra-client-setup", "bra-post-queue", "bra-ps-setup", "bra-sub-queue", "bra-ss-setup"].every(id => r242.upd[id] === "2026-12-26" || (id === "bra-post-queue" && r242.upd[id] === "2026-12-28")),
     "the module follows Brahmastra 2.242.0 (page 2.282.0), dated 27 December 2026, with one Gurukul update naming every changed topic; unchanged topics keep their date", r242.ver);
   t.check(/Ask a doubt \(2\.237\.0, page 2\.274\.0\)/.test(L242["bra-screens"]) && /right after To do/.test(L242["bra-screens"]) && /\*\*Never a manager or above\*\*, even one you report to/.test(L242["bra-screens"])
     && /up to 10 claims/.test(L242["bra-screens"]) && /\*\*Got it\*\*/.test(L242["bra-screens"]) && /\*\*Ask again\*\* \(it goes back to the person you first asked, not to a manager who answered\)/.test(L242["bra-screens"]) && /not the admin\. There are no emails/.test(L242["bra-screens"])
@@ -685,6 +685,52 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     "AR supervisor: a biller rebuts within 48 working hours (docs/rules/07)");
   t.check(/The Eligibility Verification page \(page 2\.286\.0\)/.test(L244["bra-roles"]) && /no Today block/i.test(L244["bra-roles"]) && /no Today block; a red Needs attention line on top of Production/.test(K244["SUP-MF-01"].canDo) && has244(K244["SUP-MF-01"], /red Needs attention line on top of Production/),
     "AR supervisor: the EV page has no Today block and a red Needs attention line on top of Production (page 2.286.0)");
+
+  /* 2.243.0 to 2.244.0 (page 2.283.0 to 2.290.0), the Posting user group of the owner's 28 December request: one test per changed fact */
+  const rP244 = await page.evaluate(() => {
+    const L = {}, upd = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { L[l.id] = [l.title, l.line, l.remember].concat(l.body || [], l.keywords || []).join(" "); upd[l.id] = l.upd; })));
+    const Q = BRAHMASTRA_QUIZ.filter(q => q.c === "posting" && !q.scen), comp = id => BRAHMASTRA_COMPETENCIES.find(c => c.id === id) || {};
+    const sk = id => ({ crit: !!comp(id).critical, canDo: comp(id).canDo || "", qs: Q.filter(q => q.comp === id).map(q => ({ q: q.q, correct: q.correct, wrongs: q.wrongs, whyNot: q.whyNot || [], ex: q.ex || "" })) });
+    const K = {}; ["POSTING-CMP-13", "POSTING-CMP-15", "POSTING-CMP-71", "POSTING-LED-35", "POSTING-BRD-45", "POSTING-BRD-47", "POSTING-BRD-72", "POSTING-STK-58", "POSTING-STK-73", "POSTING-DSK-04", "POSTING-DSK-06", "POSTING-LED-68"].forEach(id => { K[id] = sk(id); });
+    let a = 7; const R = () => { a = (a * 1103515245 + 12345) % 2147483648; return a / 2147483648; };
+    const gen = { pass: [], zero: [], left: [] }; BRAHMASTRA_SCEN.post.done.forEach(f => { for (let i = 0; i < 25; i++) { const x = f(R); if (gen[x.v]) gen[x.v].push(x.q); } });
+    return { L, upd, K, gen, qs: Q.map(q => q.q), up: BRAHMASTRA_UPDATES.find(u => u.date === "2026-12-28") || {}, n: Q.length,
+      allText: Q.map(q => [q.q, q.correct, q.ex].concat(q.wrongs, q.whyNot || []).join(" ")).join(" ") + " " + BRAHMASTRA_COMPETENCIES.filter(c => c.track === "posting").map(c => c.canDo).join(" ") };
+  });
+  const LP = rP244.L, KP = rP244.K, okP = k => k.qs.length && k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && q.ex), hasP = (k, re) => k.qs.some(q => re.test(q.correct));
+  const num = t => Number(String(t).replace(/[$,]/g, ""));
+  t.check(["bra-post-queue", "bra-post-complete", "bra-post-ledger", "bra-post-board", "bra-post-perf"].every(id => rP244.upd[id] === "2026-12-28" && rP244.up.lessons.includes(id)) && /Posting users:/.test(rP244.up.summary) && !/—/.test(rP244.up.summary) && rP244.n >= 100,
+    "Posting user: the five changed lessons are dated 28 December 2026 and named in the one Gurukul update of that day; the track keeps 100 or more questions", rP244.n);
+  t.check(/only problems are the sums .{0,140}goes to Supervisor review \('Supervisor review: amounts do not add up'\), not Kept open/.test(LP["bra-post-ledger"]) && /Supervisor review/.test(KP["POSTING-LED-35"].canDo)
+    && hasP(KP["POSTING-LED-35"], /sums are its only problem, so it waits for the supervisor/) && !/Patient resp \$20\.00[^"]*It says Kept open/.test(rP244.allText) && okP(KP["POSTING-LED-35"]),
+    "Posting user: a Posted - closed row whose only problems are the sums goes to Supervisor review, not Kept open (worker.js LEDGER_CALC, ledgerJudge)");
+  t.check(/Balance after posting\.\*\* It is the claim's balance - Paid - Adjustment - Write-off/.test(LP["bra-post-complete"]) && /stays on the balance/.test(LP["bra-post-complete"]) && KP["POSTING-CMP-71"].crit && KP["POSTING-CMP-71"].qs.length >= 2 && okP(KP["POSTING-CMP-71"])
+    && hasP(KP["POSTING-CMP-71"], /^\$30\.00 \(250 - 150 - 70\): the patient part stays on the balance/),
+    "Posting user: on the desk Balance after posting = balance - Paid - Adjustment - Write-off; the patient part stays and needs a Reason and a Next action (worker.js postingBalanceRule)");
+  const zeroOk = q => { const m = q.match(/claim's balance is (\$[\d,]+\.\d\d)[\s\S]*?paid (\$[\d,]+\.\d\d)[\s\S]*?adjustment (\$[\d,]+\.\d\d)/); return !!m && Math.abs(num(m[1]) - num(m[2]) - num(m[3])) < 0.005; };
+  const leftOk = q => { const m = q.match(/billed (\$[\d,]+\.\d\d)[\s\S]*?paid (\$[\d,]+\.\d\d)[\s\S]*?adjustment (\$[\d,]+\.\d\d)[\s\S]*?Balance after posting shows (\$[\d,]+\.\d\d): line 2 and the patient part/); return !!m && Math.abs(num(m[1]) - num(m[2]) - num(m[3]) - num(m[4])) < 0.005; };
+  t.check(rP244.gen.pass.length && rP244.gen.zero.length && rP244.gen.left.length && rP244.gen.pass.every(zeroOk) && rP244.gen.zero.every(zeroOk) && rP244.gen.left.every(leftOk),
+    "Posting user: the Completed scenarios' numbers follow the desk's Balance after posting (pass and zero leave $0.00, left shows line 2 and the patient part)", [rP244.gen.zero[0], rP244.gen.left[0]]);
+  t.check(/Mark completed\*\* stays grey until both are filled/.test(LP["bra-post-complete"]) && /stays grey/.test(KP["POSTING-CMP-13"].canDo) && hasP(KP["POSTING-CMP-13"], /^Mark completed stays grey until Check \/ EFT number is filled/) && !/^It is refused: Posted date and Check/.test(KP["POSTING-CMP-13"].qs.map(q => q.correct).join("\n")),
+    "Posting user: Mark completed stays grey until Posted date and Check / EFT number are filled; it is not a refusal (app.jsx HandoffCloseModal ok)");
+  t.check(/assigned to the client's Payment posting person \(or backup 1, when you are the person\)/.test(LP["bra-post-complete"]) && /ask the admin to set one/.test(LP["bra-post-complete"]) && hasP(KP["POSTING-CMP-15"], /client's Payment posting person \(or backup 1 when that is you\)/)
+    && !/with the client's posting supervisor|assigned to the client's posting supervisor/.test(LP["bra-post-complete"] + rP244.allText),
+    "Posting user: Send to supervisor review goes to the client's Payment posting person or backup 1, refused when nobody is set (worker.js handoffs.close)");
+  t.check(/Five always show: \*\*Search\*\* \(it finds a patient too\), \*\*Next step\*\*, \*\*Supervisor decision\*\*/.test(LP["bra-post-board"]) && /Late to fix/.test(LP["bra-post-board"]) && /Show rows deleted in Excel/.test(LP["bra-post-board"]) && !/More filters has Posted month and Payment status/.test(LP["bra-post-board"])
+    && /five filters with the Excel's titles/.test(KP["POSTING-BRD-45"].canDo) && KP["POSTING-BRD-72"].qs.length >= 2 && okP(KP["POSTING-BRD-72"]) && hasP(KP["POSTING-BRD-72"], /Supervisor decision = Not decided yet/) && hasP(KP["POSTING-BRD-72"], /Late to fix/)
+    && !/filters as chips|a card and a filter for each|The board also has tabs/.test(rP244.allText),
+    "Posting user: the Ledger board's five filters with the Excel's titles and counts, More filters (Late to fix, rows deleted in Excel); Category and the tabs are gone (page 2.289.0)");
+  t.check(/The Supervisor decision column\*\*/.test(LP["bra-post-board"]) && /cannot pick it/.test(LP["bra-post-board"]) && !/A poster has no Action box/.test(LP["bra-post-board"]) && /Supervisor decision column/.test(KP["POSTING-BRD-47"].canDo)
+    && hasP(KP["POSTING-BRD-47"], /waits for the AR biller to close it/) && okP(KP["POSTING-BRD-47"]),
+    "Posting user: a poster reads the Supervisor decision column (Not decided yet, or the decision and comment) but cannot pick it (page 2.289.0)");
+  t.check(/Your stack in the weekly email \(2\.244\.0\)/.test(LP["bra-post-perf"]) && /\*\*Not available\*\* and counts 0/.test(LP["bra-post-perf"]) && /month of its Thursday/.test(LP["bra-post-perf"]) && !/You see only your own locked month/.test(LP["bra-post-perf"] + rP244.allText)
+    && /weekly review email/.test(KP["POSTING-STK-58"].canDo) && KP["POSTING-STK-73"].qs.length >= 1 && okP(KP["POSTING-STK-73"]) && hasP(KP["POSTING-STK-73"], /counts 0 for now/),
+    "Posting user: the weekly review email shows the posting stack month so far, Not available counts 0 (server 2.244.0)");
+  t.check(/Hide claims waiting on the client\*\*/.test(LP["bra-post-queue"]) && hasP(KP["POSTING-DSK-04"], /leave Open and the Past TAT count, but their TAT still runs/) && hasP(KP["POSTING-DSK-06"], /^Pick the client in the client box on top, then Sent to the desk/) && !/^Filter Client, then/.test(rP244.allText),
+    "Posting user: Hide claims waiting on the client (docs/rules/04), and the client is picked in the client box on top (page 2.257.0)");
+  t.check(hasP(KP["POSTING-LED-68"], /^The AR posting card/) && KP["POSTING-LED-68"].qs.some(q => q.wrongs.includes("More filters › Category"))
+    && !rP244.qs.some(q => /^(Where is the bell now|A claim arrives on your desk with action Posting Correction\. What is it\?|A With EOB hand-off is open\. Where is the EOB\?|How is your Posting Stack productivity worked out\?|A Without EOB entry had 3 service lines\. How many rows|The board's badge says Live\. What changes\?)/.test(q)),
+    "Posting user: the trivia questions are now work moments (a returned line at lunch, a Posting Correction note, a wrong EOB, the productivity sum, 3 Without EOB rows, a Live ledger)");
 
   /* the Posting user track (22 December 2026): the owner's rules a poster must know */
   t.check(/never closes an AR claim/.test(r["L_bra-post-ledger"]) && /EOB folder/.test(r["L_bra-post-ledger"]) && !/Denial EOBs? folder/.test(r["L_bra-post-ledger"] + r["L_bra-post-board"]) && /Test mode/.test(r["L_bra-post-board"]) && /Supervisor review/.test(r["L_bra-post-board"]) && /cannot decide ledger rows/.test(r["L_bra-post-access"]) && /Allowed = Paid \+ Patient responsibility/.test(r["L_bra-post-complete"]), "Posting lessons: the ledger never closes an AR claim, the EOB folder (not Denial EOBs), Test mode, Supervisor review, a backup cannot decide ledger rows, the amounts check");

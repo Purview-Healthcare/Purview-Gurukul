@@ -915,8 +915,8 @@ const CS="Posting a hand-off", NO="Cannot post yet", LR="Ledger rows", SR="Sync 
 
 /* the Completed form: the amounts check and what happens when you save */
 const DONE=[
- R=>{ const e=eob(R); return Q("pass",CS,HC,14,e.head+"You open Completed on a With EOB hand-off. The EOB says "+amt(e)+". Do the amounts pass the check, and what do you do?",
-  "They pass: Allowed = Paid + Patient responsibility. Fill the Posted date and the Check / EFT number, then save Completed",
+ R=>{ const e=eob(R); return Q("pass",CS,HC,14,e.head+"The patient already paid the "+$(e.PR)+" "+e.pr+", so the claim's balance is "+$(r2(e.P+e.adj))+". You open Completed on a With EOB hand-off. The EOB says "+amt(e)+". Do the amounts pass the check, and what do you do?",
+  "They pass: Allowed = Paid + Patient responsibility. Nothing is left after posting, so fill the Posted date and the Check / EFT number, then save Completed",
   ["They fail: the adjustment must be added in, so send it to supervisor review","They fail: Paid must equal Billed, so pick Need assistance from AR","They pass only after you move the adjustment into Write-off"],
   ["The adjustment is not part of the check. Here "+$(e.A)+" = "+$(e.P)+" + "+$(e.PR)+".","Paid is never checked against Billed on the desk.","Nothing needs moving. The adjustment stays the adjustment, with its reason (CO-45)."],
   "The amounts check is Allowed = Paid + Patient responsibility (deductible + co-insurance + co-pay), to the cent. The adjustment is not part of it."); },
@@ -925,12 +925,12 @@ const DONE=[
   ["Type paid "+$(e.P)+" so it adds up, then save Completed","Add the "+$(cut)+" to the adjustment so it adds up","Pick Need assistance from AR with the reason Amount mismatch"],
   ["Post what the EOB says. A changed paid amount posts money that never came.","The adjustment is not part of the check, so it cannot make it add up.","AR did nothing wrong: the EOB itself shows these amounts. Amounts that do not add up go to supervisor review."],
   "When Allowed is not Paid + Patient responsibility and the EOB really says so, write why and press Send to supervisor review. It is not posted and not blocked."); },
- R=>{ const e=eob(R); return Q("zero",CS,HC,16,e.head+"You post the EOB: "+amt(e)+". The check passes and Balance after posting shows $0.00. What happens when you save Completed?",
+ R=>{ const e=eob(R); return Q("zero",CS,HC,16,e.head+"The patient already paid the "+$(e.PR)+" "+e.pr+", so the claim's balance is "+$(r2(e.P+e.adj))+". You post the EOB: "+amt(e)+". The check passes and Balance after posting shows $0.00 ("+$(r2(e.P+e.adj))+" - "+$(e.P)+" - "+$(e.adj)+"). What happens when you save Completed?",
   "The claim closes as Payment posted (Posting Closed), and its notes lock for everyone",
   ["It goes to the AR team lead with a balance left","It waits in the posting supervisor's review","It reopens for the AR biller as Posted: pending AR review to close"],
   ["Nothing is left, so there is no balance to send.","Supervisor review is for amounts that do not add up. These add up.","That is the ledger route. The desk's Completed closes the claim itself."],
   "Paid in full: Balance after posting $0, no reason or action. The claim closes as Payment posted and its notes lock."); },
- R=>{ const e=eob(R), L2=e.ri(8,40)*5; return Q("left",CS,HC,17,"Claim for DOS "+e.dos+", two lines, billed "+$(e.B+L2)+". The EOB pays line 1 ("+amt(e)+") and denies line 2 for a missing authorization, so Balance after posting shows "+$(L2)+". How do you finish it?",
+ R=>{ const e=eob(R), L2=e.ri(8,40)*5; return Q("left",CS,HC,17,"Claim for DOS "+e.dos+", two lines, billed "+$(e.B+L2)+". The EOB pays line 1 ("+amt(e)+") and denies line 2 for a missing authorization, so Balance after posting shows "+$(r2(L2+e.PR))+": line 2 and the patient part, which stays on the balance. How do you finish it?",
   "Pick a Reason (Authorization issue) and a Next action (Need AR assistance), then save Completed: it is posted and goes to the client's AR team lead with the balance left",
   ["Pick No action needed, so the claim closes","Save Completed with no reason: it closes as Payment posted","Leave it In process until the payer pays line 2"],
   ["No action needed is only for Claim already posted, with the confirm tick.","A balance left needs a Reason and a Next action. It never closes as posted.","In process posts nothing and keeps the TAT running. Post the payment and send the balance on."],
