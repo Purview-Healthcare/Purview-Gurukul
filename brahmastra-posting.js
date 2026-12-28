@@ -1,6 +1,6 @@
 /* Purview Gurukul: Brahmastra, the "Posting users" track (id posting, certificate key bra:posting).
    It lives in its own file only because brahmastra.js is near the 600 KB limit a single file may have (tests/speed.test.js).
-   It loads right after brahmastra.js and before brahmastra-postsup.js, and adds to the same lists: BRAHMASTRA_STEPS,
+   It loads right after brahmastra-sup.js (which loads right after brahmastra.js) and before brahmastra-postsup.js, and adds to the same lists: BRAHMASTRA_STEPS,
    BRAHMASTRA_STEP_CAN, BRAHMASTRA_COMPETENCIES, BRAHMASTRA_TRACKS (before the Coming soon tracks) and BRAHMASTRA_QUIZ.
    The Posting EOB scenarios of this certificate are made in brahmastra-postsup.js (its end), with the posting lead's.
    Update it the same way as brahmastra.js (its top comment): change the lessons, then the questions that test them,

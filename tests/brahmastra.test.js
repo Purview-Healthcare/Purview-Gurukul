@@ -6,6 +6,8 @@ const { suite, openApp, ROOT } = require("./helpers");
 const C = require("./cert-common");
 const t = suite("Brahmastra module and certification");
 const SRC = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
+/* the AR supervisor track (lessons and questions) lives in brahmastra-sup.js since 28 December 2026 */
+const SUPSRC = fs.readFileSync(path.join(ROOT, "brahmastra-sup.js"), "utf8");
 /* the Submission lead track's lessons (bra-ss-*) as one text: the facts once kept in its Coming soon lesson */
 const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L[id]).join(" ");
 
@@ -148,7 +150,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(/picked as a QA person/.test(r["L_bra-audit-biller"]) && /Claims, Dashboard, Rebuttals, Rework and Error list/.test(r["L_bra-audit-biller"]) && /Never audit your own work/.test(r["L_bra-audit-biller"]) && /AR-QUA-06/.test(SRC) && (SRC.match(/comp:"AR-QUA-06"/g) || []).length >= 2,
     "a biller picked as a client's QA person learns the auditor sub tabs, never auditing their own work, and rebuttal verdicts (AR-QUA-06, 2 questions)");
   t.check(!/Billers never judge audits/.test(SRC) && /Another biller does so only if picked as that client's QA person/.test(SRC), "no question says billers never judge audits: a biller picked as QA person can give the verdict");
-  t.check(/Dental EV/.test(r["L_bra-audit-tl"]) && /95%/.test(r["L_bra-audit-tl"]) && /QA not done/.test(r["L_bra-audit-tl"]) && /Download shown \(CSV\)/.test(r["L_bra-audit-tl"]) && /Eligibility Verification/.test(r["L_bra-roles"]) && /comp:"SUP-AU-11"/.test(SRC) && /a scope switch \(AR, Eligibility Verification/.test(SRC),
+  t.check(/Dental EV/.test(r["L_bra-audit-tl"]) && /95%/.test(r["L_bra-audit-tl"]) && /QA not done/.test(r["L_bra-audit-tl"]) && /Download shown \(CSV\)/.test(r["L_bra-audit-tl"]) && /Eligibility Verification/.test(r["L_bra-roles"]) && /comp:"SUP-AU-11"/.test(SUPSRC) && /a scope switch \(AR, Eligibility Verification/.test(SRC + SUPSRC),
     "team leads learn the EV audit (red row = no audit, pass 95%, Download shown; on the Audit scope switch since page 2.248.0) and the EV tab, with a skill and a question");
   t.check(!/clean lines \/ audited lines/.test(r["L_bra-post-quality"]) && /average line score/.test(r["L_bra-post-quality"]) && /type \(Fatal, Major or Non-fatal\) and a weight/.test(r["L_bra-post-quality"]), "the Posting audit is scored like AR: type and weight per error, 0% with a fatal, Quality = average line score");
   t.check(r.attnCats, "3+ follow-ups left Needs attention (page 2.217.0) and is taught as the Claims Follow-ups filter (3+, 4+, 5+ or a number)");
@@ -221,9 +223,13 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(r218.live && /Inventory into the ledger/.test(r218.sub) && /New inventory: to work/.test(r218.sub) && /Manage › Team/.test(r218.sub), "the Submission lead track is live and its lessons name the inventory upload into the ledger and targets by day");
   /* 2.219.0 to 2.221.0 (page 2.246.0 to 2.252.0, docs of 23 December 2026, read 24 December 2026): one test per changed fact */
   const POSTSRC = fs.readFileSync(path.join(ROOT, "brahmastra-posting.js"), "utf8");
-  t.check(/<script src="brahmastra\.js"><\/script>\s*<script src="brahmastra-posting\.js"><\/script>\s*<script src="brahmastra-postsup\.js"><\/script>/.test(html) && /"\.\/brahmastra\.js", "\.\/brahmastra-posting\.js", "\.\/brahmastra-postsup\.js"/.test(sw)
+  t.check(/<script src="brahmastra\.js"><\/script>\s*<script src="brahmastra-sup\.js"><\/script>\s*<script src="brahmastra-posting\.js"><\/script>\s*<script src="brahmastra-postsup\.js"><\/script>/.test(html) && /"\.\/brahmastra\.js", "\.\/brahmastra-sup\.js", "\.\/brahmastra-posting\.js", "\.\/brahmastra-postsup\.js"/.test(sw)
     && /id:"bra-post-access"/.test(POSTSRC) && !/id:"bra-post-access"/.test(SRC) && !/—/.test(POSTSRC) && !/https?:\/\/|www\./.test(POSTSRC),
-    "the Posting user track lives in brahmastra-posting.js, loaded and cached between brahmastra.js and brahmastra-postsup.js (brahmastra.js has room again)");
+    "the Posting user track lives in brahmastra-posting.js, loaded and cached between brahmastra-sup.js and brahmastra-postsup.js (brahmastra.js has room again)");
+  /* the AR supervisor track (28 December 2026): its lessons and questions in their own file, right after brahmastra.js */
+  t.check(/id:"bra-roles"/.test(SUPSRC) && !/id:"bra-roles"/.test(SRC) && !/add\("sup"/.test(SRC) && /BRAHMASTRA_SCEN\.addSup/.test(SUPSRC) && !/—/.test(SUPSRC) && !/https?:\/\/|www\.|@[a-z0-9-]+\./i.test(SUPSRC) && !/onedrive/i.test(SUPSRC)
+    && /very simple English/.test(SUPSRC.slice(0, 1500)),
+    "the AR supervisor lessons and questions live in brahmastra-sup.js (loaded and cached right after brahmastra.js), with no em dash, web or email address");
   /* the Submission user track (25 December 2026): its own file, and the facts a submitter must know, checked against Brahmastra 2.232.0 */
   const SUBSRC = fs.readFileSync(path.join(ROOT, "brahmastra-submission.js"), "utf8");
   t.check(/<script src="brahmastra-postsup\.js"><\/script>\s*<script src="brahmastra-submission\.js"><\/script>/.test(html) && /"\.\/brahmastra-postsup\.js", "\.\/brahmastra-submission\.js"/.test(sw)
