@@ -458,7 +458,7 @@ add(M3,"bra-ps-ledger",[
   "The Supervisor review card on the Ledger board",["The Closed card","The Sent to AR card","Download CSV"],
   ["Closed rows are done.","Those rows are already sent.","The CSV is a copy, not your work list."],
   "Cards: All rows, Payments posted, Charge backs, Late to work, AR posting, Regular posting, Supervisor review, Sent to AR, Sent to client, Closed, Needs fixing. A card is a filter. Supervisor decision › Not decided yet also lists Kept open, To check and On hold rows."],
- [3,12,"A Posted - closed row was Kept open: 'Billed - Paid - Adj - Write-off - Patient resp is not $0.00'. A second row has only a sums problem and sits in Supervisor review. Why the difference?",
+ [3,12,"A Posted - closed row was Kept open: 'Check / EFT # missing'. A second Posted - closed row has only 'Balance left is $40.00, not $0.00: pick Posted - balance left, or fix the amounts' and sits in Supervisor review. Why the difference?",
   "A row whose only problems are the sums goes to Supervisor review; a row with any other failed check is Kept open",["Kept open rows are older","Supervisor review rows are in Test mode","It is random"],
   ["Age does not decide it.","Test mode is the whole ledger, not one row.","The checks decide it."],
   "For a sums-only row, check the EOB: if it is right, As the poster said posts it with your comment."],

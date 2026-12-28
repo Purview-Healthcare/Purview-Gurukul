@@ -1163,7 +1163,12 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
         m = q.q.match(/present (\d+) full days and (\d+) half days? in Shastra, and on leave (\d+) days?\. (?:Her target is (\d+) a day|She has no target of her own)/);
         if (m) { const E = (+m[1] + m[2] / 2) * (m[4] ? +m[4] : 25); if (q.correct.indexOf(E + " (") !== 0) out.math.push(id); }
         m = q.q.match(/sent claim \d+ to EV (\d+) working hours ago/);
-        if (m && (+m[1] > 24) !== /^It is late/.test(q.correct)) out.math.push(id);
+        if (m && ((+m[1] > 24) !== /^Yes/.test(q.correct) || !/the EV card's Due is 24 working hours from the send/.test(q.q) || /working hours are left of/.test(q.correct))) out.math.push(id);
+        /* a daily sheet's duplicate key is EMP ID, DOW, patient, form type and appointment DATE (worker.js dentalev.sync): two
+           appointments count twice only on different dates; the same date is the same work twice */
+        m = q.q.match(/one for the appointment on (\S+) and one for the follow-up appointment on (\S+)\./);
+        if (m && (m[1] === m[2] || !/^Two/.test(q.correct))) out.math.push(id);
+        if (/two rows for one patient/.test(q.q) && !m && !(/both for the same appointment on/.test(q.q) && /^One/.test(q.correct))) out.math.push(id);
       }); }
     const a1 = JSON.stringify(S.make("ev", 6, 5)), a2 = JSON.stringify(S.make("ev", 6, 5)), a3 = JSON.stringify(S.make("ev", 6, 6));
     out.seeded = a1 === a2 && a1 !== a3;
@@ -1185,6 +1190,42 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(!es.math.length && es.seeded, "EV scenario numbers are worked out right (incl. and excl. RV, the 5% sample rounded up, Expected, the 24 working hour TAT) and new each time (the same only with the same seed)", { math: es.math.slice(0, 4), seeded: es.seeded });
   t.check(es.about.length === 2 && es.about.every(x => /6 of them EV scenarios made fresh each time/.test(x)), "the EV certificate panes say 6 of the 30 are EV scenarios made fresh each time", es.about);
   t.check(!es.facts.length, "the facts the EV scenarios rest on are in the lessons they link to", es.facts);
+  /* ── 1b2d. review fixes checked against Brahmastra 2.244.0: the EV duplicate key has the appointment date, not the time; the EV
+     card has its own Due; Needs attention's Claims tab and the EV Audit tab are taught; a claim not sent to EV says so; and the
+     AR, AR supervisor and Posting supervisor questions the review found wrong ── */
+  const rf = await page.evaluate(() => {
+    const out = {}, Q = BRAHMASTRA_QUIZ, lt = l => [l.title, l.line, l.remember].concat(l.body || []).join(" ");
+    const all = c => JSON.stringify(Q.filter(q => q.c === c)) + BRAHMASTRA_TRACKS.filter(t => t.id === c).flatMap(t => t.modules.flatMap(m => m.lessons.map(lt))).join(" ") + JSON.stringify(BRAHMASTRA_COMPETENCIES.filter(k => k.track === c));
+    const txt = id => lt(BRAHMASTRA_TRACKS.flatMap(t => t.modules.flatMap(m => m.lessons)).find(x => x.id === id) || {});
+    const ev = all("ev") + all("evsup");
+    out.twoAppt = /two appointments(\*\*)? worked on (one|the same) DOW/i.test(ev) || /two appointments on the same day/i.test(ev) || /morning and afternoon, and you verified both/.test(ev);
+    out.apptDate = /different appointment dates/.test(txt("bra-ev-count")) && /different appointment dates/.test(txt("bra-evs-count")) && /Appt Time/.test(txt("bra-ev-count"))
+      && BRAHMASTRA_COMPETENCIES.filter(k => k.id === "EV-CNT-34" || k.id === "EVSUP-CNT-15").every(k => /different appointment dates/.test(k.canDo));
+    out.evDue = /own \*\*Due\*\*/.test(txt("bra-evs-claims")) && /own \*\*Due\*\*/.test(txt("bra-ev-claims")) && !/working hours are left of/.test(ev);
+    const mrn = BRAHMASTRA_COMPETENCIES.find(k => k.track === "evsup" && /Almost due/.test(k.canDo)), aud = BRAHMASTRA_COMPETENCIES.find(k => k.track === "evsup" && /Rebuttals and Rework/.test(k.canDo));
+    out.needs = !!mrn && /Past TAT/.test(txt("bra-evs-morning")) && /Almost due/.test(txt("bra-evs-morning")) && /Open now/.test(txt("bra-evs-morning")) && Q.filter(q => q.comp === (mrn && mrn.id)).length >= 1;
+    out.audit = !!aud && /Rebuttals/.test(txt("bra-evs-quality")) && /in process/.test(txt("bra-evs-quality")) && /Third Eye/.test(txt("bra-evs-quality")) && /Note templates/.test(txt("bra-evs-quality")) && Q.filter(q => q.comp === (aud && aud.id)).length >= 2;
+    out.bar = !/\(or an EV supervisor or backup whose verifiers report to someone else\) has the AR bar/.test(ev) && /keeps the bar of their own department/.test(ev);
+    out.notQueue = Q.filter(q => q.c === "ev" && /claim/i.test(q.q) && /That is AR's work/.test(q.q)).length === 0 && /This claim is not in your queue: EV sees the claims sent to EV/.test(txt("bra-ev-access"));
+    out.upload = !/are for leads \(only for a client with no folder\)/.test(ev) && /the client's EV supervisors and backups, and the admin/.test(txt("bra-ev-issues"));
+    out.summary = !/Production shows \d+% incl\. RV/.test(ev);
+    for (let i = 0; i < 400; i++) BRAHMASTRA_SCEN.make("evsup", 6, i).forEach(q => { if (/Production shows \d+% incl\. RV/.test(q.q)) out.summary = false; });
+    const SUMS = /Billed - Paid - Adj|Balance left is|is more than Allowed|Patient resp \$/;
+    out.keptOpen = Q.filter(q => q.c === "postsup" && /Kept open: '[^']*'/.test(q.q)).filter(q => SUMS.test(q.q.match(/Kept open: '([^']*)'/)[1])).map(q => q.q.slice(0, 80));
+    const one = (comp, re) => Q.filter(q => q.comp === comp && re.test(q.q));
+    out.reopen = one("AR-ACC-09", /Posting closed a claim of yours/).every(q => !/cannot reopen/.test(q.whyNot.join(" "))) && one("AR-ACC-09", /Posting closed a claim of yours/).length === 1;
+    out.fixBy = one("SUP-ER-05", /Need to Submit Paper Claim/).every(q => /Fix by time if you want one/.test(q.correct)) && one("SUP-ER-05", /Need to Submit Paper Claim/).length === 1;
+    out.idle = one("AR-ACC-04", /35 minutes on a payer call/).every(q => /mouse/.test(q.whyNot.join(" "))) && /A mouse move, key, click, scroll or touch in any Brahmastra tab/.test(all("ar"));
+    return out;
+  });
+  t.check(!rf.twoAppt && rf.apptDate, "EV counting: two appointments are two pieces of work only on different appointment dates (or a different Appt Time on the PMS sheet); the same date on a DOW sheet is the same work twice (worker.js dentalev.sync key)", rf);
+  t.check(rf.evDue, "a claim sent to EV has its own Due, 24 working hours from the send by default; no question counts the sending desk's TAT from the send", rf);
+  t.check(rf.needs && rf.audit, "the EV lead is taught Needs attention's Claims tab (Past TAT, Almost due, Chase the client, Open now) and the EV Audit tab, with the screens that say 'in process' for EV, each with a skill and questions", rf);
+  t.check(rf.bar && rf.notQueue && rf.upload && rf.summary, "EV wording matches Brahmastra: the bar comes from the person's own department, a claim not sent to EV says it is not in the queue, upload and Remove are for team leads, EV supervisors and the admin, and Production is not said to show a day's % incl. RV", rf);
+  t.check(!rf.keptOpen.length, "no Posting supervisor question says a Posted - closed row was Kept open for a sums problem alone (sums-only rows go to Supervisor review)", rf.keptOpen);
+  { const AR = fs.readFileSync(path.join(ROOT, "brahmastra.js"), "utf8");
+    rf.ledgerWait = /\(Need AR or client assistance, Denial, balance left, credit\) or a Posted - closed row whose sums do not add up wait for the supervisor/.test(AR) && !/credit\) wait for the supervisor/.test(AR); }
+  t.check(rf.reopen && rf.fixBy && rf.idle && rf.ledgerWait, "AR facts: a claim Posting closed can be returned to the biller, Fix by is optional, mouse use in a Brahmastra tab counts as use, and a sums-only Posted - closed row also waits for the supervisor", rf);
   /* ── 1b3. Posting facts checked against Brahmastra (worker.js ledgerJudge / ledgerSupAct, handoffs.close, LEDGER_EOB_MISSING,
      docs/rules/09 Return to biller, app.jsx PLEAD_TABS and navFor) ── */
   const pf = await page.evaluate(() => {
