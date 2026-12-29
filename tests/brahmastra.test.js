@@ -551,7 +551,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && r242.up.date === "2026-12-27" && r242.up.by === "Gurukul" && !/—/.test(r242.up.title + r242.up.summary)
     && changed242.every(id => r242.up.lessons.includes(id) && updIn(r242.S[id], "2026-12-27", r242.ver))
     && Object.keys(r242.upd).filter(id => r242.upd[id] === "2026-12-27").every(id => changed242.includes(id))
-    && ["bra-client-setup", "bra-post-queue", "bra-ps-setup", "bra-sub-queue", "bra-ss-setup"].every(id => r242.upd[id] === "2026-12-26" || (["bra-post-queue", "bra-sub-queue"].includes(id) && r242.upd[id] >= "2026-12-28")),
+    && ["bra-client-setup", "bra-post-queue", "bra-ps-setup", "bra-sub-queue", "bra-ss-setup"].every(id => r242.upd[id] === "2026-12-26" || (["bra-post-queue", "bra-sub-queue", "bra-ss-setup"].includes(id) && r242.upd[id] >= "2026-12-28")),
     "the module follows Brahmastra 2.242.0 (page 2.282.0), dated 27 December 2026, with one Gurukul update naming every changed topic; unchanged topics keep their date", r242.ver);
   t.check(/Ask a doubt \(2\.237\.0, page 2\.274\.0\)/.test(L242["bra-screens"]) && /right after To do/.test(L242["bra-screens"]) && /\*\*Never a manager or above\*\*, even one you report to/.test(L242["bra-screens"])
     && /up to 10 claims/.test(L242["bra-screens"]) && /\*\*Got it\*\*/.test(L242["bra-screens"]) && /\*\*Ask again\*\* \(it goes back to the person you first asked, not to a manager who answered\)/.test(L242["bra-screens"]) && /not the admin\. There are no emails/.test(L242["bra-screens"])
@@ -801,8 +801,8 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
       allText: Q.map(q => [q.q, q.correct, q.ex].concat(q.wrongs, q.whyNot || []).join(" ")).join(" ") + " " + BRAHMASTRA_COMPETENCIES.filter(c => c.track === "submission").map(c => c.canDo).join(" ") };
   });
   const LU4 = rU244.L, KU4 = rU244.K, okU = k => k.qs.length && k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && q.ex), hasU = (k, re) => k.qs.some(q => re.test(q.correct)), suL = ["bra-sub-access", "bra-sub-queue", "bra-sub-ledger", "bra-sub-board", "bra-sub-perf"];
-  t.check(suL.every(id => rU244.upd[id] === "2026-12-28" && rU244.up.lessons.includes(id)) && /Submission users:/.test(rU244.up.summary) && !/—/.test(rU244.up.summary) && rU244.n >= 100,
-    "Submission user: the five changed lessons are dated 28 December 2026 and named in the one Gurukul update of that day; the track keeps 100 or more questions", rU244.n);
+  t.check(suL.every(id => (rU244.upd[id] === "2026-12-28" || (id === "bra-sub-queue" && rU244.upd[id] === "2026-12-29")) && rU244.up.lessons.includes(id)) && /Submission users:/.test(rU244.up.summary) && !/—/.test(rU244.up.summary) && rU244.n >= 100,
+    "Submission user: the five changed lessons are dated 28 December 2026 (the desk list changed again on 29 December) and named in the one Gurukul update of that day; the track keeps 100 or more questions", rU244.n);
   t.check(/Five always show, with the Excel's own titles: \*\*Search\*\*, \*\*Next step\*\*, \*\*Supervisor decision\*\*/.test(LU4["bra-sub-board"]) && /Assigned to \(with Late to fix\) and Show rows deleted in Excel/.test(LU4["bra-sub-board"])
     && !/search, Brahmastra result, next step, location, person, Category/.test(LU4["bra-sub-board"]) && /Category has its cards/.test(LU4["bra-sub-board"]) && /five filters that always show/.test(KU4["51"].canDo)
     && hasU(KU4["51"], /^The Next step filter: each choice shows its row count/) && okU(KU4["51"]),
@@ -1060,6 +1060,53 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(!/onedrive/i.test(posting248.map(id => L248[id]).join(" ") + rPo248.text) && !/—/.test(posting248.map(id => L248[id]).join(" ") + rPo248.text)
     && rPo248.steps.posting.every(n => n >= 2) && rPo248.steps.postsup.every(n => n >= 2),
     "the Posting user and Posting supervisor text has no em dash and never names the file product, and every step of both certificates still has 2 or more questions", rPo248.steps);
+  /* 2.247.0 (page 2.293.0), Submission user and Submission supervisor: every CSV or Excel download and every file removed from a
+     claim is a line in the Audit trail; a wrong proof can be removed within 24 hours (later by a team lead); only the admin and the
+     Vice President read the Audit trail. Nothing else changed for Submission: Expected stays on the days present in Shastra, and
+     the Received date box is on the AR lead's lists only. One test per changed fact. */
+  const rSu248 = await page.evaluate(() => {
+    const comp = id => BRAHMASTRA_COMPETENCIES.find(c => c.id === id) || {}, K = {};
+    ["SUBMISSION-FIL-76", "SUBMISSION-CMP-24", "SUBSUP-SET-57", "SUBSUP-TGT-37"].forEach(id => {
+      K[id] = { track: comp(id).track, l: comp(id).l || [], canDo: comp(id).canDo || "", qs: BRAHMASTRA_QUIZ.filter(q => q.comp === id && !q.scen).map(q => ({ q: q.q, correct: q.correct, wrongs: q.wrongs, whyNot: q.whyNot || [], ex: q.ex || "", l: q.l, s: q.s })) }; });
+    const txt = c => BRAHMASTRA_QUIZ.filter(q => q.c === c).map(q => [q.q, q.correct, q.ex].concat(q.wrongs, q.whyNot || []).join(" ")).join(" ") + " " + BRAHMASTRA_COMPETENCIES.filter(k => k.track === c).map(k => k.canDo).join(" ");
+    const steps = c => { const n = {}; BRAHMASTRA_QUIZ.filter(q => q.c === c && !q.scen).forEach(q => { n[q.s] = (n[q.s] || 0) + 1; }); return BRAHMASTRA_STEPS[c].map(s => n[s] || 0); };
+    const les = re => { const o = []; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { if (re.test(l.id)) o.push(l.id); }))); return o; };
+    return { K, sub: txt("submission"), ss: txt("subsup"), steps: { submission: steps("submission"), subsup: steps("subsup") }, subL: les(/^bra-sub-/), ssL: les(/^bra-ss-/) };
+  });
+  const KSu = rSu248.K, fullSu = k => k.qs.length >= 2 && k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && !!q.ex), sub248 = ["bra-sub-queue", "bra-sub-complete", "bra-ss-setup"];
+  const subAll = rSu248.subL.map(id => L248[id]).join(" ") + " " + rSu248.sub, ssAll = rSu248.ssL.map(id => L248[id]).join(" ") + " " + rSu248.ss;
+  t.check(sub248.every(id => r248.upd[id] === "2026-12-29" && r248.up.lessons.includes(id) && verLine(r248.ver, r248.S[id])) && /Submission: submitters and Submission leads/.test(r248.up.summary)
+    && rSu248.subL.concat(rSu248.ssL).filter(id => !sub248.includes(id)).every(id => r248.upd[id] < "2026-12-29" && !r248.up.lessons.includes(id)) && rSu248.subL.length === 10 && rSu248.ssL.length === 10,
+    "Submission user and Submission supervisor: the three lessons changed for 2.247.0 are dated 29 December 2026 and named in that day's Gurukul update; the other 17 keep their date", sub248.map(id => r248.upd[id]));
+  t.check(/\*\*Every download is noted \(2\.247\.0\)\.\*\* Each CSV or Excel file you download, here, on the Ledger board, on My quality or in Files, is a line in the Audit trail: who, when, the file's name, how many rows and which client/.test(L248["bra-sub-queue"])
+    && /never keeps what is in the file and it does not slow or stop the download/.test(L248["bra-sub-queue"]) && /Only the admin and the Vice President can read the Audit trail/.test(L248["bra-sub-queue"]) && /Print \/ PDF is not noted/.test(L248["bra-sub-queue"])
+    && /Every CSV or Excel download is noted in the Audit trail \(name, rows, client\), never its contents/.test(L248["bra-sub-queue"]) && !/Opened a production file/.test(subAll + ssAll)
+    && KSu["SUBMISSION-FIL-76"].track === "submission" && KSu["SUBMISSION-FIL-76"].l.join() === "bra-sub-queue" && fullSu(KSu["SUBMISSION-FIL-76"]) && KSu["SUBMISSION-FIL-76"].qs.every(q => q.l === "bra-sub-queue" && q.s === "Desk queue")
+    && KSu["SUBMISSION-FIL-76"].qs.some(q => /^A line in the Audit trail: you, the time, the file's name, 500 rows and the client\. Not what is in the file/.test(q.correct) && q.whyNot.some(w => /blocks nobody/.test(w)) && q.whyNot.some(w => /team lead cannot open the Audit trail/.test(w)))
+    && KSu["SUBMISSION-FIL-76"].qs.some(q => /^Every CSV or Excel download is noted with the person, time, file name, rows and client/.test(q.correct) && q.whyNot.some(w => /Print \/ PDF is not noted, but client data still must not leave the work/.test(w))),
+    "Submission user: every CSV or Excel download (desk, Ledger board, My quality, Files) is a line in the Audit trail (who, when, name, rows, client; never what is in the file; nothing is slowed or stopped; Print / PDF not noted) read only by the admin and the Vice President, taught on the desk list and asked twice (2.247.0)", KSu["SUBMISSION-FIL-76"].qs.length);
+  t.check(/Attached the wrong file\? Press Remove next to it\. You can remove your own file for 24 hours; after that only a team lead can, and never once Posting has closed the claim/.test(L248["bra-sub-complete"])
+    && /noted in the Audit trail as Removed a claim file, with your name, the time and the claim number, never the file's name \(2\.247\.0\)/.test(L248["bra-sub-complete"]) && /Wrong proof: remove it within 24 hours \(later a team lead\)/.test(L248["bra-sub-complete"])
+    && /remove a wrong file within 24 hours \(later a team lead does\) and know the removal is noted in the Audit trail/.test(KSu["SUBMISSION-CMP-24"].canDo) && KSu["SUBMISSION-CMP-24"].qs.length >= 4 && fullSu(KSu["SUBMISSION-CMP-24"])
+    && KSu["SUBMISSION-CMP-24"].qs.some(q => /^Press Remove next to your file now \(you can for 24 hours\) and attach the right one; the removal is noted in the Audit trail with the claim number/.test(q.correct) && /never the file's name/.test(q.ex))
+    && KSu["SUBMISSION-CMP-24"].qs.some(q => /Only the person who attached it \(within 24 hours\) or a team lead can remove this file\./.test(q.q) && /^Ask your team lead to remove it, then attach the right proof/.test(q.correct) && q.whyNot.some(w => /refused writes no line and the file stays/.test(w))),
+    "Submission user: a wrong proof can be removed by the person who attached it for 24 hours (then by a team lead, never once Posting closed the claim); the removal is a line in the Audit trail (Removed a claim file, the claim number, never the file's name) and a refused removal writes none (2.247.0)", KSu["SUBMISSION-CMP-24"].qs.length);
+  t.check(/\*\*Downloads and removed files are noted \(2\.247\.0\)\.\*\* Every CSV or Excel file you or your people download \(the desk CSV, the Ledger board CSV, the Stack Excel, the audit Excel, a production file\) is a line in the Audit trail: who, when, the file's name, how many rows and the client/.test(L248["bra-ss-setup"])
+    && /The lines read Downloaded a desk file, Downloaded a production file or Downloaded a file/.test(L248["bra-ss-setup"]) && /Nothing of what is in a file is kept, and no download waits for it\. Print \/ PDF is not noted/.test(L248["bra-ss-setup"])
+    && /The Audit trail is for admins and the Vice President: if you must know who downloaded or removed something, ask the admin/.test(L248["bra-ss-setup"]) && /Open the Audit trail \(admins and the Vice President\)/.test(L248["bra-ss-setup"])
+    && KSu["SUBSUP-SET-57"].track === "subsup" && KSu["SUBSUP-SET-57"].l.join() === "bra-ss-setup" && fullSu(KSu["SUBSUP-SET-57"]) && KSu["SUBSUP-SET-57"].qs.every(q => q.l === "bra-ss-setup" && q.s === "Team and client setup")
+    && KSu["SUBSUP-SET-57"].qs.some(q => /^Ask the admin: each download is a line in the Audit trail \(Downloaded a production file, with who, when, rows and client\), and only the admin and the Vice President can open it/.test(q.correct) && q.whyNot.some(w => /A team lead is refused: the Audit trail is for admins and the Vice President/.test(w))),
+    "Submission supervisor: desk, ledger, stack, audit and production file downloads are lines in the Audit trail (name, rows, client; never the contents; no download waits); a Submission lead cannot open it and asks the admin (2.247.0)", KSu["SUBSUP-SET-57"].qs.length);
+  t.check(/Taking a file off a claim is a line too: Removed a claim file, with the claim number, never the file's name/.test(L248["bra-ss-setup"]) && /The person who attached a file can remove it for 24 hours; a team lead of the client can after that, but nobody once Posting has closed the claim/.test(L248["bra-ss-setup"])
+    && /every removed claim file is noted in the Audit trail; only the admin and the VP read it/.test(L248["bra-ss-setup"])
+    && KSu["SUBSUP-SET-57"].qs.some(q => /^A line in the Audit trail: Removed a claim file, your name, the time, the client and the claim number; the file's name is not kept/.test(q.correct) && q.whyNot.some(w => /can hold a patient's name/.test(w)) && q.whyNot.some(w => /unless Posting closed the claim/.test(w))),
+    "Submission supervisor: a file a team lead takes off a claim is a line in the Audit trail (Removed a claim file, the claim number, never the file's name); a lead can remove it after the submitter's 24 hours, not once Posting closed the claim (2.247.0)");
+  t.check(!/Received date/.test(ssAll + subAll) && !/days worked \(DOW\)|N days worked/.test(ssAll + subAll)
+    && /Expected is the working days present in Shastra before today x each day's target/.test(L248["bra-ss-setup"]) && /Expected = days present in Shastra x each day's target/.test(KSu["SUBSUP-TGT-37"].canDo),
+    "Submission supervisor: nothing else changed: the Received date box is on the AR lead's lists only (not taught here), and Submission's Expected still counts the days present in Shastra, not the DOW days (2.248.0 is for EV only)");
+  t.check(!/onedrive/i.test(subAll + ssAll) && !/—/.test(sub248.map(id => L248[id]).join(" ") + rSu248.sub + rSu248.ss)
+    && rSu248.steps.submission.every(n => n >= 2) && rSu248.steps.subsup.every(n => n >= 2),
+    "the Submission user and Submission supervisor text has no em dash and never names the file product, and every step of both certificates still has 2 or more questions", rSu248.steps);
   /* ── 1a. skills: passing the AR user certificate means using Brahmastra in full. Every skill in
      BRAHMASTRA_COMPETENCIES is taught (its lessons exist in its track) and asked; a must-know skill has 2+ questions ── */
   const cp = await page.evaluate(() => {
