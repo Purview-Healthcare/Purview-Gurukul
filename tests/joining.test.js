@@ -1,0 +1,330 @@
+/* Joining assessments (joining.js, the Joining assessment box at the top of the Certification tab).
+   Six fixed papers for new joiners, open to anyone with no OTP, pass mark 80%, nothing sent anywhere.
+   Checks the data (counts, four options, one answer, the answer keys, the text rules, the wiring) and, in the browser,
+   a pass and a fail for every kind of joiner, the next step, the pass mark edges, a refresh in the middle, bad stored
+   data, two tabs, print and copy, and that the Certification lock and the certificates work as before.
+   Made-up names only. */
+"use strict";
+const fs = require("fs"), path = require("path");
+const { ROOT, suite, openApp, tab } = require("./helpers");
+const { openCert, showCert } = require("./cert-common");
+
+/* the answer keys, typed from the trainer's papers (after the hand-over decisions), so a later slip in joining.js is caught */
+const PAPERS = [
+  { id: "fresher-first", kind: "fresher", attempt: "first", n: 39, key: "BABCBBABBABCABABCBABBBABBBBAABABAAABAAB" },
+  { id: "fresher-second", kind: "fresher", attempt: "second", n: 39, key: "BCBBBABBBBBBBABBACBBBBABABBAAAABBAABBBC" },
+  { id: "exp1-first", kind: "exp1", attempt: "first", n: 20, key: "CDCBADCDCDABBDCBBBBB" },
+  { id: "exp1p-first", kind: "exp1p", attempt: "first", n: 20, key: "CBCDBACBBDDCAABBBBBA" },
+  { id: "exp1-second", kind: "exp1", attempt: "second", n: 17, key: "BBBCDBCCCBBCCBCCD" },
+  { id: "exp1p-second", kind: "exp1p", attempt: "second", n: 20, key: "ABBCCBCBABDCBDCBCDCB" }
+];
+const NEXT = {
+  "fresher first 1": "You passed. Next step: you move forward to the next stage of your training. Your trainer will tell you when it starts.",
+  "fresher first 0": "You did not pass this time. Next step: refresher training. After it, you take the second assessment (after refresher training).",
+  "fresher second 1": "You passed after refresher training. Next step: you move forward to the next stage of your training.",
+  "fresher second 0": "You did not pass the second assessment. Next step: talk to your trainer. Your trainer and manager will decide what happens next.",
+  "exp first 1": "You passed. Next step: your project training starts. Your trainer will plan it with you.",
+  "exp first 0": "You did not pass this time. Next step: refresher training. After it, you take the second assessment (after refresher training).",
+  "exp second 1": "You passed after refresher training. Next step: your project training starts.",
+  "exp second 0": "You did not pass the second assessment. Next step: talk to your trainer. Your trainer and manager will decide if you can work on a project."
+};
+const nextFor = (kind, attempt, pass) => NEXT[(kind === "fresher" ? "fresher" : "exp") + " " + attempt + " " + (pass ? 1 : 0)];
+const SECTIONS = [["RCM Fundamentals", 5], ["Patient and Provider Fundamentals", 8], ["Types of Services and Healthcare Facilities", 5], ["Insurance Fundamentals", 11], ["RCM Terminology and Claim Fundamentals", 10]];
+const CERT_KEYS = ["gk_cert", "gk_cert_access", "gk_cert_run", "gk_name"];
+
+/* pick the kind and the attempt, type the name, start */
+async function begin(page, P, name) {
+  await page.click('#joinKinds [data-jk="' + P.kind + '"]');
+  await page.click('#joinAtt [data-ja="' + P.attempt + '"]');
+  await page.fill("#joinName", name === undefined ? "Asha Rao" : name);
+  await page.click("#joinStart");
+}
+/* answer the questions from `from` on: the first `right` of the whole paper right, the rest wrong; `stopAt`: stop before that question */
+function answer(page, right, from, stopAt) {
+  return page.evaluate(([right, from, stopAt]) => {
+    const area = document.getElementById("joinQuiz"), qs = joinQs(joinPaper(joinRunGet().paper));
+    for (let i = from; i < (stopAt == null ? qs.length : stopAt); i++) {
+      area.querySelectorAll(".opt")[i < right ? qs[i].correct : (qs[i].correct + 1) % 4].click();
+      area.querySelector(".dqnext").click();
+    }
+  }, [right, from || 0, stopAt == null ? null : stopAt]);
+}
+const result = page => page.evaluate(() => {
+  const r = document.getElementById("joinResult"); if (!r) return null;
+  const tx = s => { const e = r.querySelector(s); return e ? e.textContent : ""; };
+  return { pass: r.dataset.pass, big: tx(".big"), pct: tx(".pct"), h3: tx("h3"), next: tx("#joinNextStep"), meta: tx("#joinMeta"), show: tx("#joinShow"),
+    rows: [...r.querySelectorAll(".arearow")].map(x => x.textContent), weak: r.querySelectorAll(".arearow.weak").length, miss: r.querySelectorAll(".missrow").length,
+    mine: r.querySelectorAll(".missmine").length, sentHidden: r.querySelector("#joinSent").hidden };
+});
+const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
+
+(async () => {
+  const t = suite("Joining assessments");
+
+  /* ── the data, read as a file ── */
+  const src = fs.readFileSync(path.join(ROOT, "joining.js"), "utf8");
+  const J = new Function("certCleanName", src + ";return {JOINING,joinNext,joinPassed,JOIN_SEND}")(s => s);
+  const D = J.JOINING, flat = p => p.sections.reduce((a, s) => a.concat(s.qs), []);
+  t.check(D.papers.map(p => p.id).join() === PAPERS.map(p => p.id).join(), "six papers: fresher first and second, experienced up to 1 year first and second, more than 1 year first and second", D.papers.map(p => p.id));
+  t.check(PAPERS.every((P, i) => flat(D.papers[i]).length === P.n && D.papers[i].kind === P.kind && D.papers[i].attempt === P.attempt), "question counts are 39, 39, 20, 20, 17 and 20, each paper under its kind and attempt", D.papers.map(p => flat(p).length));
+  t.check(D.papers[0].sections.map(s => s.name + ":" + s.qs.length).join("|") === SECTIONS.map(s => s.join(":")).join("|"), "the fresher first paper has its five sections", D.papers[0].sections.map(s => s.name + ":" + s.qs.length));
+  t.check(D.papers.slice(1).every(p => p.sections.length === 1 && p.sections[0].name === ""), "the other five papers have no sections");
+  const badQ = [];
+  D.papers.forEach(p => flat(p).forEach((q, i) => {
+    const ok = Array.isArray(q) && q.length === 3 && typeof q[0] === "string" && q[0].trim() && Array.isArray(q[1]) && q[1].length === 4 && q[1].every(o => typeof o === "string" && o.trim() && o === o.trim()) &&
+      new Set(q[1].map(o => o.replace(/\W+/g, "").toLowerCase())).size === 4 && Number.isInteger(q[2]) && q[2] >= 0 && q[2] <= 3 && !/^[A-D][.)]\s/.test(q[1][0]);
+    if (!ok) badQ.push(p.id + " " + (i + 1));
+  }));
+  t.check(!badQ.length, "every question has a question text, four different options with no letter in front, and one right answer", badQ);
+  t.check(new Set(D.papers.map(p => flat(p).map(q => q[0])).map(a => new Set(a).size === a.length)).has(false) === false, "no question is twice in one paper");
+  const keys = D.papers.map(p => flat(p).map(q => "ABCD"[q[2]]).join(""));
+  PAPERS.forEach((P, i) => t.check(keys[i] === P.key, P.id + ": the answer key is the checked one", keys[i]));
+  const all = D.papers.map(p => flat(p).map(q => q[0] + " " + q[1].join(" ")).join(" ")).join(" ");
+  t.check(!/\$94\?/.test(all) && !/Coinsurance: 20% of the remaining allowed amount/.test(all) && !/UB-04 has 80 fields/.test(all) && !/generally requires a PCP and referrals to specialists/.test(all),
+    "the questions waiting for the trainer's answer (two right options, or a key that looks wrong) are not in any paper");
+  t.check(/Current Procedural Terminology/.test(all) && !/Current Procedure Terminology/.test(all), "CPT is spelled out as Current Procedural Terminology");
+  const cob = flat(D.papers[3]).find(q => /COB stand for/.test(q[0])), ps = flat(D.papers[4]).find(q => /3 Ps/.test(q[0]));
+  t.check(cob && cob[1][cob[2]] === "Coordination of Benefits" && ps && ps[1][ps[2]] === "Patient, Provider, Payer", "COB and the 3 Ps are keyed the same way in every paper that asks them");
+  t.check(!/[\u2013\u2014\u2012\u2015]/.test(src) && !/onedrive/i.test(src) && !/@/.test(src) && !/https?:|www\./i.test(src) && !/[\w.]+@[\w.]+\.\w+/.test(src), "joining.js has no long dash, no banned word, no email or web address");
+  t.check(!/\b(password|secret|token|api[_-]?key)\b/i.test(src), "joining.js holds no secret");
+  t.check(D.pass === 80 && D.ver === 1 && J.JOIN_SEND === false, "the pass mark is 80% and nothing is sent to the script yet");
+  const nx = []; ["fresher", "exp1", "exp1p"].forEach(k => ["first", "second"].forEach(a => [true, false].forEach(p => { if (J.joinNext(k, a, p) !== nextFor(k, a, p)) nx.push([k, a, p]); })));
+  t.check(!nx.length && Object.keys(NEXT).length === 8, "the next step is the right sentence for all 12 outcomes (3 kinds, first or second, pass or fail)", nx);
+  t.check(J.joinPassed(32, 40) && !J.joinPassed(31, 40) && J.joinPassed(32, 39) && !J.joinPassed(31, 39) && J.joinPassed(16, 20) && !J.joinPassed(15, 20) && J.joinPassed(14, 17) && !J.joinPassed(13, 17) && J.joinPassed(18, 22) && !J.joinPassed(17, 22) && !J.joinPassed(0, 0),
+    "the pass rule is exact: 80% or more, with no rounding up (31 of 39 is 79.5%, not a pass)");
+  t.check(D.kinds.map(k => k.id).join() === "fresher,exp1,exp1p" && D.kinds[0].flow[0][0] === "Training" && D.kinds[1].flow[0][0] === "First assessment on joining" && D.kinds.every(k => k.flow.length === 2 && k.flow[1][0] === "Fail" && k.flow[1][1] === "Refresher training" && k.flow[1][2] === "Second assessment"),
+    "the flow: a fresher is trained first, an experienced joiner is assessed on joining, and a fail leads to refresher training and the second assessment");
+
+  /* ── wiring ── */
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8"), sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  t.check(/<script src="brahmastra-evsup\.js"><\/script>\s*<script src="joining\.js"><\/script>\s*<script>/.test(html), "joining.js is loaded right after brahmastra-evsup.js and before the main script");
+  t.check(/"\.\/brahmastra-evsup\.js", "\.\/joining\.js"/.test(sw), "joining.js is in the offline list of sw.js");
+  t.check(/"brahmastra-evsup\.js", "joining\.js"/.test(fs.readFileSync(path.join(ROOT, "tests", "speed.test.js"), "utf8")), "joining.js is counted by the speed test");
+  t.check(/^- `joining\.js` /m.test(fs.readFileSync(path.join(ROOT, "README.md"), "utf8")), "the README has a line for joining.js");
+  t.check(Buffer.byteLength(src) < 80 * 1024 && fs.statSync(path.join(ROOT, "index.html")).size < 614400, "joining.js is under 80 KB and index.html stays under 600 KB", [Buffer.byteLength(src), fs.statSync(path.join(ROOT, "index.html")).size]);
+  t.check(html.indexOf('id="joinBox"') > html.indexOf('id="certPanel"') && html.indexOf('id="joinBox"') < html.indexOf('id="certLock"') && !/joinBox[^\n]*pname/.test(html), "the box sits in the Certification tab, above the lock card");
+
+  /* ── the box, with Certification locked ── */
+  {
+    const A = await openApp(), page = A.page;
+    await tab(page, "certPanel");
+    const v = await page.evaluate(() => {
+      const vis = e => !!e && !e.hidden && e.getClientRects().length > 0, b = $("#joinBox"), l = $("#certLock");
+      return { box: vis(b), lock: vis(l), body: vis($("#certBody")), above: b.getBoundingClientRect().bottom <= l.getBoundingClientRect().top, tabs: $$(".navtab").length, tiles: $$("#joinKinds [data-jk]").map(x => x.dataset.jk).join(),
+        pick: $("#joinPick").hidden, band: $("#certPanel .band p").textContent, head: $("#joinBox summary").textContent, busy: certQuizBusy() };
+    });
+    t.check(v.box && v.above && v.lock && !v.body, "with no sign-in the Joining assessment box shows above the lock card, and Certification itself stays locked", v);
+    t.check(v.tabs === 9 && v.tiles === "fresher,exp1,exp1p" && v.pick && /New joiner\? Take your joining assessment in the first box below\. No OTP is needed\./.test(v.band) && /Joining assessment/.test(v.head), "still nine tabs; three kinds to choose from; the band points to the box", v);
+
+    await page.click('#joinKinds [data-jk="fresher"]');
+    let f = await page.evaluate(() => ({ flow: $$("#joinFlow .jflow").map(r => $$r("span", r).map(s => s.textContent).join(" > ")), note: $("#joinFlow .certnote").textContent, att: $$("#joinAtt [data-ja]").map(b => b.textContent), on: $('#joinKinds [data-jk="fresher"]').getAttribute("aria-pressed") }));
+    t.check(f.flow.join(" | ") === "Training > First assessment > Pass: next stage of training | Fail > Refresher training > Second assessment > Pass: next stage of training" && /no test on day one/.test(f.note) && f.on === "true", "a fresher sees their flow: training, first assessment, and after a fail refresher training and the second assessment", f);
+    t.check(f.att.join("|") === "First assessment (39 questions)|Second assessment, after refresher training (39 questions)", "the two assessments say how many questions they have", f.att);
+    await page.click("#joinStart");
+    t.check(await page.evaluate(() => !$("#joinErr").hidden && /Choose who you are and which assessment first/.test($("#joinErr").textContent) && !$$("#joinBox .opt").length), "Start with no assessment chosen: a plain message, no question");
+    await page.click('#joinAtt [data-ja="first"]'); await page.click("#joinStart");
+    t.check(await page.evaluate(() => !$("#joinErr").hidden && /Type your full name first/.test($("#joinErr").textContent) && !$$("#joinBox .opt").length && localStorage.getItem("gk_join_run") === null), "Start with no name: a plain message, no question, nothing saved");
+    await page.click('#joinKinds [data-jk="exp1"]');
+    f = await page.evaluate(() => ({ flow: $$("#joinFlow .jflow").map(r => $$r("span", r).map(s => s.textContent).join(" > ")), att: $$("#joinAtt [data-ja]").map(b => b.textContent) }));
+    t.check(f.flow.join(" | ") === "First assessment on joining > Pass: project training starts | Fail > Refresher training > Second assessment > Pass: project training starts" && /\(20 questions\)/.test(f.att[0]) && /\(17 questions\)/.test(f.att[1]), "an experienced joiner sees their flow: first assessment on joining, then project training or refresher training", f);
+
+    /* a name with HTML in it */
+    await page.click('#joinKinds [data-jk="fresher"]'); await page.click('#joinAtt [data-ja="first"]');
+    await page.fill("#joinName", '<img src=x onerror="window.__x=1"> Asha   Rao <b>'); await page.click("#joinStart"); await page.waitForTimeout(100);
+    const who = await page.evaluate(() => ({ who: $("#joinWho").textContent, img: $$("#joinBox img").length, x: window.__x, name: JSON.parse(localStorage.getItem("gk_join_run")).name }));
+    t.check(who.img === 0 && !who.x && who.name === certCleanNameNode(who.name) && !/[<>="]/.test(who.name) && who.who.indexOf(who.name) === 0, "a name with HTML in it is cleaned and nothing is injected", who);
+
+    /* the first question: quiet, in source order, changeable */
+    const q1 = await page.evaluate(() => {
+      const a = $("#joinQuiz"), o = () => $$r(".opt", a), p = joinPaper("fresher-first");
+      const before = { meta: $$r(".qmeta span", a).map(x => x.textContent), text: a.querySelector(".qtext").textContent, opts: o().map(x => x.textContent), next: a.querySelector(".dqnext").style.display, stop: !!a.querySelector(".dqstop") };
+      o()[1].click();
+      const one = { sel: o().map(x => x.classList.contains("sel")), right: a.querySelectorAll(".opt.right,.opt.wrong").length, fb: a.querySelector(".dqfb").innerHTML, score: !!a.querySelector(".score"), dis: o().some(x => x.disabled), next: a.querySelector(".dqnext").style.display, label: a.querySelector(".dqnext").textContent };
+      o()[3].click();
+      const two = { sel: o().map(x => x.classList.contains("sel")), pressed: o().map(x => x.getAttribute("aria-pressed")), saved: JSON.parse(localStorage.getItem("gk_join_run")).picks.length };
+      return { before, one, two, data: p.sections[0].qs[0], busy: certQuizBusy(), bodyHidden: $("#joinBody").hidden };
+    });
+    t.check(q1.before.meta.join("|") === "Question 1 of 39|RCM Fundamentals" && q1.before.text === q1.data[0] && q1.before.opts.join("|") === q1.data[1].map((o, i) => "ABCD"[i] + o).join("|") && q1.before.next === "none" && !q1.before.stop && q1.bodyHidden,
+      "the first question: Question 1 of 39, the section as its label, the options in the order of the paper, no Next before a pick, no Close button", q1.before);
+    t.check(q1.one.sel.join() === "false,true,false,false" && q1.one.right === 0 && q1.one.fb === "" && !q1.one.score && !q1.one.dis && q1.one.next === "" && q1.one.label === "Next question", "after a pick: no right or wrong shown, no explanation, no running score", q1.one);
+    t.check(q1.two.sel.join() === "false,false,false,true" && q1.two.pressed.join() === "false,false,false,true" && q1.two.saved === 0, "the pick can be changed until Next is pressed, and only Next saves it", q1.two);
+    t.check(q1.busy === false, "a joining paper on screen does not count as a certificate assessment in progress");
+
+    /* Lock now and the idle lock leave the joining attempt alone */
+    await page.evaluate(() => { certLockNow(); });
+    await page.waitForTimeout(150);
+    const lk = await page.evaluate(() => ({ run: !!localStorage.getItem("gk_join_run"), opts: $$("#joinQuiz .opt").length, lock: !$("#certLock").hidden }));
+    t.check(lk.run && lk.opts === 4 && lk.lock, "Lock now leaves the joining assessment on screen and its saved answers in place", lk);
+
+    /* finish: D on question 1 (wrong), the rest right */
+    await page.click("#joinQuiz .dqnext");
+    const last = await page.evaluate(() => { const a = $("#joinQuiz"), qs = joinQs(joinPaper("fresher-first")); let lbl = "";
+      for (let i = 1; i < qs.length; i++) { a.querySelectorAll(".opt")[qs[i].correct].click(); lbl = a.querySelector(".dqnext").textContent; a.querySelector(".dqnext").click(); } return lbl; });
+    const r = await result(page);
+    t.check(last === "Finish and see the result" && r && r.pass === "1" && r.big === "38 / 39" && /97% correct · pass mark 80%/.test(r.pct) && r.h3 === "Passed" && r.miss === 1 && r.mine === 1, "one wrong of 39: 38 / 39, 97%, Passed, and the missed question is listed with the right answer", r);
+    t.check(r.rows.length === 5 && /^RCM Fundamentals4 \/ 5 · 80%/.test(r.rows[0]) && r.weak === 0 && r.sentHidden, "the score by section shows all five sections", r.rows);
+    t.check(A.calls.length === 0 && (await store(page, "gk_join_run")) === null, "nothing was sent to the script, and the attempt in progress is cleared at the end", A.calls);
+
+    /* print and copy */
+    await page.click("#joinPrint"); await page.waitForTimeout(120);
+    const pr = await page.evaluate(() => ({ n: window.__printed || 0, text: $("#printSheet").textContent, tables: $$("#printSheet table").length, sign: $$("#printSheet .certsign > div").map(x => x.textContent), copy: joinText(JOIN_REC), name: JOIN_REC.name }));
+    t.check(pr.n === 1 && pr.text.indexOf("Joining assessment result: " + pr.name) >= 0 && /Result: Passed/.test(pr.text) && pr.text.indexOf(NEXT["fresher first 1"]) >= 0 && pr.tables === 2 && pr.sign.join("|") === "Trainer signature|Candidate signature|Date", "Print: the sheet has the name, the result, the next step, the sections, the question to review and three signature lines", pr.text.slice(0, 300));
+    t.check(pr.copy.indexOf("Name: " + pr.name) >= 0 && /Score: 38 \/ 39 \(97%\), pass mark 80%/.test(pr.copy) && /Result: Passed/.test(pr.copy) && pr.copy.indexOf(NEXT["fresher first 1"]) >= 0 && /- Insurance Fundamentals: 11 \/ 11 \(100%\)/.test(pr.copy) && /1\. What does RCM stand for\? Right answer: Revenue Cycle Management/.test(pr.copy), "Copy as text holds the same facts", pr.copy);
+    await page.evaluate(() => { document.body.classList.remove("printing"); });
+
+    /* the result survives a reload */
+    await page.reload({ waitUntil: "load" }); await page.waitForTimeout(250); await tab(page, "certPanel");
+    const lb = await page.evaluate(() => ({ t: ($("#joinLast") || {}).textContent || "", used: $("#joinLast").classList.contains("used"), res: !!$("#joinResume") }));
+    t.check(/Last result on this device: .*Asha Rao.*, Fresher: first assessment, 38 \/ 39 \(97%\), Passed, \d{1,2} \w+ \d{4}/.test(lb.t) && !lb.used && !lb.res, "after a reload the box shows the last result on this device", lb);
+    await page.click("#joinLastShow");
+    const r2 = await result(page);
+    t.check(r2 && r2.big === "38 / 39" && r2.pass === "1" && r2.rows.length === 5 && r2.miss === 1 && r2.mine === 0 && r2.next === NEXT["fresher first 1"], "Show it draws the result again, with the question to review and its right answer", r2);
+    await page.click("#joinClose");
+    t.check(await page.evaluate(() => !$("#joinResult") && !$("#joinBody").hidden && !!$("#joinLast")), "Close goes back to the box, and the last result stays");
+    await page.click("#joinLastClear");
+    t.check((await store(page, "gk_join_last")) === null && await page.evaluate(() => !$("#joinLast")), "Remove it clears the last result from this device");
+    t.check(!A.errors.length && A.calls.length === 0, "no page error and no call to the script in the whole visit", A.errors.concat(A.calls.map(c => JSON.stringify(c))));
+    await A.browser.close();
+  }
+
+  /* ── every paper: a pass and a fail, with the right next step ── */
+  {
+    const A = await openApp(), page = A.page;
+    await tab(page, "certPanel");
+    const before = await page.evaluate(k => k.map(x => localStorage.getItem(x)), CERT_KEYS);
+    for (const P of PAPERS) {
+      for (const pass of [true, false]) {
+        const right = pass ? P.n : Math.ceil(P.n * 0.8) - 1;   // all right, or one short of the pass mark
+        await begin(page, P, pass ? "Asha Rao" : "Bala Iyer");
+        await answer(page, right);
+        const r = await result(page), pct = Math.round(right / P.n * 100);
+        t.check(r && r.pass === (pass ? "1" : "0") && r.big === right + " / " + P.n && r.pct.indexOf(pct + "% correct") === 0 && r.h3 === (pass ? "Passed" : "Not passed") && r.next === nextFor(P.kind, P.attempt, pass) &&
+          r.meta.indexOf("Name: " + (pass ? "Asha Rao" : "Bala Iyer")) === 0 && /Finished: \d{1,2} \w+ \d{4}/.test(r.meta) && /Show this screen to your trainer/.test(r.show) && r.rows.length === (P.id === "fresher-first" ? 5 : 0) && r.miss === P.n - right,
+          P.id + ": " + right + " of " + P.n + " is " + (pass ? "a pass" : "a fail (one short of 80%)") + ", with the name, the date, the missed questions and the right next step", r);
+        if (pass) {   // one more: exactly at the pass mark
+          await page.click("#joinAgain"); await answer(page, Math.ceil(P.n * 0.8));
+          const e = await result(page);
+          t.check(e && e.pass === "1" && e.big === Math.ceil(P.n * 0.8) + " / " + P.n && e.meta.indexOf("Name: Asha Rao") === 0, P.id + ": Take this assessment again starts it afresh for the same person; " + Math.ceil(P.n * 0.8) + " of " + P.n + " is just a pass", e);
+        }
+        await page.click("#joinClose");
+      }
+    }
+    const after = await page.evaluate(k => k.map(x => localStorage.getItem(x)), CERT_KEYS);
+    t.check(JSON.stringify(before) === JSON.stringify(after) && after.every(x => x === null), "twelve full runs never create or change the certificate records, the certificate access, or the saved name", after);
+    const lastRec = JSON.parse(await store(page, "gk_join_last"));
+    t.check(lastRec && lastRec.paper === "exp1p-second" && lastRec.name === "Bala Iyer" && Object.keys(lastRec).sort().join() === "at,missed,n,name,paper,score,startedAt,ver", "only the last result is kept on the device: name, paper, score, missed question numbers and times", lastRec && Object.keys(lastRec));
+    t.check(A.calls.length === 0 && await page.evaluate(() => JOIN_SEND === false), "no call to the script in any run", A.calls.length);
+    t.check(!A.errors.length, "no page error in any run", A.errors);
+    await A.browser.close();
+  }
+
+  /* ── a refresh in the middle, discard, and two tabs ── */
+  {
+    const A = await openApp(), page = A.page;
+    await tab(page, "certPanel");
+    await begin(page, PAPERS[0], "Asha Rao");
+    await answer(page, 3, 0, 5);                                    // 5 answered: 3 right, 2 wrong
+    await page.evaluate(() => { $$("#joinQuiz .opt")[0].click(); });   // a pick on question 6, not confirmed with Next
+    await page.reload({ waitUntil: "load" }); await page.waitForTimeout(250); await tab(page, "certPanel");
+    const rs = await page.evaluate(() => ({ t: ($("#joinResume") || {}).textContent || "", opts: $$("#joinBox .opt").length }));
+    t.check(/Asha Rao: Fresher: first assessment is not finished \(5 of 39 answered\)/.test(rs.t) && rs.opts === 0, "after a refresh in the middle the box names the person and says 5 of 39 answered", rs);
+    await begin(page, PAPERS[2], "Bala Iyer");
+    t.check(await page.evaluate(() => /not finished on this device\. Resume it or discard it first/.test($("#joinErr").textContent) && !$$("#joinBox .opt").length), "a new assessment cannot start over an unfinished one: resume it or discard it first");
+    await page.click("#joinResumeGo");
+    const q6 = await page.evaluate(() => ({ meta: $("#joinQuiz .qmeta span").textContent, sel: $$("#joinQuiz .opt.sel").length, who: $("#joinWho").textContent }));
+    t.check(q6.meta === "Question 6 of 39" && q6.sel === 0 && /^Asha Rao/.test(q6.who), "Resume goes on from question 6, for the same person; the pick that was not confirmed is not kept", q6);
+
+    /* a second tab takes the attempt over */
+    const page2 = await A.context.newPage(); const err2 = []; page2.on("pageerror", e => err2.push(e.message));
+    await page2.goto(page.url(), { waitUntil: "load" }); await page2.waitForTimeout(250); await tab(page2, "certPanel");
+    await page2.click("#joinResumeGo");
+    await page.evaluate(() => { $$("#joinQuiz .opt")[0].click(); $("#joinQuiz .dqnext").click(); });
+    const gone = await page.evaluate(() => ({ t: $("#joinArea").textContent, opts: $$("#joinBox .opt").length, body: !$("#joinBody").hidden, picks: JSON.parse(localStorage.getItem("gk_join_run")).picks.length }));
+    t.check(/This assessment is now open in another tab\. Go on there\./.test(gone.t) && gone.opts === 0 && gone.body && gone.picks === 5, "two tabs: the tab that resumed last owns the attempt; the other one says so and saves nothing", gone);
+    await page.close();
+    await page2.evaluate(() => { const a = $("#joinQuiz"), qs = joinQs(joinPaper("fresher-first")); for (let i = 5; i < qs.length; i++) { a.querySelectorAll(".opt")[qs[i].correct].click(); a.querySelector(".dqnext").click(); } });
+    const fin = await result(page2);
+    t.check(fin && fin.big === "37 / 39" && fin.miss === 2 && fin.meta.indexOf("Name: Asha Rao") === 0, "the final score counts the answers given before the refresh (3 right and 2 wrong, then all right: 37 / 39)", fin);
+    await page2.click("#joinClose");
+
+    /* discard */
+    await begin(page2, PAPERS[3], "Bala Iyer"); await answer(page2, 2, 0, 2);
+    await page2.reload({ waitUntil: "load" }); await page2.waitForTimeout(250); await tab(page2, "certPanel");
+    page2.once("dialog", d => d.dismiss()); await page2.click("#joinDiscard");
+    const kept = await store(page2, "gk_join_run");
+    page2.once("dialog", d => d.accept()); await page2.click("#joinDiscard");
+    t.check(kept !== null && (await store(page2, "gk_join_run")) === null && await page2.evaluate(() => !$("#joinResume")), "Discard it asks first, then removes the unfinished assessment");
+    t.check(!A.errors.length && !err2.length && A.calls.length === 0, "no page error and no script call with a refresh, two tabs and a discard", A.errors.concat(err2));
+    await A.browser.close();
+  }
+
+  /* ── bad data in storage is ignored and removed ── */
+  {
+    const good = { id: "abcdef12", ver: 1, paper: "fresher-first", name: "Asha Rao", startedAt: 1, picks: [1, 0], tab: "t" };
+    const goodLast = { ver: 1, paper: "exp1-first", name: "Asha Rao", score: 18, n: 20, missed: [3, 7], startedAt: 1, at: 2 };
+    const bad = [["{broken", "{broken"], ["[]", "null"], ['"text"', "7"],
+      [Object.assign({}, good, { paper: "nope" }), Object.assign({}, goodLast, { paper: "nope" })],
+      [Object.assign({}, good, { picks: [9] }), Object.assign({}, goodLast, { score: 21 })],
+      [Object.assign({}, good, { picks: "11" }), Object.assign({}, goodLast, { missed: [3] })],
+      [Object.assign({}, good, { picks: new Array(40).fill(0) }), Object.assign({}, goodLast, { missed: [7, 3] })],
+      [Object.assign({}, good, { name: '<img src=x onerror="window.__x=1">' }), Object.assign({}, goodLast, { name: '<img src=x onerror="window.__x=1">' })],
+      [Object.assign({}, good, { ver: 2 }), Object.assign({}, goodLast, { n: 21 })],
+      [Object.assign({}, good, { id: "<b>" }), Object.assign({}, goodLast, { missed: [3, 99] })],
+      [Object.assign({}, good, { picks: [1.5] }), Object.assign({}, goodLast, { at: "now" })]];
+    const A = await openApp(), page = A.page, fails = [];
+    for (const [r, l] of bad) {
+      await page.evaluate(([r, l]) => { localStorage.setItem("gk_join_run", typeof r === "string" ? r : JSON.stringify(r)); localStorage.setItem("gk_join_last", typeof l === "string" ? l : JSON.stringify(l)); }, [r, l]);
+      await page.reload({ waitUntil: "load" }); await page.waitForTimeout(120);
+      const s = await page.evaluate(() => ({ run: localStorage.getItem("gk_join_run"), last: localStorage.getItem("gk_join_last"), bars: $$("#joinResume,#joinLast").length, img: $$("#joinBox img").length, x: window.__x, box: !$("#joinBox").hidden && $$("#joinKinds [data-jk]").length === 3 }));
+      if (s.run !== null || s.last !== null || s.bars || s.img || s.x || !s.box) fails.push([r, l, s]);
+    }
+    t.check(!fails.length, "broken or made-up stored data (bad JSON, wrong types, an unknown paper, a pick of 9, a name with HTML, a score over the total) is ignored and removed", fails);
+    await page.evaluate(([r, l]) => { localStorage.setItem("gk_join_run", JSON.stringify(r)); localStorage.setItem("gk_join_last", JSON.stringify(Object.assign(l, { pct: 100, passed: true, score: 2, missed: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17] }))); }, [good, goodLast]);
+    await page.reload({ waitUntil: "load" }); await page.waitForTimeout(150); await tab(page, "certPanel");
+    const ok = await page.evaluate(() => ({ res: ($("#joinResume") || {}).textContent || "", last: ($("#joinLast") || {}).textContent || "", used: !!$("#joinLast.used") }));
+    t.check(/2 of 39 answered/.test(ok.res) && /2 \/ 20 \(10%\), Not passed/.test(ok.last) && ok.used, "good stored data is shown; pass or fail is worked out again from the score, never taken from storage", ok);
+    t.check(!A.errors.length, "no page error with bad stored data", A.errors);
+    await A.browser.close();
+  }
+
+  /* ── the certificates work as before ── */
+  {
+    const A = await openCert(), page = A.page;
+    await showCert(page, "rcm");
+    const v = await page.evaluate(() => ({ box: !$("#joinBox").hidden && $("#joinBox").getClientRects().length > 0, body: !$("#certBody").hidden, lock: $("#certLock").hidden }));
+    t.check(v.box && v.body && v.lock, "signed in: the Certification page is open and the Joining assessment box is still the first box", v);
+    await begin(page, PAPERS[2], "Bala Iyer"); await answer(page, 0, 0, 3);
+    await page.fill("#certName", "Asha Rao"); await page.click(".certpane:not([hidden]) .cstart"); await page.waitForTimeout(200);
+    const c = await page.evaluate(() => { const a = $(".certpane:not([hidden]) .carea"); a.querySelector(".opt").click();
+      return { marked: a.querySelectorAll(".opt.right,.opt.wrong").length, sel: a.querySelectorAll(".opt.sel").length, score: (a.querySelector(".score") || {}).textContent, next: a.querySelector(".dqnext").textContent, busy: certQuizBusy(), join: $$("#joinQuiz .opt").length, jq: $("#joinQuiz .qmeta span").textContent }; });
+    t.check(c.marked >= 1 && c.sel === 0 && /^Score: [01] \/ 1$/.test(c.score) && c.busy === true, "a certificate assessment still shows right or wrong and the running score after each answer", c);
+    t.check(c.join === 4 && c.jq === "Question 4 of 20", "a joining paper and a certificate assessment on the same page do not disturb each other", c);
+    const run = await store(page, "gk_join_run");
+    await page.evaluate(() => { certLockNow(); }); await page.waitForTimeout(150);
+    t.check(run !== null && (await store(page, "gk_join_run")) === run && (await store(page, "gk_cert_access")) === null && await page.evaluate(() => $$("#joinQuiz .opt").length === 4 && !$("#certLock").hidden), "Lock now locks Certification and leaves the joining attempt as it was");
+    t.check(!A.errors.length, "no page error with a certificate and a joining paper together", A.errors);
+    await A.browser.close();
+  }
+
+  /* ── phone width ── */
+  {
+    const A = await openApp({ context: { viewport: { width: 360, height: 740 } } }), page = A.page;
+    await tab(page, "certPanel");
+    await page.click('#joinKinds [data-jk="exp1p"]'); await page.click('#joinAtt [data-ja="second"]');
+    const m = await page.evaluate(() => { const b = $("#joinBox"), tops = $$("#joinKinds .certtile").map(x => Math.round(x.getBoundingClientRect().top));
+      return { over: b.scrollWidth - b.clientWidth, page: document.documentElement.scrollWidth - innerWidth, rows: new Set(tops).size, right: Math.max.apply(null, $$("#joinBox *").map(x => x.getBoundingClientRect().right)), w: innerWidth }; });
+    t.check(m.over <= 0 && m.page <= 0 && m.rows >= 2 && m.right <= m.w, "on a 360 px phone the box has no sideways scroll and the three tiles wrap", m);
+    await page.fill("#joinName", "Asha Rao"); await page.click("#joinStart"); await page.waitForTimeout(100);
+    const amt = await page.evaluate(() => { const a = $("#joinQuiz"), qs = joinQs(joinPaper("exp1p-second")); let n = 0;
+      while (!/<br>/.test(qs[n].q)) { a.querySelectorAll(".opt")[0].click(); a.querySelector(".dqnext").click(); n++; }
+      return { br: a.querySelectorAll(".qtext br").length, over: document.documentElement.scrollWidth - innerWidth, text: a.querySelector(".qtext").innerText }; });
+    t.check(amt.br >= 1 && amt.over <= 0 && /\n/.test(amt.text), "a question with several lines is shown with its line breaks, with no sideways scroll", amt);
+    t.check(!A.errors.length, "no page error at phone width", A.errors);
+    await A.browser.close();
+  }
+
+  t.done();
+})().catch(e => { console.error(e); process.exit(1); });
+
+/* the page's name cleaner, as the test expects it to behave for a plain name: letters, digits, spaces and . ' - only, single spaces */
+function certCleanNameNode(s) { return String(s).replace(/[^\p{L}\p{M}\p{N} .'’-]+/gu, " ").replace(/\s+/g, " ").trim(); }
