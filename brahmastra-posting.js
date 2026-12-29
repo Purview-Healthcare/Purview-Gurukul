@@ -9,9 +9,10 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 28 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 29 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D9="2026-12-28"; /* lessons last changed on 28 December 2026 */
 const D8="2026-12-27"; /* lessons last changed on 27 December 2026 */
 const D3="2026-12-22"; /* lessons last changed on 22 December 2026 */
 const D4="2026-12-23"; /* lessons last changed on 23 December 2026 */
@@ -136,7 +137,7 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
   ],
   remember:"Your bar: Payment posting, My performance, My tasks, My work, My quality, My clients, Files, To do (the bell: tasks, reminders, notifications; Delete with Undo on your own tasks), Ask a doubt (your team lead, never a manager) (Workflow is the side tab above Feedback; My note, under it, is your own sticky note that saves by itself). No SAAG, no Needs attention, no Escalation tracker, no ledger decisions, no audit, no hold. Person and backups 1 and 2: whole queue, assign, close. Amounts tick: person and backup 1.",
   source:S("app/app.jsx (navFor), worker.js (DESK_NOT, can_hold, ledgerSupervisorOk) and docs/rules/01, 02 (To do, Ask a doubt), 04, 05, 06, 07 (My note) and 10")},
- {id:"bra-post-queue",title:"The desk list: cards, TAT, filters and holds",upd:D,
+ {id:"bra-post-queue",title:"The desk list: cards, TAT, filters and holds",upd:D9,
   keywords:["desk list","open card","past tat","on hold","done 30 days","within tat","waiting on client","tat tag","under 4 hours left","assigned to me","assistance from ar","desk filters","sent to the desk","download csv desk","bulk choices","assign all to","can't close yet","08:30 reminder","client box","hide claims waiting on the client"],
   line:"Payment posting › Desk (the desk list; the other board is Ledger) shows the claims AR sent you. Each has the client's Posting TAT in working hours (24 to start; Saturday, Sunday and Shastra holidays not counted). Work Past TAT first, then the ones marked 'under 4 hours left'.",
   body:[
@@ -166,7 +167,7 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
   ],
   remember:"Need to Post / Posting Correction = your desk. With EOB: post from the file. Without EOB: the amounts are filled in; check every one. No notes or no EOB: back to AR within the hour.",
   source:S("docs/rules/04 and 09-biller-day-claim-reports.md (Claim Paid With / Without EOB), app/app.jsx")},
- {id:"bra-post-complete",title:"Completed: the form, the amounts check and the outcome",upd:D,
+ {id:"bra-post-complete",title:"Completed: the form, the amounts check and the outcome",upd:D9,
   keywords:["completed form","posted date","check eft number","payment type","allowed paid","patient responsibility","amounts check","send to supervisor review","supervisor review amounts","balance after posting","balance left reason","next action","no action needed","claim already posted","credit overpayment","post it again","negative payment","attach proof","insert a template","i checked the amounts","mark completed grey","patient part stays on the balance"],
   line:"Post the payment from the EOB or ERA, then press Completed. Posted date (not in the future) and Check / EFT number are needed. Allowed must equal Paid + Patient responsibility, to the cent.",
   body:[
@@ -199,7 +200,7 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
   source:S("docs/rules/04 (Desk choices, Sent back to AR, EV, After Posting closes a claim) and 09, app/app.jsx (AR_REASONS_UI, CLIENT_REASONS_UI)")}
 ]},
 {id:"bra-post-c",short:"Brahmastra Posting ledger",title:"The Posting ledger",blurb:"Typing the month's ledger, the Next step, the closing checks, the EOB folder, Test mode, Supervisor review and rows given to you.",lessons:[
- {id:"bra-post-ledger",title:"Typing the Posting ledger",upd:D,
+ {id:"bra-post-ledger",title:"Typing the Posting ledger",upd:D9,
   keywords:["posting ledger","open ledger","ledger sheet","next step","posted - closed","posted - balance left","need ar assistance","need client assistance","denial","poster to check","credit / overpayment","closing checks","kept open","locked columns","row id","emp id","posted by","payment type","charge back","eob folder","claim # in the file name","from ar to work","ar to review and close","category","ar posting","regular posting","assigned rows","going into the sheet"],
   line:"Each client has one Posting ledger a month (all locations), a sheet in the cloud. Open it from the Ledger board (📒 Ledger › Open ledger) and type one row per line, using the dropdowns.",
   body:[
@@ -215,7 +216,7 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
   ],
   remember:"One ledger a client a month. Dropdowns, your own Emp ID (assigned rows get it by themselves). Category: AR posting or Regular posting, locked. Posted - closed must balance to $0.00; sums-only problems go to Supervisor review, any other failed check is Kept open. The ledger never closes an AR claim. Never type in purple, Supervisor or Balance left columns. Denial EOB: EOB folder, Claim # in the file name.",
   source:S("docs/rules/04 (Ledgers, closing checks, Supervisor review, Locked columns, Ledger page and AR, EOB folder), 07 and 09, worker.js (LEDGER_LAYOUT, LEDGER_LISTS, LEDGER_CALC, ledgerJudge)")},
- {id:"bra-post-board",title:"Sync, Test mode, Supervisor review and rows given to you",upd:D,
+ {id:"bra-post-board",title:"Sync, Test mode, Supervisor review and rows given to you",upd:D9,
   keywords:["ledger board","sync now","brahmastra result","problem column","test mode","live ledger","supervisor review","as the poster said","send to ar","send to client","close no help needed","needs fixing","assigned to me","done","fix by","comes back","return to poster","no error","eob missing","to check list","line history","ledger cards","breakdown","client list","supervisor decision","not decided yet","ledger filters","late to fix","show rows deleted in excel"],
   line:"Brahmastra reads the ledger every 2 minutes, or on Sync now. Read the Brahmastra result and Problem of each row, and fix Kept open rows in the sheet.",
   body:[
@@ -245,7 +246,7 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
   ],
   remember:"Check-wise audit, 20 categories. Line = 100% minus weights; any fatal = 0%; FYI = nothing. Quality = average line score, pass 98%. Wrong audit: rebut within 48 working hours, before Fixed it. Right audit: fix the ledger, then Fixed it.",
   source:S("docs/rules/07 (The posting audit, check-wise), worker.js (PQA_CATS, pqa.fixed, pqa.rebut)")},
- {id:"bra-post-perf",title:"My performance, targets, the Posting Stack, feedback and tasks",upd:D,
+ {id:"bra-post-perf",title:"My performance, targets, the Posting Stack, feedback and tasks",upd:D9,
   keywords:["my performance","dollar target","$ a day","$ posted","attainment","own target","usual target","target for the day","target comment","my week","posting stack","my posting stack","productivity","stack out of 35","team task","my tasks","update task","need help from team lead","end of day","my feedback","i have read this","weekly review","daily feedback","weekly email stack","month so far","not available"],
   line:"Posting works to a $ a day target per person: your usual target and, on some days, a day's target, set by your team lead on Manage › Team with a comment. My performance shows your $ posted against it, and the Posting Stack counts the Paid on ledger rows with your Emp ID.",
   body:[

@@ -588,7 +588,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   const dayTabText242 = Object.values(L242).join(" ") + r242.allText;
   t.check(!/Team tasks and Day summary|Team tasks, Day summary|Day summary and From ledger are tabs|\*\*Day summary\*\*: how the day went|Team tasks and Day summary tabs/.test(dayTabText242)
     && ["bra-ps-day", "bra-ss-day"].every(id => /no Day summary tab \(page 2\.273\.0\)/.test(L242[id]) && /Preview the email on the client card/.test(L242[id]))
-    && /no Day summary tab since page 2\.273\.0/.test(r242.allText.match(/Know the Needs attention layout[^]*?Download CSV on every list\./)[0])
+    && /no Day summary tab since page 2\.273\.0/.test(r242.allText.match(/Know the Needs attention layout[^]*?Download CSV on every list[.;]/)[0])
     && /From ledger is a tab here; no Day summary tab/.test(L242["bra-needs"]),
     "lead tracks (posting and submission too): Needs attention has no Day summary tab in any lesson, skill or question; the lead is told to read the email or Preview the email (page 2.273.0)");
   t.check(/To do \(the bell, page 2\.263\.0\), Ask a doubt and Manage ▾/.test(r242.L["bra-ps-day"]) && !/\(the bell, page 2\.263\.0\) and Manage/.test(dayTabText242),
@@ -629,7 +629,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && r244.up.by === "Gurukul" && !/—/.test(r244.up.title + r244.up.summary) && !/onedrive/i.test(r244.up.summary)
     && changed244.every(id => r244.up.lessons.includes(id) && updIn(r244.S[id], "2026-12-28", r244.ver))
     && Object.keys(r244.upd).filter(id => r244.upd[id] === "2026-12-28").every(id => r244.up.lessons.includes(id))
-    && ["bra-tl-day", "bra-entry", "bra-routing", "bra-raci"].every(id => r244.upd[id] < "2026-12-28"),
+    && ["bra-tl-day", "bra-followup", "bra-routing", "bra-raci"].every(id => r244.upd[id] < "2026-12-28"),
     "the module follows Brahmastra 2.244.0 (page 2.290.0), dated 28 December 2026, with one Gurukul update naming every changed topic; unchanged topics keep their date", r244.ver);
   t.check(/Your stack in the weekly email \(2\.244\.0\)/.test(L244["bra-mystack"]) && /this week and the month so far/.test(L244["bra-mystack"]) && /\*\*Not available\*\* \(PKT too\) counts 0/.test(L244["bra-mystack"]) && /month of its Thursday/.test(L244["bra-mystack"])
     && /weekly review email \(2\.244\.0\)/.test(K244["AR-EOD-05"].canDo) && has244(K244["AR-EOD-05"], /^In your weekly review email/) && has244(K244["AR-EOD-04"], /Not available counts 0/)
@@ -940,6 +940,87 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(r.version && /^\d+\.\d+\.\d+$/.test(r.version.server) && /^\d{4}-\d{2}-\d{2}$/.test(r.version.date) && r.updates >= 1, "BRAHMASTRA_VERSION names the source version and date, and there is an updates list", r.version);
   t.check(r.defs.length === 8 && r.defs.every(d => d.n === 30), "eight Brahmastra assessments (bra:ar, bra:sup, bra:posting, bra:postsup, bra:submission, bra:subsup, bra:ev, bra:evsup), each a round of 30 drawn from its bank", r.defs);
 
+  /* 2.245.0 to 2.248.0 (page 2.291.0 to 2.295.0, read 29 December 2026): one test per changed fact, AR user and AR supervisor.
+     Received date on Needs attention, EV Expected on the DOW days, the Dates box on the EV audit, the EV page's Client and Date,
+     downloads and removed claim files in the Audit trail, Sign out ends the file sign-in. */
+  const r248 = await page.evaluate(() => {
+    const L = {}, S = {}, upd = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { L[l.id] = [l.title, l.line, l.remember].concat(l.body || [], l.tips || [], JSON.stringify(l.compare || ""), l.keywords || []).join(" "); S[l.id] = l.source + " " + l.upd; upd[l.id] = l.upd; })));
+    const Q = BRAHMASTRA_QUIZ, comp = id => BRAHMASTRA_COMPETENCIES.find(c => c.id === id) || {};
+    const K = {}; ["AR-ACC-04", "AR-ACC-13", "AR-WRK-05", "SUP-MF-01", "SUP-MF-14", "SUP-NA-01", "SUP-AU-11", "SUP-RS-12", "SUP-IA-01"].forEach(id => {
+      K[id] = { track: comp(id).track, crit: !!comp(id).critical, l: comp(id).l || [], canDo: comp(id).canDo || "", qs: Q.filter(q => q.comp === id && !q.scen).map(q => ({ q: q.q, correct: q.correct, wrongs: q.wrongs, whyNot: q.whyNot || [], ex: q.ex || "", l: q.l, s: q.s })) }; });
+    const all = BRAHMASTRA_UPDATES.filter(u => u.date === "2026-12-29");
+    return { ver: BRAHMASTRA_VERSION, n29: all.length, first: BRAHMASTRA_UPDATES[0].date, up: all[0] || {}, L, S, upd, K };
+  });
+  const L248 = r248.L, K248 = r248.K;
+  const q248 = (id, re) => K248[id].qs.find(q => re.test(q.q)) || { q: "", correct: "", wrongs: [], whyNot: [], ex: "" };
+  const full248 = q => q.wrongs.length === 3 && q.whyNot.length === 3 && !!q.ex;
+  const changed248 = ["bra-signin", "bra-screens", "bra-entry", "bra-roles", "bra-team", "bra-needs", "bra-stack", "bra-audit-tl", "bra-upload"];
+  t.check(r248.ver.server === "2.248.0" && r248.ver.page === "2.295.0" && r248.ver.date === "2026-12-29" && verLabel(r248.ver)
+    && r248.n29 === 1 && r248.first === "2026-12-29" && r248.up.by === "Gurukul" && /2\.245\.0 to 2\.248\.0, page 2\.291\.0 to 2\.295\.0/.test(r248.up.title) && !/—/.test(r248.up.title + r248.up.summary) && !/onedrive/i.test(r248.up.title + r248.up.summary)
+    && changed248.every(id => r248.up.lessons.includes(id) && r248.upd[id] === "2026-12-29" && verLine(r248.ver, r248.S[id]))
+    && Object.keys(r248.upd).filter(id => r248.upd[id] === "2026-12-29").every(id => r248.up.lessons.includes(id))
+    && Object.keys(r248.S).every(id => verLine(r248.ver, r248.S[id]))
+    && ["bra-biller-role", "bra-myday", "bra-recheck", "bra-stuck", "bra-mystack", "bra-sla"].every(id => r248.upd[id] === "2026-12-28"),
+    "the module follows Brahmastra 2.248.0 (page 2.295.0), dated 29 December 2026, with one Gurukul update naming every changed topic; topics not changed keep 28 December", r248.ver);
+  t.check(/Received date narrows|Received date box/.test(r248.up.summary) && /days worked \(DOW\)/.test(r248.up.summary) && /Dates box/.test(r248.up.summary) && /Audit trail/.test(r248.up.summary) && /file sign-in for the client's folder/.test(r248.up.summary),
+    "the 29 December update tells team leads and users what changed: Received date, EV targets on the days worked, the Dates box, downloads in the Audit trail, the file sign-in");
+  /* Needs attention: Received date (page 2.294.0) */
+  const na1 = q248("SUP-NA-01", /Nothing received on these dates/), na2 = q248("SUP-NA-01", /sent back to AR last week only/);
+  t.check(/\*\*Received date \(page 2\.294\.0\)\.\*\*/.test(L248["bra-needs"]) && /Flagged by billers, every Sent back list and Client requests have a \*\*Received date\*\* box/.test(L248["bra-needs"])
+    && /Any date \(it opens on this and shows all\), Today, Yesterday, This week, Last week, This month, Custom/.test(L248["bra-needs"]) && /they start as the last 7 days; a day after today cannot be picked/.test(L248["bra-needs"]) && /India dates/.test(L248["bra-needs"]),
+    "AR supervisor: Needs attention has a Received date box on Flagged by billers, Sent back and Client requests, with its seven choices in order and Custom's two date boxes (page 2.294.0)");
+  t.check(/The pick stays when you move from list to list/.test(L248["bra-needs"]) && /The counts on the left do not follow it/.test(L248["bra-needs"]) && /Flagged by billers shows N of M/.test(L248["bra-needs"]) && /Download CSV gives only the rows shown/.test(L248["bra-needs"])
+    && /Nothing received on these dates\. Pick Any date to see all\./.test(L248["bra-needs"]) && /set it back to Any date/.test(L248["bra-needs"]) && /received date/.test(L248["bra-needs"]),
+    "AR supervisor: the Received date pick stays from list to list, the left counts do not follow it, the CSV has the rows shown, and the empty text says Pick Any date to see all");
+  t.check(K248["SUP-NA-01"].crit && /Received date box on Flagged by billers, Sent back and Client requests/.test(K248["SUP-NA-01"].canDo) && /Any date/.test(na1.correct) && full248(na1) && /Received date to Last week, then Download CSV/.test(na2.correct) && full248(na2) && na1.l === "bra-needs" && na2.s === "Needs attention",
+    "Received date is in the Needs attention layout skill and asked twice as a work moment (an empty list with 7 on the left; a file of last week's sent back claims)", K248["SUP-NA-01"].canDo);
+  /* EV Expected counts on the DOW days (2.248.0) */
+  const rs12 = q248("SUP-RS-12", /16 days present, but the EV sheets show work on only 4 days/);
+  t.check(/\*\*EV is different \(2\.248\.0\)\.\*\*/.test(L248["bra-team"]) && /Expected counts only the DOW days: the days with work on the EV sheets \(a half day in Shastra counts half\)/.test(L248["bra-team"]) && /25 a day on 4 DOW days is 100 expected/.test(L248["bra-team"])
+    && /\*\*N days worked\*\*, not N days present/.test(L248["bra-team"]) && /N% of target · N days worked/.test(L248["bra-team"]) && /AR, Payment posting and Submission still use the days present/.test(L248["bra-team"]) && /Locked months do not change/.test(L248["bra-team"]),
+    "AR supervisor: on Manage › Team an EV verifier's Expected counts the DOW days (25 a day on 4 DOW days is 100), shown as N days worked; the other desks keep the days present (2.248.0)");
+  t.check(/\*\*EV on the stack \(2\.248\.0\)\.\*\*/.test(L248["bra-stack"]) && /Counted from the EV sheets, against the daily target for the days worked \(DOW\)/.test(L248["bra-stack"]) && /The Present days column still shows the days present from Shastra/.test(L248["bra-stack"])
+    && /shows Expected 0 and no percent/.test(L248["bra-stack"]) && /Heads up reads EV people the same way/.test(L248["bra-stack"]) && /for an EV verifier, on the days worked \(DOW\)/.test(L248["bra-stack"]),
+    "AR supervisor: the stack reads an EV verifier against the days worked (DOW), with the row's hint, Present days still from Shastra, Expected 0 with no counted work, and Heads up the same");
+  t.check(/for an EV verifier it counts only the DOW days, the days with work on the EV sheets \(2\.248\.0\)/.test(K248["SUP-RS-12"].canDo) && /^100: for EV, Expected is the daily target for the days worked \(DOW\)/.test(rs12.correct) && rs12.wrongs.some(w => /^400/.test(w)) && full248(rs12)
+    && K248["SUP-RS-12"].qs.some(q => /Expected is 500 \(300 \+ 200\)/.test(q.correct)),
+    "the Expected skill names the EV rule and asks it (25 a day, 16 days present, 4 DOW days = 100, not 400); the AR biller question on days present stays", K248["SUP-RS-12"].canDo);
+  /* the EV audit's Dates box and the EV page (page 2.291.0, 2.292.0) */
+  const au11 = q248("SUP-AU-11", /you pick Week wise for last week/);
+  t.check(/One row per dental EV verifier for the dates picked/.test(L248["bra-audit-tl"]) && /Filters: client, \*\*Dates\*\* \(Day wise, Week wise, Month wise or From and to dates; it opens on Month wise\), team lead, show, search/.test(L248["bra-audit-tl"]) && !/client, month, team lead/.test(L248["bra-audit-tl"])
+    && /Red rows show only with Month wise/.test(L248["bra-audit-tl"]) && /No audit dated on these dates in grey/.test(L248["bra-audit-tl"]) && /the card reads No audit on the dates/.test(L248["bra-audit-tl"]),
+    "AR supervisor: the EV audit has a Dates box (Day wise, Week wise, Month wise, From and to dates); red QA not done rows show only with Month wise, other dates say No audit dated on these dates (page 2.291.0)");
+  t.check(/Dates box: Day wise, Week wise, Month wise, From and to dates/.test(K248["SUP-AU-11"].canDo) && /with other dates no row is red/.test(K248["SUP-AU-11"].canDo) && /^Pick Month wise in the Dates box/.test(au11.correct) && full248(au11)
+    && K248["SUP-AU-11"].qs.every(q => !/QA for the month[.?]/.test(q.q + " " + q.ex)) && K248["SUP-AU-11"].qs.some(q => /red rows show with Month wise/.test(q.ex)) && K248["SUP-AU-11"].qs.some(q => /for a month, a week or a day\?/.test(q.q)),
+    "the EV audit skill names the Dates box and asks the grey No audit line (pick Month wise); no answer still says the audit is for the month only", K248["SUP-AU-11"].canDo);
+  const mf01 = q248("SUP-MF-01", /see what waits on you/);
+  t.check(/only \*\*Client\*\* and \*\*Date\*\* on top \(Day wise, Week wise, Month wise, From and to dates\)/.test(L248["bra-roles"]) && /The red line shows only when the dates picked are in this month/.test(L248["bra-roles"]) && /Production is two tables only, Verifier performance and Production breakdown/.test(L248["bra-roles"])
+    && /The EV stack rank is not on this page: read it in Reports › People - Stack Rank/.test(L248["bra-roles"]) && /while the dates picked are in this month/.test(K248["SUP-MF-01"].canDo)
+    && mf01.whyNot.some(w => /as long as the dates picked are in this month/.test(w)) && /set the Date box back to this month/.test(mf01.ex),
+    "AR supervisor: the EV page has Client and Date on top, two tables on Production, no stack rank card, and the red Needs attention line only while the dates picked are in this month (page 2.291.0)");
+  /* downloads and removed claim files in the Audit trail (2.247.0) */
+  const mf14 = q248("SUP-MF-14", /who took a copy of its claims list/), acc13 = q248("AR-ACC-13", /download My allocations as CSV/), wrk05 = q248("AR-WRK-05", /another patient's EOB to a claim by mistake/);
+  t.check(/\*\*Downloads and removed files are in the Audit trail \(2\.247\.0\)\.\*\*/.test(L248["bra-roles"]) && /Downloaded a file, with who, when, the file's name, how many rows and which client/.test(L248["bra-roles"]) && /never keeps what is inside the file/.test(L248["bra-roles"])
+    && /Removed a claim file, with the claim number, never the file's name/.test(L248["bra-roles"]) && /Print \/ PDF and files made inside Third Eye and Drishti are not recorded/.test(L248["bra-roles"]) && /its filter has \*\*Downloads\*\* and \*\*Claim files removed\*\*/.test(L248["bra-roles"])
+    && /every CSV or Excel download and every file removed from a claim is in it/.test(L248["bra-roles"]),
+    "AR supervisor: every CSV or Excel download and every file removed from a claim is a line in the Audit trail (never the contents or the file's name), read by the admin and the VP with the Downloads and Claim files removed filters (2.247.0)");
+  t.check(K248["SUP-MF-14"].track === "sup" && !K248["SUP-MF-14"].crit && K248["SUP-MF-14"].l.includes("bra-roles") && /Downloads and Claim files removed filters/.test(K248["SUP-MF-14"].canDo) && /^Ask the admin or the VP to open Manage › Audit trail and pick Downloads/.test(mf14.correct) && full248(mf14) && mf14.s === "Morning floor",
+    "the Audit trail's downloads are a new team lead skill (SUP-MF-14) with a work-moment question", K248["SUP-MF-14"].canDo);
+  t.check(/Every CSV or Excel file you download from Brahmastra is recorded \(2\.247\.0\): your name, the time, the file's name, how many rows and the client/.test(L248["bra-screens"]) && /What is inside the file is not recorded/.test(L248["bra-screens"])
+    && /know every CSV or Excel download is recorded with your name/.test(K248["AR-ACC-13"].canDo) && /^Do not send it/.test(acc13.correct) && /the download is recorded under your name/.test(acc13.correct) && full248(acc13) && acc13.l === "bra-screens",
+    "AR user: every CSV or Excel download is recorded with your name, the file's name, the rows and the client, taught under patient data and asked (2.247.0)");
+  t.check(/\*\*Wrong file attached\.\*\* You can remove a file you attached within 24 hours\. After that only a team lead can/.test(L248["bra-entry"]) && /A file on a claim Posting closed cannot be removed/.test(L248["bra-entry"]) && /Each removal is recorded with your name and the claim number \(2\.247\.0\), never the file's name/.test(L248["bra-entry"])
+    && /remove a wrong file you attached within 24 hours/.test(K248["AR-WRK-05"].canDo) && /^Remove the file from the claim yourself/.test(wrk05.correct) && /removal is recorded/.test(wrk05.correct) && full248(wrk05),
+    "AR user: a wrong file can be removed by the person who attached it within 24 hours (then a team lead; never on a claim Posting closed), and the removal is recorded with the claim number (2.247.0)");
+  /* Sign out ends the file sign-in (page 2.293.0) */
+  const acc04 = q248("AR-ACC-04", /share a computer with the next shift/), ia01 = q248("SUP-IA-01", /asks you to sign in to the folder once more/);
+  t.check(/\*\*Sign out on a shared computer \(page 2\.293\.0\)\.\*\* Sign out also ends the file sign-in for the client's folder in that browser/.test(L248["bra-signin"]) && /So does the 30-minute sign-out/.test(L248["bra-signin"]) && /Closing the tab without Sign out does not do this/.test(L248["bra-signin"])
+    && /also end the file sign-in for the client's folder in that browser, closing the tab does not/.test(K248["AR-ACC-04"].canDo) && /^Press Sign out/.test(acc04.correct) && acc04.whyNot.some(w => /Closing the tab without Sign out does not forget the file sign-in/.test(w)) && full248(acc04) && acc04.l === "bra-signin",
+    "AR user: Sign out and the 30-minute sign-out also end the file sign-in for the client's folder in that browser; closing the tab does not (page 2.293.0)");
+  t.check(/the cloud folder asks you to sign in again \(page 2\.293\.0\)/.test(L248["bra-upload"]) && /the file sign-in ends with your Brahmastra sign-in/.test(L248["bra-upload"]) && /also ended the file sign-in: sign in to the folder again with your own account/.test(ia01.correct) && full248(ia01),
+    "AR supervisor: after a sign-out the cloud folder asks for the file sign-in again, taught on upload and asked (page 2.293.0)");
+  t.check(!/onedrive/i.test(Object.values(L248).join(" ") + JSON.stringify(K248)) && !/—/.test(changed248.map(id => L248[id]).join(" ") + JSON.stringify(K248)),
+    "the changed AR and AR supervisor text has no em dash and never names the file product");
   /* ── 1a. skills: passing the AR user certificate means using Brahmastra in full. Every skill in
      BRAHMASTRA_COMPETENCIES is taught (its lessons exist in its track) and asked; a must-know skill has 2+ questions ── */
   const cp = await page.evaluate(() => {

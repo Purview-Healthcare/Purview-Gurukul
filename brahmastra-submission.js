@@ -10,9 +10,10 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 28 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 29 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D9="2026-12-28"; /* lessons last changed on 28 December 2026 */
 const D8="2026-12-27"; /* lessons last changed on 27 December 2026 */
 const D6="2026-12-25"; /* lessons last changed on 25 December 2026 */
 const D7="2026-12-26"; /* lessons last changed on 26 December 2026 */
@@ -118,7 +119,7 @@ const TRACK={id:"submission",name:"Submission users",short:"Submission user",who
  truth:"Brahmastra itself and its docs are the source of truth. If the screen and this page differ, follow the screen and send Feedback.",
  modules:[
 {id:"bra-sub-a",short:"Brahmastra Submission desk",title:"Your desk and its queue",blurb:"Your menus, what you cannot open, the client box, the desk cards, the TAT, the chips and the filters.",lessons:[
- {id:"bra-sub-access",title:"Your menus, the To do tab and what a submitter cannot do",upd:D,
+ {id:"bra-sub-access",title:"Your menus, the To do tab and what a submitter cannot do",upd:D9,
   keywords:["ask a doubt","delete a task","undo","took too long","submitter menus","submission tab","my quality","my work","my clients","files","submission backup","backup 1","backup 2","rejections person","what can a submitter do","to do","to do tab","reminders","remind me","morning box","everything you can do","workflow","escalation","my tasks","needs help","task from team lead","feedback","capture this screen","screen differs","my note","sticky note","no save button","side tabs"],
   line:"A submitter's bar: Submission (first), My tasks (only when a team lead gave you a task), My work, My quality, My clients, Files, To do (the bell, page 2.263.0) and, last, Ask a doubt (page 2.274.0). Claims shows only when you are responsible on a client; Eligibility Verification only with an EV role; AR audit only when you are picked as an AR QA person. There is no My performance tab for Submission: your numbers are on My quality. Someone whose department is AR (an AR backup, or a biller set as the follow-up person) keeps the AR bar instead.",
   body:[
@@ -142,7 +143,7 @@ const TRACK={id:"submission",name:"Submission users",short:"Submission user",who
   ],
   remember:"Your bar: Submission, My tasks, My work, My quality, My clients, Files, To do (the bell; Delete with Undo on your own tasks), Ask a doubt (your team lead, never a manager). No SAAG, no Needs attention, no Live or Reports, no ledger decisions, no audit, no hold, no targets. Person and backups 1 and 2: whole queue (Rejections too), assign, close. Department AR (an AR backup or the follow-up biller): the AR bar, with the desk and rechecks on Posting & submission. My note (right edge, under Feedback) = your own sticky note: no Save button, only you see it.",
   source:S("app/app.jsx (navFor, deskOf, HandoffsView), worker.js (deskActOn, deskSetFor, handoffs.assign) and docs/rules/02 (To do), 04 and 07 (My note), 02 (To do, Ask a doubt), 06 and 10")},
- {id:"bra-sub-queue",title:"The desk list: client box, cards, TAT, chips and filters",upd:D,
+ {id:"bra-sub-queue",title:"The desk list: client box, cards, TAT, chips and filters",upd:D9,
   keywords:["desk list","client box","open card","rejections first","past tat","on hold","done 30 days","within tat","waiting on client","tat tag","under 4 hours left","assigned to me","assistance from ar","all mine","desk filters","sent to the desk","dow","hide claims waiting on the client","download csv","production format conso","500 rows","08:30 reminder","my stack card"],
   line:"Submission › Desk shows the claims AR sent you (the other board is Ledger). Pick the client in the client box on top first. Each claim has the client's Submission TAT in working hours (24 to start; Saturday, Sunday and Shastra holidays not counted). Open Rejections and Past TAT claims sit on top: answer them first.",
   body:[
@@ -217,7 +218,7 @@ const TRACK={id:"submission",name:"Submission users",short:"Submission user",who
   source:S("app/app.jsx (TatTag, recheckLater, HandoffCloseModal) and worker.js (handoffs.close, subcheck) and docs/rules/04")}
 ]},
 {id:"bra-sub-c",short:"Brahmastra Submission ledger",title:"The Submission ledger and the Ledger board",blurb:"Typing a row, the Next step, the checks, new Fresh claims, Test mode and Live, rows given to you, Category, the Fax entry ledger and NAEC's inventory.",lessons:[
- {id:"bra-sub-ledger",title:"The Submission ledger: rows, Next step and checks",upd:D,
+ {id:"bra-sub-ledger",title:"The Submission ledger: rows, Next step and checks",upd:D9,
   keywords:["submission ledger","open ledger","next step","submitted - ar follow up","need ar assistance","need client assistance","rejected - fix and resubmit","submission to check","on hold","reason","rejection code","submission type","fresh claim","corrected claim","resubmission","secondary claim","appeal","mode","status","billed","submission date","kept open","emp id","submitted by","follow up after","category","ar submission","regular submission","row id","purple columns","locked columns"],
   line:"Each client has one Submission ledger a month for every location. Open it from the Ledger board (Open ledger) and type one row per claim with the dropdowns. People are named only by Emp ID: put yours in Submitted by (Emp ID). Brahmastra reads it every 2 minutes and writes its result in the purple columns.",
   body:[
@@ -230,7 +231,7 @@ const TRACK={id:"submission",name:"Submission users",short:"Submission user",who
   ],
   remember:"Your Emp ID on every row. Submitted - AR follow up needs date, Type, Mode, Status Submitted or Accepted, Billed the same. Only a Fresh claim is added by itself. Never type in purple. Category is locked.",
   source:S("docs/rules/04-desks-posting-submission-rejections.md (Ledgers, New submissions, Assigning Submission ledger claims) and worker.js (LEDGER_LAYOUT, LEDGER_LISTS, ledgerJudgeRow)")},
- {id:"bra-sub-board",title:"The Ledger board, rows given to you, the Fax entry ledger and NAEC",upd:D,
+ {id:"bra-sub-board",title:"The Ledger board, rows given to you, the Fax entry ledger and NAEC",upd:D9,
   keywords:["ledger board","sync now","2 minutes","20 seconds","test mode","live","150 rows","cards","late to work","not submitted yet","needs fixing","breakdown","history","assigned to me","mark done","fix by","comes back","from ar to work","new inventory to work","done on the submission desk","row deleted","assign to","share evenly","9:00 bell","waiting","fax entry ledger","rows to fix","naec","upload inventory to the ledger","supervisor decision","not decided yet","excel titles","more filters","need ar assistance filter","supervisor decided"],
   line:"Submission › Ledger shows this month's Submission ledger for the client picked: cards (a card is a filter), filters, then every row with Brahmastra's result. Sync now reads it at once (at most every 20 seconds). A Test mode ledger only shows what Brahmastra would do.",
   body:[
@@ -262,7 +263,7 @@ const TRACK={id:"submission",name:"Submission users",short:"Submission user",who
   ],
   remember:"11 points, 3 critical (Facility / Location, Insurance, Patient / DOS). Critical wrong = 0%, else right / 11. Pass 98%. Fix, then Fixed it. Rebut within 48 working hours, before Fixed it.",
   source:S("worker.js (SQA_PARAMS, sqaScore, sqaPip, sqa.fixed, sqa.rebut, sqa.verdict, QA_PASS) and docs/rules/04-desks-posting-submission-rejections.md (Submission audit, PIP Required)")},
- {id:"bra-sub-perf",title:"Your target, how work counts, your Stack and the end of the day",upd:D,
+ {id:"bra-sub-perf",title:"Your target, how work counts, your Stack and the end of the day",upd:D9,
   keywords:["submitted today","my submission target a day","submission production today","claims a day","target","day's target","usual target","expected","days present","shastra","counts 1","counts 0.5","desk claims count","submission stack","out of 40","productivity","quality escalations","attendance","3.5 days","my stack","heads up","dipping","observation","my feedback","i have read this","weekly review","end of day","weekly email","stack in the email","month so far","not available","pkt"],
   line:"Your target is claims a day, set by your team lead (or a manager above, or the client's Submission supervisor and backups) on Manage › Team, always with a comment; nobody sets their own. My quality shows Submitted today, My submission target a day and Submission production today, by client too.",
   body:[

@@ -19,9 +19,10 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 28 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 29 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
-const D=BRAHMASTRA_VERSION.date; /* the track is new on 28 December 2026 */
+const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D9="2026-12-28"; /* lessons last changed on 28 December 2026 */
 
 /* the EV lead's work day, in order; every question names one of these steps in "s" */
 BRAHMASTRA_STEPS.evsup=["Your bar and limits","Morning check","Claims sent to EV","Sync and counting","Data issues","Quality and audits","Live, targets and tasks","Stack, feedback and emails","Client, folders and sheets"];
@@ -108,7 +109,7 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
  truth:"Brahmastra itself and its docs are the source of truth. If the screen and this page differ, follow the screen and send Feedback.",
  modules:[
 {id:"bra-evs-a",short:"Brahmastra EV lead start",title:"Your bar and the morning check",blurb:"What an EV lead sees and what is not theirs, then the first look of the day.",lessons:[
- {id:"bra-evs-access",title:"Your EV lead bar, who gets the EV page, and what is not yours",upd:D,
+ {id:"bra-evs-access",title:"Your EV lead bar, who gets the EV page, and what is not yours",upd:D9,
   keywords:["ev team lead","ev supervisor","supervisor (accountable)","supervisor 2","supervisor 3","backup","consulted","raci","sme","bar","work","needs attention","eligibility verification","escalation tracker","my tasks","claims","audit","live","sla","reports","manage","team","files","verifier bar","feedback inbox","ar and ev","ar / ev switch","tag","inventory","saag","tfl","refused","that is ar's work"],
   line:"Every team lead has the same bar, whatever the scope, filled with their own people. For an EV team lead or SME the pages are filled with EV people and the claims sent to EV.",
   body:[
@@ -121,7 +122,7 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
   ],
   remember:"Bar: Work ▾ (Needs attention, Eligibility Verification, Escalation tracker), Claims (sent to EV only), Audit, Live, SLA, Reports, Manage ▾. EV supervisor and backups get the EV page whatever their department. AR and EV lead: one stack with AR / EV tags, the switch on Live and Audit. No Inventory, SAAG, TFL / AFL.",
   source:S("app/app.jsx (navFor, evTab, evOnlyUi, useScopePick, FilesView) and worker.js (evOnly, EV_ALLOWED, EV_LEAD_ALLOWED, evClaimSql, evMine, the refusal) and docs/rules/01-roles-and-roster.md (Eligibility Verification, 2.211.0), docs/rules/02-dashboard-and-sla.md (Same in every scope)")},
- {id:"bra-evs-morning",title:"The morning check: To do, Needs attention and doubts",upd:D,
+ {id:"bra-evs-morning",title:"The morning check: To do, Needs attention and doubts",upd:D9,
   keywords:["to do","bell","morning box","first sign-in","feedback to send","one-on-ones","stage time over","missed","red","needs attention","waiting on you","escalated","client requests","sent back","start of day","now","day summary","preview","send me a test","no today block","live","day summary tab","ask a doubt","from my team","send it up","got it","ask again","past tat","almost due","chase the client","open now","needs you now","team tasks"],
   line:"Before the floor gets busy, read what waits on you: To do, then the red Needs attention line on top of the EV page's Production tab, then the doubts your verifiers sent.",
   body:[
@@ -135,7 +136,7 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
   source:S("docs/rules/11-eligibility-verification.md (Needs attention, in red on top of Production), docs/rules/02-dashboard-and-sla.md (To do, Ask a doubt), docs/rules/05-tasks-escalations-digest-wfm.md (Day summary) and app/app.jsx (EvNeeds, EvView)")}
 ]},
 {id:"bra-evs-b",short:"Brahmastra EV lead claims",title:"Claims sent to EV",blurb:"A claim a desk or an AR team lead sent to EV: check it, send it back to the right place, before the TAT runs out.",lessons:[
- {id:"bra-evs-claims",title:"Claims from AR / Submission, Done and the TAT",upd:D,
+ {id:"bra-evs-claims",title:"Claims from AR / Submission, Done and the TAT",upd:D9,
   keywords:["claims from ar / submission","need assistance from ev","back to the department","with ev","ev answered","open claim","read only","done","send it to","back to who sent it","ar biller","submission","posting","note","8 characters","24 working hours","tat","late","bell","red bar","ev: needs ar","refused","claims sent to ev only"],
   line:"Payment posting, Submission and Rejections send a claim to EV with More ▾ › Need assistance from EV; an AR team lead sends one from Needs attention › Review › Back to the department › EV. It comes to the client's EV person (else the backup) in the card Claims from AR / Submission on top of the EV page, with a bell line.",
   body:[
@@ -150,7 +151,7 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
   source:S("docs/rules/04-desks-posting-submission-rejections.md (EV is one more send to; Someone only on Eligibility Verification), app/app.jsx (EvClaimChecks, EvDoneModal) and worker.js (tatDepts, evClaimSql)")}
 ]},
 {id:"bra-evs-c",short:"Brahmastra EV lead numbers",title:"Sync, counting and Data issues",blurb:"How Brahmastra reads and counts the sheets, the Production tab, and getting every row fixed at source.",lessons:[
- {id:"bra-evs-count",title:"Sync now, the counting rules and the Production tab",upd:D,
+ {id:"bra-evs-count",title:"Sync now, the counting rules and the Production tab",upd:D9,
   keywords:["sync now","read now","every 3 minutes","25 files","last read","no appointment sheets folder link","red line","dow","appointment date","dow's month","work date","emp id","first name","span","slash","phc 100","the same work twice","two appointments","recently verified","rv","excl. rv","urgent","fyi","filters","form type","pill","clear the filters","six cards","verifier performance","time on","break","idle","not in shastra","production breakdown","present days","insights","appointment status by verifier"],
   line:"Nobody uploads the day's work: Brahmastra reads the sheets in the client's cloud folder and counts each row by clear rules. Your job is to keep the reading on and the rows clean.",
   body:[
@@ -166,7 +167,7 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
   ],
   remember:"Read every 3 minutes; Sync now after a fix; red line = no folder link. Counts on the DOW, not the appointment date. Emp ID wins; a first name only with one match. Twice: not counted; two appointments: two. RV out of excl. RV. Filters change every card, not Needs attention.",
   source:S("docs/rules/11-eligibility-verification.md (Production, Names and empty rows, Production counts on the DOW, Every 3 minutes and Sync now) and app/app.jsx (EvSyncLine, EvView, EvProd, EvBreakdown) and worker.js (evEmpKey, dentalev.sync)")},
- {id:"bra-evs-issues",title:"Data issues: get every row fixed at source",upd:D,
+ {id:"bra-evs-issues",title:"Data issues: get every row fixed at source",upd:D9,
   keywords:["data issues","rows not counted","red box","show all","errors by sheet","rows to fix","open sheet","counted rows","files","no date","no name or employee id","not on the ev team in shastra","the same work twice","no dow","dow after today","not worked","pending","pending appointments by date","red date","nothing is thrown away","fix in shastra","upload by hand","remove","replaces","duplicate file"],
   line:"A row that cannot count is never thrown away: it is kept as it came, left out of the counts, and listed on Data issues. You get it put right in the sheet, or in Shastra, and it counts at the next read.",
   body:[
@@ -181,7 +182,7 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
   source:S("docs/rules/11-eligibility-verification.md (Data issues, Data issues › Files, Names and empty rows, Pending appointments) and app/app.jsx (EvMiss, EvPending, EvFiles) and worker.js (EV_ISSUE, dentalev.removeFile)")}
 ]},
 {id:"bra-evs-d",short:"Brahmastra EV lead quality",title:"Quality and the 5% sample",blurb:"Reading Quality, planning the audits each verifier still needs, and acting on what QA shows.",lessons:[
- {id:"bra-evs-quality",title:"Quality: QA not done, the 5% sample and calibration",upd:D,
+ {id:"bra-evs-quality",title:"Quality: QA not done, the 5% sample and calibration",upd:D9,
   keywords:["quality","qa not done","no quality score","never 0%","needed at 5%","still to audit","sample","qa score","pass 95%","at 100%","under 95%","top error","fatal","non fatal","dental qa sheet","9 checks","form uploaded in pms","tat maintained","dual coverage verified","final score","client column","qa folder","auditor","quality & audit","step 6","own work","repeat error","one-on-one","calibration","all ev clients","this client","csv","audit","dashboard","team lead filter","rebuttals","rework","in process","third eye","note templates"],
   line:"Quality shows the month's QA for the client: a row a verifier with the score, the audits and what is still to audit. Your part is to make sure every verifier reaches the 5% sample and that the scores are fair.",
   body:[
@@ -197,7 +198,7 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
   source:S("docs/rules/11-eligibility-verification.md (Quality, Dental EV quality board and one QA sheet), docs/rules/03-client-profile-search-digest-raci.md (An auditor for each scope), app/app.jsx (EvQa, evQaOf) and worker.js (dentalev.board)")}
 ]},
 {id:"bra-evs-e",short:"Brahmastra EV lead team",title:"Live, targets and tasks",blurb:"Today's floor, each person's target with its reason, team tasks and escalations.",lessons:[
- {id:"bra-evs-floor",title:"Live, targets, Expected, team tasks and escalations",upd:D,
+ {id:"bra-evs-floor",title:"Live, targets, Expected, team tasks and escalations",upd:D9,
   keywords:["live","floor","in","working","idle","out","out today","client box","scope switch","ar / ev","manage › team","usual target","day's target","0","comment","history","another desk","targets of people from another desk","why","your own","every target change made here","expected","days present","half day","leave","25 a day","client default","team tasks","eligibility (ev)","tat","my tasks","10:00","escalation tracker","sla","escalations kpi"],
   line:"Today is on Live. Targets are set on Manage › Team, always with a reason. Work that is not a row on a sheet is a team task.",
   body:[
@@ -212,7 +213,7 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
   source:S("docs/rules/02-dashboard-and-sla.md (Same in every scope, Targets by day: Manage › Team), docs/rules/11-eligibility-verification.md (Data issues › Files), docs/rules/05-tasks-escalations-digest-wfm.md (Team tasks, Escalation tracker) and app/app.jsx (EvFiles, useScopePick) and worker.js (dentalev.setTarget)")}
 ]},
 {id:"bra-evs-f",short:"Brahmastra EV lead people",title:"Stack, Heads up, feedback and the emails",blurb:"Ranking the month, acting early, writing feedback that sends, and the emails Brahmastra sends for you.",lessons:[
- {id:"bra-evs-people",title:"The EV stack, Heads up and feedback",upd:D,
+ {id:"bra-evs-people",title:"The EV stack, Heads up and feedback",upd:D9,
   keywords:["stack rank","out of 40","whole ev team","this client","achieved","expected","quality","dental qa","no audit","0","pkt","yellow","lock","managers","05:00","1st","ar & ev","people - stack rank","heads up","low week","95%","dipping","may go to observation","pip","6 months","give heads up","coaching card","feedback","daily","weekly","6 pm ist","what went well","what to improve","goal for next week","2 words","8 letters","missed","on leave","backup","stack excel","not available"],
   line:"The EV stack ranks the month on the stack sheet's rules. Heads up tells you early who is slipping. Feedback is due on time, with real words.",
   body:[
@@ -226,7 +227,7 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
   ],
   remember:"EV stack out of 40: Achieved from sheets, Expected = targets x days present, Quality = average dental QA (no audit scores 0). Only PKT is typed. Managers lock from the 1st. Heads up: 1 low week Dipping, 2 in a row May go to Observation, never PIP under 6 months. Feedback: daily next working day, weekly second working day, 2 words and 8 letters a box.",
   source:S("docs/rules/11-eligibility-verification.md (Stack rank), docs/rules/02-dashboard-and-sla.md (Stack, Lock the month, Heads up, Feedback) and app/app.jsx (EvStackCard) and worker.js (dentalev.stack)")},
- {id:"bra-evs-emails",title:"The EV day summary and the Client 360 EV page",upd:D,
+ {id:"bra-evs-emails",title:"The EV day summary and the Client 360 EV page",upd:D9,
   keywords:["day summary","11 pm us eastern","monday to friday","to","cc","ev person","backups","managers","vp","raci","accountable","consulted","informed","nobody twice","subject","production %","excl. rv","qa","form types","rv column","achieved","no patient names","client card","emails","on","off","preview","send me a test","client 360","upload ev","same dates","replaces"],
   line:"Brahmastra sends the client's EV day summary by itself every working day. You check its numbers make sense and keep the RACI right, so the right people get it.",
   body:[
@@ -241,7 +242,7 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
   source:S("docs/rules/05-tasks-escalations-digest-wfm.md (Day summary, Turn a client's emails on or off), docs/rules/02-dashboard-and-sla.md (Client 360 report) and app/app.jsx (ClientDaySummary, ClientMails, EvNeeds)")}
 ]},
 {id:"bra-evs-g",short:"Brahmastra EV lead set-up",title:"EV clients, monthly folders and sheets",blurb:"Adding an EV client, keeping its folders right month after month, sheets made ahead, and the PMS upload.",lessons:[
- {id:"bra-evs-setup",title:"Adding an EV client and its auditor",upd:D,
+ {id:"bra-evs-setup",title:"Adding an EV client and its auditor",upd:D9,
   keywords:["add client","needed to create the client","eligibility verification","scope","daily ev target","25","team lead","no location","no ar target","supervisor (accountable)","supervisor 2","supervisor 3","create client","step 5","brahmastra makes the sheets","we already have sheets","verifier's emp id","working days","one sheet for all","a sheet per location","step 6","quality & audit","auditor","own work","ev only"],
   line:"A new EV-only client needs only four things: the name, the scope (Eligibility Verification ticked), the daily EV target and who is responsible. Everything else can come later.",
   body:[
@@ -252,7 +253,7 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
   ],
   remember:"EV-only client: name, EV ticked, daily EV target (25), team lead. No location, no AR target. You become Supervisor (accountable). Step 5: Brahmastra makes the sheets (default) or We already have sheets (paste the folder). Step 6: an EV auditor who is not doing the work.",
   source:S("docs/rules/11-eligibility-verification.md (An EV client and its monthly folders, Brahmastra makes the sheets), docs/rules/03-client-profile-search-digest-raci.md (Add client, An auditor for each scope)")},
- {id:"bra-evs-folders",title:"Monthly folders, the new month and sheets made ahead",upd:D,
+ {id:"bra-evs-folders",title:"Monthly folders, the new month and sheets made ahead",upd:D9,
   keywords:["ev folders","appointment sheets folder","qa folder","whole client","location","link to a file","refused","add next month folder links","next month","5th","found by name","new year","january","red card","9 am","bell","email","change","rows come out","folder not found","rangeexceedslimit","2,000 rows","sheets made ahead","plan","folder pattern","file name pattern","working days","closed days","make day","15th","1 to 15","blank sheet","no patients","never written over","make now","appointment sheets ready"],
   line:"Brahmastra counts only what is in the folders saved on the client card. Keep this month's and next month's folders right, and the counting never stops.",
   body:[
@@ -264,7 +265,7 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
   ],
   remember:"Folder links, never a file. Add next month's ahead. Last month read until the 5th. New month found by name; else a red card and a 9 AM bell and email. Change takes the old rows out. Sheets made ahead: make day 15th (1 to 15), no patients in the blank sheet, never written over, Make now.",
   source:S("docs/rules/11-eligibility-verification.md (The folders, A new month, Next month ahead, This month left out, Change a folder, Too big, Appointment sheets made ahead) and worker.js (evFolderCron, evFoldersDue, evfolders.save)")},
- {id:"bra-evs-pms",title:"The PMS upload (NAEC): one EV sheet a month",upd:D,
+ {id:"bra-evs-pms",title:"The PMS upload (NAEC): one EV sheet a month",upd:D9,
   keywords:["pms","appointment status report","raw","upload appointments","upload to the sheet","data uploaded to this sheet","please start working","one ev sheet a month","no doubles","same patient","same day","same time","pms status","row note","cancelled","moved","new row","nothing a verifier typed","no patient names","sheet card","open sheet","open folder","work date","worked ahead","costa","alpha","daily sheets","consulted"],
   line:"For a client on the PMS report (NAEC), nobody formats the report by hand: the EV supervisor uploads the raw report every day and Brahmastra adds the appointments to one EV sheet a month.",
   body:[

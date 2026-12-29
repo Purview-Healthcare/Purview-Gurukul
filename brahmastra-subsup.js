@@ -17,9 +17,10 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 28 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 29 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D9="2026-12-28"; /* lessons last changed on 28 December 2026 */
 const D8="2026-12-27"; /* lessons last changed on 27 December 2026 */
 const D6="2026-12-25"; /* lessons last changed on 25 December 2026 */
 const D7="2026-12-26"; /* lessons last changed on 26 December 2026 */
@@ -107,7 +108,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
  truth:"Brahmastra itself and its docs are the source of truth. If the screen and this page differ, follow the screen and send Feedback.",
  modules:[
 {id:"bra-ss-a",short:"Brahmastra Submission lead desk",title:"Your bar, the morning check and the floor",blurb:"The pages a Submission lead has, the client box, the cards and Team numbers, Needs attention, Live, Share out, assigning and backups.",lessons:[
- {id:"bra-ss-day",title:"Your bar and your morning desk check",upd:D,
+ {id:"bra-ss-day",title:"Your bar and your morning desk check",upd:D9,
   keywords:["ask a doubt","from my team","send up","delete a task","submission team lead","submission supervisor","submission lead menus","needs attention","escalation tracker","note templates","clients & locations","workflow","client box","past tat","on hold","within tat","waiting on client","team numbers","by day person client","almost due","chase the client","open now","day summary","download csv","production format conso","08:30 email","my note","sticky note","side tabs","feedback inbox"],
   line:"A Submission team lead's bar (page 2.250.0): Submission first, then Work ▾ (Needs attention, Claims, Escalation tracker, My tasks when given one), Audit, Live, SLA, Reports, To do (the bell), Ask a doubt and Manage ▾ (Team, Note templates, Clients & locations, Files). Start each day with the client box on top of the desk page.",
   body:[
@@ -156,7 +157,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   source:S("docs/rules/04-desks-posting-submission-rejections.md (the desk choices, Past TAT, Submission runs its Rejections too, EV, No notes no desk, Recheck by the biller, Submission routing removed) and worker.js (tat.hold, TAT_HOLD_REASONS, handoffs.close)")}
 ]},
 {id:"bra-ss-c",short:"Brahmastra Submission lead ledger",title:"The Ledger board, its decisions and its intake",blurb:"Test mode and Live, the checks, Fresh claims, Category and Waiting, deciding rows, giving rows back, assigning and sharing rows, NAEC's inventory and the Fax entry ledger.",lessons:[
- {id:"bra-ss-ledger",title:"The Ledger board: Test mode, checks, Fresh claims and Category",upd:D,
+ {id:"bra-ss-ledger",title:"The Ledger board: Test mode, checks, Fresh claims and Category",upd:D9,
   keywords:["ledger board","test mode","turn live","150 rows","sync now","2 minutes","20 seconds","closing checks","submitted - ar follow up","kept open","fresh claim","corrected claim","resubmission","secondary claim","appeal","location missing","ar submission","regular submission","late to work","morning bell","9:00","operations","audit tab","not submitted yet","needs fixing","mbc responsibility","office responsibility","sent to ar","sent to client","supervisor decision","not decided yet","more filters","breakdown","assigned to me","late to fix","excel's titles"],
   line:"Submission › Ledger shows this month's Submission ledger of the client picked: cards (All rows, Submitted, Not submitted yet, MBC responsibility, Office responsibility, Late to work, AR submission, Regular submission, Sent to AR, Sent to client, Needs fixing; a card that is not always there shows when the ledger has such rows), filters, then every row with Brahmastra's result. Check the badge first: Test mode or Live.",
   body:[
@@ -172,7 +173,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   ],
   remember:"Test mode: nothing changes in AR, no tick boxes, decisions refused; only the admin turns it Live. Every 2 minutes or Sync now. Failed check = Kept open with the problem. Only a Fresh claim is added by itself. Category AR or Regular submission: cards only, no filter. Filters: Search, Next step, Supervisor decision (Not decided yet), Brahmastra result, Payer; Location and Submitted by under More filters. Waiting red past the TAT; 9:00 IST bell line.",
   source:S("docs/rules/04-desks-posting-submission-rejections.md (Ledgers, New submissions, Locked columns, Assigning Submission ledger claims, Ledger line history) and worker.js (ledger.setMode, ledger.decide, ledgerWaits, ledgerMorning) and app/app.jsx (LedgerBoard)")},
- {id:"bra-ss-rows",title:"Deciding rows, giving them back, and assigning to-work rows",upd:D,
+ {id:"bra-ss-rows",title:"Deciding rows, giving them back, and assigning to-work rows",upd:D9,
   keywords:["kept open","to check","on hold","close: no help needed","all to ar","all to client","send to ar","send to client","do each row's action","supervisor decision box","not decided yet","8 letters","not in brahmastra","ar biller confirms and closes","supervisor columns","give back","assign to","fix by","comes back","3 times","late told","mark done","assigned to me","to work","share evenly","300 rows","people in today","not the team lead","preview","submitted by (emp id)","going into the sheet","same person on the desk"],
   line:"Three jobs on the Ledger board: decide Kept open, To check and On hold rows; give flagged rows back to fix; and give rows nobody worked yet to one person or share them evenly. Deciding and giving back are for the client's Submission supervisor, a team lead or the admin.",
   body:[
@@ -214,7 +215,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   ],
   remember:"Auditors: the client's Submission team lead, its Submission supervisor, the picked auditor, the admin; never your own. 11 points, 3 critical. Critical wrong = 0%, else right / 11. Pass 98%. Error type Critical by itself, else Major or Minor. No error on many; errors one at a time.",
   source:S("worker.js (SQA_PARAMS, sqaScore, sqaAuditor, sqa.list, sqa.save, QA_PASS) and app/app.jsx (SubAudit, SqaClaims) and docs/rules/04-desks-posting-submission-rejections.md (Submission audit)")},
- {id:"bra-ss-answers",title:"Rebuttals, rework, the audit dashboard and PIP Required",upd:D,
+ {id:"bra-ss-answers",title:"Rebuttals, rework, the audit dashboard and PIP Required",upd:D9,
   keywords:["own rebuttal","48 working hours","fixed it","team score","audited of worked","clean","to fix","rebuttals waiting","by person","by day","what was wrong most","your tracker","master_scorecard","daily_lean_audit","daily_summary_tracker","user_monthly_summary","rebuttal_tracker","pip required","no (observation)","start pip","under 6 months"],
   line:"The person answers each error on My quality: Fixed it (with a note) or a rebuttal within 48 working hours. You answer rebuttals in Audit › Submission › Rebuttals and follow open errors in Rework. The Dashboard and its Excel show the team, and PIP Required.",
   body:[
@@ -228,7 +229,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   source:S("worker.js (sqa.fixed, sqa.rebut, sqa.verdict, sqa.deck, sqaPip, pipOk, qaa.setStage, QA_REBUT_HOURS) and docs/rules/04-desks-posting-submission-rejections.md (Submission audit, PIP Required)")}
 ]},
 {id:"bra-ss-e",short:"Brahmastra Submission lead reports",title:"Reports, the Submission stack, targets and setup",blurb:"The Submission stack, Heads up, Feedback, SLA, Third Eye, Client 360 and RACI, then targets, team tasks, escalations, the client card, templates, Files and your limits.",lessons:[
- {id:"bra-ss-reports",title:"The Submission stack, Heads up, Feedback and SLA",upd:D,
+ {id:"bra-ss-reports",title:"The Submission stack, Heads up, Feedback and SLA",upd:D9,
   keywords:["stack not available","what missed means","people - stack rank","submission stack","out of 40","team lead stack","out of 50","productivity","filed counts 1","0.5","no ledger work","no target","quality escalations","attendance","al + lwp","3.5 days","lwp half day","pkt","compare with","escalations in place of quality","expand all","collapse all","download excel","heads up","low week","dipping","may go to observation","may go to pip","give heads up","one-on-one done","start observation","start pip","back to production","feedback","daily","weekly","6 pm ist","missed","drishti","submission tat %","third eye","client 360 report","raci","counts by category","not sent yet","still needed","2 words","8 letters","weekly email","month so far","not available","month of its thursday","stage time","extend 1 week","senior management","dates","one-on-one comes by itself"],
   line:"Reports › People - Stack Rank holds the Submission stack: each person out of 40, the team lead out of 50, with Heads up on top. Reports › Feedback is right after it. SLA is its own tab: the Drishti scorecard, read only.",
   body:[

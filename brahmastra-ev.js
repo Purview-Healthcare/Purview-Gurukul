@@ -13,9 +13,10 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 28 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 29 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
-const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update (the track is new on 28 December 2026) */
+const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D9="2026-12-28"; /* lessons last changed on 28 December 2026 */
 
 /* the verifier's work day, in order; every question names one of these steps in "s" */
 BRAHMASTRA_STEPS.ev=["Sign in and your bar","Before you start","Claims sent to EV","Working the sheet","Sync and counting","Production and targets","Data issues","Quality and help"];
@@ -97,7 +98,7 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
  truth:"Brahmastra itself and its docs are the source of truth. If the screen and this page differ, follow the screen and send Feedback.",
  modules:[
 {id:"bra-ev-a",short:"Brahmastra EV start",title:"Your EV bar and the start of the day",blurb:"Signing in, what you see and what is not yours, then what to read before you start.",lessons:[
- {id:"bra-ev-access",title:"Sign in, your EV bar and what is not yours",upd:D,
+ {id:"bra-ev-access",title:"Sign in, your EV bar and what is not yours",upd:D9,
   keywords:["ev","eligibility verification","verifier","ev only","ev user","sign in","first time","one-time code","password","forgot it","theme","text size","appearance","settings","my tasks","feedback inbox","to do","bell","ask a doubt","that is ar's work","refused","client box","roster","shastra project","tabs","production","quality","data issues","upload appointments","needs attention","stack rank","all ev clients","lead only"],
   line:"Someone whose Shastra department is EV, and who is on no AR, Posting, Submission, Subcheck or Rejection department, is EV only. Your bar is short: Eligibility Verification (your home page), My tasks (only when a team lead gave you a task) and Feedback inbox (only if you read Feedback). To do (the bell) and Ask a doubt sit on the top bar for everyone.",
   body:[
@@ -112,7 +113,7 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
   ],
   remember:"EV only = department EV and no AR-side department. Bar: Eligibility Verification (home), My tasks (when given), Feedback inbox (if a reader); To do and Ask a doubt on top. AR, Posting, Submission: refused. Needs attention, Stack rank, All EV clients, uploads, targets, folders: the lead's.",
   source:S("app/app.jsx (navFor, evOnlyUi, the start page, EvView tabs, help signin, password, theme), worker.js (evOnly, EV_ALLOWED, the refusal) and docs/rules/01-roles-and-roster.md, docs/rules/11-eligibility-verification.md")},
- {id:"bra-ev-start",title:"Before you start: My feedback, To do and My tasks",upd:D,
+ {id:"bra-ev-start",title:"Before you start: My feedback, To do and My tasks",upd:D9,
   keywords:["my feedback","i have read this","daily feedback","weekly review","weekly email","stack","month so far","not available","pkt","to do","bell","reminders","notifications","done","remind me","add a task","delete","undo","my tasks","team task","need help from team lead","completed","in progress"],
   line:"Before you open the day's sheet, read what is waiting for you: the My feedback box on top of the EV page, the bell (To do) and, when it is on your bar, My tasks.",
   body:[
@@ -125,7 +126,7 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
   source:S("app/app.jsx (MyFeedback box on the EV page, the bell, MyTasksView) and docs/rules/02-dashboard-and-sla.md (Feedback, To do), docs/rules/05-tasks-escalations-digest-wfm.md (team tasks)")}
 ]},
 {id:"bra-ev-b",short:"Brahmastra EV claims",title:"Claims sent to EV",blurb:"A claim a desk or a team lead sent to EV: open it, check, and send it back with your note.",lessons:[
- {id:"bra-ev-claims",title:"Claims from AR / Submission: Open claim and Done",upd:D,
+ {id:"bra-ev-claims",title:"Claims from AR / Submission: Open claim and Done",upd:D9,
   keywords:["claims from ar / submission","claim sent to ev","need assistance from ev","with ev","ev answered","open claim","read only","done","send it to","back to who sent it","ar biller","submission","posting","send back","note","8 characters","timeline","due","red","tat","ev: needs ar","done · 30 days"],
   line:"Payment posting, Submission and Rejections can ask EV for help on a claim (More ▾ › Need assistance from EV), and an AR team lead can send a claim to EV from Needs attention. It comes to the client's EV person (else the backup) in the card Claims from AR / Submission on top of the EV page, with a bell line.",
   body:[
@@ -140,7 +141,7 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
   source:S("app/app.jsx (EvClaimChecks, EvDoneModal, EV_TO), worker.js (handoffs for dept ev, evClaimSql) and docs/rules/04-desks-posting-submission-rejections.md (EV is one more send to)")}
 ]},
 {id:"bra-ev-c",short:"Brahmastra EV sheets",title:"The appointment sheet and what counts",blurb:"Your EMP ID, the DOW and the lists; where the sheets come from; the PMS sheet; Sync now and the counting rules.",lessons:[
- {id:"bra-ev-sheet",title:"The appointment sheet: EMP ID, DOW and the lists",upd:D,
+ {id:"bra-ev-sheet",title:"The appointment sheet: EMP ID, DOW and the lists",upd:D9,
   keywords:["appointment sheet","verifier's emp id","emp id","employee id","name","first name","two names","slash","phc","dow","day of work","appointment date","form type","full breakdown","short form","recently verified","terminated","n/a","status","eligible","not eligible","patient type","new","recall","urgent","notes","default sheet"],
   line:"You work the appointments in the day's appointment sheet in the client's cloud folder. Brahmastra counts your work from the sheet, so the sheet must say who did it (your EMP ID), when (the DOW) and what (Form Type and Status).",
   body:[
@@ -153,7 +154,7 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
   ],
   remember:"EMP ID on every row, never a name. DOW = the day you worked it; the work counts on the DOW, not the appointment date. Form Type, Status, Patient Type, Urgent from the lists. Plan ended: Terminated, Not Eligible.",
   source:S("docs/rules/11-eligibility-verification.md (the sheet carries the employee ID, Names and empty rows, Production counts on the DOW), tools/apt/apt_template.py (the lists) and worker.js (evEmpKey, evSaveRowsFor)")},
- {id:"bra-ev-folders",title:"Where the sheets come from, new months and the PMS sheet",upd:D,
+ {id:"bra-ev-folders",title:"Where the sheets come from, new months and the PMS sheet",upd:D9,
   keywords:["cloud folder","folder","daily sheet","sheets made ahead","15th","next month","brahmastra clients","blank sheet","never written over","last month","5th","late entries","worked ahead","folder link","client card","ev folders","naec","pms","pms report","upload appointments","ev sheet","month sheet","open sheet","open folder","row note","cancelled","pms status","appt time","no patient names","appointment status by verifier"],
   line:"Each client keeps one appointment sheet a day (or one sheet a month for a PMS-upload client like NAEC) in a cloud folder. A supervisor saves the folder link on the client card; you work in the sheets, and Brahmastra reads them.",
   body:[
@@ -168,7 +169,7 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
   ],
   remember:"Sheets made ahead on the 15th, never written over. Last month read until the 5th. Next month's sheet counts now (on the DOW). No folder link: tell your lead; a supervisor adds it. NAEC: one EV sheet a month, open it from the sheet card; uploads never change what you typed.",
   source:S("docs/rules/11-eligibility-verification.md (folders, Appointment sheets made ahead, Brahmastra makes the sheets, The raw PMS report into the month's EV sheet, Worked ahead) and app/app.jsx (EvSheetCard, EvSyncLine, EvUploadAppts)")},
- {id:"bra-ev-count",title:"Sync now and what counts",upd:D,
+ {id:"bra-ev-count",title:"Sync now and what counts",upd:D9,
   keywords:["sync now","every 3 minutes","refreshes by itself","synced","no sheet has changed","being read right now","last read","counted","recently verified","rv","excl. rv","incl. rv","urgent","urgent request","fyi","the same work twice","duplicate","two appointments","pending","pending appointments","no status","no dow","day summary","production %"],
   line:"You do not wait for anyone to load your work: Brahmastra reads the sheets every 3 minutes (only the files that changed) and the EV page refreshes by itself. Sync now reads them at once.",
   body:[
@@ -183,7 +184,7 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
   source:S("docs/rules/11-eligibility-verification.md (Production, Production counts on the DOW, Every 3 minutes and Sync now), docs/rules/05-tasks-escalations-digest-wfm.md (EV day summary), app/app.jsx (EvSyncLine, EvBreakdown) and worker.js (EV_RV, evSaveRowsFor, dentalev.sync)")}
 ]},
 {id:"bra-ev-d",short:"Brahmastra EV numbers",title:"Production, targets and Data issues",blurb:"The filters, the cards, your row and your target, then the rows not counted and how to put them right.",lessons:[
- {id:"bra-ev-prod",title:"Production: filters, cards, your row and your target",upd:D,
+ {id:"bra-ev-prod",title:"Production: filters, cards, your row and your target",upd:D9,
   keywords:["production","filters","client","location","team","verifier","month","form type","pill","clear the filters","verifications counted","pending appointments","average a day","qa score","sample","5%","rows with data issues","verifier performance","time on","break","idle","days","a day","target","achieved","audited","not in shastra","production breakdown","present days","sheet","download","target","25 a day","why","change","team lead"],
   line:"Production shows the month for one client: six cards, Verifier performance, the Production breakdown (or Appointment status by verifier for a PMS client), insights, weekly production and the insurance mix.",
   body:[
@@ -196,7 +197,7 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
   ],
   remember:"A form type pill filters every card; Clear the filters. Six cards; Pending and data issues open Data issues. Your row: Prod., Days, A day, Target, Achieved, Audited, QA. Target: 25 default or your own with a reason; only a team lead changes it.",
   source:S("app/app.jsx (EvView filters, EvProd, EvBreakdown, EvFiles targets) and worker.js (evDefaultTarget, evCanEdit, dentalev.setTarget) and docs/rules/11-eligibility-verification.md (Production, targets)")},
- {id:"bra-ev-issues",title:"Data issues: rows not counted and how to fix them",upd:D,
+ {id:"bra-ev-issues",title:"Data issues: rows not counted and how to fix them",upd:D9,
   keywords:["data issues","rows not counted","red box","show all","errors by sheet","rows to fix","what is wrong","open sheet","no date","no employee id","no name or id","not in shastra","not on the ev team in shastra","the same work twice","twice","no dow","dow after today","not worked","no name, no status","counted rows","files","pending appointments by date","nothing is thrown away","fix in the sheet","sync now"],
   line:"A row that cannot count is never thrown away: it is kept as it came, left out of the counts, and listed on Data issues with what is wrong, so you put it right in the sheet.",
   body:[
@@ -211,7 +212,7 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
   source:S("app/app.jsx (EvMiss, EvPending, EvSheetErrors, EvRows, EvFiles, EV_KINDS, EV_MISS_WHY), worker.js (EV_ISSUE, evSaveRowsFor, dentalev.rows) and docs/rules/11-eligibility-verification.md (Data issues, Names and empty rows)")}
 ]},
 {id:"bra-ev-e",short:"Brahmastra EV quality and help",title:"Your quality, and whom to ask",blurb:"Your QA score and the Dental QA sheet, then Ask a doubt, Feedback, My note and Sarthi.",lessons:[
- {id:"bra-ev-quality",title:"Quality: your QA score and the Dental QA sheet",upd:D,
+ {id:"bra-ev-quality",title:"Quality: your QA score and the Dental QA sheet",upd:D9,
   keywords:["quality","qa score","pass 95%","97%","green","amber","red","audited","needed at 5%","still to audit","at 100%","under 95%","with an error","top error","qa not done","no quality score","never 0%","dental qa sheet","fatal","form uploaded in pms","tat maintained","dual coverage verified","final score","client column","qa insights","repeat error","one-on-one","error by verifier","all ev clients"],
   line:"Quality shows the month's QA for the client: one row a verifier with the score, the audits and what is still to audit, then QA insights, the Error by verifier grid and QA by auditor.",
   body:[
@@ -224,7 +225,7 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
   ],
   remember:"Pass 95%: green 97+, amber 95 to 97, red under 95. QA not done = no audit yet, never 0%. Dental QA: 9 checks, 1 = error; fatal: Form Uploaded in PMS, TAT Maintained, Dual Coverage Verified. Repeat error = one-on-one.",
   source:S("app/app.jsx (EvQa, evQaOf, devQaTone) and docs/rules/11-eligibility-verification.md (Quality, Dental EV quality board and one QA sheet) and worker.js (dentalev.board)")},
- {id:"bra-ev-help",title:"When you are stuck: Ask a doubt, Feedback, My note and Sarthi",upd:D,
+ {id:"bra-ev-help",title:"When you are stuck: Ask a doubt, Feedback, My note and Sarthi",upd:D9,
   keywords:["ask a doubt","doubt","team lead","backup","never a manager","got it","ask again","feedback","feedback tab","capture this screen","something is wrong","an idea","this helped me","my note","sticky note","no save button","only you see it","10,000 characters","sarthi","ask me anything","how to","lead only","needs attention","stack rank"],
   line:"A doubt about the work goes to Ask a doubt; something wrong in Brahmastra goes to Feedback; your own jottings go in My note; a how-to goes to Sarthi, the Ask me anything button.",
   body:[

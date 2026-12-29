@@ -10,10 +10,11 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 28 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 29 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D="2026-12-22"; /* lessons last changed on 22 December 2026 */
 const DN=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D9="2026-12-28"; /* lessons last changed on 28 December 2026 */
 const D8="2026-12-27"; /* lessons last changed on 27 December 2026 */
 const D6="2026-12-25"; /* lessons last changed on 25 December 2026 */
 const D5="2026-12-24"; /* lessons last changed on 24 December 2026 */
@@ -152,7 +153,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   source:S("docs/rules/04 (Posting a balance left, Desk choices, No notes no desk, Given to AR), 07 (Amounts that do not add up) and 09 (Return to biller)")}
 ]},
 {id:"bra-ps-c",short:"Brahmastra Posting lead ledger",title:"The Ledger board and Supervisor review",blurb:"Finding the ledger, the closing checks, Test mode, the EOB folder, deciding Supervisor review rows, giving rows to fix and Return to poster.",lessons:[
- {id:"bra-ps-ledger",title:"The Ledger board, closing checks, Test mode and the EOB folder",upd:DN,
+ {id:"bra-ps-ledger",title:"The Ledger board, closing checks, Test mode and the EOB folder",upd:D9,
   keywords:["ledger board","posting ledger","client list","ledger cards","breakdown","payments posted","charge backs","net posted","in ar inventory","line history","tick boxes","closing checks","kept open","posted pending ar review to close","already with ar to close","test mode","turn live","150 rows","eob folder","eob missing","sync now","locked columns","row id","emp id","five filters","supervisor decision","not decided yet","more filters","late to fix","show rows deleted in excel","late to work card"],
   line:"Payment posting › Ledger board: with more than one client, start on the client list and open one client's ledger. The badge says Test mode or Live. Read the cards, the five filters and each row's Brahmastra result.",
   body:[
@@ -167,7 +168,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   ],
   remember:"Client list, then one client's ledger. Cards, five filters (Search, Next step, Supervisor decision, Brahmastra result, Payer) and More filters, Breakdown, History. Posted - closed must balance to $0.00; sums only = Supervisor review. The ledger never closes an AR claim. Test mode refuses your actions; only the admin turns Live. Denial = EOB in the EOB folder with the Claim # in the name. Decide only in Brahmastra.",
   source:S("docs/rules/04 (Ledgers, closing checks, Ledger page and AR, Denial EOB folder, Locked columns, Ledger page: client wise, cards, filters, then the rows) and 07 (EOB, Files table), worker.js (ledger.decide)")},
- {id:"bra-ps-review",title:"Supervisor review: deciding rows",upd:DN,
+ {id:"bra-ps-review",title:"Supervisor review: deciding rows",upd:D9,
   keywords:["supervisor review","action box","as the poster said","send to ar","send to client","close no help needed","comment","do each row's action","one button for all","skipped list","reopened by the payment posting supervisor","need ar assistance","need client assistance","denial","posted - balance left","credit / overpayment","supervisor decision column","not decided yet","pick an action","amounts approved by supervisor"],
   line:"Rows the poster sends on (Need AR assistance, Need client assistance, Denial, Posted - balance left, Credit / overpayment) wait in Supervisor review once their checks pass. You pick each row's Supervisor decision (the box says Pick an action…) and write a comment.",
   body:[
@@ -180,7 +181,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   ],
   remember:"Supervisor decision + comment on every row; Not decided yet finds them. Send to AR / client: poster's reason and note + your comment, to the AR team lead. Close: no help needed, the AR biller closes. As the poster said: only on review rows, set already; on a sums-only Posted - closed row it closes with your OK of the amounts. Read the skipped list.",
   source:S("docs/rules/04 (Supervisor review, Sending a ledger claim to AR, Ledger claim to AR: reopen and details), worker.js (ledger.decide)")},
- {id:"bra-ps-rows",title:"Assign ledger claims, give rows to fix and Return to poster",upd:DN,
+ {id:"bra-ps-rows",title:"Assign ledger claims, give rows to fix and Return to poster",upd:D9,
   keywords:["assign to","share evenly","late to work","waiting","category","ar posting","regular posting","going into the sheet","give rows to someone","to check","needs fixing","on hold","emp id","one person","note","fix by","assigned to me","done","comes back","3 times","late rows","return to poster","error","no error","new update","audit categories","fix by time","posted by column","late to fix","desk hand-off"],
   line:"Rows nobody worked yet: tick them and press Assign to… (one person, or Share evenly); the Emp ID goes into Posted by (Emp ID). Rows to fix: tick To check, Needs fixing or On hold rows, then Give rows to someone: each to who worked it (the row's Emp ID) or all to one person, with a note and a fix-by time.",
   body:[
@@ -195,7 +196,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   source:S("docs/rules/04 (Give rows to someone, Return to poster), worker.js (ledger.assign, pqa.returnLine)")}
 ]},
 {id:"bra-ps-d",short:"Brahmastra Posting lead quality",title:"Posting audit, reports and the Posting Stack",blurb:"The check-wise audit, scores, sampling, rework and rebuttals, Team status, targets, the Posting Stack, SLA and Third Eye.",lessons:[
- {id:"bra-ps-audit",title:"The check-wise posting audit, rework and rebuttals",upd:DN,
+ {id:"bra-ps-audit",title:"The check-wise posting audit, rework and rebuttals",upd:D9,
   keywords:["posting audit","check-wise","suggested to audit","my audit set","check amount","matches","short","over","20 categories","yes no fyi","what is wrong","submit audit","save draft","fatal","major","non-fatal","line score","check score","average line score","98%","sample","own posting","rework","fixed it","rebuttal","agree","disagree","checks","dashboard","set target","error list","third eye"],
   line:"Audit › Checks (the first tab; then Dashboard, Rebuttals, Rework and Error list; page 2.248.0): one row is one check or EFT. Type the true check amount from the EOB or the bank, mark every line on the 20 categories Yes, No or FYI, write what is wrong on every Yes, and submit.",
   body:[
@@ -209,7 +210,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   ],
   remember:"Type the true check amount. Every line Yes / No / FYI; words on every Yes. Line = 100% minus weights, fatal = 0%, FYI = 0 off; check = average; pass 98%. Never your own posting. Rebuttal to you: Agree or Disagree, with why.",
   source:S("docs/rules/07 (The posting audit, check-wise; Drishti and Sasha's Third Eye) and 04 (Posting audit, check-wise), worker.js (PQA_CATS, pqa.save, pqa.verdict)")},
- {id:"bra-ps-reports",title:"Team status & Stack Rank, Feedback, targets by day and SLA",upd:DN,
+ {id:"bra-ps-reports",title:"Team status & Stack Rank, Feedback, targets by day and SLA",upd:D9,
   keywords:["stack not available","what missed means","team status & stack rank","team status","manage team targets","usual target","target for the day","inflow split","target comment","compare with","$ target","$ posted","attainment","poster's own target","set target","client target","posting stack","poster stack","team lead stack","out of 35","out of 50","pkt","team player","quality fallback","lock","unlock","team compare","day summary","monday digest","sla","escalations kpi","threshold 0","heads up","dipping","may go to observation","may go to pip","give heads up","feedback","daily feedback","weekly review","stage times","counts by category","weekly review email","not available","month so far","send says why"],
   line:"Reports › People - Stack Rank holds the posting Team status & Stack Rank (one page since page 2.243.0; under Reports since page 2.248.0): one filter bar and one row a poster: rank, Stack and total, then the work for the dates picked ($ target, $ posted, lines, attainment, desk work, quality, floor time, attendance, escalations, your comment), then the month's points and the cells you type. CSV, Download Excel and suggestions for 1:1s.",
   body:[
