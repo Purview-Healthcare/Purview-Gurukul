@@ -934,10 +934,10 @@ const COUNT=[
   "On a daily sheet the same EMP ID, DOW, patient, form type and appointment date a second time is the same work twice: not counted. The appointment time is not looked at there, so two appointments on the same date are the same work twice. Two appointments on different appointment dates (or with a different Appt Time on the monthly sheet filled from the PMS) are two pieces of work: both count."); },
  R=>{ const k=ri(R,3,25), id=emp(R);
   return Q("pending",SC,LN,35,k+" rows in a sheet have your EMP ID "+id+" but no Status and no DOW. What are they?",
-  "Pending: not a data issue and not counted; the Pending appointments card counts them, so work them, oldest date first",
+  "Pending: not a data issue and not counted; Pending appointments by date on Data issues lists them, so work them, oldest date first",
   ["Data issues of the kind No DOW, in the red box","Counted, because your EMP ID is on them","Thrown away at the next read"],
   ["No DOW is a Status with an empty DOW. No Status and no DOW is pending.","A row counts only with its Status and DOW.","Nothing is ever thrown away."],
-  "A row with no Status and no DOW is pending (with or without an Emp ID). It is not a data issue and not in that count."); },
+  "A row with no Status and no DOW is pending (with or without an Emp ID). It is not a data issue and not in that count. Production breakdown says 'Not counted: N pending' with the link See Data issues."); },
  R=>{ const a=ri(R,10,30), u=ri(R,2,6);
   return Q("urgent",SC,LN,33,"Today you worked "+a+" rows, each with a Status, your EMP ID and the DOW. "+u+" of them say Urgent Yes. How many count?",
   a+": Urgent is for information only, and an urgent row counts once like any other",
