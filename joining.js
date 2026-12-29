@@ -9,10 +9,12 @@
    Rules for this file (the repository is public):
    - Very simple English. No long dashes: use "to", a comma or a colon.
    - Made-up amounts only. No staff names, no email or web addresses, no patient, claim or provider data.
-   - The six papers are fixed: every question of the paper, in the order of the trainer's paper.
+   - The six papers are fixed: every question of the paper except the ones waiting for the trainer,
+     in the order of the trainer's paper.
    - The options keep the order of the paper (A to D) and are NOT shuffled, unlike the certificates.
      Some options say "Both A and B" or "All of the above", and the trainer talks through the paper by letter.
-   - Questions left out until the trainer confirms them are listed in the hand-over, not here.
+   - Left out until the trainer confirms them (two same options, or an answer mark that looks wrong):
+     second attempt, up to 1 year: questions 3, 4 and 6 of the sheet. Second attempt, more than 1 year: questions 3 and 4.
 
    Shape: JOINING.papers[] = {id, kind, attempt, title, sections:[{name, qs:[[question, [A,B,C,D], right index]]}]}.
    A paper with no topics has one section with the name "". A question is plain text; "\n" is a line break.
@@ -64,6 +66,7 @@ const JOINING={ver:1,pass:80,
     ["Which of the following is an example of federal health insurance in the USA?",["Private employer-sponsored insurance","Medicare","Commercial PPO","Private HMO"],1],
     ["What does HMO stand for?",["Health Management Organization","Health Maintenance Organization","Hospital Medical Organization","Healthcare Member Option"],1],
     ["What does PPO stand for?",["Preferred Provider Organization","Primary Patient Organization","Private Payment Option","Preferred Patient Operation"],0],
+    ["Which insurance plan generally requires a PCP and referrals to specialists?",["PPO","HMO","POS","Medicare Part B"],1],
     ["What is an in-network provider?",["A provider who has a contract with the insurance company","A provider who does not accept insurance","A provider who works for the government","A provider who processes insurance claims"],0]]},
    {name:"RCM Terminology and Claim Fundamentals",qs:[
     ["What does DOS stand for?",["Date of Submission","Date of Service","Department of Services","Date of Settlement"],1],
@@ -121,7 +124,7 @@ const JOINING={ver:1,pass:80,
    {name:"",qs:[
     ["What are the 3 Ps commonly associated with the RCM (Revenue Cycle Management) process?",["Pre-Authorization, Payment Posting, Patient Collection","Provider, Procedure, Payment","Patient, Provider, Payer","Patient Registration, Payment Posting, Payer Follow-up"],2],
     ["Which of the following best describes the types of patient out-of-pocket (OOP) expenses in medical billing?",["Copayment, Premium, Out-of-Pocket Maximum","Deductible, Premium, Coinsurance","Deductible, Allowed Amount, Copayment","Deductible, Copayment, Coinsurance"],3],
-    ["A healthcare provider submits a claim to the insurance company with the following details:\n- Billed Amount: $250\n- Allowed Amount (AA): $180\n- Insurance Payment (PA): $120\n- Patient Responsibility (PTR):?\nWhat is the correct patient responsibility?",["$70","$130","$60","$80"],2],
+    ["A healthcare provider submits a claim to the insurance company with the following details:\n- Billed Amount: $250\n- Allowed Amount (AA): $180\n- Insurance Payment (PA): $120\n- Patient Responsibility (PTR): ?\nWhat is the correct patient responsibility?",["$70","$130","$60","$80"],2],
     ["A provider submits a claim with the following details:\n- Billed Amount: $300\n- Allowed Amount (AA): $240\n- Patient Responsibility (PTR): $75\n- Contractual Adjustment: $60\nWhat is the correct Insurance Payment (PA)?",["$225","$165","$240","$180"],1],
     ["A claim has the following details:\n- Allowed Amount (AA): $200\n- Insurance Payment (PA): $140\n- Patient Responsibility (PTR): $60\n- Contractual Adjustment (CA): $50\nWhat is the original Billed Amount (BA)?",["$250","$200","$190","$310"],0],
     ["Which of the following is NOT considered a part of the standard RCM process?",["Patient Registration, Insurance Verification, and Prior Authorization","Charge Entry, Medical Coding, and Claim Submission","Payment Posting, Denial Management, and AR Follow-up","Provider Scheduling, Clinical Documentation, and Treatment Planning"],3],
@@ -204,7 +207,7 @@ const JOINING={ver:1,pass:80,
     ["A patient visits the hospital with a shoulder injury sustained while lifting heavy equipment during working hours at the workplace. The patient has an active employer-sponsored commercial health insurance plan.\nWhich insurance should generally be billed first?",["Employer-sponsored commercial insurance","Workers' Compensation insurance","Patient's personal health insurance","Medicare"],1]]}]}
  ]};
 
-const JOIN_RUN_KEY="gk_join_run", JOIN_LAST_KEY="gk_join_last", JOIN_SEND=false;
+const JOIN_RUN_KEY="gk_join_run", JOIN_LAST_KEY="gk_join_last", JOIN_LOG_KEY="gk_join_log", JOIN_LOG_MAX=10, JOIN_SEND=false;
 const JOIN_TAB=Math.random().toString(36).slice(2)+Date.now().toString(36);
 let JOIN_KIND="", JOIN_ATT="", JOIN_ID="", JOIN_NOSAVE="", JOIN_NAME="", JOIN_REC=null;
 
@@ -227,7 +230,7 @@ function joinSecs(p,missed){
   return p.sections.map(s=>{ const n=s.qs.length, bad=missed.filter(i=>i>=at&&i<at+n).length; at+=n; return [s.name,n-bad,n]; });
 }
 
-/* ── what is kept on this device: the attempt in progress and the last finished result. Read strictly: anything odd is dropped ── */
+/* ── what is kept on this device: the attempt in progress, the last finished result and a short list of all finished results. Read strictly: anything odd is dropped ── */
 function joinInt(v,lo,hi){ return typeof v==="number"&&Number.isInteger(v)&&v>=lo&&v<=hi; }
 function joinRead(key,ok){
   let raw=null, o=null;
@@ -238,6 +241,7 @@ function joinRead(key,ok){
   try{ localStorage.removeItem(key); }catch(e){}
   return null;
 }
+function joinDrop(key){ try{ localStorage.removeItem(key); }catch(e){} }
 function joinNameOk(s){ return typeof s==="string"&&s!==""&&s===certCleanName(s); }
 function joinRunGet(){
   return joinRead(JOIN_RUN_KEY,(o,p)=>!!p&&typeof o.id==="string"&&/^[a-z0-9]{6,40}$/.test(o.id)&&typeof o.tab==="string"&&o.tab.length<=40&&joinNameOk(o.name)&&
@@ -250,13 +254,37 @@ function joinLastGet(){
     return o.n===n&&joinInt(o.score,0,n)&&Array.isArray(o.missed)&&o.missed.length===n-o.score&&o.missed.every((i,j)=>joinInt(i,0,n-1)&&(!j||i>o.missed[j-1]));
   });
 }
+/* every finished result on this device, oldest first, the newest JOIN_LOG_MAX: a fail before a pass stays visible. [{paper,name,score,n,at}] */
+function joinLogGet(){
+  let raw=null, o=null;
+  try{ raw=localStorage.getItem(JOIN_LOG_KEY); }catch(e){ return []; }
+  if(raw==null) return [];
+  try{ o=JSON.parse(raw); }catch(e){ o=null; }
+  try{
+    if(o&&typeof o==="object"&&!Array.isArray(o)&&o.ver===JOINING.ver&&Array.isArray(o.list)&&o.list.length>0&&o.list.length<=JOIN_LOG_MAX&&o.list.every((x,j)=>{
+      const p=x&&typeof x==="object"&&!Array.isArray(x)?joinPaper(x.paper):null;
+      return !!p&&joinNameOk(x.name)&&x.n===joinCount(p)&&joinInt(x.score,0,x.n)&&Number.isFinite(x.at)&&(!j||x.at>=o.list[j-1].at); })) return o.list;
+  }catch(e){}
+  joinDrop(JOIN_LOG_KEY);
+  return [];
+}
+function joinLogAdd(o){
+  const list=joinLogGet().concat([{paper:o.paper,name:o.name,score:o.score,n:o.n,at:o.at}]).slice(-JOIN_LOG_MAX);
+  try{ localStorage.setItem(JOIN_LOG_KEY,JSON.stringify({ver:JOINING.ver,list:list})); }catch(e){}
+}
+function joinLogLine(x){ return x.score+' / '+x.n+' ('+Math.round(x.score/x.n*100)+'%), '+(joinPassed(x.score,x.n)?'Passed':'Not passed')+', '+joinWhen(x.at); }
+/* the earlier results of the same paper on this device, before this result */
+function joinEarlier(rec){ return joinLogGet().filter(x=>x.paper===rec.paper&&x.at<rec.at); }
+function joinTriesText(rec){
+  const ea=joinEarlier(rec); if(!ea.length) return "";
+  return "Attempt "+(ea.length+1)+" of this assessment on this device. Earlier: "+ea.map(x=>x.name+", "+joinLogLine(x)).join("; ")+".";
+}
 function joinRunPut(run){ try{ localStorage.setItem(JOIN_RUN_KEY,JSON.stringify(run)); }catch(e){ JOIN_NOSAVE=run.id; } }
 function joinRunSave(id,picks){
   if(JOIN_NOSAVE===id) return;
   const r=joinRunGet(); if(!r||r.id!==id||r.tab!==JOIN_TAB) return;
   r.picks=picks; joinRunPut(r);
 }
-function joinDrop(key){ try{ localStorage.removeItem(key); }catch(e){} }
 /* a stored result made ready to show: percent and pass are worked out again, never taken from storage */
 function joinRec(o){
   const p=joinPaper(o.paper);
@@ -279,6 +307,8 @@ function joinDraw(){
   if(run){ const p=joinPaper(run.paper);
     h+='<div class="certaccess" id="joinResume"><span><b>'+esc(run.name)+'</b>: '+esc(p.title)+' is not finished ('+run.picks.length+' of '+joinCount(p)+' answered).</span><button class="btn" id="joinResumeGo">Resume</button><button class="linkbtn" id="joinDiscard">Discard it</button></div>'; }
   if(last) h+='<div class="certaccess'+(last.passed?'':' used')+'" id="joinLast"><span>Last result on this device: <b>'+esc(last.name)+'</b>, '+esc(last.title)+', '+last.score+' / '+last.n+' ('+last.pct+'%), '+(last.passed?'Passed':'Not passed')+', '+esc(joinWhen(last.at))+'.</span><button class="linkbtn" id="joinLastShow">Show it</button><button class="linkbtn" id="joinLastClear">Remove it</button></div>';
+  const log=joinLogGet();
+  if(log.length>1||(log.length&&!last)) h+='<details class="certnote" id="joinLog"><summary>All results on this device ('+log.length+')</summary>'+log.slice().reverse().map(x=>'<div>'+esc(x.name)+', '+esc(joinPaper(x.paper).title)+', '+esc(joinLogLine(x))+'</div>').join("")+'<button class="linkbtn" id="joinLogClear">Remove all results from this device</button></details>';
   h+='<span class="fbl">Step 1: who are you?</span><div class="certtiles six" id="joinKinds">'+JOINING.kinds.map(k=>'<button class="certtile'+(k.id===JOIN_KIND?' on':'')+'" data-jk="'+k.id+'" aria-pressed="'+(k.id===JOIN_KIND)+'"><span class="ctk">'+esc(k.who)+'</span><b>'+esc(k.name)+'</b></button>').join("")+'</div>';
   h+='<div id="joinPick"'+(kind?'':' hidden')+'>';
   if(kind){
@@ -291,7 +321,7 @@ function joinDraw(){
       '<label class="fbl" for="joinName">Step 3: your full name (it goes on your result)</label><div class="certrow"><input class="fbin" id="joinName" maxlength="80" autocomplete="off" placeholder="Full name"><button class="btn" id="joinStart">Start the assessment</button></div>'+
       '<div class="fberr" id="joinErr" role="alert" hidden></div>';
   }
-  h+='</div><p class="certnote">Open to everyone, no OTP. Your result is shown on this screen and kept on this device only. Show the result screen to your trainer.</p>';
+  h+='</div><p class="certnote">Open to everyone, no OTP. Your result is shown on this screen and kept on this device only, with any earlier results. Show the result screen to your trainer.</p>';
   const body=$("#joinBody"); body.innerHTML=h; body.hidden=false;
   const nm=$("#joinName"); if(nm) nm.value=JOIN_NAME;
 }
@@ -306,6 +336,7 @@ function joinClick(e){
   else if(id==="joinDiscard"){ if(confirm("Discard this unfinished assessment? The answers given so far are removed.")){ joinDrop(JOIN_RUN_KEY); joinDraw(); } }
   else if(id==="joinLastShow"){ const o=joinLastGet(); if(o) joinShow(joinRec(o),null); else joinDraw(); }
   else if(id==="joinLastClear"){ joinDrop(JOIN_LAST_KEY); joinDraw(); }
+  else if(id==="joinLogClear"){ if(confirm("Remove all joining assessment results from this device? Do this only if your trainer has seen them.")){ joinDrop(JOIN_LOG_KEY); joinDrop(JOIN_LAST_KEY); joinDraw(); } }
   else if(id==="joinPrint"){ if(JOIN_REC) joinPrint(JOIN_REC); }
   else if(id==="joinCopy"){ if(JOIN_REC) copy(joinText(JOIN_REC)); }
   else if(id==="joinClose") joinBack();
@@ -347,9 +378,11 @@ function joinRun(run){
 /* the paper is finished: the attempt in progress is removed and the result is kept as the last result on this device */
 function joinFinish(run,picks){
   const missed=[]; picks.forEach((x,i)=>{ if(x.pick!==x.q.correct) missed.push(i); });
-  const o={ver:JOINING.ver,paper:run.paper,name:run.name,score:picks.length-missed.length,n:picks.length,missed:missed,startedAt:run.startedAt,at:Date.now()};
+  const lg=joinLogGet(), at=Math.max(Date.now(),lg.length?lg[lg.length-1].at+1:0);   // never the same time as an earlier result
+  const o={ver:JOINING.ver,paper:run.paper,name:run.name,score:picks.length-missed.length,n:picks.length,missed:missed,startedAt:run.startedAt,at:at};
   joinDrop(JOIN_RUN_KEY);
   try{ localStorage.setItem(JOIN_LAST_KEY,JSON.stringify(o)); }catch(e){}
+  joinLogAdd(o);
   JOIN_ID=""; JOIN_NOSAVE="";
   const rec=JOIN_REC=joinRec(o);
   try{ joinReport(rec); }catch(e){}
@@ -358,10 +391,12 @@ function joinFinish(run,picks){
 /* picks: the answers of the attempt just finished, or null when a kept result is opened again (then only the right answers are shown) */
 function joinResultHTML(rec,picks){
   const p=joinPaper(rec.paper), qs=picks?null:joinQs(p);
+  const tries=joinTriesText(rec);
   const miss=picks?picks.filter(x=>x.pick!==x.q.correct):rec.missed.map(i=>({q:qs[i],pick:-1}));
   return '<div id="joinResult" data-pass="'+(rec.passed?1:0)+'"><div class="result"><div class="big">'+rec.score+' / '+rec.n+'</div><div class="pct">'+rec.pct+'% correct · pass mark '+JOINING.pass+'%</div><h3>'+(rec.passed?'Passed':'Not passed')+'</h3></div>'+
     '<div class="verdict '+(rec.passed?'ok':'no')+'" id="joinNextStep">'+esc(joinNext(rec.kind,rec.attempt,rec.passed))+'</div>'+
     '<p id="joinMeta">Name: <b>'+esc(rec.name)+'</b> · '+esc(rec.title)+' · Finished: '+esc(joinWhen(rec.at))+'</p>'+
+    (tries?'<p class="certnote" id="joinTries">'+esc(tries)+'</p>':'')+
     (rec.secs.length?'<div class="areas" id="joinSecs"><h4>Score by section</h4>'+rec.secs.map(s=>{ const ap=Math.round(s[1]/s[2]*100); return '<div class="arearow'+(joinPassed(s[1],s[2])?'':' weak')+'"><span>'+esc(s[0])+'</span><b>'+s[1]+' / '+s[2]+' · '+ap+'%</b><span class="abar"><i style="width:'+ap+'%"></i></span></div>'; }).join("")+'</div>':'')+
     '<p class="certnote" id="joinShow"><b>Show this screen to your trainer.</b> You can also print it or copy it. It is kept on this device until someone removes it.</p>'+
     '<p class="certnote" id="joinSent" role="status" hidden></p>'+
@@ -374,11 +409,11 @@ function joinShow(rec,picks){
   const a=$("#joinArea"); a.innerHTML='<div class="dq">'+joinResultHTML(rec,picks)+'</div>'; a.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function joinPrint(rec){
-  const qs=joinQs(joinPaper(rec.paper)), sig=["Trainer signature","Candidate signature","Date"];
+  const tries=joinTriesText(rec), qs=joinQs(joinPaper(rec.paper)), sig=["Trainer signature","Candidate signature","Date"];
   printHTML('<div class="qasheet"><div class="phead"><span><b>Purview Gurukul</b> · joining assessment result</span><span>'+esc(joinWhen(rec.at))+'</span></div>'+
     '<h1>Joining assessment result: '+esc(rec.name)+'</h1>'+
     '<p class="pmeta">'+esc(rec.title)+' · Score: <b>'+rec.score+' / '+rec.n+'</b> ('+rec.pct+'%) · Pass mark '+JOINING.pass+'% · Result: <b>'+(rec.passed?'Passed':'Not passed')+'</b></p>'+
-    '<p>'+esc(joinNext(rec.kind,rec.attempt,rec.passed))+'</p>'+
+    '<p>'+esc(joinNext(rec.kind,rec.attempt,rec.passed))+'</p>'+(tries?'<p>'+esc(tries)+'</p>':'')+
     (rec.secs.length?'<table><tr><th>Section</th><th>Right</th><th>Out of</th><th>Percent</th></tr>'+rec.secs.map(s=>'<tr><td>'+esc(s[0])+'</td><td>'+s[1]+'</td><td>'+s[2]+'</td><td>'+Math.round(s[1]/s[2]*100)+'%</td></tr>').join("")+'</table>':'')+
     (rec.missed.length?'<table><tr><th>No.</th><th>Questions to review</th><th>Right answer</th></tr>'+rec.missed.map(i=>'<tr><td>'+(i+1)+'</td><td>'+qs[i].q+'</td><td>'+esc(qs[i].options[qs[i].correct])+'</td></tr>').join("")+'</table>':'<p>No question was missed.</p>')+
     '<div class="certsign">'+sig.map(s=>'<div><span class="sgv"></span>'+s+'</div>').join("")+'</div></div>');
@@ -387,6 +422,7 @@ function joinText(rec){
   const qs=joinQs(joinPaper(rec.paper)), L=[];
   L.push("Purview Gurukul: joining assessment result","Name: "+rec.name,"Assessment: "+rec.title,"Finished: "+joinWhen(rec.at),
     "Score: "+rec.score+" / "+rec.n+" ("+rec.pct+"%), pass mark "+JOINING.pass+"%","Result: "+(rec.passed?"Passed":"Not passed"),joinNext(rec.kind,rec.attempt,rec.passed));
+  const tries=joinTriesText(rec); if(tries) L.push(tries);
   if(rec.secs.length){ L.push("","Score by section:"); rec.secs.forEach(s=>L.push("- "+s[0]+": "+s[1]+" / "+s[2]+" ("+Math.round(s[1]/s[2]*100)+"%)")); }
   if(rec.missed.length){ L.push("","Questions to review ("+rec.missed.length+"):"); rec.missed.forEach(i=>L.push((i+1)+". "+stripHtml(qs[i].q.replace(/<br>/g," "))+" Right answer: "+qs[i].options[qs[i].correct])); }
   return L.join("\n");

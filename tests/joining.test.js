@@ -11,7 +11,7 @@ const { openCert, showCert } = require("./cert-common");
 
 /* the answer keys, typed from the trainer's papers (after the hand-over decisions), so a later slip in joining.js is caught */
 const PAPERS = [
-  { id: "fresher-first", kind: "fresher", attempt: "first", n: 39, key: "BABCBBABBABCABABCBABBBABBBBAABABAAABAAB" },
+  { id: "fresher-first", kind: "fresher", attempt: "first", n: 40, key: "BABCBBABBABCABABCBABBBABBBBABABABAAABAAB" },
   { id: "fresher-second", kind: "fresher", attempt: "second", n: 39, key: "BCBBBABBBBBBBABBACBBBBABABBAAAABBAABBBC" },
   { id: "exp1-first", kind: "exp1", attempt: "first", n: 20, key: "CDCBADCDCDABBDCBBBBB" },
   { id: "exp1p-first", kind: "exp1p", attempt: "first", n: 20, key: "CBCDBACBBDDCAABBBBBA" },
@@ -29,7 +29,7 @@ const NEXT = {
   "exp second 0": "You did not pass the second assessment. Next step: talk to your trainer. Your trainer and manager will decide if you can work on a project."
 };
 const nextFor = (kind, attempt, pass) => NEXT[(kind === "fresher" ? "fresher" : "exp") + " " + attempt + " " + (pass ? 1 : 0)];
-const SECTIONS = [["RCM Fundamentals", 5], ["Patient and Provider Fundamentals", 8], ["Types of Services and Healthcare Facilities", 5], ["Insurance Fundamentals", 11], ["RCM Terminology and Claim Fundamentals", 10]];
+const SECTIONS = [["RCM Fundamentals", 5], ["Patient and Provider Fundamentals", 8], ["Types of Services and Healthcare Facilities", 5], ["Insurance Fundamentals", 12], ["RCM Terminology and Claim Fundamentals", 10]];
 const CERT_KEYS = ["gk_cert", "gk_cert_access", "gk_cert_run", "gk_name"];
 
 /* pick the kind and the attempt, type the name, start */
@@ -54,7 +54,7 @@ const result = page => page.evaluate(() => {
   const tx = s => { const e = r.querySelector(s); return e ? e.textContent : ""; };
   return { pass: r.dataset.pass, big: tx(".big"), pct: tx(".pct"), h3: tx("h3"), next: tx("#joinNextStep"), meta: tx("#joinMeta"), show: tx("#joinShow"),
     rows: [...r.querySelectorAll(".arearow")].map(x => x.textContent), weak: r.querySelectorAll(".arearow.weak").length, miss: r.querySelectorAll(".missrow").length,
-    mine: r.querySelectorAll(".missmine").length, sentHidden: r.querySelector("#joinSent").hidden };
+    mine: r.querySelectorAll(".missmine").length, tries: tx("#joinTries"), sentHidden: r.querySelector("#joinSent").hidden };
 });
 const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
 
@@ -66,7 +66,7 @@ const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
   const J = new Function("certCleanName", src + ";return {JOINING,joinNext,joinPassed,JOIN_SEND}")(s => s);
   const D = J.JOINING, flat = p => p.sections.reduce((a, s) => a.concat(s.qs), []);
   t.check(D.papers.map(p => p.id).join() === PAPERS.map(p => p.id).join(), "six papers: fresher first and second, experienced up to 1 year first and second, more than 1 year first and second", D.papers.map(p => p.id));
-  t.check(PAPERS.every((P, i) => flat(D.papers[i]).length === P.n && D.papers[i].kind === P.kind && D.papers[i].attempt === P.attempt), "question counts are 39, 39, 20, 20, 17 and 20, each paper under its kind and attempt", D.papers.map(p => flat(p).length));
+  t.check(PAPERS.every((P, i) => flat(D.papers[i]).length === P.n && D.papers[i].kind === P.kind && D.papers[i].attempt === P.attempt), "question counts are 40, 39, 20, 20, 17 and 20, each paper under its kind and attempt", D.papers.map(p => flat(p).length));
   t.check(D.papers[0].sections.map(s => s.name + ":" + s.qs.length).join("|") === SECTIONS.map(s => s.join(":")).join("|"), "the fresher first paper has its five sections", D.papers[0].sections.map(s => s.name + ":" + s.qs.length));
   t.check(D.papers.slice(1).every(p => p.sections.length === 1 && p.sections[0].name === ""), "the other five papers have no sections");
   const badQ = [];
@@ -80,8 +80,11 @@ const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
   const keys = D.papers.map(p => flat(p).map(q => "ABCD"[q[2]]).join(""));
   PAPERS.forEach((P, i) => t.check(keys[i] === P.key, P.id + ": the answer key is the checked one", keys[i]));
   const all = D.papers.map(p => flat(p).map(q => q[0] + " " + q[1].join(" ")).join(" ")).join(" ");
-  t.check(!/\$94\?/.test(all) && !/Coinsurance: 20% of the remaining allowed amount/.test(all) && !/UB-04 has 80 fields/.test(all) && !/generally requires a PCP and referrals to specialists/.test(all),
+  t.check(!/\$94\?/.test(all) && !/Coinsurance: 20% of the remaining allowed amount/.test(all) && !/UB-04 has 80 fields/.test(all),
     "the questions waiting for the trainer's answer (two right options, or a key that looks wrong) are not in any paper");
+  const pcp = flat(D.papers[0]).filter(q => /generally requires a PCP and referrals to specialists/.test(q[0]));
+  t.check(pcp.length === 1 && pcp[0][1].join("|") === "PPO|HMO|POS|Medicare Part B" && pcp[0][2] === 1 && flat(D.papers[0]).indexOf(pcp[0]) === 28, "the fresher first paper has the PCP and referrals question as question 29, keyed HMO as on the trainer's paper");
+  t.check(/waiting for the trainer/.test(src) && /questions 3, 4 and 6 of the sheet/.test(src) && /more than 1 year: questions 3 and 4/.test(src), "the header of joining.js names the questions that are left out");
   t.check(/Current Procedural Terminology/.test(all) && !/Current Procedure Terminology/.test(all), "CPT is spelled out as Current Procedural Terminology");
   const cob = flat(D.papers[3]).find(q => /COB stand for/.test(q[0])), ps = flat(D.papers[4]).find(q => /3 Ps/.test(q[0]));
   t.check(cob && cob[1][cob[2]] === "Coordination of Benefits" && ps && ps[1][ps[2]] === "Patient, Provider, Payer", "COB and the 3 Ps are keyed the same way in every paper that asks them");
@@ -119,7 +122,7 @@ const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
     await page.click('#joinKinds [data-jk="fresher"]');
     let f = await page.evaluate(() => ({ flow: $$("#joinFlow .jflow").map(r => $$r("span", r).map(s => s.textContent).join(" > ")), note: $("#joinFlow .certnote").textContent, att: $$("#joinAtt [data-ja]").map(b => b.textContent), on: $('#joinKinds [data-jk="fresher"]').getAttribute("aria-pressed") }));
     t.check(f.flow.join(" | ") === "Training > First assessment > Pass: next stage of training | Fail > Refresher training > Second assessment > Pass: next stage of training" && /no test on day one/.test(f.note) && f.on === "true", "a fresher sees their flow: training, first assessment, and after a fail refresher training and the second assessment", f);
-    t.check(f.att.join("|") === "First assessment (39 questions)|Second assessment, after refresher training (39 questions)", "the two assessments say how many questions they have", f.att);
+    t.check(f.att.join("|") === "First assessment (40 questions)|Second assessment, after refresher training (39 questions)", "the two assessments say how many questions they have", f.att);
     await page.click("#joinStart");
     t.check(await page.evaluate(() => !$("#joinErr").hidden && /Choose who you are and which assessment first/.test($("#joinErr").textContent) && !$$("#joinBox .opt").length), "Start with no assessment chosen: a plain message, no question");
     await page.click('#joinAtt [data-ja="first"]'); await page.click("#joinStart");
@@ -144,8 +147,8 @@ const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
       const two = { sel: o().map(x => x.classList.contains("sel")), pressed: o().map(x => x.getAttribute("aria-pressed")), saved: JSON.parse(localStorage.getItem("gk_join_run")).picks.length };
       return { before, one, two, data: p.sections[0].qs[0], busy: certQuizBusy(), bodyHidden: $("#joinBody").hidden };
     });
-    t.check(q1.before.meta.join("|") === "Question 1 of 39|RCM Fundamentals" && q1.before.text === q1.data[0] && q1.before.opts.join("|") === q1.data[1].map((o, i) => "ABCD"[i] + o).join("|") && q1.before.next === "none" && !q1.before.stop && q1.bodyHidden,
-      "the first question: Question 1 of 39, the section as its label, the options in the order of the paper, no Next before a pick, no Close button", q1.before);
+    t.check(q1.before.meta.join("|") === "Question 1 of 40|RCM Fundamentals" && q1.before.text === q1.data[0] && q1.before.opts.join("|") === q1.data[1].map((o, i) => "ABCD"[i] + o).join("|") && q1.before.next === "none" && !q1.before.stop && q1.bodyHidden,
+      "the first question: Question 1 of 40, the section as its label, the options in the order of the paper, no Next before a pick, no Close button", q1.before);
     t.check(q1.one.sel.join() === "false,true,false,false" && q1.one.right === 0 && q1.one.fb === "" && !q1.one.score && !q1.one.dis && q1.one.next === "" && q1.one.label === "Next question", "after a pick: no right or wrong shown, no explanation, no running score", q1.one);
     t.check(q1.two.sel.join() === "false,false,false,true" && q1.two.pressed.join() === "false,false,false,true" && q1.two.saved === 0, "the pick can be changed until Next is pressed, and only Next saves it", q1.two);
     t.check(q1.busy === false, "a joining paper on screen does not count as a certificate assessment in progress");
@@ -161,7 +164,7 @@ const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
     const last = await page.evaluate(() => { const a = $("#joinQuiz"), qs = joinQs(joinPaper("fresher-first")); let lbl = "";
       for (let i = 1; i < qs.length; i++) { a.querySelectorAll(".opt")[qs[i].correct].click(); lbl = a.querySelector(".dqnext").textContent; a.querySelector(".dqnext").click(); } return lbl; });
     const r = await result(page);
-    t.check(last === "Finish and see the result" && r && r.pass === "1" && r.big === "38 / 39" && /97% correct · pass mark 80%/.test(r.pct) && r.h3 === "Passed" && r.miss === 1 && r.mine === 1, "one wrong of 39: 38 / 39, 97%, Passed, and the missed question is listed with the right answer", r);
+    t.check(last === "Finish and see the result" && r && r.pass === "1" && r.big === "39 / 40" && /98% correct · pass mark 80%/.test(r.pct) && r.h3 === "Passed" && r.miss === 1 && r.mine === 1, "one wrong of 40: 39 / 40, 98%, Passed, and the missed question is listed with the right answer", r);
     t.check(r.rows.length === 5 && /^RCM Fundamentals4 \/ 5 · 80%/.test(r.rows[0]) && r.weak === 0 && r.sentHidden, "the score by section shows all five sections", r.rows);
     t.check(A.calls.length === 0 && (await store(page, "gk_join_run")) === null, "nothing was sent to the script, and the attempt in progress is cleared at the end", A.calls);
 
@@ -169,16 +172,16 @@ const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
     await page.click("#joinPrint"); await page.waitForTimeout(120);
     const pr = await page.evaluate(() => ({ n: window.__printed || 0, text: $("#printSheet").textContent, tables: $$("#printSheet table").length, sign: $$("#printSheet .certsign > div").map(x => x.textContent), copy: joinText(JOIN_REC), name: JOIN_REC.name }));
     t.check(pr.n === 1 && pr.text.indexOf("Joining assessment result: " + pr.name) >= 0 && /Result: Passed/.test(pr.text) && pr.text.indexOf(NEXT["fresher first 1"]) >= 0 && pr.tables === 2 && pr.sign.join("|") === "Trainer signature|Candidate signature|Date", "Print: the sheet has the name, the result, the next step, the sections, the question to review and three signature lines", pr.text.slice(0, 300));
-    t.check(pr.copy.indexOf("Name: " + pr.name) >= 0 && /Score: 38 \/ 39 \(97%\), pass mark 80%/.test(pr.copy) && /Result: Passed/.test(pr.copy) && pr.copy.indexOf(NEXT["fresher first 1"]) >= 0 && /- Insurance Fundamentals: 11 \/ 11 \(100%\)/.test(pr.copy) && /1\. What does RCM stand for\? Right answer: Revenue Cycle Management/.test(pr.copy), "Copy as text holds the same facts", pr.copy);
+    t.check(pr.copy.indexOf("Name: " + pr.name) >= 0 && /Score: 39 \/ 40 \(98%\), pass mark 80%/.test(pr.copy) && /Result: Passed/.test(pr.copy) && pr.copy.indexOf(NEXT["fresher first 1"]) >= 0 && /- Insurance Fundamentals: 12 \/ 12 \(100%\)/.test(pr.copy) && /1\. What does RCM stand for\? Right answer: Revenue Cycle Management/.test(pr.copy), "Copy as text holds the same facts", pr.copy);
     await page.evaluate(() => { document.body.classList.remove("printing"); });
 
     /* the result survives a reload */
     await page.reload({ waitUntil: "load" }); await page.waitForTimeout(250); await tab(page, "certPanel");
     const lb = await page.evaluate(() => ({ t: ($("#joinLast") || {}).textContent || "", used: $("#joinLast").classList.contains("used"), res: !!$("#joinResume") }));
-    t.check(/Last result on this device: .*Asha Rao.*, Fresher: first assessment, 38 \/ 39 \(97%\), Passed, \d{1,2} \w+ \d{4}/.test(lb.t) && !lb.used && !lb.res, "after a reload the box shows the last result on this device", lb);
+    t.check(/Last result on this device: .*Asha Rao.*, Fresher: first assessment, 39 \/ 40 \(98%\), Passed, \d{1,2} \w+ \d{4}/.test(lb.t) && !lb.used && !lb.res, "after a reload the box shows the last result on this device", lb);
     await page.click("#joinLastShow");
     const r2 = await result(page);
-    t.check(r2 && r2.big === "38 / 39" && r2.pass === "1" && r2.rows.length === 5 && r2.miss === 1 && r2.mine === 0 && r2.next === NEXT["fresher first 1"], "Show it draws the result again, with the question to review and its right answer", r2);
+    t.check(r2 && r2.big === "39 / 40" && r2.pass === "1" && r2.rows.length === 5 && r2.miss === 1 && r2.mine === 0 && r2.next === NEXT["fresher first 1"], "Show it draws the result again, with the question to review and its right answer", r2);
     await page.click("#joinClose");
     t.check(await page.evaluate(() => !$("#joinResult") && !$("#joinBody").hidden && !!$("#joinLast")), "Close goes back to the box, and the last result stays");
     await page.click("#joinLastClear");
@@ -205,6 +208,9 @@ const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
           await page.click("#joinAgain"); await answer(page, Math.ceil(P.n * 0.8));
           const e = await result(page);
           t.check(e && e.pass === "1" && e.big === Math.ceil(P.n * 0.8) + " / " + P.n && e.meta.indexOf("Name: Asha Rao") === 0, P.id + ": Take this assessment again starts it afresh for the same person; " + Math.ceil(P.n * 0.8) + " of " + P.n + " is just a pass", e);
+          t.check(r.tries === "" && e.tries.indexOf("Attempt 2 of this assessment on this device. Earlier: Asha Rao, " + P.n + " / " + P.n + " (100%), Passed, ") === 0, P.id + ": the first result names no earlier attempt; the second says Attempt 2 and shows the earlier score", [r.tries, e.tries]);
+        } else {
+          t.check(r.tries.indexOf("Attempt 3 of this assessment on this device. Earlier: Asha Rao, ") === 0 && /Passed, [^;]+; Asha Rao, \d+ \/ \d+ \(\d+%\), Passed, /.test(r.tries), P.id + ": a third attempt under another name still shows the two earlier results of this paper", r.tries);
         }
         await page.click("#joinClose");
       }
@@ -213,6 +219,20 @@ const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
     t.check(JSON.stringify(before) === JSON.stringify(after) && after.every(x => x === null), "twelve full runs never create or change the certificate records, the certificate access, or the saved name", after);
     const lastRec = JSON.parse(await store(page, "gk_join_last"));
     t.check(lastRec && lastRec.paper === "exp1p-second" && lastRec.name === "Bala Iyer" && Object.keys(lastRec).sort().join() === "at,missed,n,name,paper,score,startedAt,ver", "only the last result is kept on the device: name, paper, score, missed question numbers and times", lastRec && Object.keys(lastRec));
+    const lg = JSON.parse(await store(page, "gk_join_log"));
+    t.check(lg && lg.ver === 1 && lg.list.length === 10 && lg.list.every(x => Object.keys(x).sort().join() === "at,n,name,paper,score") && lg.list[9].paper === "exp1p-second" && lg.list[9].name === "Bala Iyer" && lg.list.every((x, j) => !j || x.at > lg.list[j - 1].at),
+      "every finished result is added to a short list on the device (the newest 10 of 18), so a fail before a pass stays visible", lg && lg.list.length);
+    const lv = await page.evaluate(() => { const d = $("#joinLog"); return { sum: d ? d.querySelector("summary").textContent : "", rows: d ? $$r("div", d).map(x => x.textContent) : [] }; });
+    t.check(lv.sum === "All results on this device (10)" && lv.rows.length === 10 && /^Bala Iyer, Experienced, more than 1 year: second assessment \(after refresher training\), 15 \/ 20 \(75%\), Not passed, /.test(lv.rows[0]), "the box lists all results on this device, newest first", lv);
+    await page.click("#joinLastShow");
+    const again = await result(page);
+    t.check(again && /^Attempt 3 of this assessment on this device/.test(again.tries), "a kept result opened again still says which attempt it was", again && again.tries);
+    await page.click("#joinClose");
+    await page.evaluate(() => { $("#joinLog").open = true; });
+    page.once("dialog", d => d.dismiss()); await page.click("#joinLogClear");
+    const keptLog = await store(page, "gk_join_log");
+    page.once("dialog", d => d.accept()); await page.click("#joinLogClear");
+    t.check(keptLog !== null && (await store(page, "gk_join_log")) === null && (await store(page, "gk_join_last")) === null && await page.evaluate(() => !$("#joinLog") && !$("#joinLast")), "Remove all results asks first, then clears the list and the last result");
     t.check(A.calls.length === 0 && await page.evaluate(() => JOIN_SEND === false), "no call to the script in any run", A.calls.length);
     t.check(!A.errors.length, "no page error in any run", A.errors);
     await A.browser.close();
@@ -227,12 +247,12 @@ const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
     await page.evaluate(() => { $$("#joinQuiz .opt")[0].click(); });   // a pick on question 6, not confirmed with Next
     await page.reload({ waitUntil: "load" }); await page.waitForTimeout(250); await tab(page, "certPanel");
     const rs = await page.evaluate(() => ({ t: ($("#joinResume") || {}).textContent || "", opts: $$("#joinBox .opt").length }));
-    t.check(/Asha Rao: Fresher: first assessment is not finished \(5 of 39 answered\)/.test(rs.t) && rs.opts === 0, "after a refresh in the middle the box names the person and says 5 of 39 answered", rs);
+    t.check(/Asha Rao: Fresher: first assessment is not finished \(5 of 40 answered\)/.test(rs.t) && rs.opts === 0, "after a refresh in the middle the box names the person and says 5 of 40 answered", rs);
     await begin(page, PAPERS[2], "Bala Iyer");
     t.check(await page.evaluate(() => /not finished on this device\. Resume it or discard it first/.test($("#joinErr").textContent) && !$$("#joinBox .opt").length), "a new assessment cannot start over an unfinished one: resume it or discard it first");
     await page.click("#joinResumeGo");
     const q6 = await page.evaluate(() => ({ meta: $("#joinQuiz .qmeta span").textContent, sel: $$("#joinQuiz .opt.sel").length, who: $("#joinWho").textContent }));
-    t.check(q6.meta === "Question 6 of 39" && q6.sel === 0 && /^Asha Rao/.test(q6.who), "Resume goes on from question 6, for the same person; the pick that was not confirmed is not kept", q6);
+    t.check(q6.meta === "Question 6 of 40" && q6.sel === 0 && /^Asha Rao/.test(q6.who), "Resume goes on from question 6, for the same person; the pick that was not confirmed is not kept", q6);
 
     /* a second tab takes the attempt over */
     const page2 = await A.context.newPage(); const err2 = []; page2.on("pageerror", e => err2.push(e.message));
@@ -244,7 +264,7 @@ const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
     await page.close();
     await page2.evaluate(() => { const a = $("#joinQuiz"), qs = joinQs(joinPaper("fresher-first")); for (let i = 5; i < qs.length; i++) { a.querySelectorAll(".opt")[qs[i].correct].click(); a.querySelector(".dqnext").click(); } });
     const fin = await result(page2);
-    t.check(fin && fin.big === "37 / 39" && fin.miss === 2 && fin.meta.indexOf("Name: Asha Rao") === 0, "the final score counts the answers given before the refresh (3 right and 2 wrong, then all right: 37 / 39)", fin);
+    t.check(fin && fin.big === "38 / 40" && fin.miss === 2 && fin.meta.indexOf("Name: Asha Rao") === 0, "the final score counts the answers given before the refresh (3 right and 2 wrong, then all right: 38 / 40)", fin);
     await page2.click("#joinClose");
 
     /* discard */
@@ -266,7 +286,7 @@ const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
       [Object.assign({}, good, { paper: "nope" }), Object.assign({}, goodLast, { paper: "nope" })],
       [Object.assign({}, good, { picks: [9] }), Object.assign({}, goodLast, { score: 21 })],
       [Object.assign({}, good, { picks: "11" }), Object.assign({}, goodLast, { missed: [3] })],
-      [Object.assign({}, good, { picks: new Array(40).fill(0) }), Object.assign({}, goodLast, { missed: [7, 3] })],
+      [Object.assign({}, good, { picks: new Array(41).fill(0) }), Object.assign({}, goodLast, { missed: [7, 3] })],
       [Object.assign({}, good, { name: '<img src=x onerror="window.__x=1">' }), Object.assign({}, goodLast, { name: '<img src=x onerror="window.__x=1">' })],
       [Object.assign({}, good, { ver: 2 }), Object.assign({}, goodLast, { n: 21 })],
       [Object.assign({}, good, { id: "<b>" }), Object.assign({}, goodLast, { missed: [3, 99] })],
@@ -278,11 +298,24 @@ const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
       const s = await page.evaluate(() => ({ run: localStorage.getItem("gk_join_run"), last: localStorage.getItem("gk_join_last"), bars: $$("#joinResume,#joinLast").length, img: $$("#joinBox img").length, x: window.__x, box: !$("#joinBox").hidden && $$("#joinKinds [data-jk]").length === 3 }));
       if (s.run !== null || s.last !== null || s.bars || s.img || s.x || !s.box) fails.push([r, l, s]);
     }
+    const gl = { paper: "exp1-first", name: "Asha Rao", score: 5, n: 20, at: 5 }, lfails = [];
+    for (const b of ["{broken", "[]", { ver: 1, list: [] }, { ver: 2, list: [gl] }, { ver: 1, list: [Object.assign({}, gl, { paper: "nope" })] }, { ver: 1, list: [Object.assign({}, gl, { score: 21 })] }, { ver: 1, list: [Object.assign({}, gl, { n: 19 })] },
+      { ver: 1, list: [Object.assign({}, gl, { name: '<img src=x onerror="window.__x=1">' })] }, { ver: 1, list: [gl, Object.assign({}, gl, { at: 1 })] }, { ver: 1, list: new Array(11).fill(gl) }, { ver: 1, list: [null] }]) {
+      await page.evaluate(b => { localStorage.setItem("gk_join_log", typeof b === "string" ? b : JSON.stringify(b)); }, b);
+      await page.reload({ waitUntil: "load" }); await page.waitForTimeout(120);
+      const s = await page.evaluate(() => ({ log: localStorage.getItem("gk_join_log"), el: !!$("#joinLog"), img: $$("#joinBox img").length, x: window.__x }));
+      if (s.log !== null || s.el || s.img || s.x) lfails.push([b, s]);
+    }
+    t.check(!lfails.length, "a broken or made-up list of results is ignored and removed", lfails);
+    await page.evaluate(gl => { localStorage.setItem("gk_join_log", JSON.stringify({ ver: 1, list: [gl] })); }, gl);
+    await page.reload({ waitUntil: "load" }); await page.waitForTimeout(120);
+    t.check(await page.evaluate(() => !!$("#joinLog") && /Asha Rao, Experienced, up to 1 year: first assessment, 5 \/ 20 \(25%\), Not passed/.test($("#joinLog").textContent)), "a good list of results is shown, with pass or fail worked out from the score");
+    await page.evaluate(() => localStorage.removeItem("gk_join_log"));
     t.check(!fails.length, "broken or made-up stored data (bad JSON, wrong types, an unknown paper, a pick of 9, a name with HTML, a score over the total) is ignored and removed", fails);
     await page.evaluate(([r, l]) => { localStorage.setItem("gk_join_run", JSON.stringify(r)); localStorage.setItem("gk_join_last", JSON.stringify(Object.assign(l, { pct: 100, passed: true, score: 2, missed: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17] }))); }, [good, goodLast]);
     await page.reload({ waitUntil: "load" }); await page.waitForTimeout(150); await tab(page, "certPanel");
     const ok = await page.evaluate(() => ({ res: ($("#joinResume") || {}).textContent || "", last: ($("#joinLast") || {}).textContent || "", used: !!$("#joinLast.used") }));
-    t.check(/2 of 39 answered/.test(ok.res) && /2 \/ 20 \(10%\), Not passed/.test(ok.last) && ok.used, "good stored data is shown; pass or fail is worked out again from the score, never taken from storage", ok);
+    t.check(/2 of 40 answered/.test(ok.res) && /2 \/ 20 \(10%\), Not passed/.test(ok.last) && ok.used, "good stored data is shown; pass or fail is worked out again from the score, never taken from storage", ok);
     t.check(!A.errors.length, "no page error with bad stored data", A.errors);
     await A.browser.close();
   }
@@ -319,6 +352,18 @@ const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
       while (!/<br>/.test(qs[n].q)) { a.querySelectorAll(".opt")[0].click(); a.querySelector(".dqnext").click(); n++; }
       return { br: a.querySelectorAll(".qtext br").length, over: document.documentElement.scrollWidth - innerWidth, text: a.querySelector(".qtext").innerText }; });
     t.check(amt.br >= 1 && amt.over <= 0 && /\n/.test(amt.text), "a question with several lines is shown with its line breaks, with no sideways scroll", amt);
+    /* a name that is one very long word */
+    const long = "A".repeat(80);
+    await page.evaluate(long => { joinDrop("gk_join_run"); localStorage.setItem("gk_join_last", JSON.stringify({ ver: 1, paper: "exp1-first", name: long, score: 18, n: 20, missed: [3, 7], startedAt: 1, at: 2 }));
+      localStorage.setItem("gk_join_log", JSON.stringify({ ver: 1, list: [{ paper: "exp1-first", name: long, score: 5, n: 20, at: 1 }, { paper: "exp1-first", name: long, score: 18, n: 20, at: 2 }] })); joinBack(); $("#joinLog").open = true; }, long);
+    const over = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    const w1 = await over();
+    await page.click("#joinLastShow"); await page.waitForTimeout(100);
+    const w2 = await over(), hasTries = await page.evaluate(() => /^Attempt 2 /.test(($("#joinTries") || {}).textContent || ""));
+    await page.click("#joinClose"); await page.evaluate(() => { joinDrop("gk_join_last"); joinDrop("gk_join_log"); joinBack(); });
+    await begin(page, PAPERS[2], long); await page.waitForTimeout(100);
+    const w3 = await over();
+    t.check(w1 <= 0 && w2 <= 0 && w3 <= 0 && hasTries, "a name that is one 80 letter word wraps: no sideways scroll on the box, the result or the question screen", [w1, w2, w3, hasTries]);
     t.check(!A.errors.length, "no page error at phone width", A.errors);
     await A.browser.close();
   }
