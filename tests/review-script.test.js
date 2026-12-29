@@ -210,7 +210,7 @@ function seed(g, map) { Object.keys(map).forEach(k => g.props.set("CERTS_" + k, 
 /* real flow: cert-log feeds holders */
 {
   const g = fresh(); const tok = token(g);
-  const log = k => g.post({ action: "cert-log", token: tok, k, name: "Asha", pct: 90 });
+  const log = k => g.post({ action: "cert-log", token: k.indexOf("qa:") === 0 ? tok : g.oneToken(A, "Asha"), k, name: "Asha", pct: 90 });   // a Quality certificate goes with the supervisor's own sign-in, every other one with a one-assessment approval
   log("rcm"); log("rcm"); log("proc:loula"); log("qa:loula");
   const j = g.post({ action: "dash-get", token: tok });
   t.check(j.holders.all === 1 && j.holders.rcm === 1 && j.counts.rcm.n === 2, "one person logging 4 certificates is 1 holder, counts show 2 rcm certificates", { h: j.holders, c: j.counts.rcm });
@@ -221,7 +221,7 @@ function seed(g, map) { Object.keys(map).forEach(k => g.props.set("CERTS_" + k, 
   let fails = 0, firstFail = -1;
   for (let i = 0; i < 400; i++) {
     const g2 = g; g2.props.set("CERTS_rcm", JSON.stringify(Object.assign({ n: i, people: {} }, { people: Object.fromEntries(Array.from({ length: i }, (_, k) => ["fp" + String(k).padStart(14, "0"), "2026-11-25"])) })));
-    const r = g.post({ action: "cert-log", token: tok, k: "rcm", name: "N", pct: 80 });
+    const r = g.post({ action: "cert-log", token: g.oneToken(A, "N"), k: "rcm", name: "N", pct: 80 });
     if (!r.ok) { fails++; if (firstFail < 0) firstFail = i; }
   }
   // info only: the CERTS_ property fills near 287 people under one key.
@@ -230,7 +230,7 @@ function seed(g, map) { Object.keys(map).forEach(k => g.props.set("CERTS_" + k, 
 /* ── certificate keys: only the Brahmastra tracks with an assessment are counted ── */
 {
   const g = fresh(); const tok = token(g);
-  const log = k => g.post({ action: "cert-log", token: tok, k, name: "Asha", pct: 90 });
+  const log = k => g.post({ action: "cert-log", token: k.indexOf("qa:") === 0 ? tok : g.oneToken(A, "Asha"), k, name: "Asha", pct: 90 });   // a Quality certificate goes with the supervisor's own sign-in, every other one with a one-assessment approval
   t.check(log("bra:ar").ok === true && log("bra:sup").ok === true && log("bra:posting").ok === true && log("bra:postsup").ok === true && log("bra:submission").ok === true && log("bra:subsup").ok === true && log("bra:ev").ok === true && log("bra:evsup").ok === true, "cert-log accepts the Brahmastra AR, supervisor, Posting user, Posting supervisor, Submission user, Submission supervisor, EV user and EV supervisor tracks");
   const soon = ["bra:evx", "bra:x"].map(k => log(k).error);
   t.check(soon.every(e => e === "bad-key"), "cert-log refuses Coming soon Brahmastra tracks, which have no assessment", soon);

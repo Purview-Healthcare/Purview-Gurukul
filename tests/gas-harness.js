@@ -15,6 +15,10 @@ function load(opts) {
   const props = new Map(); const sent = []; const slept = []; const quota = { left: opts.quotaLeft === undefined ? 100 : opts.quotaLeft };   // the day's mail allowance still unused
   const limit = opts.propLimit === undefined ? 9 * 1024 : opts.propLimit;   // Apps Script: about 9 KB per property value
   const cacheMap = new Map();
+  /* what the script writes with console.log, console.warn and console.error is kept here (never printed), so a test can read it */
+  const logs = [];
+  const rec = level => (...a) => { logs.push({ level, text: a.map(x => typeof x === "string" ? x : x instanceof Error ? String(x.stack || x) : JSON.stringify(x)).join(" ") }); };
+  const fakeConsole = { log: rec("log"), info: rec("log"), warn: rec("warn"), error: rec("error") };
   const lock = { held: false, taken: 0, refused: 0, heldInMail: 0, heldInSleep: 0 };   // the script lock: is it held, and was it ever held while a mail went out or the script slept
   const cache = {
     get(k) { const e = cacheMap.get(k); if (!e) return null; if (e.exp <= clock.now) { cacheMap.delete(k); return null; } return e.v; },
@@ -27,7 +31,7 @@ function load(opts) {
   };
   const blob = (bytes, type, name) => ({ bytes, type, name, getDataAsString() { return toBuf(bytes).toString("utf8"); }, getContentType() { return type; }, getName() { return name; } });
   const sandbox = {
-    Date: FakeDate, JSON, Math, Number, String, Array, Object, RegExp, parseInt, isNaN, console,
+    Date: FakeDate, JSON, Math, Number, String, Array, Object, RegExp, parseInt, isNaN, console: fakeConsole,
     PropertiesService: { getScriptProperties() { return {
       getProperty: k => props.has(k) ? props.get(k) : null,
       setProperty(k, v) { v = String(v); if (limit && Buffer.byteLength(v) > limit) throw new Error("Exception: Property value too large: " + k); props.set(k, v); },
@@ -76,12 +80,15 @@ function load(opts) {
     if (body && body.action === "otp-send" && r && r.ok && r.rid) lastRid[key(body.email)] = r.rid;
     return r;
   };
-  return { clock, props, sent, slept, cacheMap, cache, lock, quota, post, get: () => JSON.parse(exp.doGet().getContent()), exp, run,
+  return { clock, props, sent, slept, cacheMap, cache, lock, quota, logs, post, get: () => JSON.parse(exp.doGet().getContent()), exp, run,
     setList(list) { props.set("CERT_EMAILS", list); },
     /* full sign-in: send the OTP, read it from the recorded mail, verify; returns the verify reply */
     login(email) { const r = post({ action: "otp-send", email }); if (!r.ok) return r; const m = otpMails()[otpMails().length - 1]; const code = /\n\n(\d{6})\n/.exec(m.body)[1]; return post({ action: "otp-verify", email, code }); },
     /* a supervisor's own sign-in (purpose "self"): the token opens the Dashboard */
     loginSelf(email) { const r = post({ action: "otp-send", email, purpose: "self" }); if (!r.ok) return r; const m = otpMails()[otpMails().length - 1]; const code = /\n\n(\d{6})\n/.exec(m.body)[1]; return post({ action: "otp-verify", email, code }); },
+    /* a one-assessment approval for `trainee`, signed by the script itself as otp-verify does, without the
+       mail and the waits: for tests that record many certificates */
+    oneToken(email, trainee, hours) { return exp.token_(key(email), clock.now + (hours || 4) * 3600000, "one", crypto.randomBytes(8).toString("hex"), trainee); },
     codeOf(i) { const m = i === undefined ? otpMails()[otpMails().length - 1] : sent[i]; return /\n\n(\d{6})\n/.exec(m.body)[1]; }
   };
 }

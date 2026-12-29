@@ -298,10 +298,11 @@ const sec = n => n * 1000;
   const four = ask("Ravi Kumar"), before = g.sent.length;
   const mails = [1, 2, 3, 4].map(() => g.post({ action: "cert-mail", token: four.token, k: "rcm", name: "Ravi Kumar", pdf, email: OUT }));
   t.check(mails.slice(0, 3).every(r => r.ok && r.to === A) && mails[3].error === "used" && g.sent.length === before + 3 && g.sent.slice(before).every(m => m.to === A), "one: cert-mail works 3 times for one approval, always to the supervisor; the 4th is refused (used)", mails);
-  /* a supervisor's own sign-in: cert-log works as before and also returns the signatures */
+  /* a supervisor's own sign-in records Quality (QA) certificates only: the page uses it for nothing else */
   const sup = g.loginSelf(A);
-  const s1 = log(sup.token, { name: "Anyone" }), s2 = log(sup.token, { name: "Anyone" });
-  t.check(s1.ok && s2.ok && s1.sign === PNG, "sup: cert-log with a supervisor token works as before (any name, more than once)", [s1.ok, s2.ok]);
+  const nBefore = JSON.parse(g.props.get("CERTS_rcm")).n;
+  const s1 = log(sup.token, { name: "Anyone" }), s2 = log(sup.token, { name: "Anyone", pct: 0 });
+  t.check(s1.error === "no-access" && s2.error === "no-access" && JSON.parse(g.props.get("CERTS_rcm")).n === nBefore && !/data:image/.test(JSON.stringify([s1, s2])), "sup: cert-log with a supervisor token is refused for a certificate that is not a Quality one, and gives no signatures", [s1, s2]);
   const sq = log(sup.token, { k: "qa:abw", pct: 98 });
   t.check(sq.ok === true && sq.sign === "" && sq.managerSign === "" && JSON.parse(g.props.get("CERTS_qa:abw")).n === 1, "sup: a QA certificate is recorded with the supervisor's own sign-in (no signature pictures)", sq);
   const qm1 = g.post({ action: "cert-mail", token: four.token, k: "qa:abw", name: "Ravi Kumar", pdf }), qm2 = g.post({ action: "cert-mail", token: sup.token, k: "qa:abw", name: "Ravi Kumar", pdf });
@@ -380,7 +381,8 @@ const sec = n => n * 1000;
 /* ── dash-get: distinct certificate holders ── */
 {
   const g = fresh(); const ta = g.loginSelf(A).token, tb = g.loginSelf(B).token;
-  const log = (k, tk) => g.post({ action: "cert-log", token: tk, k, name: "P", pct: 90 });
+  /* a Quality certificate goes with the supervisor's own sign-in, every other one with a one-assessment approval from that supervisor */
+  const log = (k, tk) => g.post({ action: "cert-log", token: k.indexOf("qa:") === 0 ? tk : g.oneToken(tk === ta ? A : B, "P"), k, name: "P", pct: 90 });
   log("rcm", ta); log("proc:abw", ta); log("proc:vec", ta); log("proc:abw", tb); log("qa:abw", tb); log("rcm", ta);
   const h = g.post({ action: "dash-get", token: ta }).holders || {};
   t.check(h.all === 2 && h.rcm === 1 && h.proc === 2 && h.qa === 1 && h.denials === 0 && h.final === 0 && h.spec === 0, "dash-get: returns distinct people per step and overall (a person with several certificates counts once)", h);
@@ -389,7 +391,9 @@ const sec = n => n * 1000;
 /* ── cert-log ── */
 {
   const g = fresh(); const tok = g.loginSelf(A).token, tokB = g.loginSelf(B).token;
-  const log = (o, tk) => g.post(Object.assign({ action: "cert-log", token: tk || tok, k: "rcm", name: "Asha Rao", pct: 90 }, o));
+  /* a Quality certificate goes with the supervisor's own sign-in, every other one with a one-assessment approval from that supervisor */
+  const log = (o, tk) => { const b = Object.assign({ action: "cert-log", k: "rcm", name: "Asha Rao", pct: 90 }, o);
+    b.token = String(b.k).indexOf("qa:") === 0 ? tk || tok : g.oneToken(tk === tokB ? B : A, String(b.name).slice(0, 80)); return g.post(b); };
   t.check(log({}).ok && JSON.parse(g.props.get("CERTS_rcm")).n === 1, "cert-log: counts a certificate under its key");
   log({}); log({}, tokB);
   const c = JSON.parse(g.props.get("CERTS_rcm"));
@@ -401,7 +405,7 @@ const sec = n => n * 1000;
   t.check(["rcm", "denials", "final", "proc:abw", "qa:abw", "spec:vision", "spec:dental-2"].every(k => log({ k }).ok), "cert-log: the seven good key shapes are accepted");
   t.check(!g.props.has("CERTS_proc:ABW") && !g.props.has("CERTS_x:abw"), "cert-log: bad keys create no property");
   const pcts = [[150, 100], [-20, 0], ["abc", 0], [89.6, 90], [null, 0], [undefined, 0], ["95", 95], [NaN, 0]];
-  const got = pcts.map(([p]) => { g.post({ action: "cert-log", token: tok, k: "final", name: "P", pct: p }); return JSON.parse(g.props.get("CERT_RECENT"))[0].pct; });
+  const got = pcts.map(([p]) => { g.post({ action: "cert-log", token: tok, k: "qa:abw", name: "P", pct: p }); return JSON.parse(g.props.get("CERT_RECENT"))[0].pct; });
   t.check(JSON.stringify(got) === JSON.stringify(pcts.map(p => p[1])), "cert-log: pct is rounded and kept between 0 and 100", got);
   t.check(log({ name: "N".repeat(300) }) && JSON.parse(g.props.get("CERT_RECENT"))[0].name.length === 80, "cert-log: name is cut to 80 characters");
   for (let i = 0; i < 80; i++) log({ name: "P" + i });
@@ -412,14 +416,14 @@ const sec = n => n * 1000;
 {
   const g = fresh(); const tok = g.loginSelf(A).token;
   let firstFail = null;
-  for (let i = 0; i < 80 && !firstFail; i++) { const r = g.post({ action: "cert-log", token: tok, k: "rcm", name: "Long Name ".repeat(8).slice(0, 80), pct: 100 }); if (!r.ok) firstFail = i; }
+  for (let i = 0; i < 80 && !firstFail; i++) { const nm = "Long Name ".repeat(8).slice(0, 80), r = g.post({ action: "cert-log", token: g.oneToken(A, nm), k: "rcm", name: nm, pct: 100 }); if (!r.ok) firstFail = i; }
   t.check(firstFail === null, "cert-log: 60 certificates with 80 character names still fit in the recent list property", "fails at certificate " + firstFail + " (property too large)");
   if (firstFail) t.check(JSON.parse(g.props.get("CERTS_rcm")).n === firstFail, "cert-log: when the recent list cannot be saved, the count is not left one too high", "count " + JSON.parse(g.props.get("CERTS_rcm")).n + " but " + firstFail + " logged");
 }
 {
   const g = fresh(); const tok = g.loginSelf(A).token;
   g.post({ action: "dash-save", token: tok, id: "abw", status: "yes" });
-  g.post({ action: "cert-log", token: tok, k: "rcm", name: "X", pct: 80 });
+  g.post({ action: "cert-log", token: g.oneToken(A, "X"), k: "rcm", name: "X", pct: 80 });
   const everything = JSON.stringify([...g.props.entries()]) + JSON.stringify(g.sent.map(m => m.to));
   const mails = g.sent.map(m => m.to);
   t.check(mails.every(m => m === A || m === B), "no mail in the whole session went to an address other than the person signing in", mails);

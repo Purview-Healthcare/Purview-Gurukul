@@ -5,7 +5,7 @@
 
      1. Feedback. Each message from the Feedback button, with up to three
         screenshots, is emailed straight to the maintainers in FEEDBACK_TO.
-        Nothing is stored: no sheet, no log, no copy. Recipients are fixed here,
+        Nothing is stored: no sheet and no copy. Recipients are fixed here,
         so the web app cannot be used to email anyone else, and only PNG or JPG
         images (checked by their first bytes, up to 2 MB each) go through as
         attachments. The subject names only a kind of feedback the page offers;
@@ -49,8 +49,14 @@
         not in the public Gurukul code: project rows under DASH_PROJECTS, the
         certificate counts under CERTS_<key> (a count and a fingerprint of each
         certified email ID, never the name), and the last 60 certificates under
-        CERT_RECENT (name, step, score, date). A signed access token issued at
+        CERT_RECENT (name, step, score, date, and "by": the first 12 characters,
+        before the @, of the email ID of the supervisor it came through, so a
+        wrong entry can be traced). A signed access token issued at
         that sign-in (kind "sup", 12 hours) is required for every dashboard call.
+        A supervisor's own sign-in records Quality (QA) certificates only, at
+        most 30 an hour, and saves at most 60 project rows an hour. Every other
+        certificate is recorded by the one-assessment approval of the person who
+        passed. At most 200 different certificate keys are kept.
 
      4. Certificates by email. When a certificate is issued, the page sends it as
         a PDF and this script emails it to the person who is signed in (the
@@ -83,18 +89,33 @@
         index.html, or send it to whoever maintains Gurukul.
    Check: opening the URL in a browser shows {"ok":true,"service":"gurukul",...}.
    It never says who or how many are approved.
+   The same line shows "version": the SCRIPT_VERSION of the code that is live.
+
+   The log. The script writes a line to the Apps Script log (the Executions page
+   of the project) when something goes wrong inside it, and one short line when
+   a limit is hit, an OTP is cancelled after too many wrong tries, or a sign-in
+   is refused. A line holds only the action and the answer, such as
+   "gurukul event: otp-verify too-many". It never holds an email ID, a name,
+   an OTP, a token or any text a person typed.
 
    Mail goes out from the account that deployed the script, named "Purview Gurukul".
    A free Google account can send to about 100 recipients a day; a feedback message
    goes to two people and an OTP to one.
    If you edit this file later, use Deploy > Manage deployments > Edit > New version,
    so the URL stays the same.
+   Every time this file changes, raise SCRIPT_VERSION below. After you deploy, open
+   the web app URL in a browser and check that "version" shows the new number. If it
+   shows the old number, or no version at all, the old code is still live: deploy again
+   as a new version.
+   Version 88.1 changes only this script. Nobody is signed out by it and no new
+   permission is asked for.
    Update notes for this version: access tokens now carry a version ("v2") and a
    kind ("one" for one assessment, "sup" for a supervisor's own Dashboard sign-in).
    Tokens from older versions are refused, so after updating everyone signs in
    once more: team members ask their supervisor for a new OTP, and supervisors
    sign in to the Dashboard again. */
 
+const SCRIPT_VERSION = "88.1";   // which version of this file is live: the Gurukul version it goes with, a dot, and a count of script updates since. Raise it with every change to this file. The web app URL and the Dashboard reply show it
 const FEEDBACK_TO = ["shreya.k@purview-healthcare.com", "sweety.t@purviewservices.com"];
 const MAX_MESSAGE = 4000;      // characters
 const BURST_LIMIT = 20;        // feedback messages from everyone together...
@@ -133,9 +154,15 @@ const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 const RECENT_MAX = 60;         // certificates kept in the "recent" list
 const RECENT_BYTES = 8 * 1024; // ...and never more than this, safely under the 9 KB a Script Property holds
 const DASH_IDS = /^[a-z0-9-]{1,40}$/;
+const CERT_LOG_SUP_PER_HOUR = 30;   // Quality certificates one supervisor's own sign-in can record per hour (each one needs at least 5 audited claims typed in, so real use stays far below)
+const DASH_SAVE_PER_HOUR = 60;      // project rows one supervisor can save per hour (the Dashboard has about 20 rows)
+const CERT_KEYS_MAX = 200;          // different certificate keys that can have a count (the page has about 30). Made-up keys can never fill the Script Properties
+const BY_MAX = 12;                  // characters of the supervisor's email ID, before the @, kept with a recent certificate
+/* answers that are written to the log as one line: the action and the answer, never anything a person typed */
+const LOG_EVENTS = ["too-many", "limit", "limit-person", "busy", "quota", "no-access", "used", "too-large", "bad-action"];
 
 function doGet() {
-  return json_({ ok: true, service: "gurukul", feedback: true, otp: true, dash: true });   // never how many are approved
+  return json_({ ok: true, service: "gurukul", feedback: true, otp: true, dash: true, version: SCRIPT_VERSION });   // never how many are approved
 }
 
 function doPost(e) {
@@ -143,18 +170,32 @@ function doPost(e) {
   try { d = JSON.parse((e && e.postData && e.postData.contents) || "{}"); }
   catch (err) { return json_({ ok: false, error: "bad request" }); }
   if (!d || typeof d !== "object") return json_({ ok: false, error: "bad request" });
+  /* `act` is always one of the fixed words below, never the text that was sent: it is what goes in the log */
+  let act = "other", r;
   try {
-    if (d.action === "otp-send") return json_(otpSend_(d));
-    if (d.action === "otp-verify") return json_(otpVerify_(d));
-    if (d.action === "dash-get") return json_(dashGet_(d));
-    if (d.action === "dash-save") return json_(dashSave_(d));
-    if (d.action === "cert-log") return json_(certLog_(d));
-    if (d.action === "cert-mail") return json_(certMail_(d));
-    if (d.action !== undefined && d.action !== "" && d.action !== "feedback") return json_({ ok: false, error: "bad-action" });   // a misspelled action is refused, never mailed as feedback
-    return json_(feedback_(d));
+    if (d.action === "otp-send") { act = "otp-send"; r = otpSend_(d); }
+    else if (d.action === "otp-verify") { act = "otp-verify"; r = otpVerify_(d); }
+    else if (d.action === "dash-get") { act = "dash-get"; r = dashGet_(d); }
+    else if (d.action === "dash-save") { act = "dash-save"; r = dashSave_(d); }
+    else if (d.action === "cert-log") { act = "cert-log"; r = certLog_(d); }
+    else if (d.action === "cert-mail") { act = "cert-mail"; r = certMail_(d); }
+    else if (d.action !== undefined && d.action !== "" && d.action !== "feedback") r = { ok: false, error: "bad-action" };   // a misspelled action is refused, never mailed as feedback
+    else { act = "feedback"; r = feedback_(d); }
   } catch (err) {
+    /* something went wrong inside the script (the lock was busy, a Google service failed, a bug). The log
+       gets the action and where it happened, so the owner can see it on the Executions page */
+    try { console.error("gurukul error: " + act + " " + String(err && err.stack || err)); } catch (e2) {}
     return json_({ ok: false, error: "send failed" });
   }
+  logEvent_(act, r);
+  return json_(r);
+}
+/* one log line for an answer that matters for security: a limit was hit, an OTP was cancelled after too many
+   wrong tries, a sign-in was refused, the storage is full. Only the action and the answer, both fixed words of
+   this script. The same line is written whether an email ID is on the approved list or not */
+function logEvent_(act, r) {
+  if (!r || r.ok !== false || LOG_EVENTS.indexOf(r.error) < 0) return;
+  try { console.log("gurukul event: " + act + " " + r.error); } catch (err) {}
 }
 
 /* ── 1. feedback ───────────────────────────────────────────────────────────── */
@@ -520,7 +561,7 @@ function dashGet_(d) {
   });
   const holders = {};
   groups.forEach(function (g) { holders[g] = Object.keys(seen[g]).length; });
-  return { ok: true, email: email, projects: projects_(), counts: counts, holders: holders, recent: recent_() };
+  return { ok: true, email: email, projects: projects_(), counts: counts, holders: holders, recent: recent_(), version: SCRIPT_VERSION };
 }
 function dashSave_(d) {
   const info = tokenInfo_(d);
@@ -538,18 +579,26 @@ function dashSave_(d) {
     scope: (Array.isArray(d.scope) ? d.scope : String(d.scope || "").split(",")).map(function (x) { return line_(x, 60); }).filter(Boolean).slice(0, 12),
     by: email, at: new Date().toISOString()
   };
+  const cache = CacheService.getScriptCache();
   const lock = LockService.getScriptLock(); lock.waitLock(5000);
   try {
+    /* one supervisor saves only so many rows an hour, counted under the lock. The page shows "busy" as
+       "try again in a minute" */
+    const per = window_(cache, "dashsave:" + email, 3600);
+    if (per.n >= DASH_SAVE_PER_HOUR) return { ok: false, error: "busy" };
     const all = projects_(); all[id] = row;
     try { PropertiesService.getScriptProperties().setProperty("DASH_PROJECTS", JSON.stringify(all)); }
     catch (err) { return { ok: false, error: "too-large" }; }   // the Script Property is full (about 9 KB)
+    windowAdd_(cache, "dashsave:" + email, 3600, per);   // only a save that was stored counts
   } finally { lock.releaseLock(); }
   return { ok: true, id: id, row: row };
 }
 /* one certificate issued: count it under its key, remember who (a fingerprint, not the ID), and list it as recent.
    A one-assessment token records one certificate at or above the pass mark, for the person it names.
    A Quality (QA) certificate needs the supervisor's own sign-in (kind "sup"): a trainee's approval cannot
-   record QA scores. The reply carries the Trainer and Manager signature pictures, so they go out only for a
+   record QA scores. The supervisor's own sign-in records QA certificates only (that is all the page uses it
+   for), and only so many an hour. Each recent entry keeps a short "by", so a wrong entry can be traced to the
+   supervisor it came through. The reply carries the Trainer and Manager signature pictures, so they go out only for a
    certificate that is issued; a QA certificate is signed by hand and gets none. */
 function certLog_(d) {
   const info = tokenInfo_(d);
@@ -561,18 +610,25 @@ function certLog_(d) {
   if (info.kind === "one" && !sameName_(name, info.trainee)) return { ok: false, error: "no-access" };
   const qa = k.indexOf("qa:") === 0;
   if (qa && info.kind !== "sup") return { ok: false, error: "no-access" };   // QA scores need the supervisor's own sign-in
+  if (!qa && info.kind === "sup") return { ok: false, error: "no-access" };  // ...and that sign-in records nothing else: every other certificate needs the approval of the person who passed
   if (info.kind === "one" && pct < CERT_PASS) return { ok: false, error: "low" };
   const cache = CacheService.getScriptCache(), usedKey = "certlogrid:" + info.rid;
   const lock = LockService.getScriptLock(); lock.waitLock(5000);
   try {
     /* checked and marked under the lock, so two calls side by side cannot both pass */
     if (info.kind === "one" && cache.get(usedKey)) return { ok: false, error: "used" };
+    /* one supervisor's own sign-in records only so many an hour. A team member's approval is not counted
+       here: it records one certificate and no more */
+    const per = info.kind === "sup" ? window_(cache, "certlogsup:" + email, 3600) : null;
+    if (per && per.n >= CERT_LOG_SUP_PER_HOUR) return { ok: false, error: "limit" };
     const props = PropertiesService.getScriptProperties();
+    /* a key with no count yet is taken only while there is room: made-up keys cannot fill the storage */
+    if (props.getProperty("CERTS_" + k) === null && Object.keys(props.getProperties()).filter(function (x) { return x.indexOf("CERTS_") === 0; }).length >= CERT_KEYS_MAX) return { ok: false, error: "too-large" };
     const c = certsFor_(k); c.n = (Number(c.n) || 0) + 1; c.people = c.people || {}; c.people[digest_(name ? email + "|" + name.toLowerCase().replace(/\s+/g, " ").trim() : email).slice(0, 16)] = new Date().toISOString().slice(0, 10);
     // past about 250 holders of one key the fingerprints no longer fit: the oldest are dropped, the count is kept
     const fps = Object.keys(c.people).sort(function (a, b) { return String(c.people[a]).localeCompare(String(c.people[b])); });
     while (fps.length > 1 && utf8Bytes_(JSON.stringify(c)) > RECENT_BYTES) delete c.people[fps.shift()];
-    const r = recent_(); r.unshift({ t: new Date().toISOString(), k: k, name: name, pct: pct }); r.length = Math.min(r.length, RECENT_MAX);
+    const r = recent_(); r.unshift({ t: new Date().toISOString(), k: k, name: name, pct: pct, by: email.split("@")[0].slice(0, BY_MAX) }); r.length = Math.min(r.length, RECENT_MAX);
     while (r.length > 1 && utf8Bytes_(JSON.stringify(r)) > RECENT_BYTES) r.pop();   // drop the oldest until it fits
     // the count first, then the recent list; if the recent list is refused the count is put back, so a refused call changes nothing
     const old = props.getProperty("CERTS_" + k);
@@ -581,6 +637,7 @@ function certLog_(d) {
     try { props.setProperty("CERT_RECENT", JSON.stringify(r)); }
     catch (err) { if (old === null) props.deleteProperty("CERTS_" + k); else props.setProperty("CERTS_" + k, old); return { ok: false, error: "too-large" }; }
     if (info.kind === "one") cache.put(usedKey, "1", tokenLeft_(info));
+    if (per) windowAdd_(cache, "certlogsup:" + email, 3600, per);   // only a certificate that was recorded counts
   } finally { lock.releaseLock(); }
   if (qa) return { ok: true, sign: "", managerSign: "" };
   const who = roster_(email);

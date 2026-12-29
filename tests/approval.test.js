@@ -173,8 +173,8 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
   /* ── fixes from the bug hunt ── */
   {
     /* the script: holders are the people certified; names are cut by whole characters and keep joiners */
-    const g = load(); g.setList(SUP); const tok = g.loginSelf(SUP).token;   // a supervisor's own sign-in: records any number of certificates
-    g.post({ action: "cert-log", token: tok, k: "rcm", name: "Ravi Kumar", pct: 90 }); g.post({ action: "cert-log", token: tok, k: "rcm", name: "Neha Shah", pct: 95 }); g.post({ action: "cert-log", token: tok, k: "rcm", name: "ravi  kumar", pct: 100 });
+    const g = load(); g.setList(SUP); const tok = g.loginSelf(SUP).token;   // a supervisor's own sign-in opens the Dashboard; each certificate is recorded with a one-assessment approval
+    g.post({ action: "cert-log", token: g.oneToken(SUP, "Ravi Kumar"), k: "rcm", name: "Ravi Kumar", pct: 90 }); g.post({ action: "cert-log", token: g.oneToken(SUP, "Neha Shah"), k: "rcm", name: "Neha Shah", pct: 95 }); g.post({ action: "cert-log", token: g.oneToken(SUP, "ravi  kumar"), k: "rcm", name: "ravi  kumar", pct: 100 });
     const dg = g.post({ action: "dash-get", token: tok });
     t.check(dg.counts.rcm.n === 3 && dg.counts.rcm.people === 2 && dg.holders.rcm === 2, "the Dashboard counts the people certified (2), not the supervisor who signed in (1)", { counts: dg.counts.rcm, holders: dg.holders.rcm });
     const g2 = load(); g2.setList(SUP);
