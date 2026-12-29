@@ -15,7 +15,7 @@ const sec = n => n * 1000;
 const tname = i => "Trainee " + String.fromCharCode(65 + Math.floor(i / 26)) + String.fromCharCode(65 + (i % 26));
 const cacheN = (g, k) => { const e = g.cacheMap.get(k); return e ? JSON.parse(e.v).n : 0; };
 const lockClean = g => g.lock.held === false && g.lock.heldInMail === 0 && g.lock.heldInSleep === 0;
-const PER_SUP = 40, SELF_RESERVE = 10, SELF_BURST = 20;   // the numbers this file expects from the script
+const PER_SUP = 60, SELF_RESERVE = 10, BURST = 300, SELF_BURST = 100;   // the numbers this file expects from the script
 
 /* ── 1. wrong OTP tries side by side: every guess must cost a try ── */
 {
@@ -72,9 +72,9 @@ const PER_SUP = 40, SELF_RESERVE = 10, SELF_BURST = 20;   // the numbers this fi
 {
   /* a made-up name each time, all at the same moment, to one supervisor: the hourly cap and the burst still count each one */
   const g = fresh(); const mail = g.run("MailApp"), realSend = mail.sendEmail; let depth = 0; const inner = [];
-  mail.sendEmail = function (m) { while (depth < 59) { depth++; inner.push(g.post({ action: "otp-send", email: A, name: tname(depth) })); } return realSend.call(this, m); };
+  mail.sendEmail = function (m) { while (depth < 79) { depth++; inner.push(g.post({ action: "otp-send", email: A, name: tname(depth) })); } return realSend.call(this, m); };
   const first = g.post({ action: "otp-send", email: A, name: tname(0) });
-  t.check(first.ok === true && g.sent.length <= PER_SUP && cacheN(g, "otpcount:" + A) === g.sent.length && cacheN(g, "otpburst") === g.sent.length, "attack: 60 requests under made-up names at the same moment cannot pass the hourly cap for one supervisor, and every mail is counted", { mails: g.sent.length, count: cacheN(g, "otpcount:" + A), burst: cacheN(g, "otpburst") });
+  t.check(first.ok === true && g.sent.length <= PER_SUP && cacheN(g, "otpcount:" + A) === g.sent.length && cacheN(g, "otpburst") === g.sent.length, "attack: 80 requests under made-up names at the same moment cannot pass the hourly cap for one supervisor, and every mail is counted", { mails: g.sent.length, count: cacheN(g, "otpcount:" + A), burst: cacheN(g, "otpburst") });
 }
 {
   /* a mail that fails gives everything back, and the lock is free */
@@ -122,9 +122,9 @@ const PER_SUP = 40, SELF_RESERVE = 10, SELF_BURST = 20;   // the numbers this fi
 /* ── 5. the Dashboard sign-in has its own burst count ── */
 {
   const g = fresh(); let ok = 0;
-  for (let i = 0; i < 40; i++) if (g.post({ action: "otp-send", email: "guess" + i + "@example.org", name: tname(i) }).ok) ok++;
+  for (let i = 0; i < BURST; i++) if (g.post({ action: "otp-send", email: "guess" + i + "@example.org", name: tname(i) }).ok) ok++;
   const selfIn = g.post({ action: "otp-send", email: A, purpose: "self" });
-  t.check(ok === 40 && g.sent.length === 1 && selfIn.ok === true, "attack: 40 made-up assessment requests do not stop a supervisor's Dashboard sign-in", selfIn);
+  t.check(ok === BURST && g.sent.length === 1 && selfIn.ok === true, "attack: " + BURST + " made-up assessment requests do not stop a supervisor's Dashboard sign-in", selfIn);
   const v = g.post({ action: "otp-verify", email: A, code: g.codeOf(), rid: selfIn.rid });
   t.check(v.ok === true && v.kind === "sup", "and that sign-in opens the Dashboard", v);
   const a = g.post({ action: "otp-send", email: A, name: "Ravi Kumar" }), b = g.post({ action: "otp-send", email: OUT, name: "Ravi Kumar" });
@@ -141,10 +141,10 @@ const PER_SUP = 40, SELF_RESERVE = 10, SELF_BURST = 20;   // the numbers this fi
   t.check(g.post({ action: "otp-send", email: A, purpose: "self" }).ok === true, "the Dashboard burst clears after 10 minutes");
 }
 
-/* ── 6. the day's mail: a share is kept for the Dashboard sign-in, and one supervisor gets at most 40 an hour ── */
+/* ── 6. the day's mail: a share is kept for the Dashboard sign-in, and one supervisor gets at most 60 an hour ── */
 {
   const g = fresh({ quotaCounts: true }); let okN = 0, last;   // 100 emails for the day
-  for (let i = 0; i < 61; i++) { last = g.post({ action: "otp-send", email: A, name: tname(i) }); if (last.ok) okN++; g.clock.now += sec(20); }
+  for (let i = 0; i < PER_SUP + 1; i++) { last = g.post({ action: "otp-send", email: A, name: tname(i) }); if (last.ok) okN++; g.clock.now += sec(20); }
   t.check(okN === PER_SUP && last.error === "limit" && g.sent.length === PER_SUP, "attack: made-up names get at most " + PER_SUP + " OTP mails an hour to one supervisor", { okN, last });
 }
 {
@@ -191,9 +191,11 @@ const PER_SUP = 40, SELF_RESERVE = 10, SELF_BURST = 20;   // the numbers this fi
     for (let i = 0; i < 7; i++) { x.clock.now += sec(61); r = x.post({ action: "otp-send", email, purpose: "self" }); }
     push("self cap", r);
     x.clock.now += sec(3600);
-    for (let i = 0; i < 40; i++) x.post({ action: "otp-send", email: "f" + i + "@example.org", name: tname(i) });
+    let tb = x.clock.now;   // the requests of the flood come at the same moment: the padding wait does not move the clock on
+    for (let i = 0; i < BURST; i++) { x.post({ action: "otp-send", email: "f" + i + "@example.org", name: tname(i) }); x.clock.now = tb; }
     push("assess busy", x.post({ action: "otp-send", email, name: "Neha Shah" }));
-    for (let i = 0; i < SELF_BURST; i++) x.post({ action: "otp-send", email: "f" + i + "@example.org", purpose: "self" });
+    tb = x.clock.now;
+    for (let i = 0; i < SELF_BURST; i++) { x.post({ action: "otp-send", email: "f" + i + "@example.org", purpose: "self" }); x.clock.now = tb; }
     push("self busy", x.post({ action: "otp-send", email, purpose: "self" }));
     x.clock.now += sec(601); x.quota.left = SELF_RESERVE;
     push("assess at reserve", x.post({ action: "otp-send", email, name: "Neha Shah" }));

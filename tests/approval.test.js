@@ -29,12 +29,12 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     const g2 = load(); g2.setList(SUP);
     const r1 = g2.post({ action: "otp-send", email: SUP, name: "Ravi Kumar" }), r2 = g2.post({ action: "otp-send", email: SUP, name: "ravi  KUMAR" }), r3 = g2.post({ action: "otp-send", email: SUP, name: "Neha Shah" });
     t.check(r1.ok && r2.error === "wait" && r3.ok, "the same person asking again within a minute is told to wait (whatever the capitals or spaces); another person is not", { r1: r1.ok, r2, r3: r3.ok });
-    /* 40 an hour to one supervisor (a training batch asks at once), 6 an hour for one team member */
+    /* 60 an hour to one supervisor (a training batch asks at once), 6 an hour for one team member */
     const tname = i => "Trainee " + String.fromCharCode(65 + Math.floor(i / 26)) + String.fromCharCode(65 + (i % 26));
     const g3 = load(); g3.setList(SUP); let last, okN = 0;
-    for (let i = 0; i < 40; i++) { last = g3.post({ action: "otp-send", email: SUP, name: tname(i) }); if (last.ok) okN++; g3.clock.now += 20000; }   // 20 s apart: 30 in any 10 minutes, under the limit for everyone together
+    for (let i = 0; i < 60; i++) { last = g3.post({ action: "otp-send", email: SUP, name: tname(i) }); if (last.ok) okN++; g3.clock.now += 20000; }   // 20 s apart, all inside one hour
     const over = g3.post({ action: "otp-send", email: SUP, name: "Trainee Zz" });
-    t.check(okN === 40 && last.ok === true && over.error === "limit" && g3.sent.length === 40 && new Set(g3.sent.map(m => m.subject)).size === 40, "40 OTPs an hour from 40 different team members can go to one supervisor; the 41st is refused as limit", { okN, last, over, sent: g3.sent.length });
+    t.check(okN === 60 && last.ok === true && over.error === "limit" && g3.sent.length === 60 && new Set(g3.sent.map(m => m.subject)).size === 60, "60 OTPs an hour from 60 different team members can go to one supervisor; the 61st is refused as limit", { okN, last, over, sent: g3.sent.length });
     const gp = load(); gp.setList(SUP); const mine = [];
     for (let i = 0; i < 7; i++) { mine.push(gp.post({ action: "otp-send", email: SUP, name: "Ravi Kumar" })); gp.clock.now += 61000; }   // past the 60-second wait each time
     const otherP = gp.post({ action: "otp-send", email: SUP, name: "Neha Shah" });

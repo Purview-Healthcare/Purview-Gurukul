@@ -148,11 +148,11 @@ const uniq = a => [...new Set(a)];
   for (let i = 0; i < 6; i++) { g4.clock.now += 61000; await send(OTHER); }
   g4.clock.now += 61000; await send(OTHER); msgs.person = await err();
   t.check(/You asked this supervisor for too many OTPs in the last hour/.test(msgs.person.t) && /another approved supervisor/.test(msgs.person.t), "page: a 7th OTP from one team member to one supervisor within the hour says you asked this supervisor for too many OTPs", msgs.person.t);
-  /* limit: forty per hour to one supervisor, all team members together (the count is set as if a batch had asked) */
+  /* limit: sixty per hour to one supervisor, all team members together (the count is set as if a batch had asked) */
   g4.clock.now += 61000;
-  g4.cacheMap.set("otpcount:" + OTHER, { v: JSON.stringify({ n: 40, start: g4.clock.now - 120000 }), exp: g4.clock.now + 3480000 });
+  g4.cacheMap.set("otpcount:" + OTHER, { v: JSON.stringify({ n: 60, start: g4.clock.now - 120000 }), exp: g4.clock.now + 3480000 });
   await send(OTHER); msgs.limit = await err();
-  t.check(/Too many OTPs went to this supervisor/.test(msgs.limit.t), "page: the 41st OTP to one supervisor within the hour says too many OTPs went to this supervisor", msgs.limit.t);
+  t.check(/Too many OTPs went to this supervisor/.test(msgs.limit.t), "page: the 61st OTP to one supervisor within the hour says too many OTPs went to this supervisor", msgs.limit.t);
   await send(EMAIL); await send(EMAIL);
   const resumed = await P.evaluate(() => ({ step2: !$("#clStep2").hidden, err: $("#clErr").textContent }));
   t.check(resumed.step2 && !resumed.err, "page: asking again within a minute from the same page goes back to the box for the OTP already sent", resumed);

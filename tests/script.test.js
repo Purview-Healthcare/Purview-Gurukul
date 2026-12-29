@@ -161,14 +161,14 @@ const sec = n => n * 1000;
   const s = load(); const ms = []; for (let i = 0; i < 80; i++) ms.push("w" + i + "@example.com"); s.setList(ms.join(","));
   let busyAt = -1;
   for (let i = 0; i < 80; i++) { const r = s.post({ action: "otp-send", email: ms[i] }); if (!r.ok && busyAt < 0) busyAt = i; s.clock.now += sec(15); }
-  t.check(busyAt < 0, "otp-send: one OTP every 15 seconds for everyone (40 in any 10 minutes) is never refused as busy", "busy at OTP " + busyAt);
+  t.check(busyAt < 0, "otp-send: one OTP every 15 seconds for everyone (far under the stop for everyone) is never refused as busy", "busy at OTP " + busyAt);
 }
 {
-  const g = load(); const many = []; for (let i = 0; i < 50; i++) many.push("u" + i + "@example.com"); g.setList(many.join(","));
+  const g = load({ quotaLeft: 1000 }); const many = []; for (let i = 0; i < 310; i++) many.push("u" + i + "@example.com"); g.setList(many.join(","));
   let blocked = -1;
-  for (let i = 0; i < 50; i++) { const r = g.post({ action: "otp-send", email: many[i] }); if (!r.ok) { blocked = i; t.check(r.error === "busy", "otp-send: the global burst error is busy"); break; } }
-  t.check(blocked === 40 && g.sent.length === 40, "otp-send: after 40 OTPs in 10 minutes for everyone, the next is refused", blocked);
-  t.check(g.sent.every((m, i) => m.to === many[i]), "otp-send: each of the 40 mails went to its own address only");
+  for (let i = 0; i < 310; i++) { const r = g.post({ action: "otp-send", email: many[i] }); if (!r.ok) { blocked = i; t.check(r.error === "busy", "otp-send: the global burst error is busy"); break; } }
+  t.check(blocked === 300 && g.sent.length === 300, "otp-send: after 300 OTPs in 10 minutes for everyone, the next is refused", blocked);
+  t.check(g.sent.every((m, i) => m.to === many[i]), "otp-send: each of the 300 mails went to its own address only");
   g.clock.now += sec(601);
   t.check(g.post({ action: "otp-send", email: many[45] }).ok === true, "otp-send: the global burst clears after 10 minutes");
   const h = load(); h.setList(many.join(","));

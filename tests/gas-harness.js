@@ -23,7 +23,10 @@ function load(opts) {
   const cache = {
     get(k) { const e = cacheMap.get(k); if (!e) return null; if (e.exp <= clock.now) { cacheMap.delete(k); return null; } return e.v; },
     put(k, v, s) { cacheMap.set(k, { v: String(v), exp: clock.now + (s === undefined ? 600 : s) * 1000 }); },
-    remove(k) { cacheMap.delete(k); }
+    remove(k) { cacheMap.delete(k); },
+    /* as at Google: one read for many keys; only the keys that are there come back. Goes through get, so a test that
+       wraps cache.get also sees these reads */
+    getAll(keys) { const o = {}; keys.forEach(k => { const v = this.get(k); if (v !== null) o[k] = v; }); return o; }
   };
   const FakeDate = class extends Date {
     constructor(...a) { if (a.length) super(...a); else super(clock.now); }

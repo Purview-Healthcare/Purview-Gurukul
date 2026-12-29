@@ -194,11 +194,11 @@ const HOUR = 3600000;
 
   /* listed or not: the same log lines, the same answers and the same wait */
   const run = email => { const h = fresh({ sleepMoves: true }); const rep = []; const t0 = h.clock.now;
-    for (let i = 0; i < 45; i++) { rep.push(JSON.stringify(Object.assign(h.post({ action: "otp-send", email, name: "Person " + i }), { rid: "" }))); }
+    for (let i = 0; i < 65; i++) { rep.push(JSON.stringify(Object.assign(h.post({ action: "otp-send", email, name: "Person " + i }), { rid: "" }))); }
     const sl = h.slept.map(ms => Math.round(ms / 1000)).join();
-    return { rep: rep.join(), logs: h.logs.map(l => l.level + " " + l.text).join("|"), n: h.logs.length, sl, took: Math.round((h.clock.now - t0) / 10000) }; };
+    return { rep: rep.join(), logs: h.logs.map(l => l.level + " " + l.text).join("|"), n: h.logs.length, sl, took: h.clock.now - t0 }; };
   const li = run(A), un = run(OUT);
-  t.check(li.rep === un.rep && li.logs === un.logs && li.n > 0 && li.sl === un.sl && li.took === un.took, "an email ID on the list and one that is not get the same answers, the same log lines and the same wait, also when a limit is hit", { listed: li.logs.slice(0, 200), unlisted: un.logs.slice(0, 200) });
+  t.check(li.rep === un.rep && li.logs === un.logs && li.n > 0 && li.sl === un.sl && Math.abs(li.took - un.took) < 10000, "an email ID on the list and one that is not get the same answers, the same log lines and the same wait, also when a limit is hit", { listed: li.logs.slice(0, 200), unlisted: un.logs.slice(0, 200) });
 }
 
 t.done();
