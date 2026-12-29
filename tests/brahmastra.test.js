@@ -1089,11 +1089,12 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
      a wrong proof file can be removed within 24 hours, Sign out ends the file sign-in. One test per changed fact. */
   const rPo248 = await page.evaluate(() => {
     const comp = id => BRAHMASTRA_COMPETENCIES.find(c => c.id === id) || {}, K = {};
-    ["POSTING-FIL-74", "POSTING-CMP-21", "POSTSUP-FIL-56", "POSTSUP-FIL-57"].forEach(id => {
-      K[id] = { track: comp(id).track, l: comp(id).l || [], canDo: comp(id).canDo || "", qs: BRAHMASTRA_QUIZ.filter(q => q.comp === id && !q.scen).map(q => ({ q: q.q, correct: q.correct, wrongs: q.wrongs, whyNot: q.whyNot || [], ex: q.ex || "", l: q.l, s: q.s })) }; });
+    ["POSTING-FIL-74", "POSTING-CMP-21", "POSTSUP-FIL-56", "POSTSUP-FIL-57", "POSTSUP-BKP-58"].forEach(id => {
+      K[id] = { track: comp(id).track, critical: comp(id).critical, l: comp(id).l || [], canDo: comp(id).canDo || "", qs: BRAHMASTRA_QUIZ.filter(q => q.comp === id && !q.scen).map(q => ({ q: q.q, correct: q.correct, wrongs: q.wrongs, whyNot: q.whyNot || [], ex: q.ex || "", l: q.l, s: q.s })) }; });
     const txt = c => BRAHMASTRA_QUIZ.filter(q => q.c === c && !q.scen).map(q => [q.q, q.correct, q.ex].concat(q.wrongs, q.whyNot || []).join(" ")).join(" ") + " " + BRAHMASTRA_COMPETENCIES.filter(k => k.track === c).map(k => k.canDo).join(" ");
     const steps = c => { const n = {}; BRAHMASTRA_QUIZ.filter(q => q.c === c && !q.scen).forEach(q => { n[q.s] = (n[q.s] || 0) + 1; }); return BRAHMASTRA_STEPS[c].map(s => n[s] || 0); };
-    return { K, text: txt("posting") + " " + txt("postsup"), steps: { posting: steps("posting"), postsup: steps("postsup") } };
+    const floor = BR_BY_ID["bra-ps-floor"] || {}, psTrack = braTracks().find(c => c.id === "postsup") || {};
+    return { K, floor: [(floor.body || []).join(" "), floor.remember || ""], psWho: [psTrack.who || "", psTrack.blurb || ""], text: txt("posting") + " " + txt("postsup"), steps: { posting: steps("posting"), postsup: steps("postsup") } };
   });
   const KPo = rPo248.K, fullPo = k => k.qs.length >= 2 && k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && !!q.ex), posting248 = ["bra-post-queue", "bra-post-complete", "bra-ps-day", "bra-ps-team"];
   t.check(posting248.every(id => r248.upd[id] === "2026-12-29" && r248.up.lessons.includes(id) && verLine(r248.ver, r248.S[id])) && /Posting: posters and posting leads/.test(r248.up.summary)
@@ -1124,6 +1125,22 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(!/onedrive/i.test(posting248.map(id => L248[id]).join(" ") + rPo248.text) && !/—/.test(posting248.map(id => L248[id]).join(" ") + rPo248.text)
     && rPo248.steps.posting.every(n => n >= 2) && rPo248.steps.postsup.every(n => n >= 2),
     "the Posting user and Posting supervisor text has no em dash and never names the file product, and every step of both certificates still has 2 or more questions", rPo248.steps);
+  /* owner rule (29 December 2026): a posting backup must take both certificates, Posting user first, then Posting supervisor.
+     It is stated in the certificate guide, in the Posting supervisor track (who it is for, the lesson, a must-know skill and
+     two questions) and on the Certification page. Text only: nothing blocks a test. */
+  const gPB = r.guide.find(g => /^Posting backups/.test(g.who)), gPL = r.guide.find(g => /^Posting supervisors/.test(g.who));
+  t.check(gPB && gPB.take.join() === "posting,postsup" && !(gPB.also || []).length && /Take Posting user first, then the posting supervisor certificate/.test(gPB.note) && gPL && gPL.take.join() === "postsup" && (gPL.also || []).join() === "posting",
+    "the certificate guide: posting backups must take Posting user, then Posting supervisor (both in take, none optional); posting leads take Posting supervisor, Posting user recommended first", r.guide);
+  const kBk = KPo["POSTSUP-BKP-58"];
+  t.check(kBk.track === "postsup" && kBk.l.join() === "bra-ps-floor" && /Posting user first, then the Posting supervisor certificate; posting backups must take both/.test(kBk.canDo)
+    && kBk.critical === true && fullPo(kBk) && kBk.qs.every(q => q.l === "bra-ps-floor" && q.s === "Floor and assigning")
+    && kBk.qs.some(q => /^Posting user first, then the Posting supervisor certificate$/.test(q.correct) && q.wrongs.includes("Only the Posting supervisor certificate") && q.wrongs.includes("Only Posting user"))
+    && kBk.qs.some(q => /^Take the Posting supervisor certificate too: posting backups must have both$/.test(q.correct) && q.wrongs.some(w => /Posting user is enough for a backup/.test(w))),
+    "Posting supervisor track: the backup certificate path is a must-know skill (POSTSUP-BKP-58) asked twice on the floor step: Posting user first, then Posting supervisor, never one alone", kBk.qs.length);
+  t.check(/\*\*Certificates for backups\.\*\* A posting backup must take both certificates: Posting user first, then Posting supervisor\. A certificate does not change what your sign-in can do\./.test(rPo248.floor[0])
+    && /Backups take both certificates: Posting user, then Posting supervisor\.$/.test(rPo248.floor[1]) && !/—/.test(rPo248.floor.join(" ")) && !/onedrive/i.test(rPo248.floor.join(" "))
+    && /posting backups/.test(rPo248.psWho[0]) && /posting backups/.test(rPo248.psWho[1]),
+    "Posting supervisor track: it is for posting backups too, and its floor lesson and Remember line say a posting backup must take both certificates, Posting user first", rPo248.floor[1]);
   /* 2.247.0 (page 2.293.0), Submission user and Submission supervisor: every CSV or Excel download and every file removed from a
      claim is a line in the Audit trail; a wrong proof can be removed within 24 hours (later by a team lead); only the admin and the
      Vice President read the Audit trail. Nothing else changed for Submission: Expected stays on the days present in Shastra, and
@@ -1781,7 +1798,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   }));
   t.check(tab.ver.includes(r.version.server) && tab.ver.includes(r.version.label.split(", read on")[0].replace(/^Brahmastra [^,]+, /, "")), "the module page shows the Brahmastra version and date", tab.ver);
   t.check(tab.upd >= 1, "the module page shows the updates list");
-  t.check(/Which Brahmastra certificate do I take\?/.test(tab.guide) && /AR backups: “Brahmastra: AR user”, then “Brahmastra: AR supervisor, account leader and AR backup”/.test(tab.guide) && /Billers and AR callers: “Brahmastra: AR user”/.test(tab.guide) && /account leaders: “Brahmastra: AR supervisor, account leader and AR backup”\. Recommended first: “Brahmastra: AR user”/.test(tab.guide) && /Submission backups 1 and 2: “Brahmastra: Submission user”, then “Brahmastra: Submission supervisor and team lead”/.test(tab.guide) && !/coming soon/i.test(tab.guide) && !/—/.test(tab.guide), "the Brahmastra tab says which certificate each role takes", tab.guide);
+  t.check(/Which Brahmastra certificate do I take\?/.test(tab.guide) && /AR backups: “Brahmastra: AR user”, then “Brahmastra: AR supervisor, account leader and AR backup”/.test(tab.guide) && /Billers and AR callers: “Brahmastra: AR user”/.test(tab.guide) && /account leaders: “Brahmastra: AR supervisor, account leader and AR backup”\. Recommended first: “Brahmastra: AR user”/.test(tab.guide) && /Submission backups 1 and 2: “Brahmastra: Submission user”, then “Brahmastra: Submission supervisor and team lead”/.test(tab.guide) && /Posting backups 1 and 2: “Brahmastra: Posting user”, then “Brahmastra: Posting supervisor and team lead”\. Take Posting user first, then the posting supervisor certificate/.test(tab.guide) && !/Posting backups 1 and 2:[^.]*Recommended first/.test(tab.guide) && !/coming soon/i.test(tab.guide) && !/—/.test(tab.guide), "the Brahmastra tab says which certificate each role takes (AR, Posting and Submission backups take both, user first)", tab.guide);
   t.check(!tab.guideOpen && !/recommended first, so/i.test(tab.guide) && !/\(coming soon\)”\. Coming soon/.test(tab.guide) && /So you know the biller's day/.test(tab.guide), "the certificate guide starts closed and says each thing once", tab.guide);
   t.check(/^AR users/.test(tab.days[0]) && /^AR supervisors, account leaders and AR backups/.test(tab.days[1]) && /^Posting users/.test(tab.days[2]) && !/Coming soon/.test(tab.days[2]) && /^Posting supervisors and team leads/.test(tab.days[3]) && !/Coming soon/.test(tab.days[3]) && /^Submission users/.test(tab.days[4]) && !/Coming soon/.test(tab.days[4]) && /^Submission supervisors and team leads/.test(tab.days[5]) && !/Coming soon/.test(tab.days[5]), "the tab groups the topics by role, every track live (Posting and Submission users and leads too)", tab.days);
   t.check(tab.soonQuiz === 0 && tab.liveQuiz >= 11, "Coming soon tracks have no quiz boxes; live tracks have one per module and a practice round", tab);
@@ -1885,11 +1902,11 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
       pane: (document.querySelector(".certpane:not([hidden])") || { dataset: {} }).dataset.k || null, pick: !document.getElementById("certBraPick").hidden, ask: document.querySelector("#certBraRow > label").textContent, hint: document.querySelector("#certBraRow > span").textContent, keys: CERT_DEFS.map(d => d.k).filter(k => /^bra:/.test(k)),
       guide: document.getElementById("certBraGuide").textContent, guideOpen: !!document.querySelector("#certBraGuide details[open]"), tile: document.querySelector('#certTiles .certtile[data-t="bra"] .cts').textContent }));
     t.check(!st.guideOpen, "on Certification the guide starts closed, so the track tiles come first", st.guideOpen);
-    t.check(/Which Brahmastra certificate do I take\?/.test(st.guide) && /AR backups: “Brahmastra: AR user”, then “Brahmastra: AR supervisor, account leader and AR backup”/.test(st.guide), "the Certification Brahmastra row shows the certificate guide, with AR backups taking both", st.guide);
+    t.check(/Which Brahmastra certificate do I take\?/.test(st.guide) && /AR backups: “Brahmastra: AR user”, then “Brahmastra: AR supervisor, account leader and AR backup”/.test(st.guide) && /Posting backups 1 and 2: “Brahmastra: Posting user”, then “Brahmastra: Posting supervisor and team lead”/.test(st.guide), "the Certification Brahmastra row shows the certificate guide, with AR backups and posting backups taking both", st.guide);
     t.check(/AR user Not started · AR supervisor Not started/.test(st.tile), "the main Brahmastra tile shows the status of both role tracks", st.tile);
     t.check(st.row && st.pane === null && st.pick && /Which certificate do you want to start\?/.test(st.ask), "the Brahmastra tile asks which certificate to start and opens none until one is picked", st);
     t.check(st.tiles.filter(x => !x.soon).map(x => x.t).join() === "AR user,AR supervisor,Posting user,Posting supervisor,Submission user,Submission supervisor,EV user,EV supervisor", "the eight choices are AR user, AR supervisor, Posting user, Posting supervisor, Submission user, Submission supervisor and EV user", st.tiles);
-    t.check(st.hint === "Pick one: AR user, AR supervisor, Posting user, Posting supervisor, Submission user, Submission supervisor, EV user or EV supervisor.", "the hint under the question names all eight certificates", st.hint);
+    t.check(st.hint === "Pick one: AR user, AR supervisor, Posting user, Posting supervisor, Submission user, Submission supervisor, EV user or EV supervisor. AR, Posting and Submission backups take both: the user certificate first, then the supervisor one.", "the hint under the question names all eight certificates and says AR, Posting and Submission backups take both, the user one first", st.hint);
     await p.click('#certBra .certtile[data-bra="ar"]'); await p.waitForTimeout(80);
     t.check(await p.evaluate(() => document.querySelector(".certpane:not([hidden])").dataset.k === "bra:ar" && document.getElementById("certBraPick").hidden), "picking AR user shows its test and hides the pick hint");
     const soon = st.tiles.filter(x => x.soon);
@@ -1909,6 +1926,15 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     const hint = await p.evaluate(() => { const e = document.querySelector('.certpane[data-k="bra:sup"] .brafirst'); return { shown: !e.hidden, text: e.textContent, start: !document.querySelector('.certpane[data-k="bra:sup"] .cstart').disabled,
       arHint: !!document.querySelector('.certpane[data-k="bra:ar"] .brafirst:not([hidden])') }; });
     t.check(hint.shown && /Recommended first: Brahmastra: AR user \(your status: Not started\)/.test(hint.text) && hint.start && !hint.arHint, "the supervisor pane recommends AR user first with its status, as a reminder that does not block the start", hint);
+    t.check(/\)\. AR backups take both\.$/.test(hint.text), "the AR supervisor pane still ends with: AR backups take both", hint.text);
+    const paneFirst = async id => { await p.click('#certBra .certtile[data-bra="' + id + '"]'); await p.waitForTimeout(80);
+      return p.evaluate(k => { const e = document.querySelector('.certpane[data-k="bra:' + k + '"] .brafirst'); return { shown: !e.hidden, text: e.textContent, start: !document.querySelector('.certpane[data-k="bra:' + k + '"] .cstart').disabled }; }, id); };
+    const hPS = await paneFirst("postsup"), hSS = await paneFirst("subsup"), hES = await paneFirst("evsup");
+    t.check(hPS.shown && hPS.text === "Recommended first: Brahmastra: Posting user (your status: Not started). Posting backups take both." && !/AR backups/.test(hPS.text) && hPS.start,
+      "the Posting supervisor pane names Posting user first and says Posting backups take both (not AR backups), as a reminder that does not block the start", hPS);
+    t.check(hSS.shown && /Recommended first: Brahmastra: Submission user \(your status: Not started\)\. Submission backups take both\.$/.test(hSS.text) && hES.shown && /Recommended first: Brahmastra: EV user \(your status: Not started\)\.$/.test(hES.text) && !/backups take both/.test(hES.text),
+      "the Submission supervisor pane says Submission backups take both; the EV supervisor pane names no backups (EV backups take the supervisor one only)", [hSS.text, hES.text]);
+    await p.click('#certBra .certtile[data-bra="sup"]'); await p.waitForTimeout(80);
     // all wrong: no certificate
     await p.click('#certBra .certtile[data-bra="ar"]');
     const r0 = await C.takeTest(p, "Asha Rao", 0);

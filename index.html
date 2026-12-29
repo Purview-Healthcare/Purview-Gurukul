@@ -1249,7 +1249,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
     <div class="certwho"><label for="certName">Your name</label><input class="fbin" id="certName" placeholder="Full name for your certificates" autocomplete="off"></div>
     <div class="certtiles" id="certTiles"></div>
     <div class="certproc" id="certProcRow" hidden><label for="certProc">Process</label><select id="certProc"></select><span>Each process has its own assessment, built from its playbook.</span></div>
-    <div class="certproc" id="certBraRow" hidden><div class="braguide" id="certBraGuide"></div><label>Which certificate do you want to start?</label><span>Pick one: AR user, AR supervisor, Posting user, Posting supervisor, Submission user, Submission supervisor, EV user or EV supervisor.</span><div class="bratiles" id="certBra"></div><p class="muted" id="certBraPick">Pick a certificate above to see its test.</p></div>
+    <div class="certproc" id="certBraRow" hidden><div class="braguide" id="certBraGuide"></div><label>Which certificate do you want to start?</label><span>Pick one: AR user, AR supervisor, Posting user, Posting supervisor, Submission user, Submission supervisor, EV user or EV supervisor. AR, Posting and Submission backups take both: the user certificate first, then the supervisor one.</span><div class="bratiles" id="certBra"></div><p class="muted" id="certBraPick">Pick a certificate above to see its test.</p></div>
     <div class="certproc" id="certSpecRow" hidden><label for="certSpec">Specialty</label><select id="certSpec"></select><span>Each specialty track has its own assessment, built from its modules.</span></div>
     <div id="certPanes"></div>
     <p class="certnote">Records live on this device only; there is no backend. The signed printout is the record of certification, so keep it with the trainee’s file. Reset: clear the browser data for this site.</p>
@@ -2738,11 +2738,12 @@ function certStatus(c,d){
   return {ok:false,cls:"",long:"Not started",short:"Not started"};
 }
 function certReqHTML(reqs){ return reqs.map(r=>'<li class="'+(r[1]?"ok":"")+'">'+(r[1]?IC.check:'<span style="width:15px;display:inline-block"></span>')+esc(r[0])+'</li>').join(""); }
-/* a Brahmastra pane: the certificate to take first (a reminder only, never a gate) and a note when Brahmastra
+/* a Brahmastra pane: the certificate to take first (a reminder only, never a gate; AR, Posting and Submission backups
+   must take both, as BRAHMASTRA_CERT_GUIDE says, so the line names them) and a note when Brahmastra
    has changed since the certificate was issued */
 function braPaneNotes(p,d,c,st){
   const f=p.querySelector(".brafirst"), v=p.querySelector(".braver2"), fd=d.bra.first?CERT_BY["bra:"+d.bra.first]:null;
-  if(f){ if(fd&&!st.ok){ const fs=certStatus(c,fd); f.hidden=false; f.innerHTML='Recommended first: <b>'+esc(fd.title)+'</b> (your status: '+esc(fs.long)+'). AR backups take both.'; } else f.hidden=true; }
+  if(f){ if(fd&&!st.ok){ const fs=certStatus(c,fd), bk={sup:"AR backups",postsup:"Posting backups",subsup:"Submission backups"}[d.bra.id]; f.hidden=false; f.innerHTML='Recommended first: <b>'+esc(fd.title)+'</b> (your status: '+esc(fs.long)+').'+(bk?' '+bk+' take both.':''); } else f.hidden=true; }
   if(v){ const cur=typeof BRAHMASTRA_VERSION!=="undefined"?BRAHMASTRA_VERSION.server:"", had=st.ok&&st.t?st.t.ver:"";
     const num=x=>String(x).split(".").map(Number).reduce((a,y)=>a*1000+y,0), older=!!(had&&cur&&num(had)<num(cur));
     v.hidden=!older; v.textContent=older?"Brahmastra has changed since your certificate (it tested "+had+", now "+cur+"). Read the updates in the Brahmastra tab. Your certificate still counts.":""; }
