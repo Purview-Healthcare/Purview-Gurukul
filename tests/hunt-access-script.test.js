@@ -219,8 +219,8 @@ const body = (g, action, tok) => {
   const f4 = g4.sent[0];
   t.check(!/[\u0085\u2028\u2029\u000b\u000c]/.test(f4.subject) && !/[\u0085]/.test(f4.replyTo || ""), "D: the next-line character (U+0085) in type, where or reply-to does not survive into the subject or the reply-to", [JSON.stringify(f4.subject), JSON.stringify(f4.replyTo)]);
   const g5 = fresh();
-  g5.post({ message: "Hello there.\r\nBcc: evil@example.com\r\nSubject: other", type: "x" });
-  t.check(g5.sent[0].subject === "Gurukul feedback: x" && g5.sent[0].body.indexOf("\nBcc: evil@example.com\nSubject: other") > 0, "D: header-like text in the message stays in the body and the subject is unchanged");
+  g5.post({ message: "Hello there.\r\nBcc: evil@example.com\r\nSubject: other", type: "Suggestion" });
+  t.check(g5.sent[0].subject === "Gurukul feedback: Suggestion" && g5.sent[0].body.indexOf("\nBcc: evil@example.com\nSubject: other") > 0, "D: header-like text in the message stays in the body and the subject is unchanged");
   /* error replies reveal nothing */
   const gl = fresh(); const tok = gl.loginSelf(A).token; const seen = [];
   const calls = [ "x", "null", "[]", "{", { action: "otp-send" }, { action: "otp-send", email: OUT }, { action: "otp-send", email: A }, { action: "otp-verify", email: OUT, code: "123456" },

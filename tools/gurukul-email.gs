@@ -6,8 +6,11 @@
      1. Feedback. Each message from the Feedback button, with up to three
         screenshots, is emailed straight to the maintainers in FEEDBACK_TO.
         Nothing is stored: no sheet, no log, no copy. Recipients are fixed here,
-        so the web app cannot be used to email anyone else, and only real PNG or
-        JPG images go through as attachments.
+        so the web app cannot be used to email anyone else, and only PNG or JPG
+        images (checked by their first bytes, up to 2 MB each) go through as
+        attachments. The subject names only a kind of feedback the page offers;
+        any other text is mailed as "Feedback". The mail says that the sender's
+        name, email ID and text are not checked.
 
      2. Certification approval. A team member types their full name and their
         supervisor's email ID. If that email ID is on the approved list, this script
@@ -26,7 +29,9 @@
         no mail goes out, and its OTP can never be right: nobody can use this page to
         find out who is approved. Every accepted request counts toward the same limits
         and answers after the same short wait, mail or no mail. The OTP is only in the body of the email, never in
-        the subject.
+        the subject. The name the person typed is shown in the mail as plain text
+        that cannot become a link (a dot gets a space after it), and the mail says
+        the name is not checked. The approval itself keeps the name as typed.
         Limits: one supervisor gets at most 40 assessment OTPs an hour, and everyone
         together at most 40 in any 10 minutes. The limits and the wrong tries are
         counted under a lock, so requests sent at the same moment cannot slip past.
@@ -50,7 +55,8 @@
      4. Certificates by email. When a certificate is issued, the page sends it as
         a PDF and this script emails it to the person who is signed in (the
         address is taken from the access token, so it cannot go to anyone else).
-        Nothing is stored. Each one uses one of the day's emails, so the
+        A one-assessment approval mails only the certificate of the person it
+        names. Nothing is stored. Each one uses one of the day's emails, so the
         script stops sending certificates while 30 or fewer emails are left for
         the day: OTP sign-in always keeps working.
 
@@ -95,8 +101,10 @@ const BURST_LIMIT = 20;        // feedback messages from everyone together...
 const BURST_WINDOW = 600;      // ...in any 10 minutes (seconds)
 const FEEDBACK_RESERVE = 30;   // of the day's mail allowance, this much is kept back for OTPs: feedback stops first
 const MAX_FILES = 3;           // screenshots per message
-const MAX_FILE_BYTES = 4 * 1024 * 1024;
-const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
+const MAX_FILE_BYTES = 2 * 1024 * 1024;   // one screenshot. The page never sends more than about 1.65 MB
+const MAX_TOTAL_BYTES = 6 * 1024 * 1024;
+const FEEDBACK_TYPES = ["Content correction", "Something is confusing", "Missing topic or denial", "Bug or display problem", "Suggestion", "Feedback"];   // the kinds of feedback the page offers (its chips, and "Feedback" when none is picked). Any other text is mailed as "Feedback"
+const WHERE_SUBJECT = 80;      // characters of "where" shown in the subject; the body keeps all of it
 
 const OTP_MINUTES = 10;        // an OTP works this long
 const OTP_TRIES = 5;           // wrong guesses before it is cancelled
@@ -182,7 +190,8 @@ function feedback_(d) {
 
   /* builds the mail from the fields of the request and sends it */
   function feedbackMail_(d, message) {
-    const type = line_(d.type, 60) || "Feedback";
+    /* only a kind of feedback the page offers is named: any other text would let a stranger write the subject */
+    const type = FEEDBACK_TYPES.indexOf(line_(d.type, 60)) >= 0 ? line_(d.type, 60) : "Feedback";
     const where = line_(d.where, 200);
     const name = line_(d.name, 80);
     const email = line_(d.email, 121);
@@ -197,11 +206,12 @@ function feedback_(d) {
       "Page: " + (page || "-") + "\n" +
       (files.length ? "Screenshots: " + files.length + " attached\n" : "") + "\n" +
       message + "\n\n" +
-      "Sent from the Feedback button in Purview Gurukul." + (replyTo ? " Reply to this email to answer the sender." : "") + "\n";
+      "Sent from the Feedback button in Purview Gurukul." + (replyTo ? " Reply to this email to answer the sender." : "") + "\n" +
+      "The form is open to anyone: the name, the email ID and the text above are not checked. Do not act on a request for a password, a sign-in or a payment.\n";
 
     const mail = {
       to: FEEDBACK_TO.join(","),
-      subject: "Gurukul feedback: " + type + (where ? " — " + where : ""),
+      subject: "Gurukul feedback: " + type + (where ? " — " + where.slice(0, WHERE_SUBJECT).trim() : ""),
       body: body,
       name: "Purview Gurukul"
     };
@@ -226,7 +236,9 @@ function looksLikePhi_(s) {
   return PHI_RE.some(function (r) { return r.test(t); });
 }
 
-/* up to MAX_FILES real PNG or JPG images, each checked by its first bytes, within the size limits */
+/* up to MAX_FILES PNG or JPG images, within the size limits. Each is checked by its first bytes: the whole
+   8 byte PNG signature, or the JPG start (FF D8) followed by a real first block (FF and a block code).
+   The name and the type of the attachment are set here, never taken from the request */
 function screenshots_(list) {
   if (!Array.isArray(list)) return [];
   const out = [];
@@ -237,8 +249,8 @@ function screenshots_(list) {
     try { bytes = Utilities.base64Decode(f.data.replace(/^data:[^,]*,/, "")); } catch (err) { return; }
     if (!bytes || !bytes.length || bytes.length > MAX_FILE_BYTES || total + bytes.length > MAX_TOTAL_BYTES) return;
     const u = function (k) { return (bytes[k] + 256) % 256; };
-    const png = bytes.length > 8 && u(0) === 0x89 && u(1) === 0x50 && u(2) === 0x4e && u(3) === 0x47;
-    const jpg = bytes.length > 3 && u(0) === 0xff && u(1) === 0xd8 && u(2) === 0xff;
+    const png = bytes.length > 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every(function (b, k) { return u(k) === b; });
+    const jpg = bytes.length > 4 && u(0) === 0xff && u(1) === 0xd8 && u(2) === 0xff && u(3) >= 0xc0 && u(3) <= 0xfe;
     if (!png && !jpg) return;
     total += bytes.length;
     // numbered by position, never the name the page sent: an original file name can hold patient details
@@ -305,6 +317,9 @@ function otpSend_(d) {
   if (refused) return refused;
 
   const started = Date.now();
+  /* the name as it is shown in the mail: plain text that a mail app cannot turn into a link. The approval
+     itself keeps the name as typed */
+  const shown = mailText_(name);
   const code = otpCode_(), salt = Utilities.getUuid(), until = Date.now() + OTP_MINUTES * 60000;
   const rid = Utilities.getUuid().replace(/-/g, "").slice(0, 16);   // this request's own OTP
   try {
@@ -324,14 +339,16 @@ function otpSend_(d) {
     });
     else MailApp.sendEmail({
       to: email,
-      subject: "Purview Gurukul OTP for " + name,
-      body: name + " asks to take one assessment on the Purview Gurukul Certification page.\n\n" +
-        "If you approve, give " + name + " this one-time password (OTP):\n\n" + code +
-        "\n\nIt works once, for " + OTP_MINUTES + " minutes, for one assessment. If you do not approve, do not share it.\n",
-      htmlBody: '<p><b>' + html_(name) + '</b> asks to take one assessment on the Purview Gurukul Certification page.</p>' +
-        '<p>If you approve, give ' + html_(name) + ' this one-time password (OTP):</p>' +
+      subject: "Purview Gurukul OTP for " + shown,
+      body: "A person who typed the name \"" + shown + "\" asks to take one assessment on the Purview Gurukul Certification page.\n\n" +
+        "If you know this person and approve, give them this one-time password (OTP):\n\n" + code +
+        "\n\nIt works once, for " + OTP_MINUTES + " minutes, for one assessment. If you do not approve, do not share it.\n\n" +
+        "The name was typed by the person who asks and is not checked. Gurukul never asks you to sign in anywhere or to open a link.\n",
+      htmlBody: '<p>A person who typed the name <b>' + html_(shown) + '</b> asks to take one assessment on the Purview Gurukul Certification page.</p>' +
+        '<p>If you know this person and approve, give them this one-time password (OTP):</p>' +
         '<p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:12px 0">' + code + '</p>' +
-        '<p>It works once, for ' + OTP_MINUTES + ' minutes, for one assessment. If you do not approve, do not share it.</p>',
+        '<p>It works once, for ' + OTP_MINUTES + ' minutes, for one assessment. If you do not approve, do not share it.</p>' +
+        '<p>The name was typed by the person who asks and is not checked. Gurukul never asks you to sign in anywhere or to open a link.</p>',
       name: "Purview Gurukul"
     });
   } catch (err) {
@@ -578,6 +595,9 @@ function certMail_(d) {
   const email = info.email, ridKey = info.kind === "one" ? "certmailrid:" + info.rid : "";
   if (!CERT_KEY_RE.test(line_(d.k, 60))) return { ok: false, error: "bad-key" };
   if (line_(d.k, 60).indexOf("qa:") === 0 && info.kind !== "sup") return { ok: false, error: "no-access" };   // a QA certificate goes out under the supervisor's own sign-in
+  /* a one-assessment approval mails only the certificate of the person it names, as cert-log does. The name is
+     compared before it is cut, so a long name is never cut into a different one */
+  if (info.kind === "one" && !sameName_(line_(d.name, 400), info.trainee)) return { ok: false, error: "no-access" };
   if (typeof d.pdf !== "string" || !d.pdf || d.pdf.length > CERT_PDF_MAX * 1.4) return { ok: false, error: "bad-file" };
   let bytes;
   try { bytes = Utilities.base64Decode(d.pdf); } catch (err) { return { ok: false, error: "bad-file" }; }
@@ -603,7 +623,9 @@ function certMail_(d) {
     if (ridKey) cache.put(ridKey, String((Number(cache.get(ridKey)) || 0) + 1), tokenLeft_(info));
   } finally { lock.releaseLock(); }
 
-  const name = line_(d.name, 80), title = line_(d.title, 120);
+  /* the name of a one-assessment approval is the script's own (from the token). The name and the title are
+     mailed as plain text that a mail app cannot turn into a link */
+  const name = mailText_(info.kind === "one" ? info.trainee : line_(d.name, 80)), title = mailText_(line_(d.title, 120)).slice(0, 140).trim();
   const file = (line_(d.file, 90).replace(/\.pdf$/i, "").replace(/[^\p{L}\p{M}\p{N}_ .-]+/gu, " ").replace(/\s+/g, " ").trim() || "Gurukul certificate") + ".pdf";
   try {
     MailApp.sendEmail({
@@ -667,6 +689,12 @@ function cleanName_(s) {
   const t = line_(s, 200).normalize("NFC").replace(/[^\p{L}\p{M}\p{N}\u200c\u200d .'\u2019-]+/gu, " ").replace(/\s+/g, " ")
     .replace(/ ?[\u200c\u200d]+ ?/g, function (m) { return /^ | $/.test(m) ? " " : m; }).replace(/^[\u200c\u200d]+|[\u200c\u200d]+$/g, "").replace(/\s+/g, " ").trim();
   return Array.from(t).slice(0, 80).join("").trim();   // cut by whole characters, never half of one
+}
+/* text from a request as it is shown in an email: still readable, but nothing a mail app turns into a link.
+   "://" and "@" become a space, and every dot gets a space after it: "www.example.com" reads
+   "www. example. com", "R.Kumar" reads "R. Kumar", and "Dr. A. Rao" stays as it is */
+function mailText_(s) {
+  return String(s == null ? "" : s).replace(/:\/+/g, ": ").replace(/@/g, " ").replace(/\.(?=[^\s.])/g, ". ").replace(/\s+/g, " ").trim();
 }
 /* text made safe inside an HTML email */
 function html_(s) {

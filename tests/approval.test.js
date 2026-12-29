@@ -18,7 +18,7 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     const a = g.post({ action: "otp-send", email: SUP, name: "Ravi Kumar" }), b = g.post({ action: "otp-send", email: SUP, name: "Neha Shah" });
     const ma = g.sent[0], mb = g.sent[1];
     t.check(a.ok && b.ok && a.rid && b.rid && a.rid !== b.rid && g.sent.length === 2 && ma.to === SUP && mb.to === SUP, "two team members can ask the same supervisor at the same moment: two OTP emails, both to the supervisor, each with its own request", { a, b });
-    t.check(ma.subject === "Purview Gurukul OTP for Ravi Kumar" && /Ravi Kumar asks to take one assessment/.test(ma.body) && /for one assessment/.test(ma.body) && /<b>Ravi Kumar<\/b> asks/.test(ma.htmlBody), "the email to the supervisor names the team member and says the OTP is for one assessment", { subject: ma.subject });
+    t.check(ma.subject === "Purview Gurukul OTP for Ravi Kumar" && /typed the name "Ravi Kumar" asks to take one assessment/.test(ma.body) && /for one assessment/.test(ma.body) && /typed the name <b>Ravi Kumar<\/b> asks/.test(ma.htmlBody), "the email to the supervisor names the team member and says the OTP is for one assessment", { subject: ma.subject });
     const ca = codeFor(g, "Ravi Kumar"), cb = codeFor(g, "Neha Shah");
     const cross = g.post({ action: "otp-verify", email: SUP, code: cb, rid: a.rid });
     t.check(cross.ok === false && cross.error === "wrong", "one person's OTP does not work for the other person's request", cross);
