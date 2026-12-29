@@ -15,6 +15,7 @@ function load(opts) {
   const props = new Map(); const sent = []; const slept = []; const quota = { left: opts.quotaLeft === undefined ? 100 : opts.quotaLeft };   // the day's mail allowance still unused
   const limit = opts.propLimit === undefined ? 9 * 1024 : opts.propLimit;   // Apps Script: about 9 KB per property value
   const cacheMap = new Map();
+  const lock = { held: false, taken: 0, refused: 0, heldInMail: 0, heldInSleep: 0 };   // the script lock: is it held, and was it ever held while a mail went out or the script slept
   const cache = {
     get(k) { const e = cacheMap.get(k); if (!e) return null; if (e.exp <= clock.now) { cacheMap.delete(k); return null; } return e.v; },
     put(k, v, s) { cacheMap.set(k, { v: String(v), exp: clock.now + (s === undefined ? 600 : s) * 1000 }); },
@@ -34,8 +35,16 @@ function load(opts) {
       deleteProperty(k) { props.delete(k); }
     }; } },
     CacheService: { getScriptCache() { return cache; } },
-    LockService: { getScriptLock() { return { waitLock() {}, releaseLock() {} }; } },
-    MailApp: { getRemainingDailyQuota() { return quota.left; }, sendEmail(m) { if (opts.mailFails) throw new Error("mail quota"); const c = JSON.parse(JSON.stringify(Object.assign({}, m, { attachments: undefined }))); if (m.attachments) c.attachments = m.attachments.map(a => ({ name: a.name, type: a.type, size: toBuf(a.bytes).length })); sent.push(c); } },
+    /* one script lock for all. A second run that asks for it while it is held would wait in Apps Script;
+       here it is refused at once (as a wait that timed out), so a test sees when the lock is held */
+    LockService: { getScriptLock() { return {
+      waitLock() { if (lock.held) { lock.refused++; throw new Error("Exception: Lock timeout: another process was holding the lock for too long."); } lock.held = true; lock.taken++; },
+      releaseLock() { lock.held = false; }
+    }; } },
+    MailApp: { getRemainingDailyQuota() { return quota.left; }, sendEmail(m) { if (lock.held) lock.heldInMail++; if (opts.mailFails) throw new Error("mail quota");
+      /* with opts.quotaCounts each recipient uses one of the day's emails, as at Google */
+      if (opts.quotaCounts) { const n = String(m.to || "").split(",").filter(Boolean).length; if (quota.left < n) throw new Error("Exception: Service invoked too many times for one day: email."); quota.left -= n; }
+      const c = JSON.parse(JSON.stringify(Object.assign({}, m, { attachments: undefined }))); if (m.attachments) c.attachments = m.attachments.map(a => ({ name: a.name, type: a.type, size: toBuf(a.bytes).length })); sent.push(c); } },
     ContentService: { MimeType: { JSON: "JSON" }, createTextOutput(s) { return { s, setMimeType() { return this; }, getContent() { return s; } }; } },
     Utilities: {
       Charset: { UTF_8: "UTF_8" }, DigestAlgorithm: { SHA_256: "SHA_256" },
@@ -48,7 +57,7 @@ function load(opts) {
       computeHmacSha256Signature(v, k) { return signed(crypto.createHmac("sha256", toBuf(k)).update(toBuf(v)).digest()); },
       newBlob: blob,
       /* recorded, never waited for; with opts.sleepMoves the clock moves on by that much */
-      sleep(ms) { slept.push(ms); if (opts.sleepMoves) clock.now += ms; }
+      sleep(ms) { if (lock.held) lock.heldInSleep++; slept.push(ms); if (opts.sleepMoves) clock.now += ms; }
     }
   };
   const ctx = vm.createContext(sandbox);
@@ -67,7 +76,7 @@ function load(opts) {
     if (body && body.action === "otp-send" && r && r.ok && r.rid) lastRid[key(body.email)] = r.rid;
     return r;
   };
-  return { clock, props, sent, slept, cacheMap, quota, post, get: () => JSON.parse(exp.doGet().getContent()), exp, run,
+  return { clock, props, sent, slept, cacheMap, cache, lock, quota, post, get: () => JSON.parse(exp.doGet().getContent()), exp, run,
     setList(list) { props.set("CERT_EMAILS", list); },
     /* full sign-in: send the OTP, read it from the recorded mail, verify; returns the verify reply */
     login(email) { const r = post({ action: "otp-send", email }); if (!r.ok) return r; const m = otpMails()[otpMails().length - 1]; const code = /\n\n(\d{6})\n/.exec(m.body)[1]; return post({ action: "otp-verify", email, code }); },
