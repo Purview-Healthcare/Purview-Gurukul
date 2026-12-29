@@ -940,6 +940,73 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(r.version && /^\d+\.\d+\.\d+$/.test(r.version.server) && /^\d{4}-\d{2}-\d{2}$/.test(r.version.date) && r.updates >= 1, "BRAHMASTRA_VERSION names the source version and date, and there is an updates list", r.version);
   t.check(r.defs.length === 8 && r.defs.every(d => d.n === 30), "eight Brahmastra assessments (bra:ar, bra:sup, bra:posting, bra:postsup, bra:submission, bra:subsup, bra:ev, bra:evsup), each a round of 30 drawn from its bank", r.defs);
 
+  /* 29 December 2026, AR team leads: three screens that had no questions (read in the code at server 2.248.0, page 2.295.0):
+     Work › My tasks for a task given to the lead, Manage › Feedback inbox, and the Ledger board filters, numbers and CSV. */
+  const rLead = await page.evaluate(() => {
+    const L = {}, upd = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { L[l.id] = [l.title, l.line, l.remember].concat(l.body || [], l.keywords || []).join(" "); upd[l.id] = l.upd; })));
+    const comp = id => BRAHMASTRA_COMPETENCIES.find(c => c.id === id) || {}, K = {};
+    ["SUP-MF-01", "SUP-MF-15", "SUP-MF-16", "SUP-NA-19", "SUP-NA-20"].forEach(id => {
+      K[id] = { n: BRAHMASTRA_COMPETENCIES.filter(c => c.id === id).length, track: comp(id).track, area: comp(id).area, crit: !!comp(id).critical, l: comp(id).l || [], canDo: comp(id).canDo || "",
+        qs: BRAHMASTRA_QUIZ.filter(q => q.comp === id && !q.scen).map(q => ({ q: q.q, correct: q.correct, wrongs: q.wrongs || [], whyNot: q.whyNot || [], ex: q.ex || "", l: q.l, s: q.s })) }; });
+    const up = BRAHMASTRA_UPDATES.filter(u => u.date === "2026-12-29");
+    return { L, upd, K, steps: BRAHMASTRA_STEPS.sup, ver: BRAHMASTRA_VERSION, nUp: up.length, up: up[0] || {} };
+  });
+  const LL = rLead.L, KL = rLead.K, newIds = ["SUP-MF-15", "SUP-MF-16", "SUP-NA-19", "SUP-NA-20"];
+  const qL = (id, re) => KL[id].qs.find(q => re.test(q.q)) || { q: "", correct: "", wrongs: [], whyNot: [], ex: "" };
+  const newText = newIds.map(id => KL[id].canDo + " " + KL[id].qs.map(q => [q.q, q.correct, q.ex].concat(q.wrongs, q.whyNot).join(" ")).join(" ")).join(" ") + " " + LL["bra-tasks-tl"] + " " + LL["bra-ledger"] + " " + LL["bra-roles"] + " " + rLead.up.summary;
+  t.check(newIds.every(id => KL[id].n === 1 && KL[id].track === "sup" && !KL[id].crit && rLead.steps.includes(KL[id].area))
+    && KL["SUP-MF-15"].area === "Morning floor" && KL["SUP-MF-15"].l.join() === "bra-tasks-tl" && KL["SUP-MF-16"].area === "Morning floor" && KL["SUP-MF-16"].l.join() === "bra-roles"
+    && KL["SUP-NA-19"].area === "Needs attention" && KL["SUP-NA-19"].l.join() === "bra-ledger" && KL["SUP-NA-20"].area === "Needs attention" && KL["SUP-NA-20"].l.join() === "bra-ledger",
+    "AR team lead: four new skills (SUP-MF-15 My tasks, SUP-MF-16 Feedback inbox, SUP-NA-19 Ledger board filters, SUP-NA-20 Ledger board numbers), each once, in a real step and taught by its lesson", newIds.map(id => [id, KL[id].n, KL[id].area, KL[id].l]));
+  t.check(newIds.every(id => KL[id].qs.length >= 3 && KL[id].qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && !!q.ex && !q.wrongs.includes(q.correct) && new Set(q.wrongs).size === 3 && q.s === KL[id].area && KL[id].l.includes(q.l))),
+    "AR team lead: each new skill has 3 or more work-moment questions, each with one right answer, 3 different wrong ones with a reason each, an explanation, the skill's step and the skill's lesson", newIds.map(id => KL[id].qs.length));
+  t.check(!/—/.test(newText) && !/onedrive/i.test(newText) && !/https?:|@[a-z]+\./i.test(newText), "AR team lead: the new lesson lines, skills and questions have no em dash, no banned word, no link and no email address");
+  t.check(rLead.ver.server === "2.248.0" && rLead.ver.page === "2.295.0" && rLead.ver.date === "2026-12-29" && rLead.nUp === 1 && ["bra-roles", "bra-ledger", "bra-tasks-tl"].every(id => rLead.up.lessons.includes(id) && rLead.upd[id] === "2026-12-29")
+    && /AR team leads, three more screens: My tasks/.test(rLead.up.summary) && /the Feedback inbox under Manage \(only for the people set to get Feedback/.test(rLead.up.summary) && /the Ledger board \(Work › Posting & submission, then Ledger/.test(rLead.up.summary),
+    "the 29 December update (still one entry, same version) names My tasks, the Feedback inbox and the Ledger board, and its three lessons carry that date", [rLead.nUp, rLead.upd["bra-ledger"], rLead.upd["bra-tasks-tl"]]);
+  /* the client list of the Ledger board (app.jsx LedgerClients): Supervisor review is a column only when the ledger type is Posting ledger */
+  t.check(/a client list \(Rows, Needs fixing, Last read, and Supervisor review on a Posting ledger\): press Open on one/.test(LL["bra-ledger"]) && !/\(Rows, Supervisor review, Needs fixing, Last read\)/.test(LL["bra-ledger"]),
+    "AR team lead: the Ledger board's client list has Rows, Needs fixing and Last read, and Supervisor review only on a Posting ledger");
+  /* the Work and Manage menus (navFor): Posting & submission is there for every AR team lead, My tasks and Feedback inbox only for some */
+  t.check(!/when you are on a desk of a client/.test(LL["bra-roles"]) && /Posting & submission \(the claims of your clients that sit on a desk, and the Ledger board\)/.test(LL["bra-roles"]) && /and My tasks \(last, only when a task is given to you\)/.test(LL["bra-roles"])
+    && /and Feedback inbox last \(only the people set to get Feedback\)/.test(LL["bra-roles"]) && /My tasks when a task is given to you/.test(KL["SUP-MF-01"].canDo) && /Feedback inbox only for the people set to get Feedback/.test(KL["SUP-MF-01"].canDo),
+    "AR team lead: Where each page is no longer ties Posting & submission to a desk, and lists My tasks (Work, last) and Feedback inbox (Manage, last) with who has them; SUP-MF-01 says the same");
+  /* My tasks: a task given to the lead (MyTasksView, TaskUpdateModal, tasks.update, tasks.count) */
+  const mt1 = qL("SUP-MF-15", /you have done 25/), mt2 = qL("SUP-MF-15", /need a portal login you do not have/), mt3 = qL("SUP-MF-15", /the count jumps to 50/);
+  t.check(/\*\*When a task is given to you\.\*\*/.test(LL["bra-tasks-tl"]) && /\*\*My tasks\*\* shows last under Work, with a number \(red = past the TAT, teal = new, amber = to do\)/.test(LL["bra-tasks-tl"]) && /To do, Due today, Past TAT and Done · 7 days/.test(LL["bra-tasks-tl"])
+    && /never more than your share/.test(LL["bra-tasks-tl"]) && /Need help needs a comment/.test(LL["bra-tasks-tl"]) && /Completed with no comment fills the count to your full share/.test(LL["bra-tasks-tl"]) && /Completed with some left needs a comment that says why/.test(LL["bra-tasks-tl"])
+    && /After Completed you cannot update your share again/.test(LL["bra-tasks-tl"]) && /On an internal task you have only Open and Update/.test(LL["bra-tasks-tl"]) && /leaves the menu 7 days after your last task is done/.test(LL["bra-tasks-tl"])
+    && /finished one in the last 7 days/.test(KL["SUP-MF-15"].canDo) && /Completed locks your share/.test(KL["SUP-MF-15"].canDo),
+    "AR team lead: the lesson teaches a task given to you: My tasks last under Work with its badge, the four cards, Update and its save rules, Completed locks the share, the giver's buttons, and the 7 days");
+  t.check(/^Press Update, type 25, keep In progress and save/.test(mt1.correct) && mt1.whyNot.some(w => /Completed locks your share/.test(w)) && /^Update: 45 done, Need help from team lead, and a comment/.test(mt2.correct) && mt2.whyNot.some(w => /not saved without a comment/.test(w))
+    && mt2.whyNot.some(w => /Can't close yet shows only to the person who gave the task/.test(w)) && /^Set the count back to 48 and write why the other 2 are not done/.test(mt3.correct) && /Save update stays grey until a comment says why the rest is not done/.test(mt3.ex)
+    && [mt1, mt2, mt3].every(q => /internal task/.test(q.q)),
+    "AR team lead: My tasks questions: update the count as you go, Need help with a comment, and Completed below the share needs the true count and a comment (all on an internal task)", [mt1.correct, mt2.correct, mt3.correct]);
+  /* Feedback inbox (FeedbackInbox, feedback.list, feedback.setStatus, isFeedbackReader) */
+  const fi1 = qL("SUP-MF-16", /you have fixed it with the admin/), fi2 = qL("SUP-MF-16", /says Not emailed/), fi3 = qL("SUP-MF-16", /the same problem is back/), fi4 = qL("SUP-MF-16", /Your Manage menu has no Feedback inbox/);
+  t.check(/\*\*Feedback inbox \(Manage › Feedback inbox\)\.\*\* Only the people set to get Feedback, and the admin, have it\. Most team leads do not/.test(LL["bra-roles"]) && /It is not Reports › Feedback/.test(LL["bra-roles"]) && /Three buttons: New, Done, All/.test(LL["bra-roles"])
+    && /Something is wrong, I have an idea, This helped me, or Workflow change for a client/.test(LL["bra-roles"]) && /\*\*Mark done\*\*/.test(LL["bra-roles"]) && /\*\*reopen\*\* on a done card puts it back in New/.test(LL["bra-roles"]) && /There is no reply box and no delete, and the sender is not told/.test(LL["bra-roles"])
+    && /Not emailed and why; the feedback is in the inbox either way/.test(LL["bra-roles"]) && /Files are removed after 90 days; the message stays/.test(LL["bra-roles"]) && /Only the admin changes who gets Feedback/.test(LL["bra-roles"]),
+    "AR team lead: the lesson teaches the Feedback inbox: who has it, New, Done and All, the card, Mark done and reopen, no reply, Not emailed, the 90 days and the admin's pick");
+  t.check(/^Mark done on the card/.test(fi1.correct) && fi1.whyNot.some(w => /no reply box/.test(w)) && /^The email did not go out, but the feedback is here/.test(fi2.correct) && /^Open Done, find the card and press reopen/.test(fi3.correct)
+    && /^You are not set to get Feedback/.test(fi4.correct) && fi4.whyNot.some(w => /Reports › Feedback is the feedback you give your people/.test(w)),
+    "AR team lead: Feedback inbox questions: Mark done, a Not emailed card is still there, reopen from Done, and a team lead not set to get Feedback has no inbox", [fi1.correct, fi2.correct, fi3.correct, fi4.correct]);
+  /* the Ledger board (LedgerBoard: LEDGER_F0, optsOf from the whole ledger, cards from the filtered rows, csv(), the 1,000 rows) */
+  const lb1 = qL("SUP-NA-19", /They are not in Needs attention yet/), lb2 = qL("SUP-NA-19", /worked last week that were given to someone to fix/), lb3 = qL("SUP-NA-19", /there is no Location list/);
+  const ln1 = qL("SUP-NA-20", /still says Need AR assistance \(5\)/), ln2 = qL("SUP-NA-20", /Showing 40 of 900 rows/), ln3 = qL("SUP-NA-20", /has 2,400 rows/);
+  t.check(/\*\*The Ledger board\.\*\* Work › Posting & submission, then the \*\*Ledger\*\* button/.test(LL["bra-ledger"]) && /a client list \(Rows, Needs fixing, Last read, and Supervisor review on a Posting ledger\)/.test(LL["bra-ledger"]) && /\*\*Ledger type\*\* switches between Posting ledger and Submission ledger/.test(LL["bra-ledger"])
+    && /starts with clean filters/.test(LL["bra-ledger"]) && /Five always show: \*\*Search\*\*/.test(LL["bra-ledger"]) && ["**Next step**", "**Supervisor decision**", "**Brahmastra result**", "**Payer**", "**More filters.**"].every(w => LL["bra-ledger"].includes(w))
+    && /Every list starts at All/.test(LL["bra-ledger"]) && /Assigned to \(Nobody, Late to fix, a person\) and Show rows deleted in Excel/.test(LL["bra-ledger"]) && /A list with only one value is not shown/.test(LL["bra-ledger"]) && /Clear all takes them all off/.test(LL["bra-ledger"])
+    && /Date worked \(a DOW box: Today, Yesterday, This week, Last week, This month, Custom dates\)/.test(LL["bra-ledger"]),
+    "AR team lead: the lesson teaches where the Ledger board is, the client list, Ledger type, the five filters always on show and every filter under More filters");
+  t.check(/follow every filter and the card picked/.test(LL["bra-ledger"]) && /A card's count follows the other filters/.test(LL["bra-ledger"]) && /is for the whole ledger and does not change when you filter/.test(LL["bra-ledger"]) && /EOB missing chip and Assigned to me/.test(LL["bra-ledger"])
+    && /only the first 1,000 rows/.test(LL["bra-ledger"]) && /Ticked rows do not change the download/.test(LL["bra-ledger"]) && /written in the Audit trail/.test(LL["bra-ledger"]) && /Breakdown shows the filtered rows by month, top carriers/.test(LL["bra-ledger"])
+    && /first 1,000 rows and the CSV has them all/.test(KL["SUP-NA-20"].canDo) && /Search, Next step, Supervisor decision, Brahmastra result, Payer/.test(KL["SUP-NA-19"].canDo),
+    "AR team lead: the lesson says which Ledger board numbers follow the filters and which are for the whole ledger, the 1,000 rows on screen, Download CSV and Breakdown");
+  t.check(/Next step: Need AR assistance$/.test(lb1.correct) && /Date worked › DOW: Last week, and Assigned to › Late to fix/.test(lb2.correct) && lb2.whyNot.some(w => /DOS is the date of service/.test(w)) && /a list with nothing to choose between is not shown/.test(lb3.correct)
+    && /^The cards follow the other filters\. The number beside a choice in a list is for the whole ledger/.test(ln1.correct) && /^The 40 rows shown/.test(ln2.correct) && ln2.whyNot.some(w => /Two rows can name one claim/.test(w)) && /^Press Download CSV: it has every row the filters keep/.test(ln3.correct),
+    "AR team lead: Ledger board questions: Next step finds what a desk wants from AR, Date worked and Late to fix, a one-value list is not shown, list counts are for the whole ledger, the CSV has the filtered rows and all of them", [lb1.correct, lb2.correct, ln1.correct, ln2.correct, ln3.correct]);
+
   /* 2.245.0 to 2.248.0 (page 2.291.0 to 2.295.0, read 29 December 2026): one test per changed fact, AR user and AR supervisor.
      Received date on Needs attention, EV Expected on the DOW days, the Dates box on the EV audit, the EV page's Client and Date,
      downloads and removed claim files in the Audit trail, Sign out ends the file sign-in. */
@@ -1025,11 +1092,12 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
      a wrong proof file can be removed within 24 hours, Sign out ends the file sign-in. One test per changed fact. */
   const rPo248 = await page.evaluate(() => {
     const comp = id => BRAHMASTRA_COMPETENCIES.find(c => c.id === id) || {}, K = {};
-    ["POSTING-FIL-74", "POSTING-CMP-21", "POSTSUP-FIL-56", "POSTSUP-FIL-57"].forEach(id => {
-      K[id] = { track: comp(id).track, l: comp(id).l || [], canDo: comp(id).canDo || "", qs: BRAHMASTRA_QUIZ.filter(q => q.comp === id && !q.scen).map(q => ({ q: q.q, correct: q.correct, wrongs: q.wrongs, whyNot: q.whyNot || [], ex: q.ex || "", l: q.l, s: q.s })) }; });
+    ["POSTING-FIL-74", "POSTING-CMP-21", "POSTSUP-FIL-56", "POSTSUP-FIL-57", "POSTSUP-BKP-58"].forEach(id => {
+      K[id] = { track: comp(id).track, critical: comp(id).critical, l: comp(id).l || [], canDo: comp(id).canDo || "", qs: BRAHMASTRA_QUIZ.filter(q => q.comp === id && !q.scen).map(q => ({ q: q.q, correct: q.correct, wrongs: q.wrongs, whyNot: q.whyNot || [], ex: q.ex || "", l: q.l, s: q.s })) }; });
     const txt = c => BRAHMASTRA_QUIZ.filter(q => q.c === c && !q.scen).map(q => [q.q, q.correct, q.ex].concat(q.wrongs, q.whyNot || []).join(" ")).join(" ") + " " + BRAHMASTRA_COMPETENCIES.filter(k => k.track === c).map(k => k.canDo).join(" ");
     const steps = c => { const n = {}; BRAHMASTRA_QUIZ.filter(q => q.c === c && !q.scen).forEach(q => { n[q.s] = (n[q.s] || 0) + 1; }); return BRAHMASTRA_STEPS[c].map(s => n[s] || 0); };
-    return { K, text: txt("posting") + " " + txt("postsup"), steps: { posting: steps("posting"), postsup: steps("postsup") } };
+    const floor = BR_BY_ID["bra-ps-floor"] || {}, psTrack = braTracks().find(c => c.id === "postsup") || {};
+    return { K, floor: [(floor.body || []).join(" "), floor.remember || ""], psWho: [psTrack.who || "", psTrack.blurb || ""], text: txt("posting") + " " + txt("postsup"), steps: { posting: steps("posting"), postsup: steps("postsup") } };
   });
   const KPo = rPo248.K, fullPo = k => k.qs.length >= 2 && k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && !!q.ex), posting248 = ["bra-post-queue", "bra-post-complete", "bra-ps-day", "bra-ps-team"];
   t.check(posting248.every(id => r248.upd[id] === "2026-12-29" && r248.up.lessons.includes(id) && verLine(r248.ver, r248.S[id])) && /Posting: posters and posting leads/.test(r248.up.summary)
@@ -1060,6 +1128,22 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(!/onedrive/i.test(posting248.map(id => L248[id]).join(" ") + rPo248.text) && !/—/.test(posting248.map(id => L248[id]).join(" ") + rPo248.text)
     && rPo248.steps.posting.every(n => n >= 2) && rPo248.steps.postsup.every(n => n >= 2),
     "the Posting user and Posting supervisor text has no em dash and never names the file product, and every step of both certificates still has 2 or more questions", rPo248.steps);
+  /* owner rule (29 December 2026): a posting backup must take both certificates, Posting user first, then Posting supervisor.
+     It is stated in the certificate guide, in the Posting supervisor track (who it is for, the lesson, a must-know skill and
+     two questions) and on the Certification page. Text only: nothing blocks a test. */
+  const gPB = r.guide.find(g => /^Posting backups/.test(g.who)), gPL = r.guide.find(g => /^Posting supervisors/.test(g.who));
+  t.check(gPB && gPB.take.join() === "posting,postsup" && !(gPB.also || []).length && /^You must take both: Posting user first, then the posting supervisor certificate\./.test(gPB.note) && gPL && gPL.take.join() === "postsup" && (gPL.also || []).join() === "posting",
+    "the certificate guide: posting backups must take Posting user, then Posting supervisor (both in take, none optional); posting leads take Posting supervisor, Posting user recommended first", r.guide);
+  const kBk = KPo["POSTSUP-BKP-58"];
+  t.check(kBk.track === "postsup" && kBk.l.join() === "bra-ps-floor" && /Posting user first, then the Posting supervisor certificate; posting backups must take both/.test(kBk.canDo)
+    && kBk.critical === true && fullPo(kBk) && kBk.qs.every(q => q.l === "bra-ps-floor" && q.s === "Floor and assigning")
+    && kBk.qs.some(q => /^Posting user first, then the Posting supervisor certificate$/.test(q.correct) && q.wrongs.includes("Only the Posting supervisor certificate") && q.wrongs.includes("Only Posting user"))
+    && kBk.qs.some(q => /^Take the Posting supervisor certificate too: posting backups must have both$/.test(q.correct) && q.wrongs.some(w => /Posting user is enough for a backup/.test(w))),
+    "Posting supervisor track: the backup certificate path is a must-know skill (POSTSUP-BKP-58) asked twice on the floor step: Posting user first, then Posting supervisor, never one alone", kBk.qs.length);
+  t.check(/\*\*Certificates for backups\.\*\* A posting backup must take both certificates: Posting user first, then Posting supervisor\. A certificate does not change what your sign-in can do\./.test(rPo248.floor[0])
+    && /Backups take both certificates: Posting user, then Posting supervisor\.$/.test(rPo248.floor[1]) && !/—/.test(rPo248.floor.join(" ")) && !/onedrive/i.test(rPo248.floor.join(" "))
+    && /posting backups/.test(rPo248.psWho[0]) && /posting backups/.test(rPo248.psWho[1]),
+    "Posting supervisor track: it is for posting backups too, and its floor lesson and Remember line say a posting backup must take both certificates, Posting user first", rPo248.floor[1]);
   /* 2.247.0 (page 2.293.0), Submission user and Submission supervisor: every CSV or Excel download and every file removed from a
      claim is a line in the Audit trail; a wrong proof can be removed within 24 hours (later by a team lead); only the admin and the
      Vice President read the Audit trail. Nothing else changed for Submission: Expected stays on the days present in Shastra, and
@@ -1717,7 +1801,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   }));
   t.check(tab.ver.includes(r.version.server) && tab.ver.includes(r.version.label.split(", read on")[0].replace(/^Brahmastra [^,]+, /, "")), "the module page shows the Brahmastra version and date", tab.ver);
   t.check(tab.upd >= 1, "the module page shows the updates list");
-  t.check(/Which Brahmastra certificate do I take\?/.test(tab.guide) && /AR backups: “Brahmastra: AR user”, then “Brahmastra: AR supervisor, account leader and AR backup”/.test(tab.guide) && /Billers and AR callers: “Brahmastra: AR user”/.test(tab.guide) && /account leaders: “Brahmastra: AR supervisor, account leader and AR backup”\. Recommended first: “Brahmastra: AR user”/.test(tab.guide) && /Submission backups 1 and 2: “Brahmastra: Submission user”, then “Brahmastra: Submission supervisor and team lead”/.test(tab.guide) && !/coming soon/i.test(tab.guide) && !/—/.test(tab.guide), "the Brahmastra tab says which certificate each role takes", tab.guide);
+  t.check(/Which Brahmastra certificate do I take\?/.test(tab.guide) && /AR backups: “Brahmastra: AR user”, then “Brahmastra: AR supervisor, account leader and AR backup”/.test(tab.guide) && /Billers and AR callers: “Brahmastra: AR user”/.test(tab.guide) && /account leaders: “Brahmastra: AR supervisor, account leader and AR backup”\. Recommended first: “Brahmastra: AR user”/.test(tab.guide) && /Submission backups 1 and 2: “Brahmastra: Submission user”, then “Brahmastra: Submission supervisor and team lead”/.test(tab.guide) && /Posting backups 1 and 2: “Brahmastra: Posting user”, then “Brahmastra: Posting supervisor and team lead”\. You must take both: Posting user first, then the posting supervisor certificate/.test(tab.guide) && !/Posting backups 1 and 2:[^.]*Recommended first/.test(tab.guide) && !/coming soon/i.test(tab.guide) && !/—/.test(tab.guide), "the Brahmastra tab says which certificate each role takes (AR, Posting and Submission backups take both, user first)", tab.guide);
   t.check(!tab.guideOpen && !/recommended first, so/i.test(tab.guide) && !/\(coming soon\)”\. Coming soon/.test(tab.guide) && /So you know the biller's day/.test(tab.guide), "the certificate guide starts closed and says each thing once", tab.guide);
   t.check(/^AR users/.test(tab.days[0]) && /^AR supervisors, account leaders and AR backups/.test(tab.days[1]) && /^Posting users/.test(tab.days[2]) && !/Coming soon/.test(tab.days[2]) && /^Posting supervisors and team leads/.test(tab.days[3]) && !/Coming soon/.test(tab.days[3]) && /^Submission users/.test(tab.days[4]) && !/Coming soon/.test(tab.days[4]) && /^Submission supervisors and team leads/.test(tab.days[5]) && !/Coming soon/.test(tab.days[5]), "the tab groups the topics by role, every track live (Posting and Submission users and leads too)", tab.days);
   t.check(tab.soonQuiz === 0 && tab.liveQuiz >= 11, "Coming soon tracks have no quiz boxes; live tracks have one per module and a practice round", tab);
@@ -1821,11 +1905,11 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
       pane: (document.querySelector(".certpane:not([hidden])") || { dataset: {} }).dataset.k || null, pick: !document.getElementById("certBraPick").hidden, ask: document.querySelector("#certBraRow > label").textContent, hint: document.querySelector("#certBraRow > span").textContent, keys: CERT_DEFS.map(d => d.k).filter(k => /^bra:/.test(k)),
       guide: document.getElementById("certBraGuide").textContent, guideOpen: !!document.querySelector("#certBraGuide details[open]"), tile: document.querySelector('#certTiles .certtile[data-t="bra"] .cts').textContent }));
     t.check(!st.guideOpen, "on Certification the guide starts closed, so the track tiles come first", st.guideOpen);
-    t.check(/Which Brahmastra certificate do I take\?/.test(st.guide) && /AR backups: “Brahmastra: AR user”, then “Brahmastra: AR supervisor, account leader and AR backup”/.test(st.guide), "the Certification Brahmastra row shows the certificate guide, with AR backups taking both", st.guide);
+    t.check(/Which Brahmastra certificate do I take\?/.test(st.guide) && /AR backups: “Brahmastra: AR user”, then “Brahmastra: AR supervisor, account leader and AR backup”/.test(st.guide) && /Posting backups 1 and 2: “Brahmastra: Posting user”, then “Brahmastra: Posting supervisor and team lead”/.test(st.guide), "the Certification Brahmastra row shows the certificate guide, with AR backups and posting backups taking both", st.guide);
     t.check(/AR user Not started · AR supervisor Not started/.test(st.tile), "the main Brahmastra tile shows the status of both role tracks", st.tile);
     t.check(st.row && st.pane === null && st.pick && /Which certificate do you want to start\?/.test(st.ask), "the Brahmastra tile asks which certificate to start and opens none until one is picked", st);
     t.check(st.tiles.filter(x => !x.soon).map(x => x.t).join() === "AR user,AR supervisor,Posting user,Posting supervisor,Submission user,Submission supervisor,EV user,EV supervisor", "the eight choices are AR user, AR supervisor, Posting user, Posting supervisor, Submission user, Submission supervisor and EV user", st.tiles);
-    t.check(st.hint === "Pick one: AR user, AR supervisor, Posting user, Posting supervisor, Submission user, Submission supervisor, EV user or EV supervisor.", "the hint under the question names all eight certificates", st.hint);
+    t.check(st.hint === "Pick one: AR user, AR supervisor, Posting user, Posting supervisor, Submission user, Submission supervisor, EV user or EV supervisor. AR, Posting and Submission backups take both: the user certificate first, then the supervisor one.", "the hint under the question names all eight certificates and says AR, Posting and Submission backups take both, the user one first", st.hint);
     await p.click('#certBra .certtile[data-bra="ar"]'); await p.waitForTimeout(80);
     t.check(await p.evaluate(() => document.querySelector(".certpane:not([hidden])").dataset.k === "bra:ar" && document.getElementById("certBraPick").hidden), "picking AR user shows its test and hides the pick hint");
     const soon = st.tiles.filter(x => x.soon);
@@ -1845,6 +1929,15 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     const hint = await p.evaluate(() => { const e = document.querySelector('.certpane[data-k="bra:sup"] .brafirst'); return { shown: !e.hidden, text: e.textContent, start: !document.querySelector('.certpane[data-k="bra:sup"] .cstart').disabled,
       arHint: !!document.querySelector('.certpane[data-k="bra:ar"] .brafirst:not([hidden])') }; });
     t.check(hint.shown && /Recommended first: Brahmastra: AR user \(your status: Not started\)/.test(hint.text) && hint.start && !hint.arHint, "the supervisor pane recommends AR user first with its status, as a reminder that does not block the start", hint);
+    t.check(/\)\. AR backups take both\.$/.test(hint.text), "the AR supervisor pane still ends with: AR backups take both", hint.text);
+    const paneFirst = async id => { await p.click('#certBra .certtile[data-bra="' + id + '"]'); await p.waitForTimeout(80);
+      return p.evaluate(k => { const e = document.querySelector('.certpane[data-k="bra:' + k + '"] .brafirst'); return { shown: !e.hidden, text: e.textContent, start: !document.querySelector('.certpane[data-k="bra:' + k + '"] .cstart').disabled }; }, id); };
+    const hPS = await paneFirst("postsup"), hSS = await paneFirst("subsup"), hES = await paneFirst("evsup");
+    t.check(hPS.shown && hPS.text === "Recommended first: Brahmastra: Posting user (your status: Not started). Posting backups must take both." && !/AR backups/.test(hPS.text) && hPS.start,
+      "the Posting supervisor pane names Posting user first and says Posting backups must take both (not AR backups), as a reminder that does not block the start", hPS);
+    t.check(hSS.shown && /Recommended first: Brahmastra: Submission user \(your status: Not started\)\. Submission backups take both\.$/.test(hSS.text) && hES.shown && /Recommended first: Brahmastra: EV user \(your status: Not started\)\.$/.test(hES.text) && !/backups take both/.test(hES.text),
+      "the Submission supervisor pane says Submission backups take both; the EV supervisor pane names no backups (EV backups take the supervisor one only)", [hSS.text, hES.text]);
+    await p.click('#certBra .certtile[data-bra="sup"]'); await p.waitForTimeout(80);
     // all wrong: no certificate
     await p.click('#certBra .certtile[data-bra="ar"]');
     const r0 = await C.takeTest(p, "Asha Rao", 0);

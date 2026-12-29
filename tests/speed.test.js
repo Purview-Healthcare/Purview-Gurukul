@@ -34,8 +34,9 @@ const med = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s
   for (const n of names) { const b = fs.readFileSync(path.join(ROOT, n)); const g = zlib.gzipSync(b).length; raw += b.length; gz += g; rows.push(n + " " + Math.round(b.length / 1024) + " KB (" + Math.round(g / 1024) + " KB gzip)"); }
   info("file sizes: " + rows.join("; "));
   info("total " + Math.round(raw / 1024) + " KB raw, " + Math.round(gz / 1024) + " KB gzipped (GitHub Pages serves gzip)");
-  /* 1 MB until 28 Dec 2026; 1.1 MB since the seventh Brahmastra track (brahmastra-ev.js, about 33 KB gzipped) */
-  t.check(gz < 1.1 * 1024 * 1024, "everything the app needs is under 1.1 MB when compressed", Math.round(gz / 1024) + " KB");
+  /* 1 MB until 28 Dec 2026; 1.1 MB since the seventh Brahmastra track (brahmastra-ev.js, about 33 KB gzipped);
+     1.15 MB since 29 Dec 2026: the AR team lead lessons and questions for My tasks, the Feedback inbox and the Ledger board filters added about 6 KB gzipped */
+  t.check(gz < 1.15 * 1024 * 1024, "everything the app needs is under 1.15 MB when compressed", Math.round(gz / 1024) + " KB");
   /* 3.5 MB until 29 Dec 2026; 3.6 MB since the EV user track follows Brahmastra 2.248.0 (page 2.295.0): the new EV page added about 17 KB of lessons and questions */
   t.check(raw < 3.6 * 1024 * 1024, "everything the app needs is under 3.6 MB uncompressed", Math.round(raw / 1024) + " KB");
   const big = rows.filter((x, i) => fs.statSync(path.join(ROOT, names[i])).size > 600 * 1024);

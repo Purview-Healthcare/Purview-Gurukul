@@ -94,6 +94,7 @@ const L={d:"bra-ps-day",f:"bra-ps-floor",h:"bra-ps-handoffs",g:"bra-ps-ledger",r
 [55,11,0,"p","Read a poster's weekly review email laid out like the stack (this week, the month so far up to Sunday and its score, the total of 35, % and Stack; a week over two months counts in the month of its Thursday) and type PKT and Team player in time, as Not available counts 0."],
 [56,15,0,"d","Know your and your posters' CSV and Excel downloads are kept in the Audit trail, and ask the admin or the Vice President (filter Downloads) when you must know who took a file."],
 [57,15,0,"t","On a shared computer press Sign out so the file sign-in is forgotten (closing the tab does not forget it), and know a file removed from a claim is a line in the Audit trail."],
+[58,3,1,"f","Know the backup certificate path: Posting user first, then the Posting supervisor certificate; posting backups must take both."],
 [51,18,0,"su","Know Edit profile's 9 steps (RACI step 5 with C up to 5, Quality & Audit step 6 with an auditor for each scope, Files step 7) and that the picked Payment posting auditor audits posting too."]
 ].forEach(x=>BRAHMASTRA_COMPETENCIES.push({id:"POSTSUP-"+K[x[1]]+"-"+String(x[0]).padStart(2,"0"),track:"postsup",area:A[x[1]],critical:!!x[2],l:x[3].split("").map(k=>L[k]),canDo:x[4]}));
 
@@ -134,9 +135,9 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
    "**Team numbers (page 2.250.0).** The desk list and its dashboard are one page now. Over the list, the **Team numbers** box gives, for the dates you pick and the client in the client box on top: Received, Posted, Within TAT, the average working hours and Back to AR. **By day, person, client ▾** opens the rest: By day, By person, By client, why claims needed AR's help and from which biller. **Needs you now** is on Work › Needs attention. Old links to the Desk dashboard still work.",
    "**Assigning.** The lead or a backup gives a hand-off to a person of the Payment posting desk who works that client. The list offers only those people and the server refuses anyone else. Tick claims and use **Assign all to** for many: it offers only the people every ticked claim can go to. If two people give the same hand-off at once, the second is told who was just given it.",
    "**Can't close yet.** On a row past its TAT, a team lead with edit access to the client gives why and an expected close date (up to 30 days). No reminders until that date; then it is back, marked past the expected date. **Clear hold** undoes it. A poster cannot hold a claim.",
-   "**Backups 1 and 2.** On the client card each desk has a person and up to two backups; backup 2 needs a backup 1. A hand-off goes to the person, else backup 1, else backup 2 (whoever is active first). The person and both backups see the client's whole queue and its count, and may assign, close and open its claims, and they get the bells for rows done and late rows. On amounts that do not add up, the person and backup 1 may tick I checked the amounts and post; backup 2 with a poster's role sends the hand-off to supervisor review instead. A backup with a poster's role still cannot decide ledger rows or audit: that needs a posting supervisor."
+   "**Backups 1 and 2.** On the client card each desk has a person and up to two backups; backup 2 needs a backup 1. A hand-off goes to the person, else backup 1, else backup 2 (whoever is active first). The person and both backups see the client's whole queue and its count, and may assign, close and open its claims, and they get the bells for rows done and late rows. On amounts that do not add up, the person and backup 1 may tick I checked the amounts and post; backup 2 with a poster's role sends the hand-off to supervisor review instead. A backup with a poster's role still cannot decide ledger rows or audit: that needs a posting supervisor. **Certificates for backups.** A posting backup must take both certificates: Posting user first, then Posting supervisor. A certificate does not change what your sign-in can do."
   ],
-  remember:"Live: Out today with a reason, then Share out (even split, oldest due first). Coaching card: never shown to the poster. Assign only to posters of that client. Can't close yet: why + date up to 30 days. Person, else backup 1, else backup 2.",
+  remember:"Live: Out today with a reason, then Share out (even split, oldest due first). Coaching card: never shown to the poster. Assign only to posters of that client. Can't close yet: why + date up to 30 days. Person, else backup 1, else backup 2. Backups take both certificates: Posting user, then Posting supervisor.",
   source:S("docs/rules/02 (Same in every scope: the desk page is one page) and 04 (Posting team performance, Live, Assigning within the desk, Past TAT) and 01 and 03 (backups), app/app.jsx (DeskDashboard, PostFloorNow)")}
 ]},
 {id:"bra-ps-b",short:"Brahmastra Posting lead hand-offs",title:"Hand-offs that need you",blurb:"Supervisor review: amounts, the desk choices, a balance left, refusals, and what comes to the desk from AR.",lessons:[
@@ -958,6 +959,17 @@ add(M4,"bra-ps-reports",[
   "It does not send: it says in red under that box what is still needed (at least 2 words and 8 letters); write a real line and press Send again",["It sends: one word is enough","Send stays grey until every box is full","It sends, and the poster is asked to write more"],
   ["Each must box needs at least 2 words and 8 letters.","Send can always be pressed (page 2.290.0); it says why it cannot send.","It cannot send with a box too short."],
   "The same on one-on-ones, comments, a stage's time and Heads up."]
+]);
+/* owner rule (29 December 2026): a posting backup must take both certificates, Posting user first, then this one */
+add(M1,"bra-ps-floor",[
+ [1,58,"You are a poster, and today you were made backup 1 on client D. You want to be ready to run D's posting queue when the person is out. Which certificates do you take?",
+  "Posting user first, then the Posting supervisor certificate",["Only the Posting supervisor certificate","Only Posting user","AR user first, then Posting user"],
+  ["You still post, so you need the poster's day too.","You also run the client's queue when the person is out.","AR is a different desk."],
+  "Posting backups must take both: Posting user first, then Posting supervisor."],
+ [1,58,"A new backup 2 on client E passed the Posting user certificate last week. The posting person goes on leave on Monday. What do you tell them to do next?",
+  "Take the Posting supervisor certificate too: posting backups must have both",["Nothing more: Posting user is enough for a backup","Take the AR supervisor certificate","Wait until they are made backup 1"],
+  ["Posting user covers the poster's day only.","That one is for the AR desk.","Backup 1 and backup 2 both take both certificates."],
+  "Both backups take Posting user first, then Posting supervisor."]
 ]);
 })();
 
