@@ -29,7 +29,7 @@ const med = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s
   const t = suite("Speed and efficiency");
 
   /* ---------- file sizes ---------- */
-  const names = ["index.html", "basics.js", "scenarios.js", "calls.js", "sources.js", "sops.js", "sops-abw.js", "sops-hagion.js", "sops-titan.js", "sops-vec.js", "specialties.js", "spec-vision.js", "spec-dental.js", "spec-bh.js", "brahmastra-saag.js", "brahmastra.js", "brahmastra-sup.js", "brahmastra-posting.js", "brahmastra-postsup.js", "brahmastra-submission.js", "brahmastra-subsup.js", "brahmastra-ev.js", "brahmastra-evsup.js", "sw.js", "manifest.webmanifest", "purview-logo.png", "icon-192.png", "icon-512.png", "icon-180.png", "favicon-32.png"];
+  const names = ["index.html", "basics.js", "scenarios.js", "calls.js", "sources.js", "sops.js", "sops-abw.js", "sops-hagion.js", "sops-titan.js", "sops-vec.js", "specialties.js", "spec-vision.js", "spec-dental.js", "spec-bh.js", "brahmastra-saag.js", "brahmastra.js", "brahmastra-sup.js", "brahmastra-posting.js", "brahmastra-postsup.js", "brahmastra-submission.js", "brahmastra-subsup.js", "brahmastra-ev.js", "brahmastra-evsup.js", "joining.js", "sw.js", "manifest.webmanifest", "purview-logo.png", "icon-192.png", "icon-512.png", "icon-180.png", "favicon-32.png"];
   let raw = 0, gz = 0; const rows = [];
   for (const n of names) { const b = fs.readFileSync(path.join(ROOT, n)); const g = zlib.gzipSync(b).length; raw += b.length; gz += g; rows.push(n + " " + Math.round(b.length / 1024) + " KB (" + Math.round(g / 1024) + " KB gzip)"); }
   info("file sizes: " + rows.join("; "));
@@ -37,8 +37,9 @@ const med = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s
   /* 1 MB until 28 Dec 2026; 1.1 MB since the seventh Brahmastra track (brahmastra-ev.js, about 33 KB gzipped);
      1.15 MB since 29 Dec 2026: the AR team lead lessons and questions for My tasks, the Feedback inbox and the Ledger board filters added about 6 KB gzipped */
   t.check(gz < 1.15 * 1024 * 1024, "everything the app needs is under 1.15 MB when compressed", Math.round(gz / 1024) + " KB");
-  /* 3.5 MB until 29 Dec 2026; 3.6 MB since the EV user track follows Brahmastra 2.248.0 (page 2.295.0): the new EV page added about 17 KB of lessons and questions */
-  t.check(raw < 3.6 * 1024 * 1024, "everything the app needs is under 3.6 MB uncompressed", Math.round(raw / 1024) + " KB");
+  /* 3.5 MB until 29 Dec 2026; 3.6 MB since the EV user track follows Brahmastra 2.248.0 (page 2.295.0): the new EV page added about 17 KB of lessons and questions;
+     3.6 MB until 29 Dec 2026; 3.7 MB since the joining assessments: six fixed papers in joining.js, about 70 KB */
+  t.check(raw < 3.7 * 1024 * 1024, "everything the app needs is under 3.7 MB uncompressed", Math.round(raw / 1024) + " KB");
   const big = rows.filter((x, i) => fs.statSync(path.join(ROOT, names[i])).size > 600 * 1024);
   t.check(!big.length, "no single file is over 600 KB", big);
   const png = names.filter(n => n.endsWith(".png")).filter(n => fs.statSync(path.join(ROOT, n)).size > 100 * 1024);
