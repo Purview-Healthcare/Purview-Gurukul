@@ -940,6 +940,70 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(r.version && /^\d+\.\d+\.\d+$/.test(r.version.server) && /^\d{4}-\d{2}-\d{2}$/.test(r.version.date) && r.updates >= 1, "BRAHMASTRA_VERSION names the source version and date, and there is an updates list", r.version);
   t.check(r.defs.length === 8 && r.defs.every(d => d.n === 30), "eight Brahmastra assessments (bra:ar, bra:sup, bra:posting, bra:postsup, bra:submission, bra:subsup, bra:ev, bra:evsup), each a round of 30 drawn from its bank", r.defs);
 
+  /* 29 December 2026, AR team leads: three screens that had no questions (read in the code at server 2.248.0, page 2.295.0):
+     Work › My tasks for a task given to the lead, Manage › Feedback inbox, and the Ledger board filters, numbers and CSV. */
+  const rLead = await page.evaluate(() => {
+    const L = {}, upd = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { L[l.id] = [l.title, l.line, l.remember].concat(l.body || [], l.keywords || []).join(" "); upd[l.id] = l.upd; })));
+    const comp = id => BRAHMASTRA_COMPETENCIES.find(c => c.id === id) || {}, K = {};
+    ["SUP-MF-01", "SUP-MF-15", "SUP-MF-16", "SUP-NA-19", "SUP-NA-20"].forEach(id => {
+      K[id] = { n: BRAHMASTRA_COMPETENCIES.filter(c => c.id === id).length, track: comp(id).track, area: comp(id).area, crit: !!comp(id).critical, l: comp(id).l || [], canDo: comp(id).canDo || "",
+        qs: BRAHMASTRA_QUIZ.filter(q => q.comp === id && !q.scen).map(q => ({ q: q.q, correct: q.correct, wrongs: q.wrongs || [], whyNot: q.whyNot || [], ex: q.ex || "", l: q.l, s: q.s })) }; });
+    const up = BRAHMASTRA_UPDATES.filter(u => u.date === "2026-12-29");
+    return { L, upd, K, steps: BRAHMASTRA_STEPS.sup, ver: BRAHMASTRA_VERSION, nUp: up.length, up: up[0] || {} };
+  });
+  const LL = rLead.L, KL = rLead.K, newIds = ["SUP-MF-15", "SUP-MF-16", "SUP-NA-19", "SUP-NA-20"];
+  const qL = (id, re) => KL[id].qs.find(q => re.test(q.q)) || { q: "", correct: "", wrongs: [], whyNot: [], ex: "" };
+  const newText = newIds.map(id => KL[id].canDo + " " + KL[id].qs.map(q => [q.q, q.correct, q.ex].concat(q.wrongs, q.whyNot).join(" ")).join(" ")).join(" ") + " " + LL["bra-tasks-tl"] + " " + LL["bra-ledger"] + " " + LL["bra-roles"] + " " + rLead.up.summary;
+  t.check(newIds.every(id => KL[id].n === 1 && KL[id].track === "sup" && !KL[id].crit && rLead.steps.includes(KL[id].area))
+    && KL["SUP-MF-15"].area === "Morning floor" && KL["SUP-MF-15"].l.join() === "bra-tasks-tl" && KL["SUP-MF-16"].area === "Morning floor" && KL["SUP-MF-16"].l.join() === "bra-roles"
+    && KL["SUP-NA-19"].area === "Needs attention" && KL["SUP-NA-19"].l.join() === "bra-ledger" && KL["SUP-NA-20"].area === "Needs attention" && KL["SUP-NA-20"].l.join() === "bra-ledger",
+    "AR team lead: four new skills (SUP-MF-15 My tasks, SUP-MF-16 Feedback inbox, SUP-NA-19 Ledger board filters, SUP-NA-20 Ledger board numbers), each once, in a real step and taught by its lesson", newIds.map(id => [id, KL[id].n, KL[id].area, KL[id].l]));
+  t.check(newIds.every(id => KL[id].qs.length >= 3 && KL[id].qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && !!q.ex && !q.wrongs.includes(q.correct) && new Set(q.wrongs).size === 3 && q.s === KL[id].area && KL[id].l.includes(q.l))),
+    "AR team lead: each new skill has 3 or more work-moment questions, each with one right answer, 3 different wrong ones with a reason each, an explanation, the skill's step and the skill's lesson", newIds.map(id => KL[id].qs.length));
+  t.check(!/—/.test(newText) && !/onedrive/i.test(newText) && !/https?:|@[a-z]+\./i.test(newText), "AR team lead: the new lesson lines, skills and questions have no em dash, no banned word, no link and no email address");
+  t.check(rLead.ver.server === "2.248.0" && rLead.ver.page === "2.295.0" && rLead.ver.date === "2026-12-29" && rLead.nUp === 1 && ["bra-roles", "bra-ledger", "bra-tasks-tl"].every(id => rLead.up.lessons.includes(id) && rLead.upd[id] === "2026-12-29")
+    && /AR team leads, three more screens: My tasks/.test(rLead.up.summary) && /the Feedback inbox under Manage \(only for the people set to get Feedback/.test(rLead.up.summary) && /the Ledger board \(Work › Posting & submission, then Ledger/.test(rLead.up.summary),
+    "the 29 December update (still one entry, same version) names My tasks, the Feedback inbox and the Ledger board, and its three lessons carry that date", [rLead.nUp, rLead.upd["bra-ledger"], rLead.upd["bra-tasks-tl"]]);
+  /* the Work and Manage menus (navFor): Posting & submission is there for every AR team lead, My tasks and Feedback inbox only for some */
+  t.check(!/when you are on a desk of a client/.test(LL["bra-roles"]) && /Posting & submission \(the claims of your clients that sit on a desk, and the Ledger board\)/.test(LL["bra-roles"]) && /and My tasks \(last, only when a task is given to you\)/.test(LL["bra-roles"])
+    && /and Feedback inbox last \(only the people set to get Feedback\)/.test(LL["bra-roles"]) && /My tasks when a task is given to you/.test(KL["SUP-MF-01"].canDo) && /Feedback inbox only for the people set to get Feedback/.test(KL["SUP-MF-01"].canDo),
+    "AR team lead: Where each page is no longer ties Posting & submission to a desk, and lists My tasks (Work, last) and Feedback inbox (Manage, last) with who has them; SUP-MF-01 says the same");
+  /* My tasks: a task given to the lead (MyTasksView, TaskUpdateModal, tasks.update, tasks.count) */
+  const mt1 = qL("SUP-MF-15", /you have done 25/), mt2 = qL("SUP-MF-15", /need a portal login you do not have/), mt3 = qL("SUP-MF-15", /the count jumps to 50/);
+  t.check(/\*\*When a task is given to you\.\*\*/.test(LL["bra-tasks-tl"]) && /\*\*My tasks\*\* shows last under Work, with a number \(red = past the TAT, teal = new, amber = to do\)/.test(LL["bra-tasks-tl"]) && /To do, Due today, Past TAT and Done · 7 days/.test(LL["bra-tasks-tl"])
+    && /never more than your share/.test(LL["bra-tasks-tl"]) && /Need help needs a comment/.test(LL["bra-tasks-tl"]) && /Completed with no comment fills the count to your full share/.test(LL["bra-tasks-tl"]) && /Completed with some left needs a comment that says why/.test(LL["bra-tasks-tl"])
+    && /After Completed you cannot update your share again/.test(LL["bra-tasks-tl"]) && /On an internal task you have only Open and Update/.test(LL["bra-tasks-tl"]) && /leaves the menu 7 days after your last task is done/.test(LL["bra-tasks-tl"])
+    && /finished one in the last 7 days/.test(KL["SUP-MF-15"].canDo) && /Completed locks your share/.test(KL["SUP-MF-15"].canDo),
+    "AR team lead: the lesson teaches a task given to you: My tasks last under Work with its badge, the four cards, Update and its save rules, Completed locks the share, the giver's buttons, and the 7 days");
+  t.check(/^Press Update, type 25, keep In progress and save/.test(mt1.correct) && mt1.whyNot.some(w => /Completed locks your share/.test(w)) && /^Update: 45 done, Need help from team lead, and a comment/.test(mt2.correct) && mt2.whyNot.some(w => /not saved without a comment/.test(w))
+    && mt2.whyNot.some(w => /Can't close yet shows only to the person who gave the task/.test(w)) && /^Set the count back to 48 and write why the other 2 are not done/.test(mt3.correct) && /Save update stays grey until a comment says why the rest is not done/.test(mt3.ex)
+    && [mt1, mt2, mt3].every(q => /internal task/.test(q.q)),
+    "AR team lead: My tasks questions: update the count as you go, Need help with a comment, and Completed below the share needs the true count and a comment (all on an internal task)", [mt1.correct, mt2.correct, mt3.correct]);
+  /* Feedback inbox (FeedbackInbox, feedback.list, feedback.setStatus, isFeedbackReader) */
+  const fi1 = qL("SUP-MF-16", /you have fixed it with the admin/), fi2 = qL("SUP-MF-16", /says Not emailed/), fi3 = qL("SUP-MF-16", /the same problem is back/), fi4 = qL("SUP-MF-16", /Your Manage menu has no Feedback inbox/);
+  t.check(/\*\*Feedback inbox \(Manage › Feedback inbox\)\.\*\* Only the people set to get Feedback, and the admin, have it\. Most team leads do not/.test(LL["bra-roles"]) && /It is not Reports › Feedback/.test(LL["bra-roles"]) && /Three buttons: New, Done, All/.test(LL["bra-roles"])
+    && /Something is wrong, I have an idea, This helped me, or Workflow change for a client/.test(LL["bra-roles"]) && /\*\*Mark done\*\*/.test(LL["bra-roles"]) && /\*\*reopen\*\* on a done card puts it back in New/.test(LL["bra-roles"]) && /There is no reply box and no delete, and the sender is not told/.test(LL["bra-roles"])
+    && /Not emailed and why; the feedback is in the inbox either way/.test(LL["bra-roles"]) && /Files are removed after 90 days; the message stays/.test(LL["bra-roles"]) && /Only the admin changes who gets Feedback/.test(LL["bra-roles"]),
+    "AR team lead: the lesson teaches the Feedback inbox: who has it, New, Done and All, the card, Mark done and reopen, no reply, Not emailed, the 90 days and the admin's pick");
+  t.check(/^Mark done on the card/.test(fi1.correct) && fi1.whyNot.some(w => /no reply box/.test(w)) && /^The email did not go out, but the feedback is here/.test(fi2.correct) && /^Open Done, find the card and press reopen/.test(fi3.correct)
+    && /^You are not set to get Feedback/.test(fi4.correct) && fi4.whyNot.some(w => /Reports › Feedback is the feedback you give your people/.test(w)),
+    "AR team lead: Feedback inbox questions: Mark done, a Not emailed card is still there, reopen from Done, and a team lead not set to get Feedback has no inbox", [fi1.correct, fi2.correct, fi3.correct, fi4.correct]);
+  /* the Ledger board (LedgerBoard: LEDGER_F0, optsOf from the whole ledger, cards from the filtered rows, csv(), the 1,000 rows) */
+  const lb1 = qL("SUP-NA-19", /They are not in Needs attention yet/), lb2 = qL("SUP-NA-19", /worked last week that were given to someone to fix/), lb3 = qL("SUP-NA-19", /there is no Location list/);
+  const ln1 = qL("SUP-NA-20", /still says Need AR assistance \(5\)/), ln2 = qL("SUP-NA-20", /Showing 40 of 900 rows/), ln3 = qL("SUP-NA-20", /has 2,400 rows/);
+  t.check(/\*\*The Ledger board\.\*\* Work › Posting & submission, then the \*\*Ledger\*\* button/.test(LL["bra-ledger"]) && /a client list \(Rows, Supervisor review, Needs fixing, Last read\)/.test(LL["bra-ledger"]) && /\*\*Ledger type\*\* switches between Posting ledger and Submission ledger/.test(LL["bra-ledger"])
+    && /starts with clean filters/.test(LL["bra-ledger"]) && /Five always show: \*\*Search\*\*/.test(LL["bra-ledger"]) && ["**Next step**", "**Supervisor decision**", "**Brahmastra result**", "**Payer**", "**More filters.**"].every(w => LL["bra-ledger"].includes(w))
+    && /Every list starts at All/.test(LL["bra-ledger"]) && /Assigned to \(Nobody, Late to fix, a person\) and Show rows deleted in Excel/.test(LL["bra-ledger"]) && /A list with only one value is not shown/.test(LL["bra-ledger"]) && /Clear all takes them all off/.test(LL["bra-ledger"])
+    && /Date worked \(a DOW box: Today, Yesterday, This week, Last week, This month, Custom dates\)/.test(LL["bra-ledger"]),
+    "AR team lead: the lesson teaches where the Ledger board is, the client list, Ledger type, the five filters always on show and every filter under More filters");
+  t.check(/follow every filter and the card picked/.test(LL["bra-ledger"]) && /A card's count follows the other filters/.test(LL["bra-ledger"]) && /is for the whole ledger and does not change when you filter/.test(LL["bra-ledger"]) && /EOB missing chip and Assigned to me/.test(LL["bra-ledger"])
+    && /only the first 1,000 rows/.test(LL["bra-ledger"]) && /Ticked rows do not change the download/.test(LL["bra-ledger"]) && /written in the Audit trail/.test(LL["bra-ledger"]) && /Breakdown shows the filtered rows by month, top carriers/.test(LL["bra-ledger"])
+    && /first 1,000 rows and the CSV has them all/.test(KL["SUP-NA-20"].canDo) && /Search, Next step, Supervisor decision, Brahmastra result, Payer/.test(KL["SUP-NA-19"].canDo),
+    "AR team lead: the lesson says which Ledger board numbers follow the filters and which are for the whole ledger, the 1,000 rows on screen, Download CSV and Breakdown");
+  t.check(/Next step: Need AR assistance$/.test(lb1.correct) && /Date worked › DOW: Last week, and Assigned to › Late to fix/.test(lb2.correct) && lb2.whyNot.some(w => /DOS is the date of service/.test(w)) && /a list with nothing to choose between is not shown/.test(lb3.correct)
+    && /^The cards follow the other filters\. The number beside a choice in a list is for the whole ledger/.test(ln1.correct) && /^The 40 rows shown/.test(ln2.correct) && ln2.whyNot.some(w => /Two rows can name one claim/.test(w)) && /^Press Download CSV: it has every row the filters keep/.test(ln3.correct),
+    "AR team lead: Ledger board questions: Next step finds what a desk wants from AR, Date worked and Late to fix, a one-value list is not shown, list counts are for the whole ledger, the CSV has the filtered rows and all of them", [lb1.correct, lb2.correct, ln1.correct, ln2.correct, ln3.correct]);
+
   /* 2.245.0 to 2.248.0 (page 2.291.0 to 2.295.0, read 29 December 2026): one test per changed fact, AR user and AR supervisor.
      Received date on Needs attention, EV Expected on the DOW days, the Dates box on the EV audit, the EV page's Client and Date,
      downloads and removed claim files in the Audit trail, Sign out ends the file sign-in. */
