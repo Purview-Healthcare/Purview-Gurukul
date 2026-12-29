@@ -63,7 +63,7 @@ const BRAHMASTRA_CERT_GUIDE=[
  {who:"Team leads, SMEs and account leaders",take:["sup"],also:["ar"],note:"So you know the biller's day."},
  {who:"Managers and VPs",take:["sup"]},
  {who:"Payment posters",take:["posting"],note:"You post hand-offs from AR and type the Posting ledger."},
- {who:"Posting backups 1 and 2",take:["posting","postsup"],note:"Take Posting user first, then the posting supervisor certificate. You post, and you also run the client's posting queue when the person is out."},
+ {who:"Posting backups 1 and 2",take:["posting","postsup"],note:"You must take both: Posting user first, then the posting supervisor certificate. You post, and you also run the client's posting queue when the person is out."},
  {who:"Posting supervisors and team leads",take:["postsup"],also:["posting"],note:"So you know the poster's day."},
  {who:"Submission and Rejections people",take:["submission"],note:"You submit and resubmit what AR sends you, fix rejections, do rechecks and type the Submission ledger."},
  {who:"Submission backups 1 and 2",take:["submission","subsup"],note:"Take Submission user first, then the Submission supervisor certificate. You submit, and you also run the client's Submission queue when the person is out."},

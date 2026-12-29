@@ -2743,7 +2743,7 @@ function certReqHTML(reqs){ return reqs.map(r=>'<li class="'+(r[1]?"ok":"")+'">'
    has changed since the certificate was issued */
 function braPaneNotes(p,d,c,st){
   const f=p.querySelector(".brafirst"), v=p.querySelector(".braver2"), fd=d.bra.first?CERT_BY["bra:"+d.bra.first]:null;
-  if(f){ if(fd&&!st.ok){ const fs=certStatus(c,fd), bk={sup:"AR backups",postsup:"Posting backups",subsup:"Submission backups"}[d.bra.id]; f.hidden=false; f.innerHTML='Recommended first: <b>'+esc(fd.title)+'</b> (your status: '+esc(fs.long)+').'+(bk?' '+bk+' take both.':''); } else f.hidden=true; }
+  if(f){ if(fd&&!st.ok){ const fs=certStatus(c,fd), bk={sup:"AR backups",postsup:"Posting backups must",subsup:"Submission backups"}[d.bra.id]; f.hidden=false; f.innerHTML='Recommended first: <b>'+esc(fd.title)+'</b> (your status: '+esc(fs.long)+').'+(bk?' '+bk+' take both.':''); } else f.hidden=true; }
   if(v){ const cur=typeof BRAHMASTRA_VERSION!=="undefined"?BRAHMASTRA_VERSION.server:"", had=st.ok&&st.t?st.t.ver:"";
     const num=x=>String(x).split(".").map(Number).reduce((a,y)=>a*1000+y,0), older=!!(had&&cur&&num(had)<num(cur));
     v.hidden=!older; v.textContent=older?"Brahmastra has changed since your certificate (it tested "+had+", now "+cur+"). Read the updates in the Brahmastra tab. Your certificate still counts.":""; }
