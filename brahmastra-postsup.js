@@ -10,10 +10,11 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 28 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 29 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D="2026-12-22"; /* lessons last changed on 22 December 2026 */
 const DN=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D9="2026-12-28"; /* lessons last changed on 28 December 2026 */
 const D8="2026-12-27"; /* lessons last changed on 27 December 2026 */
 const D6="2026-12-25"; /* lessons last changed on 25 December 2026 */
 const D5="2026-12-24"; /* lessons last changed on 24 December 2026 */
@@ -91,6 +92,8 @@ const L={d:"bra-ps-day",f:"bra-ps-floor",h:"bra-ps-handoffs",g:"bra-ps-ledger",r
 [52,0,0,"d","Know the side tabs (Workflow, Feedback, My note) and that My note is each person's own sticky note: it saves by itself, and no team lead can open a poster's."],
 [53,18,1,"s","Use the client card's Workflow line: the badge, Open the workflow and Ask a change; know a change goes by email to the people set to get Feedback, and only they or the admin mark it done."],
 [55,11,0,"p","Read a poster's weekly review email laid out like the stack (this week, the month so far up to Sunday and its score, the total of 35, % and Stack; a week over two months counts in the month of its Thursday) and type PKT and Team player in time, as Not available counts 0."],
+[56,15,0,"d","Know your and your posters' CSV and Excel downloads are kept in the Audit trail, and ask the admin or the Vice President (filter Downloads) when you must know who took a file."],
+[57,15,0,"t","On a shared computer press Sign out so the file sign-in is forgotten (closing the tab does not forget it), and know a file removed from a claim is a line in the Audit trail."],
 [51,18,0,"su","Know Edit profile's 9 steps (RACI step 5 with C up to 5, Quality & Audit step 6 with an auditor for each scope, Files step 7) and that the picked Payment posting auditor audits posting too."]
 ].forEach(x=>BRAHMASTRA_COMPETENCIES.push({id:"POSTSUP-"+K[x[1]]+"-"+String(x[0]).padStart(2,"0"),track:"postsup",area:A[x[1]],critical:!!x[2],l:x[3].split("").map(k=>L[k]),canDo:x[4]}));
 
@@ -100,7 +103,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
  truth:"Brahmastra itself and its docs are the source of truth. If the screen and this page differ, follow the screen and send Feedback.",
  modules:[
 {id:"bra-ps-a",short:"Brahmastra Posting lead desk",title:"Your bar, the morning check and the floor",blurb:"The pages a posting lead has, the desk cards and TAT, the morning emails, Live, Share out, assigning, holds and backups.",lessons:[
- {id:"bra-ps-day",title:"Your bar and your morning desk check",upd:D8,
+ {id:"bra-ps-day",title:"Your bar and your morning desk check",upd:DN,
   keywords:["ask a doubt","from my team","send up","delete a task","posting team lead","posting supervisor","posting lead menus","to do tab","reminders","morning box","morning ledger line","everything you can do","raci","sla","third eye","reports","needs attention","payment posting tab","work menu","audit posting","team tasks","escalation tracker","files","note templates","clients & locations","claims tab","08:30 email","10:00 reminder","past tat","hide claims waiting on the client","desk filters","download csv","my note","sticky note","side tabs"],
   line:"A posting lead's bar (page 2.250.0): Payment posting first, then Work ▾ (Needs attention, Claims, Escalation tracker, My tasks when given one), Audit (the Posting audit), Live, SLA, Reports (People - Stack Rank, Feedback, Sasha's Third Eye, Client 360 report, RACI), To do (the bell, page 2.263.0), Ask a doubt and Manage ▾ (Team, Note templates, Clients & locations, Files).",
   body:[
@@ -114,12 +117,13 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
    "**The desk cards.** Payment posting › Desk (the desk list) shows every hand-off of the clients you lead or back up. Cards: Open, Past TAT, On hold, Done, Within TAT and Waiting on client. A card filters the list. The **client box** on top of the page (page 2.257.0) moves the cards, the Team numbers box, the list and the Ledger board together, and Clear filters leaves it as it is. A lead of both desks (Payment posting & submission) also sees a client's Fax entry ledger box, only when that client is picked; on All clients there is a small button for each client that has one. The Sent to the desk dates (All time, Today, This week, This month, Custom: the day the biller saved the entry) narrow the cards too. The list comes 500 rows a page with Prev and Next, and the counts on top always count every row.",
    "**Past TAT.** Each hand-off has the client's Payment posting TAT in working hours (24 to start; Saturday and Sunday not counted). Past TAT rows are on top in red. A row on hold goes after the rest and is not counted or shown red as past the TAT. **Hide claims waiting on the client** takes those out of Open and of the Past TAT count, so you see the real late ones.",
    "**Filters and CSV.** Payer, Provider, Patient, Claim # / account, Assigned to (or nobody); More filters: Location, AR status (SAAG), AR action, Sent by, Balance from / to. The counts, pages and Download CSV follow them. The CSV has the production file's columns, then Desk status, Sent by (AR), Sent at (IST), TAT, TAT due, Within TAT, AR SAAG and AR note.",
+   "**Downloads are kept (2.247.0).** Every CSV or Excel file you or your posters download is a line in the Audit trail: Downloaded a desk file (the desk list: name, rows, client, and part X of Y for a big list), Downloaded a production file (from Files) or Downloaded a file (any other CSV or Excel, such as the Ledger board or the stack). It keeps the name, the rows and the client, never what is in the file. It does not block or slow the download. Print / PDF is not kept. You cannot open the Audit trail: only the admin and the Vice President can, with the filter Downloads.",
    "**No claim-count target.** Only AR has a claim-count target. Posting hand-offs work to the TAT, and each poster works to a $ posted a day target.",
    "**Claims.** The Claims tab lists the claims that were ever sent to the Payment posting desk, and every claim of a client you are responsible for. Search and filter it, and open a claim to read its details and history. A claim the AR team lead gave to an AR person is hidden until it comes to the desk again. Claims is for reading: you cannot exclude, reprioritise, reopen or Return to biller there. To act on a hand-off, use Payment posting.",
    "**My note and the side tabs (2.235.0, page 2.272.0).** Every account, yours and each of your people's, has its own sticky note: the **My note** tab on the right edge, under Feedback. Workflow, Feedback and My note, top to bottom, are one set: the same size, shape and letters, in the theme's own colour. There is no Save button: it saves a moment after the typing stops, when it is closed, when the page is hidden or closed and before sign out; the bottom line says Saving, Saved, or Not saved yet, trying again. Only its own person sees it: no team lead, manager or admin can open anyone else's. It is the same on any computer, holds up to 10,000 characters, and is deleted with the account."
   ],
-  remember:"Bar: Payment posting, Work (Needs attention, Claims, Escalation tracker), Audit, Live, SLA, Reports (with Feedback), To do (the bell; your own tasks have Delete), Ask a doubt (answer your posters or send up), Manage (Files). Workflow, Feedback and My note = the side tabs; My note is each person's own and saves by itself. 08:30 IST past-TAT email, 10:00 IST reminder. The client box on top moves the cards, list and Ledger board. Cards follow the filters; counts count every row. Hide claims waiting on the client shows the real late ones. TAT in working hours.",
-  source:S("app/app.jsx (navFor, DeskAttention) and docs/rules/02 (Same in every scope), 04-desks-posting-submission-rejections.md (Past TAT inside the tabs, Filters, Download CSV), 05 (Daily task reminder) and 07 (who audits)")},
+  remember:"Bar: Payment posting, Work (Needs attention, Claims, Escalation tracker), Audit, Live, SLA, Reports (with Feedback), To do (the bell; your own tasks have Delete), Ask a doubt (answer your posters or send up), Manage (Files). Workflow, Feedback and My note = the side tabs; My note is each person's own and saves by itself. 08:30 IST past-TAT email, 10:00 IST reminder. The client box on top moves the cards, list and Ledger board. Cards follow the filters; counts count every row. Hide claims waiting on the client shows the real late ones. TAT in working hours. Every CSV or Excel download is a line in the Audit trail; only the admin and the Vice President read it.",
+  source:S("app/app.jsx (navFor, DeskAttention) and docs/rules/02 (Same in every scope), 04-desks-posting-submission-rejections.md (Past TAT inside the tabs, Filters, Download CSV), 05 (Daily task reminder), 06 (Downloads and removed files) and 07 (who audits)")},
  {id:"bra-ps-floor",title:"Live, assigning, holds and backups",upd:D5,
   keywords:["live","floor now","out today","share out","working idle out not started","coaching card","team status","assign","assign all to","someone was just given it","can't close yet","clear hold","30 days","team numbers","desk dashboard","needs you now","backup 1","backup 2","posting person","whole queue","client box","on this client"],
   line:"Live (its own tab since page 2.243.0; it was Dashboard › Floor now) shows who is working, idle, out or not started; there you mark someone Out today and Share out their open desk claims. The Team numbers box over the desk list counts what came in and went out.",
@@ -152,7 +156,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   source:S("docs/rules/04 (Posting a balance left, Desk choices, No notes no desk, Given to AR), 07 (Amounts that do not add up) and 09 (Return to biller)")}
 ]},
 {id:"bra-ps-c",short:"Brahmastra Posting lead ledger",title:"The Ledger board and Supervisor review",blurb:"Finding the ledger, the closing checks, Test mode, the EOB folder, deciding Supervisor review rows, giving rows to fix and Return to poster.",lessons:[
- {id:"bra-ps-ledger",title:"The Ledger board, closing checks, Test mode and the EOB folder",upd:DN,
+ {id:"bra-ps-ledger",title:"The Ledger board, closing checks, Test mode and the EOB folder",upd:D9,
   keywords:["ledger board","posting ledger","client list","ledger cards","breakdown","payments posted","charge backs","net posted","in ar inventory","line history","tick boxes","closing checks","kept open","posted pending ar review to close","already with ar to close","test mode","turn live","150 rows","eob folder","eob missing","sync now","locked columns","row id","emp id","five filters","supervisor decision","not decided yet","more filters","late to fix","show rows deleted in excel","late to work card"],
   line:"Payment posting › Ledger board: with more than one client, start on the client list and open one client's ledger. The badge says Test mode or Live. Read the cards, the five filters and each row's Brahmastra result.",
   body:[
@@ -167,7 +171,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   ],
   remember:"Client list, then one client's ledger. Cards, five filters (Search, Next step, Supervisor decision, Brahmastra result, Payer) and More filters, Breakdown, History. Posted - closed must balance to $0.00; sums only = Supervisor review. The ledger never closes an AR claim. Test mode refuses your actions; only the admin turns Live. Denial = EOB in the EOB folder with the Claim # in the name. Decide only in Brahmastra.",
   source:S("docs/rules/04 (Ledgers, closing checks, Ledger page and AR, Denial EOB folder, Locked columns, Ledger page: client wise, cards, filters, then the rows) and 07 (EOB, Files table), worker.js (ledger.decide)")},
- {id:"bra-ps-review",title:"Supervisor review: deciding rows",upd:DN,
+ {id:"bra-ps-review",title:"Supervisor review: deciding rows",upd:D9,
   keywords:["supervisor review","action box","as the poster said","send to ar","send to client","close no help needed","comment","do each row's action","one button for all","skipped list","reopened by the payment posting supervisor","need ar assistance","need client assistance","denial","posted - balance left","credit / overpayment","supervisor decision column","not decided yet","pick an action","amounts approved by supervisor"],
   line:"Rows the poster sends on (Need AR assistance, Need client assistance, Denial, Posted - balance left, Credit / overpayment) wait in Supervisor review once their checks pass. You pick each row's Supervisor decision (the box says Pick an action…) and write a comment.",
   body:[
@@ -180,7 +184,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   ],
   remember:"Supervisor decision + comment on every row; Not decided yet finds them. Send to AR / client: poster's reason and note + your comment, to the AR team lead. Close: no help needed, the AR biller closes. As the poster said: only on review rows, set already; on a sums-only Posted - closed row it closes with your OK of the amounts. Read the skipped list.",
   source:S("docs/rules/04 (Supervisor review, Sending a ledger claim to AR, Ledger claim to AR: reopen and details), worker.js (ledger.decide)")},
- {id:"bra-ps-rows",title:"Assign ledger claims, give rows to fix and Return to poster",upd:DN,
+ {id:"bra-ps-rows",title:"Assign ledger claims, give rows to fix and Return to poster",upd:D9,
   keywords:["assign to","share evenly","late to work","waiting","category","ar posting","regular posting","going into the sheet","give rows to someone","to check","needs fixing","on hold","emp id","one person","note","fix by","assigned to me","done","comes back","3 times","late rows","return to poster","error","no error","new update","audit categories","fix by time","posted by column","late to fix","desk hand-off"],
   line:"Rows nobody worked yet: tick them and press Assign to… (one person, or Share evenly); the Emp ID goes into Posted by (Emp ID). Rows to fix: tick To check, Needs fixing or On hold rows, then Give rows to someone: each to who worked it (the row's Emp ID) or all to one person, with a note and a fix-by time.",
   body:[
@@ -195,7 +199,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   source:S("docs/rules/04 (Give rows to someone, Return to poster), worker.js (ledger.assign, pqa.returnLine)")}
 ]},
 {id:"bra-ps-d",short:"Brahmastra Posting lead quality",title:"Posting audit, reports and the Posting Stack",blurb:"The check-wise audit, scores, sampling, rework and rebuttals, Team status, targets, the Posting Stack, SLA and Third Eye.",lessons:[
- {id:"bra-ps-audit",title:"The check-wise posting audit, rework and rebuttals",upd:DN,
+ {id:"bra-ps-audit",title:"The check-wise posting audit, rework and rebuttals",upd:D9,
   keywords:["posting audit","check-wise","suggested to audit","my audit set","check amount","matches","short","over","20 categories","yes no fyi","what is wrong","submit audit","save draft","fatal","major","non-fatal","line score","check score","average line score","98%","sample","own posting","rework","fixed it","rebuttal","agree","disagree","checks","dashboard","set target","error list","third eye"],
   line:"Audit › Checks (the first tab; then Dashboard, Rebuttals, Rework and Error list; page 2.248.0): one row is one check or EFT. Type the true check amount from the EOB or the bank, mark every line on the 20 categories Yes, No or FYI, write what is wrong on every Yes, and submit.",
   body:[
@@ -209,7 +213,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   ],
   remember:"Type the true check amount. Every line Yes / No / FYI; words on every Yes. Line = 100% minus weights, fatal = 0%, FYI = 0 off; check = average; pass 98%. Never your own posting. Rebuttal to you: Agree or Disagree, with why.",
   source:S("docs/rules/07 (The posting audit, check-wise; Drishti and Sasha's Third Eye) and 04 (Posting audit, check-wise), worker.js (PQA_CATS, pqa.save, pqa.verdict)")},
- {id:"bra-ps-reports",title:"Team status & Stack Rank, Feedback, targets by day and SLA",upd:DN,
+ {id:"bra-ps-reports",title:"Team status & Stack Rank, Feedback, targets by day and SLA",upd:D9,
   keywords:["stack not available","what missed means","team status & stack rank","team status","manage team targets","usual target","target for the day","inflow split","target comment","compare with","$ target","$ posted","attainment","poster's own target","set target","client target","posting stack","poster stack","team lead stack","out of 35","out of 50","pkt","team player","quality fallback","lock","unlock","team compare","day summary","monday digest","sla","escalations kpi","threshold 0","heads up","dipping","may go to observation","may go to pip","give heads up","feedback","daily feedback","weekly review","stage times","counts by category","weekly review email","not available","month so far","send says why"],
   line:"Reports › People - Stack Rank holds the posting Team status & Stack Rank (one page since page 2.243.0; under Reports since page 2.248.0): one filter bar and one row a poster: rank, Stack and total, then the work for the dates picked ($ target, $ posted, lines, attainment, desk work, quality, floor time, attendance, escalations, your comment), then the month's points and the cells you type. CSV, Download Excel and suggestions for 1:1s.",
   body:[
@@ -229,7 +233,7 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
   source:S("docs/rules/02 (Payment posting stack, Same in every scope, Targets by day, SLA), 03 (daily targets), 04 (One dashboard: Team status & Stack Rank, Team · compare) and 05 (Escalation tracker SLA)")}
 ]},
 {id:"bra-ps-e",short:"Brahmastra Posting lead setup",title:"Tasks, escalations, client setup and your limits",blurb:"Team tasks, the Escalation tracker, Files, Note templates, the client card, RACI, the team list and what a posting lead cannot do.",lessons:[
- {id:"bra-ps-team",title:"Team tasks, escalations, Files and Note templates",upd:D5,
+ {id:"bra-ps-team",title:"Team tasks, escalations, Files and Note templates",upd:DN,
   keywords:["team tasks","add task","era batch","scope payment posting","task count","shares","remind","escalation tracker","24-hour reason","expected close date","root cause","corrective action","preventive action","error y/n","files","production file","source brahmastra manual","note templates","for posters","insert a template"],
   line:"Work › Needs attention › Team tasks › + Add task gives work that is not a claim (an ERA batch, a client list) to your posters, with a TAT and a count.",
   body:[
@@ -237,10 +241,12 @@ const TRACK={id:"postsup",name:"Posting supervisors and team leads",short:"Posti
    "**Team tasks are on Needs attention (page 2.248.0).** For every team lead, team tasks are a tab of Work › Needs attention, as AR's are.",
    "**Escalation tracker.** Work › Escalation tracker: one register per client. Every field is needed to log one (type, department, client, location, received date, raised by, reported to, responding person, channels, the email subject or a short title, the description, a comment). Open over 24 hours, the row turns red and the team lead gives the reason and the expected close date. To close: Error (Y/N), review date, rework completed, root cause, corrective and preventive action and the close date. Save stays off until everything is there. It counts on the SLA Escalations KPI.",
    "**Files.** Manage › Files (moved from Work, page 2.248.0): a folder per client per month with Inventory and Production (one file per team: AR, Posting, Submission, Rejections), each row with Source: Brahmastra or Manual. The client card's Files table has the Posting ledger, Posting QA and EOB folder lines, each with Open, Sync now or Copy path; Edit (the admin or the client's team lead) to create a new ledger or select one from the cloud.",
+   "**The file sign-in ends with yours (page 2.293.0).** When you press Edit on a Files line and pick a file from the client's folder, Brahmastra asks for the file sign-in. It is forgotten in that browser when you press Sign out, when Brahmastra signs you out after 30 minutes without use, or when the server ends your session. The next person at that computer does the file sign-in with their own account. Closing the tab without Sign out does not forget it, so on a shared computer always press Sign out.",
+   "**Files removed from a claim (2.247.0).** A poster can remove a file they attached within 24 hours; after that a team lead can, but not once Posting has closed the claim. Each removal is a line in the Audit trail: Removed a claim file, with who, when and Claim and its number, never the file's name. The admin and the Vice President read it with the filter Claim files removed.",
    "**Note templates.** Manage › Note templates, For: AR billers / Posters / Submission. A posting team lead writes and changes only their own desk's (For: Posters). Posters use Insert a template under the desk comment box."
   ],
-  remember:"Team task: client, scope Payment posting, TAT, count split that adds up, people. Escalation: every field; over 24 hours the team lead gives reason and date; close with Error (Y/N), root cause, corrective and preventive. Files: month folders. Templates For: Posters.",
-  source:S("docs/rules/05 (Team tasks, Escalation tracker), 02 (Same in every scope), 04 (Files, Note templates for posters) and 07 (Files table on the client card)")},
+  remember:"Team task: client, scope Payment posting, TAT, count split that adds up, people. Escalation: every field; over 24 hours the team lead gives reason and date; close with Error (Y/N), root cause, corrective and preventive. Files: month folders. Sign out ends the file sign-in; closing the tab does not. A removed claim file is a line in the Audit trail. Templates For: Posters.",
+  source:S("docs/rules/05 (Team tasks, Escalation tracker), 02 (Same in every scope), 04 (Files, Note templates for posters), 06 (Downloads and removed files, the file sign-in ends at sign-out) and 07 (Files table on the client card)")},
  {id:"bra-ps-setup",title:"The client card, RACI, your team and your limits",upd:D7,
   keywords:["client card","posting person","backups","payment posting tat","daily target","this month's ledger","first month","1st of the month","eob folder","raci","accountable","responsible","back to shastra","missed tasks","manage team","sync from purview shastra","taken off a client","limits","turn live","return to biller","exclude","unlock stack","own posting","standard workflow","workflow line","ask a change","changes asked waiting","mark done"],
   line:"Manage › Clients & locations: each client card holds the Payment posting person and up to two backups, the Payment posting TAT in working hours, the $ target, and the Files table with the Posting ledger and the EOB folder.",
@@ -917,6 +923,27 @@ add(M3,"bra-ps-rows",[
   "It is given to poster Y too; do not give it again on the desk",["Nothing: give the hand-off to poster Y on the desk as well","It closes as posted","It goes back to AR"],
   ["Assigning the AR posting row already gave its desk hand-off to poster Y.","Nothing is posted yet.","It stays on the posting desk."],
   "The claim's history says who got it. Poster Y's Emp ID goes into Posted by (Emp ID)."]
+]);
+/* Brahmastra 2.247.0 (page 2.293.0): downloads and removed claim files in the Audit trail, Sign out ends the file sign-in */
+add(M1,"bra-ps-day",[
+ [0,56,"A client asks who took a copy of the ledger rows last week. You are the posting team lead. What do you do?",
+  "Ask the admin or the Vice President to open Manage › Audit trail with the filter Downloads: it shows who, when, the file's name, the rows and the client",["Open the Audit trail yourself from Manage","Look in line History on the Ledger board","Tell the client nobody can tell: downloads are not kept"],
+  ["The Audit trail is for admins and the Vice President only.","History shows a line's Operations and Audit, not downloads.","Every CSV or Excel download is a line in the Audit trail since 2.247.0."],
+  "The line keeps the file's name, the rows and the client, never what is in the file."],
+ [0,56,"A new poster asks you if it is fine to download the whole desk list every hour 'to be safe'. What do you tell them?",
+  "Download only what the work needs: every CSV or Excel download is a line in the Audit trail with their name, the time, the file's name, the rows and the client",["Yes: a CSV is only a copy and nothing is kept about it","Yes, but only with Print / PDF, which you must allow first","No: Brahmastra blocks a second download on the same day"],
+  ["Each download is kept as Downloaded a desk file, with rows and client.","Print / PDF is not kept in the Audit trail, and no download waits for anyone to allow it.","It blocks nobody; it only writes a line."],
+  "The list on the screen is always the newest. A file on a computer is old the moment it is made."]
+]);
+add(M5,"bra-ps-team",[
+ [8,57,"You linked a new Posting ledger from the client's folder on a shared computer and your shift is over. Another lead will use the same computer. What do you do?",
+  "Press Sign out: it also ends the file sign-in in that browser, so the next person must do the file sign-in with their own account",["Close the tab: that ends both sign-ins","Leave it signed in so the next lead can use your file sign-in","Nothing: the file sign-in stays for a week whatever you do"],
+  ["Closing the tab without Sign out does not forget the file sign-in.","Never share a sign-in; each person does their own.","It ends with Sign out, with the 30-minute sign-out and when the server ends the session."],
+  "Since page 2.293.0 the file sign-in ends when Brahmastra's sign-in ends."],
+ [8,57,"A biller says the EOB they attached to a claim on your desk is gone, and asks who removed it. The claim is still open. What do you do?",
+  "Ask the admin or the Vice President to look in the Audit trail with the filter Claim files removed: the line says who, when and the claim number",["Open the Audit trail yourself and search the file's name","Tell them it cannot be known: a removed file leaves no line","Look for the file's name in the claim's Download CSV"],
+  ["Only the admin and the Vice President open the Audit trail, and it never keeps a file's name.","Removed a claim file is a line since 2.247.0.","A CSV lists claims, not the files removed from them."],
+  "Only the person who attached a file (within 24 hours) or a team lead can remove it. Ask the biller to attach the EOB again."]
 ]);
 add(M4,"bra-ps-reports",[
  [7,55,"A poster's weekly review email shows PKT: Not available and Stack 3 for the month so far. They ask why. What do you tell them and do?",

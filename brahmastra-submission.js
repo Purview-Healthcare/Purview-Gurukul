@@ -10,9 +10,10 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 28 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 29 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D9="2026-12-28"; /* lessons last changed on 28 December 2026 */
 const D8="2026-12-27"; /* lessons last changed on 27 December 2026 */
 const D6="2026-12-25"; /* lessons last changed on 25 December 2026 */
 const D7="2026-12-26"; /* lessons last changed on 26 December 2026 */
@@ -58,7 +59,7 @@ const L={a:"bra-sub-access",q:"bra-sub-queue",h:"bra-sub-handoff",c:"bra-sub-com
 [21,4,1,"c","Fill the Submission file fields: Inventory Status (Submitted to start), Bucket (Payer), Claim Type (from AR's action), Type (left empty: the inventory's Type)."],
 [22,4,1,"c","Know what Completed does: Pending-Collectible Insurance, bucket Payer, back to the biller with a 15-day follow-up on a working day, and a recheck after the client's recheck time."],
 [23,4,0,"c","Know the special endings of Completed: a team lead's review gave the claim to a biller (on their list now), or its biller no longer works the client (on nobody's list until the follow-up; the team lead is told)."],
-[24,4,1,"c","Attach proof (the clearinghouse acceptance or batch report, or a portal screenshot) so the biller's follow-up starts from proof."],
+[24,4,1,"c","Attach proof (the clearinghouse acceptance or batch report, or a portal screenshot) so the biller's follow-up starts from proof; remove a wrong file within 24 hours (later a team lead does) and know the removal is noted in the Audit trail."],
 [25,4,1,"c","Use the bulk bar: tick claims (or all shown); a choice shows only when every ticked claim has it; Completed or Rejected need claims of one department; read the 'not saved' list."],
 [26,4,0,"c","Understand 'This hand-off has changed since you opened it': see where it stands now, then choose again."],
 [27,4,0,"c","Insert a Submission note template under the comment box."],
@@ -109,6 +110,7 @@ const L={a:"bra-sub-access",q:"bra-sub-queue",h:"bra-sub-handoff",c:"bra-sub-com
 [71,0,0,"a","Use My note, your own sticky note (right edge, under Feedback): no Save button, it saves by itself; only you see it; the same on any computer."],
 [68,16,0,"a","Use Files (your own team's Production file), My work, My clients and read-only Claims."],
 [69,0,0,"a","Know how escalations touch you: your team lead or SME logs them; one marked your error costs stack quality points."],
+[76,16,0,"q","Know that every CSV or Excel download is noted in the Audit trail (who, when, file name, rows, client), never what is in the file, and that only the admin and the Vice President read it."],
 [70,12,1,"p","End the day well: no Past TAT claim without an answer, ledger rows synced with nothing to fix, rows given to you marked done."]
 ].forEach(x=>BRAHMASTRA_COMPETENCIES.push({id:"SUBMISSION-"+K[x[1]]+"-"+String(x[0]).padStart(2,"0"),track:"submission",area:A[x[1]],critical:!!x[2],l:x[3].split("").map(k=>L[k]),canDo:x[4]}));
 
@@ -118,7 +120,7 @@ const TRACK={id:"submission",name:"Submission users",short:"Submission user",who
  truth:"Brahmastra itself and its docs are the source of truth. If the screen and this page differ, follow the screen and send Feedback.",
  modules:[
 {id:"bra-sub-a",short:"Brahmastra Submission desk",title:"Your desk and its queue",blurb:"Your menus, what you cannot open, the client box, the desk cards, the TAT, the chips and the filters.",lessons:[
- {id:"bra-sub-access",title:"Your menus, the To do tab and what a submitter cannot do",upd:D,
+ {id:"bra-sub-access",title:"Your menus, the To do tab and what a submitter cannot do",upd:D9,
   keywords:["ask a doubt","delete a task","undo","took too long","submitter menus","submission tab","my quality","my work","my clients","files","submission backup","backup 1","backup 2","rejections person","what can a submitter do","to do","to do tab","reminders","remind me","morning box","everything you can do","workflow","escalation","my tasks","needs help","task from team lead","feedback","capture this screen","screen differs","my note","sticky note","no save button","side tabs"],
   line:"A submitter's bar: Submission (first), My tasks (only when a team lead gave you a task), My work, My quality, My clients, Files, To do (the bell, page 2.263.0) and, last, Ask a doubt (page 2.274.0). Claims shows only when you are responsible on a client; Eligibility Verification only with an EV role; AR audit only when you are picked as an AR QA person. There is no My performance tab for Submission: your numbers are on My quality. Someone whose department is AR (an AR backup, or a biller set as the follow-up person) keeps the AR bar instead.",
   body:[
@@ -154,11 +156,11 @@ const TRACK={id:"submission",name:"Submission users",short:"Submission user",who
    "**Chips.** Open, Assigned to me, Waiting on client, Completed, Assistance from AR. When you also have Rejections or recheck work: All mine, Submission, Rejections, Submission follow-up.",
    "**Filters.** Sent to the desk (All time, Today, This week, This month, Custom: the day AR saved the entry), DOW (the day the desk worked it), Hide claims waiting on the client, Payer, Provider, Patient, Claim # / account, Assigned to; More filters: Location, AR status (SAAG), AR action, Sent by, Balance from / to. The counts follow the filters. 500 rows a page, with Prev and Next; the counts always count every row.",
    "**A narrow window (page 2.269.0).** On a narrow window, each row's buttons stay in view at the right edge of the list while the other columns scroll.",
-   "**Download CSV.** The claims the list shows (every page), in the Submission production file's columns (Production Format Conso, its rechecks too) or the Rejections file's, then Desk status, Sent by (AR), Sent at (IST), TAT, TAT due, Within TAT, AR SAAG and AR note. A list with both kinds of work has a button for each.",
+   "**Download CSV.** The claims the list shows (every page), in the Submission production file's columns (Production Format Conso, its rechecks too) or the Rejections file's, then Desk status, Sent by (AR), Sent at (IST), TAT, TAT due, Within TAT, AR SAAG and AR note. A list with both kinds of work has a button for each. **Every download is noted (2.247.0).** Each CSV or Excel file you download, here, on the Ledger board, on My quality or in Files, is a line in the Audit trail: who, when, the file's name, how many rows and which client. It never keeps what is in the file and it does not slow or stop the download. Only the admin and the Vice President can read the Audit trail. Print / PDF is not noted.",
    "**Past TAT reminders.** Red on top of Open, the 08:30 IST reminder email Monday to Friday (Shastra holidays left out), and the bell and the red bar point to the tab. Can't close yet (why and an expected date, up to 30 days) is only for a team lead with edit access to the client: a submitter finishes the claim, picks a desk choice or asks the team lead."
   ],
-  remember:"Client box first. Rejections and Past TAT on top, then 'under 4 hours left'. Waiting on client still runs the TAT. Filters change the counts and the CSV. Only a team lead holds a claim. On a narrow window the row's buttons stay in view.",
-  source:S("docs/rules/04-desks-posting-submission-rejections.md, docs/handoff.md (2.233.0) and app/app.jsx (HandoffsView, TatTag, handoffDueKey) with index.html (.desk-t)")}
+  remember:"Client box first. Rejections and Past TAT on top, then 'under 4 hours left'. Waiting on client still runs the TAT. Filters change the counts and the CSV. Only a team lead holds a claim. On a narrow window the row's buttons stay in view. Every CSV or Excel download is noted in the Audit trail (name, rows, client), never its contents.",
+  source:S("docs/rules/04-desks-posting-submission-rejections.md, 06-accounts-and-sign-in.md (Downloads and removed files), docs/handoff.md (2.233.0), app/app.jsx (HandoffsView, TatTag, handoffDueKey, logFile) with index.html (.desk-t) and worker.js (export.log, handoffs.export, files.rows)")}
 ]},
 {id:"bra-sub-b",short:"Brahmastra Submission hand-offs",title:"Hand-offs, Rejections, Completed and the recheck",blurb:"What AR sends you, what goes back by itself, Rejections first, the Completed box, the More choices and the recheck after a submission.",lessons:[
  {id:"bra-sub-handoff",title:"Hand-offs from AR, and what goes back by itself",upd:D6,
@@ -174,12 +176,12 @@ const TRACK={id:"submission",name:"Submission users",short:"Submission user",who
   ],
   remember:"Need to submit and Need to Resubmit only. Anything else goes back every hour. No AR notes: back every hour. Rejections first. No routing by payer.",
   source:S("worker.js (MISROUTED_SQL, misroutedAutoReturn, NN_SQL, noNotesAutoReturn) and docs/rules/04-desks-posting-submission-rejections.md")},
- {id:"bra-sub-complete",title:"Completed: the box, the proof and what happens next",upd:D6,
+ {id:"bra-sub-complete",title:"Completed: the box, the proof and what happens next",upd:D,
   keywords:["completed","submitted date","batch or claim id","mode","electronic","paper","portal","inventory status","bucket","claim type","proof","clearinghouse acceptance","rejection code","15-day follow-up","pending-collectible insurance","recheck","bulk","tick claims","assign all to","409","changed since you opened it","insert a template"],
   line:"Completed asks for the Submitted date (today or before) and the Batch or claim ID; Mode (Electronic, Paper, Portal), the Submission file fields, a comment and proof are optional. On a Rejections hand-off the Rejection code is a must.",
   body:[
    "**The Submission file fields.** Inventory Status (Submitted to start; Resubmitted, Corrected claim submitted, Paper claim sent), Bucket (Payer to start), Claim Type (Resubmission when AR's action was Need to submit or Need to Resubmit) and Type (left empty: the Type in the client's inventory file). The rest of the row fills itself.",
-   "**Proof.** Attach the clearinghouse acceptance or batch report, or a portal screenshot: it shows the claim really went out, so the biller's 15-day follow-up starts from proof. Files go on the claim.",
+   "**Proof.** Attach the clearinghouse acceptance or batch report, or a portal screenshot: it shows the claim really went out, so the biller's 15-day follow-up starts from proof. Files go on the claim. Attached the wrong file? Before you save, Remove just takes the picked file off the box. Once it is saved on the claim, open the claim: Remove is next to the file there. You can remove your own file for 24 hours; after that only a team lead can, and never once Posting has closed the claim. Removing a file is noted in the Audit trail as Removed a claim file, with your name, the time and the claim number, never the file's name (2.247.0).",
    "**What Completed does.** The claim becomes Pending-Collectible Insurance, bucket Payer, back with the biller with a follow-up in 15 days (moved to a working day), and a recheck opens after the client's recheck time (48 working hours unless the client set less). The message says: 'Completed: submitted, back to the biller with a 15-day follow-up; recheck in N working hours.' Payment follow-up is the biller's, not yours.",
    "**Special endings.** A team lead's review gave the claim to a biller while you had it: it goes on that biller's list now. Its biller no longer works the client: it stays Worked with its follow-up on nobody's list until allocation hands it out, and the team lead is told.",
    "**Rejections.** Completed on a Rejections hand-off needs the Rejection code (Subscriber / member ID invalid, Patient name or DOB mismatch, Payer ID or address invalid, Rendering / billing NPI invalid or missing, Taxonomy missing, Diagnosis code invalid, CPT or modifier invalid, Place of service invalid, Authorization / referral missing, Duplicate claim, Timely filing, Coordination of benefits, Other).",
@@ -188,8 +190,8 @@ const TRACK={id:"submission",name:"Submission users",short:"Submission user",who
    "**Changed meanwhile.** 'This hand-off has changed since you opened it' means the client answered or it was asked of the client meanwhile: the list reloads; see where it stands, then choose again.",
    "**Templates.** Under each comment box, Insert a template adds a Submission note template your team lead wrote."
   ],
-  remember:"Date + Batch or claim ID are needed. Rejections: the code too. Proof makes the follow-up safe. Completed = Pending-Collectible Insurance, Payer, biller's 15-day follow-up, then the recheck. Bulk: one department at a time.",
-  source:S("docs/rules/04-desks-posting-submission-rejections.md, app/app.jsx (HandoffCloseModal, SubmissionFileFields, PROOF_WHY) and worker.js (handoffs.close, handoffs.assign)")},
+  remember:"Date + Batch or claim ID are needed. Rejections: the code too. Proof makes the follow-up safe. Completed = Pending-Collectible Insurance, Payer, biller's 15-day follow-up, then the recheck. Bulk: one department at a time. Wrong proof: remove it within 24 hours (later a team lead); the removal is noted in the Audit trail.",
+  source:S("docs/rules/04-desks-posting-submission-rejections.md, app/app.jsx (HandoffCloseModal, SubmissionFileFields, PROOF_WHY) and worker.js (handoffs.close, handoffs.assign, attachments.delete)")},
  {id:"bra-sub-choices",title:"When you cannot submit yet: In process, Pending, Other, AR, client, EV",upd:D6,
   keywords:["in process","pending","other","need assistance from ar","missing claim data","wrong information from ar","no payer id","authorization missing","duplicate claim","not ready to submit","wrong department","need assistance from client","client answered","chase the client","waiting on client","need assistance from ev","with ev","ev answered","third return","returned 3 times","can't close yet","given to ar"],
   line:"More ▾ on a row: In process (comment optional), Pending (a comment), Need assistance from AR, Need assistance from client, Need assistance from EV and Other (a reason and a comment). A comment needs a few words (8 characters or more, two words). The TAT keeps running on every one of them.",
@@ -217,7 +219,7 @@ const TRACK={id:"submission",name:"Submission users",short:"Submission user",who
   source:S("app/app.jsx (TatTag, recheckLater, HandoffCloseModal) and worker.js (handoffs.close, subcheck) and docs/rules/04")}
 ]},
 {id:"bra-sub-c",short:"Brahmastra Submission ledger",title:"The Submission ledger and the Ledger board",blurb:"Typing a row, the Next step, the checks, new Fresh claims, Test mode and Live, rows given to you, Category, the Fax entry ledger and NAEC's inventory.",lessons:[
- {id:"bra-sub-ledger",title:"The Submission ledger: rows, Next step and checks",upd:D,
+ {id:"bra-sub-ledger",title:"The Submission ledger: rows, Next step and checks",upd:D9,
   keywords:["submission ledger","open ledger","next step","submitted - ar follow up","need ar assistance","need client assistance","rejected - fix and resubmit","submission to check","on hold","reason","rejection code","submission type","fresh claim","corrected claim","resubmission","secondary claim","appeal","mode","status","billed","submission date","kept open","emp id","submitted by","follow up after","category","ar submission","regular submission","row id","purple columns","locked columns"],
   line:"Each client has one Submission ledger a month for every location. Open it from the Ledger board (Open ledger) and type one row per claim with the dropdowns. People are named only by Emp ID: put yours in Submitted by (Emp ID). Brahmastra reads it every 2 minutes and writes its result in the purple columns.",
   body:[
@@ -230,7 +232,7 @@ const TRACK={id:"submission",name:"Submission users",short:"Submission user",who
   ],
   remember:"Your Emp ID on every row. Submitted - AR follow up needs date, Type, Mode, Status Submitted or Accepted, Billed the same. Only a Fresh claim is added by itself. Never type in purple. Category is locked.",
   source:S("docs/rules/04-desks-posting-submission-rejections.md (Ledgers, New submissions, Assigning Submission ledger claims) and worker.js (LEDGER_LAYOUT, LEDGER_LISTS, ledgerJudgeRow)")},
- {id:"bra-sub-board",title:"The Ledger board, rows given to you, the Fax entry ledger and NAEC",upd:D,
+ {id:"bra-sub-board",title:"The Ledger board, rows given to you, the Fax entry ledger and NAEC",upd:D9,
   keywords:["ledger board","sync now","2 minutes","20 seconds","test mode","live","150 rows","cards","late to work","not submitted yet","needs fixing","breakdown","history","assigned to me","mark done","fix by","comes back","from ar to work","new inventory to work","done on the submission desk","row deleted","assign to","share evenly","9:00 bell","waiting","fax entry ledger","rows to fix","naec","upload inventory to the ledger","supervisor decision","not decided yet","excel titles","more filters","need ar assistance filter","supervisor decided"],
   line:"Submission › Ledger shows this month's Submission ledger for the client picked: cards (a card is a filter), filters, then every row with Brahmastra's result. Sync now reads it at once (at most every 20 seconds). A Test mode ledger only shows what Brahmastra would do.",
   body:[
@@ -262,7 +264,7 @@ const TRACK={id:"submission",name:"Submission users",short:"Submission user",who
   ],
   remember:"11 points, 3 critical (Facility / Location, Insurance, Patient / DOS). Critical wrong = 0%, else right / 11. Pass 98%. Fix, then Fixed it. Rebut within 48 working hours, before Fixed it.",
   source:S("worker.js (SQA_PARAMS, sqaScore, sqaPip, sqa.fixed, sqa.rebut, sqa.verdict, QA_PASS) and docs/rules/04-desks-posting-submission-rejections.md (Submission audit, PIP Required)")},
- {id:"bra-sub-perf",title:"Your target, how work counts, your Stack and the end of the day",upd:D,
+ {id:"bra-sub-perf",title:"Your target, how work counts, your Stack and the end of the day",upd:D9,
   keywords:["submitted today","my submission target a day","submission production today","claims a day","target","day's target","usual target","expected","days present","shastra","counts 1","counts 0.5","desk claims count","submission stack","out of 40","productivity","quality escalations","attendance","3.5 days","my stack","heads up","dipping","observation","my feedback","i have read this","weekly review","end of day","weekly email","stack in the email","month so far","not available","pkt"],
   line:"Your target is claims a day, set by your team lead (or a manager above, or the client's Submission supervisor and backups) on Manage › Team, always with a comment; nobody sets their own. My quality shows Submitted today, My submission target a day and Submission production today, by client too.",
   body:[
@@ -373,6 +375,14 @@ addS("Brahmastra Submission desk","bra-sub-queue",[
   "Pick the Completed chip and DOW: Today (the day worked), then Download CSV (Submission layout)",["Copy the rows from the screen","Ask the admin for a database export","Use My quality's CSV"],
   ["Copying loses columns and invites mistakes.","Download CSV already gives the production file's columns.","My quality's CSV holds audits, not production."],
   "Sent to the desk is the day AR saved the entry, not the day it was completed: DOW is the day worked. The CSV uses the Submission file's columns, then Desk status, Sent by, Sent at, TAT, TAT due, Within TAT, AR SAAG and AR note."],
+ [1,76,"You download the desk CSV with 500 completed claims of one client for your team. What does Brahmastra keep about this download?",
+  "A line in the Audit trail: you, the time, the file's name, 500 rows and the client. Not what is in the file",["Nothing: only uploads are noted","A full copy of the file, kept for your team lead","Nothing yet: the download waits until your team lead allows it"],
+  ["Since 2.247.0 every CSV or Excel download is noted.","The line never holds what is in the file, and a team lead cannot open the Audit trail.","It blocks nobody: the download does not wait for anyone."],
+  "Every CSV or Excel download is a line in the Audit trail: who, when, file name, rows, client. Only the admin and the Vice President read it."],
+ [1,76,"A co-worker says nobody can tell who downloaded the Ledger board CSV, so it is fine to take a copy home. What is true, and what do you do?",
+  "Every CSV or Excel download is noted with the person, time, file name, rows and client; download only what the work needs and keep it at work",["Only the desk CSV is noted, the Ledger board CSV is not; take that one","Use Print / PDF of the same rows: it is not noted, so it is fine to take home","Your team lead reads the Audit trail each evening, so ask her first and then take it"],
+  ["Every CSV or Excel file made in Brahmastra is noted, the Ledger board's too.","Print / PDF is not noted, but client data still must not leave the work.","Only the admin and the Vice President can open the Audit trail, and no one may allow a copy to go home."],
+  "The Audit trail notes each CSV or Excel download (who, when, name, rows, client), never what is in it. Print / PDF is not noted. Client data stays at work."],
  [4,35,"At 08:30 IST on Tuesday an email says 4 of your claims are past the TAT. What do you do?",
   "Open the Submission tab: they are red on top of Open; complete each or pick a desk choice with a comment",["Ignore it: the email is only for team leads","Mark them Completed to clear the list","Wait for the evening reminder"],
   ["The past-TAT reminders and the bell point you to the tab.","Completed without a real submission is wrong data.","Submission's reminder goes at 08:30 IST; act now."],
@@ -473,6 +483,14 @@ addS("Brahmastra Submission hand-offs","bra-sub-complete",[
   "The proof you attached on Completed (clearinghouse acceptance with the batch ID) on the claim",["Your memory of submitting it","The TAT tag on the row","Your production count"],
   ["Memory is not proof.","The TAT tag only shows time.","Counts do not show the claim went out."],
   "Files attached on Completed go on the claim, where the biller sees them."],
+ [3,24,"Ten minutes after Completed you see you attached the acceptance report of another claim as proof. What do you do?",
+  "Open the claim and press Remove next to your file (you can for 24 hours), then attach the right one; the removal is noted in the Audit trail with the claim number",["Leave it: a file can never be taken off a claim","Remove it, then ask the admin to delete the line from the Audit trail","Send the claim back to AR so the biller removes it"],
+  ["The person who attached a file can remove it for 24 hours.","The trail is a record: it is right for the removal to be noted, and it holds no file name.","The biller did not attach it; you can remove your own file."],
+  "The person who attached a file can remove it for 24 hours, a team lead after that. Each removal is a line in the Audit trail: Removed a claim file, the claim number, never the file's name."],
+ [3,24,"Two days after you attached a wrong screenshot you open the claim and see no Remove next to the file. What next?",
+  "Ask your team lead to remove it, then attach the right proof",["Sign out and in again: Remove comes back","Attach the right file over it: the old one goes by itself","Nothing: a file with no Remove was taken off already and the Audit trail has the line"],
+  ["The 24 hours are counted from when you attached it; signing in again changes nothing.","A new file does not remove the old one.","The file is still on the claim. No Remove only means your 24 hours are over; a line is written only when a file is really removed."],
+  "After 24 hours only a team lead can remove a file, and Remove no longer shows for you. Once Posting has closed the claim, its files stay."],
  [3,25,"Twelve Need to Resubmit claims of one client went in one batch. How do you record them fast?",
   "Tick them, press Completed on the bulk bar, fill one box with the batch ID and proof, then read any 'not saved' lines",["Open and complete each one by hand","Complete one; the rest follow by themselves","Mark them In process in bulk"],
   ["Bulk is faster and saves each claim on its own.","Nothing completes by itself.","In process leaves them open."],

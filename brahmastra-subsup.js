@@ -17,9 +17,10 @@
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 28 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 29 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D9="2026-12-28"; /* lessons last changed on 28 December 2026 */
 const D8="2026-12-27"; /* lessons last changed on 27 December 2026 */
 const D6="2026-12-25"; /* lessons last changed on 25 December 2026 */
 const D7="2026-12-26"; /* lessons last changed on 26 December 2026 */
@@ -91,6 +92,7 @@ const L={d:"bra-ss-day",f:"bra-ss-floor",h:"bra-ss-handoffs",g:"bra-ss-ledger",r
 [46,16,1,"s","On the client card read and set the Submission person and backups, the Submission TAT, the recheck time and who rechecks, and the Files table lines."],
 [47,16,0,"s","Write the Submission note templates (only your own desk's) that submitters insert under the desk comment."],
 [48,1,0,"d","Download the desk CSV in the Submission production layout (Rejections has its own) with Desk status, Sent by, TAT, Within TAT, AR SAAG and AR note."],
+[57,16,0,"s","Know that every CSV / Excel download and every file removed from a claim is noted in the Audit trail (who, when, file name, rows, client or claim number), and that only the admin and the Vice President can read it."],
 [49,0,1,"s","Know your limits: no Turn Live, import, reset or remove of ledgers, no typing Productivity or Quality, no own audit, rebuttal, target or stage, no PIP under 6 months."],
 [53,0,1,"d","Answer your submitters' doubts on Ask a doubt › From my team (a To do line each, red after 4 working hours): Send answer, or Send up to the person you report to; a submitter never asks a manager. Use the To do filters, and Delete with Undo on your own tasks only."],
 [51,0,0,"d","Know the side tabs (Workflow, Feedback, My note) and that My note is each person's own sticky note: it saves by itself, and no team lead can open a submitter's."],
@@ -107,7 +109,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
  truth:"Brahmastra itself and its docs are the source of truth. If the screen and this page differ, follow the screen and send Feedback.",
  modules:[
 {id:"bra-ss-a",short:"Brahmastra Submission lead desk",title:"Your bar, the morning check and the floor",blurb:"The pages a Submission lead has, the client box, the cards and Team numbers, Needs attention, Live, Share out, assigning and backups.",lessons:[
- {id:"bra-ss-day",title:"Your bar and your morning desk check",upd:D,
+ {id:"bra-ss-day",title:"Your bar and your morning desk check",upd:D9,
   keywords:["ask a doubt","from my team","send up","delete a task","submission team lead","submission supervisor","submission lead menus","needs attention","escalation tracker","note templates","clients & locations","workflow","client box","past tat","on hold","within tat","waiting on client","team numbers","by day person client","almost due","chase the client","open now","day summary","download csv","production format conso","08:30 email","my note","sticky note","side tabs","feedback inbox"],
   line:"A Submission team lead's bar (page 2.250.0): Submission first, then Work ▾ (Needs attention, Claims, Escalation tracker, My tasks when given one), Audit, Live, SLA, Reports, To do (the bell), Ask a doubt and Manage ▾ (Team, Note templates, Clients & locations, Files). Start each day with the client box on top of the desk page.",
   body:[
@@ -156,7 +158,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   source:S("docs/rules/04-desks-posting-submission-rejections.md (the desk choices, Past TAT, Submission runs its Rejections too, EV, No notes no desk, Recheck by the biller, Submission routing removed) and worker.js (tat.hold, TAT_HOLD_REASONS, handoffs.close)")}
 ]},
 {id:"bra-ss-c",short:"Brahmastra Submission lead ledger",title:"The Ledger board, its decisions and its intake",blurb:"Test mode and Live, the checks, Fresh claims, Category and Waiting, deciding rows, giving rows back, assigning and sharing rows, NAEC's inventory and the Fax entry ledger.",lessons:[
- {id:"bra-ss-ledger",title:"The Ledger board: Test mode, checks, Fresh claims and Category",upd:D,
+ {id:"bra-ss-ledger",title:"The Ledger board: Test mode, checks, Fresh claims and Category",upd:D9,
   keywords:["ledger board","test mode","turn live","150 rows","sync now","2 minutes","20 seconds","closing checks","submitted - ar follow up","kept open","fresh claim","corrected claim","resubmission","secondary claim","appeal","location missing","ar submission","regular submission","late to work","morning bell","9:00","operations","audit tab","not submitted yet","needs fixing","mbc responsibility","office responsibility","sent to ar","sent to client","supervisor decision","not decided yet","more filters","breakdown","assigned to me","late to fix","excel's titles"],
   line:"Submission › Ledger shows this month's Submission ledger of the client picked: cards (All rows, Submitted, Not submitted yet, MBC responsibility, Office responsibility, Late to work, AR submission, Regular submission, Sent to AR, Sent to client, Needs fixing; a card that is not always there shows when the ledger has such rows), filters, then every row with Brahmastra's result. Check the badge first: Test mode or Live.",
   body:[
@@ -172,7 +174,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   ],
   remember:"Test mode: nothing changes in AR, no tick boxes, decisions refused; only the admin turns it Live. Every 2 minutes or Sync now. Failed check = Kept open with the problem. Only a Fresh claim is added by itself. Category AR or Regular submission: cards only, no filter. Filters: Search, Next step, Supervisor decision (Not decided yet), Brahmastra result, Payer; Location and Submitted by under More filters. Waiting red past the TAT; 9:00 IST bell line.",
   source:S("docs/rules/04-desks-posting-submission-rejections.md (Ledgers, New submissions, Locked columns, Assigning Submission ledger claims, Ledger line history) and worker.js (ledger.setMode, ledger.decide, ledgerWaits, ledgerMorning) and app/app.jsx (LedgerBoard)")},
- {id:"bra-ss-rows",title:"Deciding rows, giving them back, and assigning to-work rows",upd:D,
+ {id:"bra-ss-rows",title:"Deciding rows, giving them back, and assigning to-work rows",upd:D9,
   keywords:["kept open","to check","on hold","close: no help needed","all to ar","all to client","send to ar","send to client","do each row's action","supervisor decision box","not decided yet","8 letters","not in brahmastra","ar biller confirms and closes","supervisor columns","give back","assign to","fix by","comes back","3 times","late told","mark done","assigned to me","to work","share evenly","300 rows","people in today","not the team lead","preview","submitted by (emp id)","going into the sheet","same person on the desk"],
   line:"Three jobs on the Ledger board: decide Kept open, To check and On hold rows; give flagged rows back to fix; and give rows nobody worked yet to one person or share them evenly. Deciding and giving back are for the client's Submission supervisor, a team lead or the admin.",
   body:[
@@ -214,7 +216,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   ],
   remember:"Auditors: the client's Submission team lead, its Submission supervisor, the picked auditor, the admin; never your own. 11 points, 3 critical. Critical wrong = 0%, else right / 11. Pass 98%. Error type Critical by itself, else Major or Minor. No error on many; errors one at a time.",
   source:S("worker.js (SQA_PARAMS, sqaScore, sqaAuditor, sqa.list, sqa.save, QA_PASS) and app/app.jsx (SubAudit, SqaClaims) and docs/rules/04-desks-posting-submission-rejections.md (Submission audit)")},
- {id:"bra-ss-answers",title:"Rebuttals, rework, the audit dashboard and PIP Required",upd:D,
+ {id:"bra-ss-answers",title:"Rebuttals, rework, the audit dashboard and PIP Required",upd:D9,
   keywords:["own rebuttal","48 working hours","fixed it","team score","audited of worked","clean","to fix","rebuttals waiting","by person","by day","what was wrong most","your tracker","master_scorecard","daily_lean_audit","daily_summary_tracker","user_monthly_summary","rebuttal_tracker","pip required","no (observation)","start pip","under 6 months"],
   line:"The person answers each error on My quality: Fixed it (with a note) or a rebuttal within 48 working hours. You answer rebuttals in Audit › Submission › Rebuttals and follow open errors in Rework. The Dashboard and its Excel show the team, and PIP Required.",
   body:[
@@ -228,7 +230,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   source:S("worker.js (sqa.fixed, sqa.rebut, sqa.verdict, sqa.deck, sqaPip, pipOk, qaa.setStage, QA_REBUT_HOURS) and docs/rules/04-desks-posting-submission-rejections.md (Submission audit, PIP Required)")}
 ]},
 {id:"bra-ss-e",short:"Brahmastra Submission lead reports",title:"Reports, the Submission stack, targets and setup",blurb:"The Submission stack, Heads up, Feedback, SLA, Third Eye, Client 360 and RACI, then targets, team tasks, escalations, the client card, templates, Files and your limits.",lessons:[
- {id:"bra-ss-reports",title:"The Submission stack, Heads up, Feedback and SLA",upd:D,
+ {id:"bra-ss-reports",title:"The Submission stack, Heads up, Feedback and SLA",upd:D9,
   keywords:["stack not available","what missed means","people - stack rank","submission stack","out of 40","team lead stack","out of 50","productivity","filed counts 1","0.5","no ledger work","no target","quality escalations","attendance","al + lwp","3.5 days","lwp half day","pkt","compare with","escalations in place of quality","expand all","collapse all","download excel","heads up","low week","dipping","may go to observation","may go to pip","give heads up","one-on-one done","start observation","start pip","back to production","feedback","daily","weekly","6 pm ist","missed","drishti","submission tat %","third eye","client 360 report","raci","counts by category","not sent yet","still needed","2 words","8 letters","weekly email","month so far","not available","month of its thursday","stage time","extend 1 week","senior management","dates","one-on-one comes by itself"],
   line:"Reports › People - Stack Rank holds the Submission stack: each person out of 40, the team lead out of 50, with Heads up on top. Reports › Feedback is right after it. SLA is its own tab: the Drishti scorecard, read only.",
   body:[
@@ -246,7 +248,7 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
   ],
   remember:"Person /40: Productivity from the ledger (filed 1, other 0.5) plus desk claims, never typed; Quality from escalations (none 10, 1-4 8, 5-8 6), never typed; Attendance AL + LWP. Team lead /50. PKT is typed. Heads up: Dipping, May go to Observation, May go to PIP. Feedback: daily by 6 PM next working day, weekly by the second working day. SLA: read only; TAT % leaves out the recheck.",
   source:S("docs/rules/02-dashboard-and-sla.md (Same in every scope: The Submission stack, Heads up, Feedback (It says why it can't send, The weekly email, Stage times), To do, SLA), app/app.jsx (FbArea, useFbMust, FbTime) and worker.js (SSTACK_RULES, stackSubScore, stackSubTlScore, SUB_WORK_SQL, headsUpOf) and docs/rules/07 (Third Eye)")},
- {id:"bra-ss-setup",title:"Targets, team tasks, escalations, the client card and your limits",upd:D7,
+ {id:"bra-ss-setup",title:"Targets, team tasks, escalations, the client card and your limits",upd:D,
   keywords:["manage team","usual target","day's target","claims a day","days present","shastra","half day","no target on a weekend","locked month","nobody sets their own","team tasks","add task","remind","escalation tracker","error y/n","note templates","for: submission","insert a template","clients & locations","client card","submission person","backups","submission tat","24 working hours","recheck time","follow-up person","files table","submission ledger","submission qa","rejection ledger","download the whole month","turn live","data health","send a whole desk back to ar","standard workflow","workflow line","ask a change","changes asked waiting","mark done"],
   line:"Manage › Team holds your people's targets in claims a day. Manage › Clients & locations holds the client card: the Submission person and backups, the Submission TAT, the recheck time and the Files table. Some things stay with the admin.",
   body:[
@@ -258,10 +260,11 @@ const TRACK={id:"subsup",name:"Submission supervisors and team leads",short:"Sub
    "**The standard workflow on the client card (2.234.0, page 2.270.0).** Every client follows one standard workflow, the same chart as the Workflow tab with only the work the client has. Add client has a **Workflow** line (Standard workflow, no changes, or Changes needed with a few words, sent on Create client). The client card has a **Workflow** line above People and desks, with a badge: **Standard workflow**, **Changes asked · waiting** or **Standard + changes done**. Inside: every change asked (who, when, done by), **Open the workflow**, **Ask a change** (a team lead who may edit the client) and **Mark done** or **Open it again** (only the people set to get Feedback, and the admin). A change asked goes by email to the people set to get Feedback, with the client, its work, who asked and the change (no claim or patient data), and into their Feedback inbox as Workflow change for a client; done there is done on the card too.",
    "**Note templates.** Manage › Note templates, For: Submission. A Submission team lead writes and changes only their own desk's. Submitters pick one with Insert a template under the desk comment.",
    "**Files.** Manage › Files: a folder per client per month with Inventory and Production (AR, Posting, Submission, Rejections), each row with Source: Brahmastra or Manual; Download the whole month gives one Excel with a tab per team. A team lead sees the files of the clients they cover.",
-   "**What you cannot do.** Turn a ledger Live or back to Test mode, import, reset or remove ledgers, open Data health or Roster, or send a whole desk back to AR (the admin). Type Productivity or Quality on the Submission stack. Audit your own work or judge your own rebuttal. Set your own target or your own stage. Put someone who joined under 6 months ago on PIP. Close, exclude or reopen a claim the desk still has. Upload new submission claims (off for every client). Switch Submission routing by payer back on (it was removed)."
+   "**Downloads and removed files are noted (2.247.0).** Every CSV or Excel file you or your people download (the desk CSV, the Ledger board CSV, the Stack Excel, the audit Excel, a production file) is a line in the Audit trail: who, when, the file's name, how many rows and the client. The lines read Downloaded a desk file, Downloaded a production file or Downloaded a file. Taking a file off a claim is a line too: Removed a claim file, with the claim number, never the file's name. The person who attached a file can remove it for 24 hours; a team lead of the client can after that, but nobody once Posting has closed the claim. Nothing of what is in a file is kept, and no download waits for it. Print / PDF is not noted. The Audit trail is for admins and the Vice President: if you must know who downloaded or removed something, ask the admin.",
+   "**What you cannot do.** Turn a ledger Live or back to Test mode, import, reset or remove ledgers, open Data health or Roster, or send a whole desk back to AR (the admin). Type Productivity or Quality on the Submission stack. Audit your own work or judge your own rebuttal. Set your own target or your own stage. Put someone who joined under 6 months ago on PIP. Close, exclude or reopen a claim the desk still has. Upload new submission claims (off for every client). Switch Submission routing by payer back on (it was removed). Open the Audit trail (admins and the Vice President)."
   ],
-  remember:"Targets: claims a day, comment a must, never your own, not in a locked month. Expected = days present in Shastra x day's targets. Team tasks with a TAT and a count. Escalation marked the person's error = stack Quality. Client card: person + 2 backups, Submission TAT 24 working hours to start, recheck 48 at most. Limits: no Turn Live, no import or reset, nothing of your own. Workflow line on the card: Ask a change goes by email to the people set to get Feedback; only they or the admin mark it done.",
-  source:S("docs/rules/02-dashboard-and-sla.md (Targets by day: Manage › Team, Days present from Shastra), 03 (client card), 04 (Each client's TAT, Files, Note templates for posters), 05 (Team tasks, Escalation tracker), 07 (Files table on the client card, My note) and worker.js (ADMIN_OPS, clients.wfAsk, clients.wfDone)")}
+  remember:"Targets: claims a day, comment a must, never your own, not in a locked month. Expected = days present in Shastra x day's targets. Team tasks with a TAT and a count. Escalation marked the person's error = stack Quality. Client card: person + 2 backups, Submission TAT 24 working hours to start, recheck 48 at most. Limits: no Turn Live, no import or reset, nothing of your own. Workflow line on the card: Ask a change goes by email to the people set to get Feedback; only they or the admin mark it done. Every CSV or Excel download and every removed claim file is noted in the Audit trail; only the admin and the VP read it.",
+  source:S("docs/rules/02-dashboard-and-sla.md (Targets by day: Manage › Team, Days present from Shastra), 03 (client card), 04 (Each client's TAT, Files, Note templates for posters), 05 (Team tasks, Escalation tracker), 06 (Downloads and removed files), 07 (Files table on the client card, My note) and worker.js (ADMIN_OPS, clients.wfAsk, clients.wfDone, export.log, audit.list, attachments.delete)")}
 ]}
 ]};
 const at=BRAHMASTRA_TRACKS.findIndex(t=>t.soon);
@@ -777,6 +780,14 @@ add(M5,"bra-ss-setup",[
   "Manage › Files: the client, the month, Production › Submission (or Download the whole month)",["Ask AR","The desk CSV","Reports › RACI"],
   ["You have it yourself.","The desk CSV is the live list.","RACI is who does what."],
   "Files: a folder per client per month with Inventory and Production; a team lead sees the clients they cover."],
+ [8,57,"A client asks who took a copy of last month's Submission production file. You are the team lead. What do you do?",
+  "Ask the admin: each download is a line in the Audit trail (Downloaded a production file, with who, when, rows and client), and only the admin and the Vice President can open it",["Open Manage ▾ › Audit trail yourself and filter Downloads","Tell the client it cannot be known: downloads are not noted","Look at the Source column on Manage › Files"],
+  ["A team lead is refused: the Audit trail is for admins and the Vice President.","Since 2.247.0 every CSV or Excel download is noted.","Source says Brahmastra or Manual, not who downloaded."],
+  "Every CSV or Excel download is in the Audit trail: who, when, file name, rows, client. Admins and the Vice President read it."],
+ [8,57,"A submitter attached a wrong proof three days ago and cannot remove it. You remove it for her. What is kept?",
+  "A line in the Audit trail: Removed a claim file, your name, the time, the client and the claim number; the file's name is not kept",["Nothing: a team lead's removals are not noted","The file's name and a copy of the file, for the admin","Nothing, because you cannot: after 24 hours nobody can remove a file"],
+  ["Every removal that goes through is noted, whoever does it.","The name is never kept because it can hold a patient's name, and the file is gone.","A team lead can remove it after the 24 hours, unless Posting closed the claim."],
+  "The person who attached a file can remove it for 24 hours, a team lead after that. Each removal is a line in the Audit trail with the claim number, never the file's name."],
  [8,49,"A Test mode ledger was imported wrong and needs a reset. Who does it?",
   "The admin: reset, import and remove of ledgers are admin steps",["You, from the Ledger board","Any submitter with Sync now","The client"],
   ["The server refuses it for a team lead.","Sync now only reads.","Clients do not use Brahmastra."],
