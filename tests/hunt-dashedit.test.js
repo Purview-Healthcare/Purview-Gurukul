@@ -185,8 +185,10 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
   {
     const a = await open(); const p = a.page; await go(a);
     const before = await p.textContent("#dashOverview");
-    /* three certificates recorded under a supervisor's own token (a one-assessment approval records only one) */
-    await p.evaluate(() => { const x = certAccess(); x.token = dashToken(); localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLog("proc:abw", "Live Person", 91); certLog("qa:abw", "Live Person", 88); certLog("rcm", "Live Person", 95); });
+    /* three certificates: the Quality one under the supervisor's own sign-in, the other two each under a
+       one-assessment approval (an approval records only one, and the supervisor's sign-in records only Quality ones) */
+    const ones = [a.g.oneToken(C.EMAIL, "Live Person"), a.g.oneToken(C.EMAIL, "Live Person")];
+    await p.evaluate(tk => { certLog("proc:abw", "Live Person", 91, "", tk[0]); certLog("qa:abw", "Live Person", 88, "", dashToken()); certLog("rcm", "Live Person", 95, "", tk[1]); }, ones);
     await p.waitForTimeout(700);
     await go(a);
     const stats = await p.$$eval("#dashStats .dstat", els => els.map(e => [e.querySelector(".dl").textContent, +e.querySelector("b").textContent, e.querySelector("em").textContent]));
@@ -204,7 +206,7 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
   /* open the Dashboard before the cert-log reply has come back (Apps Script is slow) */
   {
     const a = await open({ over: async b => { if (b.action === "cert-log") await sleep(1200); return undefined; } }); const p = a.page; await go(a);
-    await p.evaluate(() => { const x = certAccess(); x.token = dashToken(); localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLog("rcm", "Quick Person", 90); });
+    await p.evaluate(tk => { certLog("rcm", "Quick Person", 90, "", tk); }, a.g.oneToken(C.EMAIL, "Quick Person"));
     await p.evaluate(() => { showPanel("certPanel"); }); await p.waitForTimeout(100);
     await p.evaluate(() => { showPanel("dashPanel"); }); await p.waitForTimeout(2000);
     const shown = +(await p.textContent("#dashOverview .dov-b b"));

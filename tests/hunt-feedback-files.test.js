@@ -140,7 +140,7 @@ const b64 = b => b.toString("base64");
   /* ---- mail content and privacy ---- */
   fb({ type: "T\nBcc: a@b.c", where: "Ask — <b>x</b>\r\nBcc: q@w.e", name: "Asha\nBcc: z@z.zz", email: "asha@example.com", page: "https://x/?a=1#b" });
   mail = g.sent[g.sent.length - 1];
-  t.check(!/[\r\n]/.test(mail.subject) && mail.subject === "Gurukul feedback: T Bcc: a@b.c — Ask — <b>x</b> Bcc: q@w.e", "mail: the subject is one clean line even if type or where has line breaks", mail.subject);
+  t.check(!/[\r\n]/.test(mail.subject) && mail.subject === "Gurukul feedback: Feedback — Ask — <b>x</b> Bcc: q@w.e", "mail: the subject is one clean line even if type or where has line breaks", mail.subject);
   t.check(mail.replyTo === "asha@example.com" && !mail.htmlBody && !mail.cc && !mail.bcc, "mail: reply-to set, plain text only, no cc or bcc");
   for (const bad of ["not-an-email", "a@b", "a@b.c, d@e.f", "<x@y.zz>", ""]) { fb({ email: bad }); mail = g.sent[g.sent.length - 1]; if (mail.replyTo) t.check(false, "mail: an invalid reply-to is not used: " + bad, mail.replyTo); }
   t.check(true, "mail: invalid or empty reply-to emails (no address, a@b, two addresses, angle brackets) set no reply-to");

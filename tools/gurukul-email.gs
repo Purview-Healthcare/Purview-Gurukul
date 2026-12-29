@@ -5,9 +5,12 @@
 
      1. Feedback. Each message from the Feedback button, with up to three
         screenshots, is emailed straight to the maintainers in FEEDBACK_TO.
-        Nothing is stored: no sheet, no log, no copy. Recipients are fixed here,
-        so the web app cannot be used to email anyone else, and only real PNG or
-        JPG images go through as attachments.
+        Nothing is stored: no sheet and no copy. Recipients are fixed here,
+        so the web app cannot be used to email anyone else, and only PNG or JPG
+        images (checked by their first bytes, up to 2 MB each) go through as
+        attachments. The subject names only a kind of feedback the page offers;
+        any other text is mailed as "Feedback". The mail says that the sender's
+        name, email ID and text are not checked.
 
      2. Certification approval. A team member types their full name and their
         supervisor's email ID. If that email ID is on the approved list, this script
@@ -26,10 +29,23 @@
         no mail goes out, and its OTP can never be right: nobody can use this page to
         find out who is approved. Every accepted request counts toward the same limits
         and answers after the same short wait, mail or no mail. The OTP is only in the body of the email, never in
-        the subject.
+        the subject. The name the person typed is shown in the mail as plain text
+        that cannot become a link (a dot gets a space after it), and the mail says
+        the name is not checked. The approval itself keeps the name as typed.
+        Limits: one supervisor gets at most 60 assessment OTPs an hour and at most
+        80 in any 6 hours (a bigger batch can ask a second approved supervisor).
+        Everyone together gets at most 300 requests in any 10 minutes: that number
+        is only a safety stop. The limits and the wrong tries are counted under a
+        lock, so requests sent at the same moment cannot slip past. When very many
+        people press Send OTP in the same second, a few may be told the service
+        did not answer: nothing is counted for them and a second try works.
+        Assessment OTPs stop while 10 or fewer of the day's emails are left: that
+        share is kept for the supervisors' own Dashboard sign-in.
 
      3. Dashboard. The Dashboard page (same approved email IDs, with their own
-        sign-in: the supervisor asks for an OTP for themselves and types it in) shows,
+        sign-in: the supervisor asks for an OTP for themselves and types it in; these
+        requests have limits of their own, 6 an hour for one email ID and 100 in any
+        10 minutes for everyone, which assessment requests cannot use up) shows,
         for every project and specialty track, whether its training material is
         up to date, with the reason when it is not, who manages it and leads it,
         and its scope of work; and how many certificates have been issued, by
@@ -37,15 +53,28 @@
         not in the public Gurukul code: project rows under DASH_PROJECTS, the
         certificate counts under CERTS_<key> (a count and a fingerprint of each
         certified email ID, never the name), and the last 60 certificates under
-        CERT_RECENT (name, step, score, date). A signed access token issued at
+        CERT_RECENT (name, step, score, date, and "by": the first 12 characters,
+        before the @, of the email ID of the supervisor it came through, so a
+        wrong entry can be traced). A signed access token issued at
         that sign-in (kind "sup", 12 hours) is required for every dashboard call.
+        A supervisor's own sign-in records Quality (QA) certificates only, at
+        most 30 an hour, and saves at most 60 project rows an hour (past that the
+        page says the script is busy; the count starts again within the hour).
+        Every other certificate is recorded by the one-assessment approval of the
+        person who passed. At most 200 different certificate keys are kept: 80
+        for Quality (QA) keys and 120 for all the others, so made-up QA keys can
+        never take the room of the other certificates. If the log shows
+        "gurukul event: cert-log too-large", open Script Properties and delete
+        the CERTS_ properties that belong to no real project or track.
 
      4. Certificates by email. When a certificate is issued, the page sends it as
         a PDF and this script emails it to the person who is signed in (the
         address is taken from the access token, so it cannot go to anyone else).
-        Nothing is stored. Each one uses one of the day's emails, so the
+        A one-assessment approval mails only the certificate of the person it
+        names. Nothing is stored. Each one uses one of the day's emails, so the
         script stops sending certificates while 30 or fewer emails are left for
-        the day: OTP sign-in always keeps working.
+        the day (counted under the same lock as the other mail): OTP sign-in
+        always keeps working.
 
    The approved list is NOT in this file, because the Gurukul code is public. It
    lives in this project's Script Properties, where only you can see it.
@@ -70,33 +99,56 @@
         index.html, or send it to whoever maintains Gurukul.
    Check: opening the URL in a browser shows {"ok":true,"service":"gurukul",...}.
    It never says who or how many are approved.
+   The same line shows "version": the SCRIPT_VERSION of the code that is live.
+
+   The log. The script writes a line to the Apps Script log (the Executions page
+   of the project) when something goes wrong inside it, and one short line when
+   a limit is hit, an OTP is cancelled after too many wrong tries, or a sign-in
+   is refused. A line holds only the action and the answer, such as
+   "gurukul event: otp-verify too-many". It never holds an email ID, a name,
+   an OTP, a token or any text a person typed.
 
    Mail goes out from the account that deployed the script, named "Purview Gurukul".
    A free Google account can send to about 100 recipients a day; a feedback message
    goes to two people and an OTP to one.
    If you edit this file later, use Deploy > Manage deployments > Edit > New version,
    so the URL stays the same.
-   Update notes for this version: access tokens now carry a version ("v2") and a
-   kind ("one" for one assessment, "sup" for a supervisor's own Dashboard sign-in).
-   Tokens from older versions are refused, so after updating everyone signs in
-   once more: team members ask their supervisor for a new OTP, and supervisors
-   sign in to the Dashboard again. */
+   Every time this file changes, raise SCRIPT_VERSION below. After you deploy, open
+   the web app URL in a browser and check that "version" shows the new number. If it
+   shows the old number, or no version at all, the old code is still live: deploy again
+   as a new version.
+   Version 88.1 changes only this script. Nobody is signed out by it and no new
+   permission is asked for.
+   Access tokens have the same form as in version 88 ("v2", with a kind: "one"
+   for one assessment, "sup" for a supervisor's own Dashboard sign-in). This
+   update does not change them or the secret that signs them, and it needs no
+   new Script Property. */
 
+const SCRIPT_VERSION = "88.1";   // which version of this file is live: the Gurukul version it goes with, a dot, and a count of script updates since. Raise it with every change to this file. The web app URL and the Dashboard reply show it
 const FEEDBACK_TO = ["shreya.k@purview-healthcare.com", "sweety.t@purviewservices.com"];
 const MAX_MESSAGE = 4000;      // characters
 const BURST_LIMIT = 20;        // feedback messages from everyone together...
 const BURST_WINDOW = 600;      // ...in any 10 minutes (seconds)
 const FEEDBACK_RESERVE = 30;   // of the day's mail allowance, this much is kept back for OTPs: feedback stops first
 const MAX_FILES = 3;           // screenshots per message
-const MAX_FILE_BYTES = 4 * 1024 * 1024;
-const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
+const MAX_FILE_BYTES = 2 * 1024 * 1024;   // one screenshot. The page never sends more than about 1.65 MB
+const MAX_TOTAL_BYTES = 6 * 1024 * 1024;
+const FEEDBACK_TYPES = ["Content correction", "Something is confusing", "Missing topic or denial", "Bug or display problem", "Suggestion", "Feedback"];   // the kinds of feedback the page offers (its chips, and "Feedback" when none is picked). Any other text is mailed as "Feedback"
+const WHERE_SUBJECT = 80;      // characters of "where" shown in the subject; the body keeps all of it
 
 const OTP_MINUTES = 10;        // an OTP works this long
 const OTP_TRIES = 5;           // wrong guesses before it is cancelled
 const OTP_GAP = 60;            // seconds before the same person can ask the same supervisor again
 const OTP_PER_HOUR = 6;        // per hour: Dashboard sign-in OTPs to one email ID, and assessment OTPs for one team member to one supervisor
 const OTP_PER_SUPERVISOR = 60; // assessment OTPs to one supervisor per hour, all team members together (a training batch asks at once)
-const OTP_BURST = 40;          // OTP requests for everyone together in any 10 minutes (listed or not, so "busy" never tells who is approved)
+const OTP_PER_SUPERVISOR_LONG = 80;   // ...and in any 6 hours, so one email ID cannot be sent mail hour after hour
+const OTP_LONG_WINDOW = 21600; // seconds: 6 hours, the longest the cache keeps an entry
+const OTP_BURST = 300;         // assessment OTP requests for everyone together in any 10 minutes (listed or not, so "busy" never tells who is approved). A high safety stop only: real mail is held by the per email counts and the shares kept back, and a low number would let a stranger with made-up email IDs switch OTPs off for everyone
+const OTP_BURST_SELF = 100;    // Dashboard sign-in OTP requests for everyone together in any 10 minutes, counted apart (listed or not), so assessment requests can never fill it. Also a high safety stop only
+const OTP_SELF_RESERVE = 10;   // of the day's mail allowance, this much is kept back for Dashboard sign-in OTPs: assessment OTPs stop first (feedback and certificates stop earlier still)
+const PENDING_SECONDS = 120;   // a mail that was let in but never sent (the script stopped half way) is forgotten after this long
+const LOCK_WAIT_MS = 10000;    // how long a request waits for the lock before it answers "send failed" (the page says: try again)
+const LOCK_AFTER_MS = 2000;    // ...and how long for the tidy-up after a mail has gone: that one is not needed, the mark ends by itself
 const OTP_REPLY_MS = 2500;     // every accepted OTP request answers after at least this long (plus a little at random), mail or no mail
 const OTP_REPLY_JITTER = 500;  // ...up to this much more, at random
 const ACCESS_HOURS = 12;       // how long a supervisor's own Dashboard sign-in lasts
@@ -115,9 +167,16 @@ const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 const RECENT_MAX = 60;         // certificates kept in the "recent" list
 const RECENT_BYTES = 8 * 1024; // ...and never more than this, safely under the 9 KB a Script Property holds
 const DASH_IDS = /^[a-z0-9-]{1,40}$/;
+const CERT_LOG_SUP_PER_HOUR = 30;   // Quality certificates one supervisor's own sign-in can record per hour (each one needs at least 5 audited claims typed in, so real use stays far below)
+const DASH_SAVE_PER_HOUR = 60;      // project rows one supervisor can save per hour (the Dashboard has about 20 rows)
+const CERT_KEYS_MAX = 200;          // different certificate keys that can have a count (the page has about 30). Made-up keys can never fill the Script Properties
+const CERT_KEYS_QA_MAX = 80;        // ...of these, Quality (QA) keys, which a supervisor's sign-in makes. They have a share of their own, so they can never take the room of the other keys
+const BY_MAX = 12;                  // characters of the supervisor's email ID, before the @, kept with a recent certificate
+/* answers that are written to the log as one line: the action and the answer, never anything a person typed */
+const LOG_EVENTS = ["too-many", "limit", "limit-person", "busy", "quota", "no-access", "used", "too-large", "bad-action"];
 
 function doGet() {
-  return json_({ ok: true, service: "gurukul", feedback: true, otp: true, dash: true });   // never how many are approved
+  return json_({ ok: true, service: "gurukul", feedback: true, otp: true, dash: true, version: SCRIPT_VERSION });   // never how many are approved
 }
 
 function doPost(e) {
@@ -125,18 +184,32 @@ function doPost(e) {
   try { d = JSON.parse((e && e.postData && e.postData.contents) || "{}"); }
   catch (err) { return json_({ ok: false, error: "bad request" }); }
   if (!d || typeof d !== "object") return json_({ ok: false, error: "bad request" });
+  /* `act` is always one of the fixed words below, never the text that was sent: it is what goes in the log */
+  let act = "other", r;
   try {
-    if (d.action === "otp-send") return json_(otpSend_(d));
-    if (d.action === "otp-verify") return json_(otpVerify_(d));
-    if (d.action === "dash-get") return json_(dashGet_(d));
-    if (d.action === "dash-save") return json_(dashSave_(d));
-    if (d.action === "cert-log") return json_(certLog_(d));
-    if (d.action === "cert-mail") return json_(certMail_(d));
-    if (d.action !== undefined && d.action !== "" && d.action !== "feedback") return json_({ ok: false, error: "bad-action" });   // a misspelled action is refused, never mailed as feedback
-    return json_(feedback_(d));
+    if (d.action === "otp-send") { act = "otp-send"; r = otpSend_(d); }
+    else if (d.action === "otp-verify") { act = "otp-verify"; r = otpVerify_(d); }
+    else if (d.action === "dash-get") { act = "dash-get"; r = dashGet_(d); }
+    else if (d.action === "dash-save") { act = "dash-save"; r = dashSave_(d); }
+    else if (d.action === "cert-log") { act = "cert-log"; r = certLog_(d); }
+    else if (d.action === "cert-mail") { act = "cert-mail"; r = certMail_(d); }
+    else if (d.action !== undefined && d.action !== "" && d.action !== "feedback") r = { ok: false, error: "bad-action" };   // a misspelled action is refused, never mailed as feedback
+    else { act = "feedback"; r = feedback_(d); }
   } catch (err) {
+    /* something went wrong inside the script (the lock was busy, a Google service failed, a bug). The log
+       gets the action and where it happened, so the owner can see it on the Executions page */
+    try { console.error("gurukul error: " + act + " " + String(err && err.stack || err)); } catch (e2) {}
     return json_({ ok: false, error: "send failed" });
   }
+  logEvent_(act, r);
+  return json_(r);
+}
+/* one log line for an answer that matters for security: a limit was hit, an OTP was cancelled after too many
+   wrong tries, a sign-in was refused, the storage is full. Only the action and the answer, both fixed words of
+   this script. The same line is written whether an email ID is on the approved list or not */
+function logEvent_(act, r) {
+  if (!r || r.ok !== false || LOG_EVENTS.indexOf(r.error) < 0) return;
+  try { console.log("gurukul event: " + act + " " + r.error); } catch (err) {}
 }
 
 /* ── 1. feedback ───────────────────────────────────────────────────────────── */
@@ -146,41 +219,62 @@ function feedback_(d) {
   if (message.length < 3) return { ok: false, error: "empty" };
   if (looksLikePhi_(message) || looksLikePhi_(d.name)) return { ok: false, error: "phi" };   // patient details never go to the mail
 
+  /* checked and counted together under the lock, before sending, so messages sent side by side cannot all pass.
+     The lock is let go before the mail goes out */
   const cache = CacheService.getScriptCache();
-  const burst = window_(cache, "burst", BURST_WINDOW);
-  if (burst.n >= BURST_LIMIT) return { ok: false, error: "busy" };
-  let left = 100;
-  try { left = MailApp.getRemainingDailyQuota(); } catch (err) {}
-  if (left < FEEDBACK_RESERVE + FEEDBACK_TO.length) return { ok: false, error: "busy" };   // never spend the OTPs' share
-
-  const type = line_(d.type, 60) || "Feedback";
-  const where = line_(d.where, 200);
-  const name = line_(d.name, 80);
-  const email = line_(d.email, 121);
-  const page = line_(d.page, 300);
-  const replyTo = email.length <= 120 && EMAIL_RE.test(email) ? email : "";   // an over-long address is dropped, never cut into a different one
-  const files = screenshots_(d.attachments);
-
-  const body =
-    "Type: " + type + "\n" +
-    "Where: " + (where || "-") + "\n" +
-    "From: " + (name || "(not given)") + (replyTo ? " <" + replyTo + ">" : "") + "\n" +
-    "Page: " + (page || "-") + "\n" +
-    (files.length ? "Screenshots: " + files.length + " attached\n" : "") + "\n" +
-    message + "\n\n" +
-    "Sent from the Feedback button in Purview Gurukul." + (replyTo ? " Reply to this email to answer the sender." : "") + "\n";
-
-  const mail = {
-    to: FEEDBACK_TO.join(","),
-    subject: "Gurukul feedback: " + type + (where ? " — " + where : ""),
-    body: body,
-    name: "Purview Gurukul"
-  };
-  if (replyTo) mail.replyTo = replyTo;
-  if (files.length) mail.attachments = files;
-  MailApp.sendEmail(mail);
-  windowAdd_(cache, "burst", BURST_WINDOW, burst);           // counted only once the mail has really gone
+  let mark = 0;   // the time on this run's "about to be sent" marks
+  const refused = locked_(function () {
+    const burst = window_(cache, "burst", BURST_WINDOW);
+    if (burst.n >= BURST_LIMIT) return { ok: false, error: "busy" };
+    let left = 100;
+    try { left = MailApp.getRemainingDailyQuota(); } catch (err) {}
+    if (left - pending_(cache) < FEEDBACK_RESERVE + FEEDBACK_TO.length) return { ok: false, error: "busy" };   // never spend the OTPs' share
+    windowAdd_(cache, "burst", BURST_WINDOW, burst);
+    mark = pendingAdd_(cache, FEEDBACK_TO.length);
+    return null;
+  });
+  if (refused) return refused;
+  try {
+    feedbackMail_(d, message);
+  } catch (err) {
+    /* the mail did not go: give the count back */
+    locked_(function () { windowSub_(cache, "burst", BURST_WINDOW); pendingAdd_(cache, -FEEDBACK_TO.length, mark); });
+    return { ok: false, error: "send failed" };
+  }
+  try { locked_(function () { pendingAdd_(cache, -FEEDBACK_TO.length, mark); }, LOCK_AFTER_MS); } catch (err) {}   // the mail has gone; the mark ends by itself if the lock is busy
   return { ok: true };
+
+  /* builds the mail from the fields of the request and sends it */
+  function feedbackMail_(d, message) {
+    /* only a kind of feedback the page offers is named: any other text would let a stranger write the subject */
+    const type = FEEDBACK_TYPES.indexOf(line_(d.type, 60)) >= 0 ? line_(d.type, 60) : "Feedback";
+    const where = line_(d.where, 200);
+    const name = line_(d.name, 80);
+    const email = line_(d.email, 121);
+    const page = line_(d.page, 300);
+    const replyTo = email.length <= 120 && EMAIL_RE.test(email) ? email : "";   // an over-long address is dropped, never cut into a different one
+    const files = screenshots_(d.attachments);
+
+    const body =
+      "Type: " + type + "\n" +
+      "Where: " + (where || "-") + "\n" +
+      "From: " + (name || "(not given)") + (replyTo ? " <" + replyTo + ">" : "") + "\n" +
+      "Page: " + (page || "-") + "\n" +
+      (files.length ? "Screenshots: " + files.length + " attached\n" : "") + "\n" +
+      message + "\n\n" +
+      "Sent from the Feedback button in Purview Gurukul." + (replyTo ? " Reply to this email to answer the sender." : "") + "\n" +
+      "The form is open to anyone: the name, the email ID and the text above are not checked. Do not act on a request for a password, a sign-in or a payment.\n";
+
+    const mail = {
+      to: FEEDBACK_TO.join(","),
+      subject: "Gurukul feedback: " + type + (where ? " — " + where.slice(0, WHERE_SUBJECT).trim() : ""),
+      body: body,
+      name: "Purview Gurukul"
+    };
+    if (replyTo) mail.replyTo = replyTo;
+    if (files.length) mail.attachments = files;
+    MailApp.sendEmail(mail);
+  }
 }
 
 /* patient details: a numeric date with a 4 digit year, a DOB, MRN, SSN, member ID or subscriber ID label
@@ -198,7 +292,9 @@ function looksLikePhi_(s) {
   return PHI_RE.some(function (r) { return r.test(t); });
 }
 
-/* up to MAX_FILES real PNG or JPG images, each checked by its first bytes, within the size limits */
+/* up to MAX_FILES PNG or JPG images, within the size limits. Each is checked by its first bytes: the whole
+   8 byte PNG signature, or the JPG start (FF D8) followed by a real first block (FF and a block code).
+   The name and the type of the attachment are set here, never taken from the request */
 function screenshots_(list) {
   if (!Array.isArray(list)) return [];
   const out = [];
@@ -209,8 +305,8 @@ function screenshots_(list) {
     try { bytes = Utilities.base64Decode(f.data.replace(/^data:[^,]*,/, "")); } catch (err) { return; }
     if (!bytes || !bytes.length || bytes.length > MAX_FILE_BYTES || total + bytes.length > MAX_TOTAL_BYTES) return;
     const u = function (k) { return (bytes[k] + 256) % 256; };
-    const png = bytes.length > 8 && u(0) === 0x89 && u(1) === 0x50 && u(2) === 0x4e && u(3) === 0x47;
-    const jpg = bytes.length > 3 && u(0) === 0xff && u(1) === 0xd8 && u(2) === 0xff;
+    const png = bytes.length > 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every(function (b, k) { return u(k) === b; });
+    const jpg = bytes.length > 4 && u(0) === 0xff && u(1) === 0xd8 && u(2) === 0xff && u(3) >= 0xc0 && u(3) <= 0xfe;
     if (!png && !jpg) return;
     total += bytes.length;
     // numbered by position, never the name the page sent: an original file name can hold patient details
@@ -239,63 +335,103 @@ function otpSend_(d) {
   /* every assessment request names the team member it is for: the supervisor sees who asks, and the approval is for that person */
   const name = self ? "" : cleanName_(d.name);
   if (!self && !name) return { ok: false, error: "no-name" };
-  /* the wait between two requests is per person asking, so team members can ask the same supervisor side by side
-     ("#" never appears in a cleaned name, so a sign-in for oneself has a wait of its own) */
-  const gapKey = "otpgap:" + email + "|" + (self ? "#self" : name.toLowerCase());
-  const cache = CacheService.getScriptCache();
-  if (cache.get(gapKey)) return { ok: false, error: "wait", seconds: OTP_GAP };
-  /* the hourly count for the Dashboard sign-in is kept apart from assessment requests: requests from
-     other people (or made-up names) can never stop a supervisor signing in to the Dashboard */
-  const countKey = "otpcount:" + email + (self ? "#self" : "");
-  const count = window_(cache, countKey, 3600);
-  if (count.n >= (self ? OTP_PER_HOUR : OTP_PER_SUPERVISOR)) return { ok: false, error: "limit" };
+  /* the wait between two requests is per person asking, so team members can ask the same supervisor side by side.
+     A sign-in for oneself has key names of its own ("otpgap-self:", "otpcount-self:"): the text a person types
+     comes only after the ":" of a key name, so no made-up email ID or name can reach the Dashboard sign-in's keys */
+  const gapKey = self ? "otpgap-self:" + email : "otpgap:" + email + "|" + name.toLowerCase();
+  /* the hourly count for the Dashboard sign-in is kept apart from assessment requests: assessment requests
+     from other people (or made-up names) can never use up a supervisor's Dashboard sign-in count */
+  const countKey = (self ? "otpcount-self:" : "otpcount:") + email;
   /* one team member can ask one supervisor only OTP_PER_HOUR times an hour, so one person cannot use up the supervisor's count */
   const personKey = self ? "" : "otpperson:" + email + "|" + name.toLowerCase();
-  const person = self ? null : window_(cache, personKey, 3600);
-  if (person && person.n >= OTP_PER_HOUR) return { ok: false, error: "limit-person" };
-  const burst = window_(cache, "otpburst", 600);
-  if (burst.n >= OTP_BURST) return { ok: false, error: "busy" };
-
-  let left = 1;
-  try { left = MailApp.getRemainingDailyQuota(); } catch (err) {}
-  if (left < 1) return { ok: false, error: "quota" };
+  /* a second, longer count for assessment OTPs to one supervisor (6 hours), so one email ID cannot be sent
+     mail hour after hour. Counted the same for an email ID that is not on the list */
+  const longKey = self ? "" : "otpday:" + email;
+  /* the 10 minute count for everyone is also kept apart: made-up assessment requests can never stop Dashboard sign-in */
+  const burstKey = self ? "otpburst-self" : "otpburst";
+  /* an assessment OTP never uses the last of the day's mail: that share is kept for Dashboard sign-in */
+  const need = self ? 1 : 1 + OTP_SELF_RESERVE;
+  const cache = CacheService.getScriptCache();
+  /* all limits are checked and counted together under the lock, before the mail, so requests sent side by
+     side cannot all pass. Listed or not, every request is checked and counted the same way. The lock is
+     let go before the mail goes out and before the padding wait */
+  let mark = 0;   // the time on this run's "about to be sent" mark
+  const keys = [gapKey, countKey, burstKey, "mailpending"].concat(self ? [] : [personKey, longKey]);
+  const refused = locked_(function () {
+    const got = cache.getAll(keys) || {};   // one read for all the counts: the lock is held as short as possible
+    if (got[gapKey]) return { ok: false, error: "wait", seconds: OTP_GAP };
+    const count = windowOf_(got[countKey], 3600);
+    if (count.n >= (self ? OTP_PER_HOUR : OTP_PER_SUPERVISOR)) return { ok: false, error: "limit" };
+    const six = self ? null : windowOf_(got[longKey], OTP_LONG_WINDOW);
+    if (six && six.n >= OTP_PER_SUPERVISOR_LONG) return { ok: false, error: "limit" };
+    const person = self ? null : windowOf_(got[personKey], 3600);
+    if (person && person.n >= OTP_PER_HOUR) return { ok: false, error: "limit-person" };
+    const burst = windowOf_(got[burstKey], 600);
+    if (burst.n >= (self ? OTP_BURST_SELF : OTP_BURST)) return { ok: false, error: "busy" };
+    let left = Infinity;   // if the allowance cannot be read, the request is let in, as before
+    try { left = MailApp.getRemainingDailyQuota(); } catch (err) {}
+    if (left - pendingList_(got["mailpending"]).length < need) return { ok: false, error: "quota" };
+    cache.put(gapKey, "1", OTP_GAP);
+    windowAdd_(cache, countKey, 3600, count);
+    if (six) windowAdd_(cache, longKey, OTP_LONG_WINDOW, six);
+    if (person) windowAdd_(cache, personKey, 3600, person);
+    windowAdd_(cache, burstKey, 600, burst);   // every accepted request counts, listed or not: "busy" never tells who is approved
+    mark = pendingAdd_(cache, 1);
+    return null;
+  });
+  if (refused) return refused;
 
   const started = Date.now();
+  /* the name as it is shown in the mail: plain text that a mail app cannot turn into a link. The approval
+     itself keeps the name as typed */
+  const shown = mailText_(name);
   const code = otpCode_(), salt = Utilities.getUuid(), until = Date.now() + OTP_MINUTES * 60000;
   const rid = Utilities.getUuid().replace(/-/g, "").slice(0, 16);   // this request's own OTP
-  /* the OTP is only in the body: a subject shows on a lock screen and in mail lists */
-  if (!listed) { /* no mail */ }
-  else if (self) MailApp.sendEmail({
-    to: email,
-    subject: "Purview Gurukul Dashboard OTP",
-    body: "Someone asked to sign in to the Purview Gurukul Dashboard with this email ID.\n\n" +
-      "If it was you, enter this one-time password (OTP):\n\n" + code +
-      "\n\nIt works once, for " + OTP_MINUTES + " minutes. If it was not you, do not enter it and do not give it to anyone.\n",
-    htmlBody: '<p>Someone asked to sign in to the Purview Gurukul Dashboard with this email ID.</p>' +
-      '<p>If it was you, enter this one-time password (OTP):</p>' +
-      '<p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:12px 0">' + code + '</p>' +
-      '<p>It works once, for ' + OTP_MINUTES + ' minutes. If it was not you, do not enter it and do not give it to anyone.</p>',
-    name: "Purview Gurukul"
-  });
-  else MailApp.sendEmail({
-    to: email,
-    subject: "Purview Gurukul OTP for " + name,
-    body: name + " asks to take one assessment on the Purview Gurukul Certification page.\n\n" +
-      "If you approve, give " + name + " this one-time password (OTP):\n\n" + code +
-      "\n\nIt works once, for " + OTP_MINUTES + " minutes, for one assessment. If you do not approve, do not share it.\n",
-    htmlBody: '<p><b>' + html_(name) + '</b> asks to take one assessment on the Purview Gurukul Certification page.</p>' +
-      '<p>If you approve, give ' + html_(name) + ' this one-time password (OTP):</p>' +
-      '<p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:12px 0">' + code + '</p>' +
-      '<p>It works once, for ' + OTP_MINUTES + ' minutes, for one assessment. If you do not approve, do not share it.</p>',
-    name: "Purview Gurukul"
-  });
+  try {
+    /* the OTP is only in the body: a subject shows on a lock screen and in mail lists */
+    if (!listed) { /* no mail */ }
+    else if (self) MailApp.sendEmail({
+      to: email,
+      subject: "Purview Gurukul Dashboard OTP",
+      body: "Someone asked to sign in to the Purview Gurukul Dashboard with this email ID.\n\n" +
+        "If it was you, enter this one-time password (OTP):\n\n" + code +
+        "\n\nIt works once, for " + OTP_MINUTES + " minutes. If it was not you, do not enter it and do not give it to anyone.\n",
+      htmlBody: '<p>Someone asked to sign in to the Purview Gurukul Dashboard with this email ID.</p>' +
+        '<p>If it was you, enter this one-time password (OTP):</p>' +
+        '<p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:12px 0">' + code + '</p>' +
+        '<p>It works once, for ' + OTP_MINUTES + ' minutes. If it was not you, do not enter it and do not give it to anyone.</p>',
+      name: "Purview Gurukul"
+    });
+    else MailApp.sendEmail({
+      to: email,
+      subject: "Purview Gurukul OTP for " + shown,
+      body: "A person who typed the name \"" + shown + "\" asks to take one assessment on the Purview Gurukul Certification page.\n\n" +
+        "If you know this person and approve, give them this one-time password (OTP):\n\n" + code +
+        "\n\nIt works once, for " + OTP_MINUTES + " minutes, for one assessment. If you do not approve, do not share it.\n\n" +
+        "The name was typed by the person who asks and is not checked. Gurukul never asks you to sign in anywhere or to open a link.\n",
+      htmlBody: '<p>A person who typed the name <b>' + html_(shown) + '</b> asks to take one assessment on the Purview Gurukul Certification page.</p>' +
+        '<p>If you know this person and approve, give them this one-time password (OTP):</p>' +
+        '<p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:12px 0">' + code + '</p>' +
+        '<p>It works once, for ' + OTP_MINUTES + ' minutes, for one assessment. If you do not approve, do not share it.</p>' +
+        '<p>The name was typed by the person who asks and is not checked. Gurukul never asks you to sign in anywhere or to open a link.</p>',
+      name: "Purview Gurukul"
+    });
+  } catch (err) {
+    /* the mail did not go: give the wait and the counts back, so the person can try again at once */
+    locked_(function () {
+      cache.remove(gapKey);
+      windowSub_(cache, countKey, 3600);
+      if (longKey) windowSub_(cache, longKey, OTP_LONG_WINDOW);
+      if (personKey) windowSub_(cache, personKey, 3600);
+      windowSub_(cache, burstKey, 600);
+      pendingAdd_(cache, -1, mark);
+    });
+    return { ok: false, error: "send failed" };
+  }
   /* not on the list: a fingerprint of a code nobody was sent, so every try is "wrong", as for a mistyped code */
   const h = listed ? digest_(salt + code) : digest_(Utilities.getUuid() + Utilities.getUuid());
   cache.put("otp:" + email + ":" + rid, JSON.stringify({ s: salt, h: h, t: 0, x: until, n: name, p: self ? "self" : "assess" }), OTP_MINUTES * 60);
-  cache.put(gapKey, "1", OTP_GAP);
-  windowAdd_(cache, countKey, 3600, count);
-  if (person) windowAdd_(cache, personKey, 3600, person);
-  windowAdd_(cache, "otpburst", 600, burst);   // every accepted request counts, listed or not: "busy" never tells who is approved
+  try { locked_(function () { pendingAdd_(cache, -1, mark); }, LOCK_AFTER_MS); } catch (err) {}   // the mail has gone; the mark ends by itself if the lock is busy
   /* the same wait with or without a mail: how long the answer takes never tells who is approved */
   const pad = OTP_REPLY_MS + Math.floor(Math.random() * OTP_REPLY_JITTER) - (Date.now() - started);
   if (pad > 0) Utilities.sleep(pad);
@@ -309,31 +445,36 @@ function otpVerify_(d) {
      so it gets the same "wrong" or "expired" answers as anyone who mistypes a code */
   /* each request has its own OTP: the request id comes back with the code */
   const cache = CacheService.getScriptCache(), rid = String(d.rid || "").replace(/[^a-f0-9]/g, "").slice(0, 16);
-  const key = "otp:" + email + ":" + rid, raw = rid.length === 16 ? cache.get(key) : null;
-  if (!raw) return { ok: false, error: "expired" };
+  if (rid.length !== 16) return { ok: false, error: "expired" };
+  const key = "otp:" + email + ":" + rid;
   const done = function () { cache.remove(key); };
   let rec = null;
-  try { rec = JSON.parse(raw); } catch (err) { rec = null; }
-  const self = !!rec && rec.p === "self";
-  if (!rec || typeof rec !== "object" || (!self && !rec.n)) { done(); return { ok: false, error: "expired" }; }
-  const left = Math.floor((rec.x - Date.now()) / 1000);
-  if (left <= 0) { done(); return { ok: false, error: "expired" }; }
-  if (code.length === 6 && digest_(rec.s + code) === rec.h) {
-    done();                                                  // an OTP works once
-    if (approved_().indexOf(email) < 0) return { ok: false, error: "expired" };   // taken off the list after the OTP was sent
-    const who = roster_(email);
-    /* no signature pictures here: they are handed out by cert-log, only for a certificate that is issued */
-    if (self) {
-      const until = Date.now() + ACCESS_HOURS * 3600000;
-      return { ok: true, kind: "sup", email: email, hours: ACCESS_HOURS, token: token_(email, until, "sup", "", ""), name: who.name };
-    }
-    const trainee = cleanName_(rec.n), until = Date.now() + ASSESS_HOURS * 3600000;
-    return { ok: true, kind: "one", email: email, hours: ASSESS_HOURS, token: token_(email, until, "one", rid, trainee), name: who.name, manager: who.manager, trainee: trainee };
+  /* the record is read, the try is counted and the record is written back under the lock, so guesses sent
+     side by side are judged one after another and each one costs a try */
+  const refused = locked_(function () {
+    const raw = cache.get(key);
+    if (!raw) return { ok: false, error: "expired" };
+    try { rec = JSON.parse(raw); } catch (err) { rec = null; }
+    if (!rec || typeof rec !== "object" || (rec.p !== "self" && !rec.n)) { done(); return { ok: false, error: "expired" }; }
+    const left = Math.floor((rec.x - Date.now()) / 1000);
+    if (left <= 0) { done(); return { ok: false, error: "expired" }; }
+    if (code.length === 6 && digest_(rec.s + code) === rec.h) { done(); return null; }   // an OTP works once
+    rec.t = (rec.t || 0) + 1;
+    if (rec.t >= OTP_TRIES) { done(); return { ok: false, error: "too-many" }; }
+    cache.put(key, JSON.stringify(rec), Math.max(1, left));
+    return { ok: false, error: "wrong", left: OTP_TRIES - rec.t };
+  });
+  if (refused) return refused;
+  const self = rec.p === "self";
+  if (approved_().indexOf(email) < 0) return { ok: false, error: "expired" };   // taken off the list after the OTP was sent
+  const who = roster_(email);
+  /* no signature pictures here: they are handed out by cert-log, only for a certificate that is issued */
+  if (self) {
+    const until = Date.now() + ACCESS_HOURS * 3600000;
+    return { ok: true, kind: "sup", email: email, hours: ACCESS_HOURS, token: token_(email, until, "sup", "", ""), name: who.name };
   }
-  rec.t = (rec.t || 0) + 1;
-  if (rec.t >= OTP_TRIES) { done(); return { ok: false, error: "too-many" }; }
-  cache.put(key, JSON.stringify(rec), Math.max(1, left));
-  return { ok: false, error: "wrong", left: OTP_TRIES - rec.t };
+  const trainee = cleanName_(rec.n), until = Date.now() + ASSESS_HOURS * 3600000;
+  return { ok: true, kind: "one", email: email, hours: ASSESS_HOURS, token: token_(email, until, "one", rid, trainee), name: who.name, manager: who.manager, trainee: trainee };
 }
 
 /* the name of the person behind an approved email ID, and of that person's manager, for the Trainer and
@@ -445,7 +586,7 @@ function dashGet_(d) {
   });
   const holders = {};
   groups.forEach(function (g) { holders[g] = Object.keys(seen[g]).length; });
-  return { ok: true, email: email, projects: projects_(), counts: counts, holders: holders, recent: recent_() };
+  return { ok: true, email: email, projects: projects_(), counts: counts, holders: holders, recent: recent_(), version: SCRIPT_VERSION };
 }
 function dashSave_(d) {
   const info = tokenInfo_(d);
@@ -463,18 +604,26 @@ function dashSave_(d) {
     scope: (Array.isArray(d.scope) ? d.scope : String(d.scope || "").split(",")).map(function (x) { return line_(x, 60); }).filter(Boolean).slice(0, 12),
     by: email, at: new Date().toISOString()
   };
+  const cache = CacheService.getScriptCache();
   const lock = LockService.getScriptLock(); lock.waitLock(5000);
   try {
+    /* one supervisor saves only so many rows an hour, counted under the lock. The page shows "busy" as
+       "try again in a minute" */
+    const per = window_(cache, "dashsave:" + email, 3600);
+    if (per.n >= DASH_SAVE_PER_HOUR) return { ok: false, error: "busy" };
     const all = projects_(); all[id] = row;
     try { PropertiesService.getScriptProperties().setProperty("DASH_PROJECTS", JSON.stringify(all)); }
     catch (err) { return { ok: false, error: "too-large" }; }   // the Script Property is full (about 9 KB)
+    windowAdd_(cache, "dashsave:" + email, 3600, per);   // only a save that was stored counts
   } finally { lock.releaseLock(); }
   return { ok: true, id: id, row: row };
 }
 /* one certificate issued: count it under its key, remember who (a fingerprint, not the ID), and list it as recent.
    A one-assessment token records one certificate at or above the pass mark, for the person it names.
    A Quality (QA) certificate needs the supervisor's own sign-in (kind "sup"): a trainee's approval cannot
-   record QA scores. The reply carries the Trainer and Manager signature pictures, so they go out only for a
+   record QA scores. The supervisor's own sign-in records QA certificates only (that is all the page uses it
+   for), and only so many an hour. Each recent entry keeps a short "by", so a wrong entry can be traced to the
+   supervisor it came through. The reply carries the Trainer and Manager signature pictures, so they go out only for a
    certificate that is issued; a QA certificate is signed by hand and gets none. */
 function certLog_(d) {
   const info = tokenInfo_(d);
@@ -486,18 +635,30 @@ function certLog_(d) {
   if (info.kind === "one" && !sameName_(name, info.trainee)) return { ok: false, error: "no-access" };
   const qa = k.indexOf("qa:") === 0;
   if (qa && info.kind !== "sup") return { ok: false, error: "no-access" };   // QA scores need the supervisor's own sign-in
+  if (!qa && info.kind === "sup") return { ok: false, error: "no-access" };  // ...and that sign-in records nothing else: every other certificate needs the approval of the person who passed
   if (info.kind === "one" && pct < CERT_PASS) return { ok: false, error: "low" };
   const cache = CacheService.getScriptCache(), usedKey = "certlogrid:" + info.rid;
   const lock = LockService.getScriptLock(); lock.waitLock(5000);
   try {
     /* checked and marked under the lock, so two calls side by side cannot both pass */
     if (info.kind === "one" && cache.get(usedKey)) return { ok: false, error: "used" };
+    /* one supervisor's own sign-in records only so many an hour. A team member's approval is not counted
+       here: it records one certificate and no more */
+    const per = info.kind === "sup" ? window_(cache, "certlogsup:" + email, 3600) : null;
+    if (per && per.n >= CERT_LOG_SUP_PER_HOUR) return { ok: false, error: "limit" };
     const props = PropertiesService.getScriptProperties();
+    /* a key with no count yet is taken only while there is room: made-up keys cannot fill the storage */
+    if (props.getProperty("CERTS_" + k) === null) {
+      /* QA keys (made by a supervisor's sign-in) and all other keys have a share each: neither can use up the other's */
+      const have = Object.keys(props.getProperties()).filter(function (x) { return x.indexOf("CERTS_") === 0; });
+      const haveQa = have.filter(function (x) { return x.indexOf("CERTS_qa:") === 0; }).length;
+      if (qa ? haveQa >= CERT_KEYS_QA_MAX : have.length - haveQa >= CERT_KEYS_MAX - CERT_KEYS_QA_MAX) return { ok: false, error: "too-large" };
+    }
     const c = certsFor_(k); c.n = (Number(c.n) || 0) + 1; c.people = c.people || {}; c.people[digest_(name ? email + "|" + name.toLowerCase().replace(/\s+/g, " ").trim() : email).slice(0, 16)] = new Date().toISOString().slice(0, 10);
     // past about 250 holders of one key the fingerprints no longer fit: the oldest are dropped, the count is kept
     const fps = Object.keys(c.people).sort(function (a, b) { return String(c.people[a]).localeCompare(String(c.people[b])); });
     while (fps.length > 1 && utf8Bytes_(JSON.stringify(c)) > RECENT_BYTES) delete c.people[fps.shift()];
-    const r = recent_(); r.unshift({ t: new Date().toISOString(), k: k, name: name, pct: pct }); r.length = Math.min(r.length, RECENT_MAX);
+    const r = recent_(); r.unshift({ t: new Date().toISOString(), k: k, name: name, pct: pct, by: email.split("@")[0].slice(0, BY_MAX) }); r.length = Math.min(r.length, RECENT_MAX);
     while (r.length > 1 && utf8Bytes_(JSON.stringify(r)) > RECENT_BYTES) r.pop();   // drop the oldest until it fits
     // the count first, then the recent list; if the recent list is refused the count is put back, so a refused call changes nothing
     const old = props.getProperty("CERTS_" + k);
@@ -506,6 +667,7 @@ function certLog_(d) {
     try { props.setProperty("CERT_RECENT", JSON.stringify(r)); }
     catch (err) { if (old === null) props.deleteProperty("CERTS_" + k); else props.setProperty("CERTS_" + k, old); return { ok: false, error: "too-large" }; }
     if (info.kind === "one") cache.put(usedKey, "1", tokenLeft_(info));
+    if (per) windowAdd_(cache, "certlogsup:" + email, 3600, per);   // only a certificate that was recorded counts
   } finally { lock.releaseLock(); }
   if (qa) return { ok: true, sign: "", managerSign: "" };
   const who = roster_(email);
@@ -520,20 +682,25 @@ function certMail_(d) {
   const email = info.email, ridKey = info.kind === "one" ? "certmailrid:" + info.rid : "";
   if (!CERT_KEY_RE.test(line_(d.k, 60))) return { ok: false, error: "bad-key" };
   if (line_(d.k, 60).indexOf("qa:") === 0 && info.kind !== "sup") return { ok: false, error: "no-access" };   // a QA certificate goes out under the supervisor's own sign-in
+  /* a one-assessment approval mails only the certificate of the person it names, as cert-log does. The name is
+     compared before it is cut, so a long name is never cut into a different one */
+  if (info.kind === "one" && !sameName_(line_(d.name, 400), info.trainee)) return { ok: false, error: "no-access" };
   if (typeof d.pdf !== "string" || !d.pdf || d.pdf.length > CERT_PDF_MAX * 1.4) return { ok: false, error: "bad-file" };
   let bytes;
   try { bytes = Utilities.base64Decode(d.pdf); } catch (err) { return { ok: false, error: "bad-file" }; }
   const u = function (i) { return (bytes[i] + 256) % 256; };
   if (!bytes || bytes.length < 200 || bytes.length > CERT_PDF_MAX || u(0) !== 0x25 || u(1) !== 0x50 || u(2) !== 0x44 || u(3) !== 0x46 || u(4) !== 0x2d) return { ok: false, error: "bad-file" };
 
-  /* certificates never use the last of the day's mail allowance: OTP sign-in needs it */
-  let left = 1000;
-  try { left = MailApp.getRemainingDailyQuota(); } catch (err) {}
-  if (left <= CERT_MAIL_RESERVE) return { ok: false, error: "quota" };
   /* checked and counted together under the lock, before sending, so requests sent side by side cannot all pass */
   const cache = CacheService.getScriptCache();
-  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  let mark = 0;   // the time on this run's "about to be sent" mark
+  const lock = LockService.getScriptLock(); lock.waitLock(LOCK_WAIT_MS);
   try {
+    /* certificates never use the last of the day's mail allowance: OTP sign-in needs it. Mails that were let
+       in but have not gone out yet count as used */
+    let left = 1000;
+    try { left = MailApp.getRemainingDailyQuota(); } catch (err) {}
+    if (left - pending_(cache) <= CERT_MAIL_RESERVE) return { ok: false, error: "quota" };
     /* one approval sends its certificate a few times at most: the automatic email and two resends */
     if (ridKey && (Number(cache.get(ridKey)) || 0) >= ONE_MAILS) return { ok: false, error: "used" };
     const per = window_(cache, "certmail:" + email, 3600);
@@ -543,9 +710,12 @@ function certMail_(d) {
     windowAdd_(cache, "certmail:" + email, 3600, per);
     windowAdd_(cache, "certmailburst", 600, burst);
     if (ridKey) cache.put(ridKey, String((Number(cache.get(ridKey)) || 0) + 1), tokenLeft_(info));
+    mark = pendingAdd_(cache, 1);
   } finally { lock.releaseLock(); }
 
-  const name = line_(d.name, 80), title = line_(d.title, 120);
+  /* the name of a one-assessment approval is the script's own (from the token). The name and the title are
+     mailed as plain text that a mail app cannot turn into a link */
+  const name = mailText_(info.kind === "one" ? info.trainee : line_(d.name, 80)), title = mailText_(line_(d.title, 120)).slice(0, 140).trim();
   const file = (line_(d.file, 90).replace(/\.pdf$/i, "").replace(/[^\p{L}\p{M}\p{N}_ .-]+/gu, " ").replace(/\s+/g, " ").trim() || "Gurukul certificate") + ".pdf";
   try {
     MailApp.sendEmail({
@@ -559,14 +729,16 @@ function certMail_(d) {
     name: "Purview Gurukul"
     });
   } catch (err) {
-    /* the mail did not go: give the two counts back */
-    lock.waitLock(10000);
+    /* the mail did not go: give the counts back */
+    lock.waitLock(LOCK_WAIT_MS);
     try {
+      pendingAdd_(cache, -1, mark);
       windowSub_(cache, "certmail:" + email, 3600); windowSub_(cache, "certmailburst", 600);
       if (ridKey) { const n = (Number(cache.get(ridKey)) || 0) - 1; if (n > 0) cache.put(ridKey, String(n), tokenLeft_(info)); else cache.remove(ridKey); }
     } finally { lock.releaseLock(); }
     return { ok: false, error: "send failed" };
   }
+  try { locked_(function () { pendingAdd_(cache, -1, mark); }, LOCK_AFTER_MS); } catch (err) {}   // the mail has gone; the mark ends by itself if the lock is busy
   return { ok: true, to: email };
 }
 
@@ -574,8 +746,12 @@ function certMail_(d) {
 /* a fixed time window kept in the cache as {n, start}: the count goes back to 0 when the window that
    began with the first hit ends, however many hits came in between */
 function window_(cache, key, seconds) {
+  return windowOf_(cache.get(key), seconds);
+}
+/* the same, from the text that was read from the cache (or nothing) */
+function windowOf_(raw, seconds) {
   let w = null;
-  try { w = JSON.parse(cache.get(key) || "null"); } catch (err) { w = null; }
+  try { w = JSON.parse(raw || "null"); } catch (err) { w = null; }
   if (!w || typeof w !== "object" || !(Date.now() - Number(w.start) < seconds * 1000)) w = { n: 0, start: Date.now() };
   w.n = Number(w.n) || 0;
   return w;
@@ -585,12 +761,51 @@ function windowAdd_(cache, key, seconds, w) {
   const left = Math.ceil((Number(w.start) + seconds * 1000 - Date.now()) / 1000);
   cache.put(key, JSON.stringify(w), Math.max(1, left));
 }
+/* runs fn while holding the script lock and gives back what fn gives back. Only short cache reads and
+   writes go in here: never a mail and never a wait. If the lock cannot be had in time (10 seconds unless
+   `ms` says less) this throws, and the request is answered "send failed", which the page shows as "try again" */
+function locked_(fn, ms) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(ms || LOCK_WAIT_MS);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+/* how many of the day's emails have been let in but have not gone out yet (requests running at this
+   moment). They count as used, so requests side by side cannot spend a share kept for something else.
+   Kept in the cache as a list of times, one for each such mail. Every mark ends PENDING_SECONDS after it
+   was made, whatever else happens: a mark that was never taken back (the script stopped half way) cannot
+   stay for longer, however busy the script is. Read and changed only under the lock */
+function pendingList_(raw) {
+  let a = null;
+  try { a = JSON.parse(raw || "[]"); } catch (err) { a = null; }
+  if (!Array.isArray(a)) return [];
+  const from = Date.now() - PENDING_SECONDS * 1000;
+  return a.filter(function (t) { return typeof t === "number" && t > from; });
+}
+function pending_(cache) {
+  return pendingList_(cache.get("mailpending")).length;
+}
+/* n above 0: marks n mails as let in, and gives back the time written on the marks. n below 0: takes
+   that many marks back; `at` is the time that was given back when they were made, so a run takes back its
+   own marks and never those of another run */
+function pendingAdd_(cache, n, at) {
+  const a = pendingList_(cache.get("mailpending")), now = Date.now();
+  if (n > 0) { for (let i = 0; i < n; i++) a.push(now); }
+  else for (let i = 0; i < -n; i++) { const k = a.indexOf(at); if (k < 0) break; a.splice(k, 1); }
+  if (a.length) cache.put("mailpending", JSON.stringify(a), PENDING_SECONDS); else cache.remove("mailpending");
+  return now;
+}
 /* a person's name as it goes in the supervisor's email and on the certificate: letters (any script), digits,
    spaces and . ' - only, at most 80 characters */
 function cleanName_(s) {
   const t = line_(s, 200).normalize("NFC").replace(/[^\p{L}\p{M}\p{N}\u200c\u200d .'\u2019-]+/gu, " ").replace(/\s+/g, " ")
     .replace(/ ?[\u200c\u200d]+ ?/g, function (m) { return /^ | $/.test(m) ? " " : m; }).replace(/^[\u200c\u200d]+|[\u200c\u200d]+$/g, "").replace(/\s+/g, " ").trim();
   return Array.from(t).slice(0, 80).join("").trim();   // cut by whole characters, never half of one
+}
+/* text from a request as it is shown in an email: still readable, but nothing a mail app turns into a link.
+   "://" and "@" become a space, and every dot gets a space after it: "www.example.com" reads
+   "www. example. com", "R.Kumar" reads "R. Kumar", and "Dr. A. Rao" stays as it is */
+function mailText_(s) {
+  return String(s == null ? "" : s).replace(/:\/+/g, ": ").replace(/@/g, " ").replace(/\.(?=[^\s.])/g, ". ").replace(/\s+/g, " ").trim();
 }
 /* text made safe inside an HTML email */
 function html_(s) {
@@ -604,10 +819,11 @@ function windowSub_(cache, key, seconds) {
   if (w.n < 1) { cache.remove(key); return; }
   cache.put(key, JSON.stringify(w), Math.max(1, Math.ceil((Number(w.start) + seconds * 1000 - Date.now()) / 1000)));
 }
-/* one line of plain text: no line breaks or control characters (C0, DEL, C1 such as U+0085, and the
-   Unicode line and paragraph separators), trimmed and capped */
+/* one line of plain text: no line breaks or control characters (C0, DEL, C1 such as U+0085, the Unicode
+   line and paragraph separators, and the marks that change the reading direction of text, such as U+202E,
+   which can make a mail subject read differently from what was sent), trimmed and capped */
 function line_(s, max) {
-  return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
 /* the size of a text in UTF-8 bytes, as a Script Property counts it (JSON.stringify output has no lone surrogates) */
 function utf8Bytes_(s) {

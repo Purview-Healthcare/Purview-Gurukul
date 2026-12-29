@@ -2053,7 +2053,9 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   {
     const a = await C.openCert();
     const p = a.page;
-    await p.evaluate(() => { const x = certAccess(); x.token = dashToken(); localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLog("bra:ar", "Live Person", 95); certLog("bra:sup", "Live Person", 90); certLog("bra:posting", "Live Person", 92); certLog("bra:postsup", "Live Person", 91); certLog("bra:submission", "Live Person", 93); certLog("bra:subsup", "Live Person", 94); certLog("bra:ev", "Live Person", 96); certLog("bra:evsup", "Live Person", 97); });
+    /* each certificate under a one-assessment approval of its own (an approval records one certificate) */
+    const ones = Array.from({ length: 8 }, () => a.g.oneToken(C.EMAIL, "Live Person"));
+    await p.evaluate(tk => { [["bra:ar", 95], ["bra:sup", 90], ["bra:posting", 92], ["bra:postsup", 91], ["bra:submission", 93], ["bra:subsup", 94], ["bra:ev", 96], ["bra:evsup", 97]].forEach((c, i) => certLog(c[0], "Live Person", c[1], "", tk[i])); }, ones);
     await p.waitForTimeout(600);
     await p.evaluate(() => { DASH.loaded = false; showPanel("dashPanel"); }); await p.waitForTimeout(500);
     const d = await p.evaluate(() => ({ tile: [...document.querySelectorAll("#dashStats .dstat")].map(e => [e.querySelector(".dl").textContent, e.querySelector("b").textContent, e.querySelector("em").textContent]).find(x => x[0] === "Brahmastra"),

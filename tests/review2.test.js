@@ -51,7 +51,7 @@ const A = "asha@example.com", B = "bala@example.com";
     const g = load(); g.setList(A + ", " + B); const tok = g.loginSelf(A).token;
     const people = {}; for (let i = 0; i < 300; i++) people["f" + String(i).padStart(15, "0")] = "2026-0" + (1 + i % 9) + "-1" + (i % 10);
     g.props.set("CERTS_rcm", JSON.stringify({ n: 300, people }));
-    const rs = []; for (let i = 0; i < 3; i++) rs.push(g.post({ action: "cert-log", token: tok, k: "rcm", name: "Asha " + i, pct: 90 }));
+    const rs = []; for (let i = 0; i < 3; i++) rs.push(g.post({ action: "cert-log", token: g.oneToken(A, "Asha " + i), k: "rcm", name: "Asha " + i, pct: 90 }));
     const c = JSON.parse(g.props.get("CERTS_rcm")), rec = JSON.parse(g.props.get("CERT_RECENT") || "[]");
     t.check(rs.every(x => x.ok === true), "with 300 holders already stored, three more rcm certificates are all logged", rs);
     t.check(c.n === 303 && rec.length === 3, "the count goes to 303 and the recent list has 3 entries", { n: c.n, recent: rec.length });
@@ -60,14 +60,14 @@ const A = "asha@example.com", B = "bala@example.com";
     t.check(gone.length > 0 && gone.every(f => kept.every(k => people[f] <= people[k])), "the holders dropped are the ones with the oldest dates", { dropped: gone.length, kept: kept.length });
     /* a refused write changes nothing */
     const g2 = load(); g2.setList(A); const tok2 = g2.loginSelf(A).token;
-    g2.post({ action: "cert-log", token: tok2, k: "denials", name: "Asha", pct: 80 });
+    g2.post({ action: "cert-log", token: g2.oneToken(A, "Asha"), k: "denials", name: "Asha", pct: 80 });
     const before = [g2.props.get("CERTS_denials"), g2.props.get("CERT_RECENT")];
     const orig = g2.run("PropertiesService").getScriptProperties;
     g2.run("PropertiesService").getScriptProperties = function () { const p = orig(); return Object.assign({}, p, { setProperty(k, v) { if (k === "CERT_RECENT") throw new Error("Exception: Property value too large: " + k); return p.setProperty(k, v); } }); };
-    const bad = g2.post({ action: "cert-log", token: tok2, k: "denials", name: "Asha", pct: 80 });
+    const bad = g2.post({ action: "cert-log", token: g2.oneToken(A, "Asha"), k: "denials", name: "Asha", pct: 80 });
     t.check(bad.ok === false && g2.props.get("CERTS_denials") === before[0] && g2.props.get("CERT_RECENT") === before[1], "a cert-log whose recent-list write is refused leaves the count and the recent list unchanged", { bad, n: JSON.parse(g2.props.get("CERTS_denials")).n });
     g2.run("PropertiesService").getScriptProperties = function () { const p = orig(); return Object.assign({}, p, { setProperty(k, v) { if (k === "CERTS_final") throw new Error("Exception: Property value too large: " + k); return p.setProperty(k, v); } }); };
-    const bad2 = g2.post({ action: "cert-log", token: tok2, k: "final", name: "Asha", pct: 80 });
+    const bad2 = g2.post({ action: "cert-log", token: g2.oneToken(A, "Asha"), k: "final", name: "Asha", pct: 80 });
     t.check(bad2.ok === false && g2.props.get("CERT_RECENT") === before[1] && g2.props.get("CERTS_final") === undefined, "a cert-log whose count write is refused adds nothing to the recent list", bad2);
   }
 
