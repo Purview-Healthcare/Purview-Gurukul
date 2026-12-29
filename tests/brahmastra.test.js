@@ -551,7 +551,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && r242.up.date === "2026-12-27" && r242.up.by === "Gurukul" && !/—/.test(r242.up.title + r242.up.summary)
     && changed242.every(id => r242.up.lessons.includes(id) && updIn(r242.S[id], "2026-12-27", r242.ver))
     && Object.keys(r242.upd).filter(id => r242.upd[id] === "2026-12-27").every(id => changed242.includes(id))
-    && ["bra-client-setup", "bra-post-queue", "bra-ps-setup", "bra-sub-queue", "bra-ss-setup"].every(id => r242.upd[id] === "2026-12-26" || (["bra-post-queue", "bra-sub-queue"].includes(id) && r242.upd[id] === "2026-12-28")),
+    && ["bra-client-setup", "bra-post-queue", "bra-ps-setup", "bra-sub-queue", "bra-ss-setup"].every(id => r242.upd[id] === "2026-12-26" || (["bra-post-queue", "bra-sub-queue"].includes(id) && r242.upd[id] >= "2026-12-28")),
     "the module follows Brahmastra 2.242.0 (page 2.282.0), dated 27 December 2026, with one Gurukul update naming every changed topic; unchanged topics keep their date", r242.ver);
   t.check(/Ask a doubt \(2\.237\.0, page 2\.274\.0\)/.test(L242["bra-screens"]) && /right after To do/.test(L242["bra-screens"]) && /\*\*Never a manager or above\*\*, even one you report to/.test(L242["bra-screens"])
     && /up to 10 claims/.test(L242["bra-screens"]) && /\*\*Got it\*\*/.test(L242["bra-screens"]) && /\*\*Ask again\*\* \(it goes back to the person you first asked, not to a manager who answered\)/.test(L242["bra-screens"]) && /not the admin\. There are no emails/.test(L242["bra-screens"])
@@ -707,8 +707,8 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   });
   const LP = rP244.L, KP = rP244.K, okP = k => k.qs.length && k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && q.ex), hasP = (k, re) => k.qs.some(q => re.test(q.correct));
   const num = t => Number(String(t).replace(/[$,]/g, ""));
-  t.check(["bra-post-queue", "bra-post-complete", "bra-post-ledger", "bra-post-board", "bra-post-perf"].every(id => rP244.upd[id] === "2026-12-28" && rP244.up.lessons.includes(id)) && /Posting users:/.test(rP244.up.summary) && !/—/.test(rP244.up.summary) && rP244.n >= 100,
-    "Posting user: the five changed lessons are dated 28 December 2026 and named in the one Gurukul update of that day; the track keeps 100 or more questions", rP244.n);
+  t.check(["bra-post-queue", "bra-post-complete", "bra-post-ledger", "bra-post-board", "bra-post-perf"].every(id => (rP244.upd[id] === "2026-12-28" || (["bra-post-queue", "bra-post-complete"].includes(id) && rP244.upd[id] === "2026-12-29")) && rP244.up.lessons.includes(id)) && /Posting users:/.test(rP244.up.summary) && !/—/.test(rP244.up.summary) && rP244.n >= 100,
+    "Posting user: the five changed lessons are dated 28 December 2026 (the desk list and Completed changed again on 29 December) and named in the one Gurukul update of that day; the track keeps 100 or more questions", rP244.n);
   t.check(/only problems are the sums .{0,140}goes to Supervisor review \('Supervisor review: amounts do not add up'\), not Kept open/.test(LP["bra-post-ledger"]) && /Supervisor review/.test(KP["POSTING-LED-35"].canDo)
     && hasP(KP["POSTING-LED-35"], /sums are its only problem, so it waits for the supervisor/) && !/Patient resp \$20\.00[^"]*It says Kept open/.test(rP244.allText) && okP(KP["POSTING-LED-35"]),
     "Posting user: a Posted - closed row whose only problems are the sums goes to Supervisor review, not Kept open (worker.js LEDGER_CALC, ledgerJudge)");
@@ -1021,6 +1021,45 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     "AR supervisor: after a sign-out the cloud folder asks for the file sign-in again, taught on upload and asked (page 2.293.0)");
   t.check(!/onedrive/i.test(Object.values(L248).join(" ") + JSON.stringify(K248)) && !/—/.test(changed248.map(id => L248[id]).join(" ") + JSON.stringify(K248)),
     "the changed AR and AR supervisor text has no em dash and never names the file product");
+  /* 2.247.0 (page 2.293.0), Posting user and Posting supervisor: downloads and removed claim files are lines in the Audit trail,
+     a wrong proof file can be removed within 24 hours, Sign out ends the file sign-in. One test per changed fact. */
+  const rPo248 = await page.evaluate(() => {
+    const comp = id => BRAHMASTRA_COMPETENCIES.find(c => c.id === id) || {}, K = {};
+    ["POSTING-FIL-74", "POSTING-CMP-21", "POSTSUP-FIL-56", "POSTSUP-FIL-57"].forEach(id => {
+      K[id] = { track: comp(id).track, l: comp(id).l || [], canDo: comp(id).canDo || "", qs: BRAHMASTRA_QUIZ.filter(q => q.comp === id && !q.scen).map(q => ({ q: q.q, correct: q.correct, wrongs: q.wrongs, whyNot: q.whyNot || [], ex: q.ex || "", l: q.l, s: q.s })) }; });
+    const txt = c => BRAHMASTRA_QUIZ.filter(q => q.c === c && !q.scen).map(q => [q.q, q.correct, q.ex].concat(q.wrongs, q.whyNot || []).join(" ")).join(" ") + " " + BRAHMASTRA_COMPETENCIES.filter(k => k.track === c).map(k => k.canDo).join(" ");
+    const steps = c => { const n = {}; BRAHMASTRA_QUIZ.filter(q => q.c === c && !q.scen).forEach(q => { n[q.s] = (n[q.s] || 0) + 1; }); return BRAHMASTRA_STEPS[c].map(s => n[s] || 0); };
+    return { K, text: txt("posting") + " " + txt("postsup"), steps: { posting: steps("posting"), postsup: steps("postsup") } };
+  });
+  const KPo = rPo248.K, fullPo = k => k.qs.length >= 2 && k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && !!q.ex), posting248 = ["bra-post-queue", "bra-post-complete", "bra-ps-day", "bra-ps-team"];
+  t.check(posting248.every(id => r248.upd[id] === "2026-12-29" && r248.up.lessons.includes(id) && verLine(r248.ver, r248.S[id])) && /Posting: posters and posting leads/.test(r248.up.summary)
+    && ["bra-post-access", "bra-post-ledger", "bra-post-board", "bra-post-perf", "bra-ps-reports", "bra-ps-ledger"].every(id => r248.upd[id] < "2026-12-29"),
+    "Posting user and Posting supervisor: the four lessons changed for 2.247.0 are dated 29 December 2026 and named in that day's Gurukul update; the others keep their date", posting248.map(id => r248.upd[id]));
+  t.check(/\*\*Downloads are kept \(2\.247\.0\)\.\*\* Every CSV or Excel file you download is a line in the Audit trail: who, when, the file's name, how many rows and which client/.test(L248["bra-post-queue"]) && /never keeps what is in the file/.test(L248["bra-post-queue"]) && /does not block or slow the download/.test(L248["bra-post-queue"]) && /Print \/ PDF is not kept/.test(L248["bra-post-queue"]) && /Only the admin and the Vice President can read the Audit trail/.test(L248["bra-post-queue"])
+    && KPo["POSTING-FIL-74"].track === "posting" && KPo["POSTING-FIL-74"].l.join() === "bra-post-queue" && fullPo(KPo["POSTING-FIL-74"]) && KPo["POSTING-FIL-74"].qs.every(q => q.l === "bra-post-queue" && q.s === "Desk queue")
+    && KPo["POSTING-FIL-74"].qs.some(q => /^A line in the Audit trail: your name, the time, the file's name, how many rows and the client\. Not what is in the file/.test(q.correct) && q.whyNot.some(w => /blocks nobody/.test(w)))
+    && KPo["POSTING-FIL-74"].qs.some(q => /^The admin or the Vice President, in the Audit trail with the filter Downloads/.test(q.correct)),
+    "Posting user: every CSV or Excel download is a line in the Audit trail (who, when, name, rows, client; never what is in the file; nothing is blocked; Print / PDF not kept) read only by the admin and the Vice President, taught on the desk list and asked twice (2.247.0)", KPo["POSTING-FIL-74"].qs.length);
+  t.check(/Attached the wrong file\? Press Remove next to it\. You can remove it within 24 hours \(after that a team lead can\), but not once Posting has closed the claim/.test(L248["bra-post-complete"]) && /the removal is a line in the Audit trail: who, when and which claim, never the file's name/.test(L248["bra-post-complete"])
+    && /removed within 24 hours and that the removal is kept in the Audit trail/.test(KPo["POSTING-CMP-21"].canDo) && KPo["POSTING-CMP-21"].qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && !!q.ex)
+    && KPo["POSTING-CMP-21"].qs.some(q => /^Press Remove next to the file and attach the right one\. The Audit trail keeps who removed a file, when and the claim number, not the file's name/.test(q.correct) && q.whyNot.some(w => /Removed a claim file is a line in the Audit trail since 2\.247\.0/.test(w)))
+    && KPo["POSTING-CMP-21"].qs.some(q => /^Ask your team lead to remove it: you can remove your own file only within 24 hours/.test(q.correct)),
+    "Posting user: a wrong proof file can be removed by the person who attached it within 24 hours (then by a team lead, never once Posting closed the claim), and the removal is a line in the Audit trail without the file's name (2.247.0)", KPo["POSTING-CMP-21"].qs.length);
+  t.check(/\*\*Downloads are kept \(2\.247\.0\)\.\*\* Every CSV or Excel file you or your posters download is a line in the Audit trail: Downloaded a desk file \(the desk list: name, rows, client, and part X of Y for a big list\), Downloaded a production file \(from Files\) or Downloaded a file/.test(L248["bra-ps-day"]) && /never what is in the file/.test(L248["bra-ps-day"]) && /You cannot open the Audit trail: only the admin and the Vice President can, with the filter Downloads/.test(L248["bra-ps-day"])
+    && !/Opened a production file/.test(L248["bra-ps-day"] + rPo248.text)
+    && KPo["POSTSUP-FIL-56"].track === "postsup" && KPo["POSTSUP-FIL-56"].l.join() === "bra-ps-day" && fullPo(KPo["POSTSUP-FIL-56"]) && KPo["POSTSUP-FIL-56"].qs.every(q => q.l === "bra-ps-day" && q.s === "Morning desk check")
+    && KPo["POSTSUP-FIL-56"].qs.some(q => /^Ask the admin or the Vice President to open Manage › Audit trail with the filter Downloads/.test(q.correct) && q.whyNot.some(w => /for admins and the Vice President only/.test(w))),
+    "Posting supervisor: desk file, production file and every other CSV or Excel download are lines in the Audit trail (Downloaded a desk file, Downloaded a production file, Downloaded a file); a posting lead cannot open it and asks the admin or the Vice President (filter Downloads) (2.247.0)", KPo["POSTSUP-FIL-56"].qs.length);
+  t.check(/\*\*The file sign-in ends with yours \(page 2\.293\.0\)\.\*\*/.test(L248["bra-ps-team"]) && /forgotten in that browser when you press Sign out, when Brahmastra signs you out after 30 minutes without use, or when the server ends your session/.test(L248["bra-ps-team"]) && /Closing the tab without Sign out does not forget it, so on a shared computer always press Sign out/.test(L248["bra-ps-team"])
+    && KPo["POSTSUP-FIL-57"].track === "postsup" && KPo["POSTSUP-FIL-57"].l.join() === "bra-ps-team" && fullPo(KPo["POSTSUP-FIL-57"]) && KPo["POSTSUP-FIL-57"].qs.every(q => q.l === "bra-ps-team" && q.s === "Team and client setup")
+    && KPo["POSTSUP-FIL-57"].qs.some(q => /^Press Sign out: it also ends the file sign-in in that browser/.test(q.correct) && q.whyNot.some(w => /Closing the tab without Sign out does not forget the file sign-in/.test(w))),
+    "Posting supervisor: Sign out, the 30-minute sign-out and a session the server ended forget the file sign-in in that browser; closing the tab does not, so a lead presses Sign out on a shared computer (page 2.293.0)", KPo["POSTSUP-FIL-57"].qs.length);
+  t.check(/\*\*Files removed from a claim \(2\.247\.0\)\.\*\*/.test(L248["bra-ps-team"]) && /Removed a claim file, with who, when and Claim and its number, never the file's name/.test(L248["bra-ps-team"]) && /with the filter Claim files removed/.test(L248["bra-ps-team"])
+    && KPo["POSTSUP-FIL-57"].qs.some(q => /Audit trail with the filter Claim files removed: the line says who, when and the claim number/.test(q.correct) && q.whyNot.some(w => /never keeps a file's name/.test(w))),
+    "Posting supervisor: a file removed from a claim is a line in the Audit trail (Removed a claim file, the claim number, never the file's name), read by the admin and the Vice President with the filter Claim files removed (2.247.0)");
+  t.check(!/onedrive/i.test(posting248.map(id => L248[id]).join(" ") + rPo248.text) && !/—/.test(posting248.map(id => L248[id]).join(" ") + rPo248.text)
+    && rPo248.steps.posting.every(n => n >= 2) && rPo248.steps.postsup.every(n => n >= 2),
+    "the Posting user and Posting supervisor text has no em dash and never names the file product, and every step of both certificates still has 2 or more questions", rPo248.steps);
   /* ── 1a. skills: passing the AR user certificate means using Brahmastra in full. Every skill in
      BRAHMASTRA_COMPETENCIES is taught (its lessons exist in its track) and asked; a must-know skill has 2+ questions ── */
   const cp = await page.evaluate(() => {

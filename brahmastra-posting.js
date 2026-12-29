@@ -56,7 +56,8 @@ const L={a:"bra-post-access",q:"bra-post-queue",h:"bra-post-handoff",c:"bra-post
 [18,3,1,"c","Use No action needed only with Claim already posted and the confirm tick."],
 [19,3,1,"c","Post a credit / overpayment with the tick and a comment."],
 [20,3,1,"c","Know the refusals: a negative amount, a balance changed after the form opened, the same check twice."],
-[21,3,0,"c","Attach proof and insert a posting note template."],
+[21,3,0,"c","Attach proof, insert a posting note template, and know a wrong file can be removed within 24 hours and that the removal is kept in the Audit trail."],
+[74,15,0,"q","Know every CSV or Excel download is a line in the Audit trail (name, rows, client; never what is in the file) that only the admin and the Vice President read."],
 [22,3,0,"cq","Know that posting Completed is claim by claim; other choices work in bulk."],
 [23,4,1,"m","Use In process, Pending and Other, knowing the TAT keeps running."],
 [24,5,1,"m","Send a claim to Need assistance from AR with the right reason and a clear comment."],
@@ -137,8 +138,8 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
   ],
   remember:"Your bar: Payment posting, My performance, My tasks, My work, My quality, My clients, Files, To do (the bell: tasks, reminders, notifications; Delete with Undo on your own tasks), Ask a doubt (your team lead, never a manager) (Workflow is the side tab above Feedback; My note, under it, is your own sticky note that saves by itself). No SAAG, no Needs attention, no Escalation tracker, no ledger decisions, no audit, no hold. Person and backups 1 and 2: whole queue, assign, close. Amounts tick: person and backup 1.",
   source:S("app/app.jsx (navFor), worker.js (DESK_NOT, can_hold, ledgerSupervisorOk) and docs/rules/01, 02 (To do, Ask a doubt), 04, 05, 06, 07 (My note) and 10")},
- {id:"bra-post-queue",title:"The desk list: cards, TAT, filters and holds",upd:D9,
-  keywords:["desk list","open card","past tat","on hold","done 30 days","within tat","waiting on client","tat tag","under 4 hours left","assigned to me","assistance from ar","desk filters","sent to the desk","download csv desk","bulk choices","assign all to","can't close yet","08:30 reminder","client box","hide claims waiting on the client"],
+ {id:"bra-post-queue",title:"The desk list: cards, TAT, filters and holds",upd:D,
+  keywords:["desk list","open card","past tat","on hold","done 30 days","within tat","waiting on client","tat tag","under 4 hours left","assigned to me","assistance from ar","desk filters","sent to the desk","download csv desk","downloads are kept","audit trail","bulk choices","assign all to","can't close yet","08:30 reminder","client box","hide claims waiting on the client"],
   line:"Payment posting › Desk (the desk list; the other board is Ledger) shows the claims AR sent you. Each has the client's Posting TAT in working hours (24 to start; Saturday, Sunday and Shastra holidays not counted). Work Past TAT first, then the ones marked 'under 4 hours left'.",
   body:[
    "**Cards.** Open, Past TAT (at the top of Open, in red), On hold, Done · 30 days, Within TAT % and Waiting on client (the TAT clock still runs). Click a card to filter the list; 'Show only these' shows only the Past TAT claims.",
@@ -148,12 +149,13 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
    "**Filters.** Sent to the desk (All time, Today, This week, This month, Custom: the day AR saved the entry), Payer, Provider, Patient, Claim # / account, Assigned to; More filters: Location, AR status, AR action, Sent by, Balance from / to. The counts follow the filters. 500 rows a page, with Prev and Next.",
    "**A narrow window (page 2.269.0).** On a narrow window, each row's buttons stay in view at the right edge of the list while the other columns scroll.",
    "**Download CSV.** The claims the list shows, in the Payment posting production file's columns, then Desk status, Sent by (AR), Sent at (IST), TAT, TAT due, Within TAT, AR SAAG and AR note.",
+   "**Downloads are kept (2.247.0).** Every CSV or Excel file you download is a line in the Audit trail: who, when, the file's name, how many rows and which client. It never keeps what is in the file. It does not block or slow the download. Print / PDF is not kept. Only the admin and the Vice President can read the Audit trail. So download only what your work needs.",
    "**Bulk.** Tick claims for In process, Pending, Need assistance from AR, client or EV, and Other; each claim is saved on its own. Completed is not offered in bulk on posting: each claim has its own amounts.",
    "**Assign.** The client's Payment posting person and backups open a hand-off and pick a person of the desk who works that client (only those are offered), or tick rows and use Assign all to. If two people assign at once, the second is told who was just given it.",
    "**Past TAT and holds.** The Payment posting reminder email goes out at 08:30 IST, Monday to Friday, and the bell and the red bar point to the tab. Can't close yet (why and an expected date, up to 30 days) is only for a team lead or supervisor with edit access to the client. A poster finishes the claim, picks a desk choice, or asks the supervisor to hold it."
   ],
-  remember:"Past TAT first (red, top of Open), then 'under 4 hours left'. Waiting on client still runs the TAT. Filters change the counts. Completed is one claim at a time. Only a supervisor holds a claim. On a narrow window the row's buttons stay in view.",
-  source:S("docs/rules/04-desks-posting-submission-rejections.md, docs/handoff.md (2.233.0) and app/app.jsx (HandoffsView, TatTag) with index.html (.desk-t); Hide claims waiting on the client (docs/rules/04)")}
+  remember:"Past TAT first (red, top of Open), then 'under 4 hours left'. Waiting on client still runs the TAT. Filters change the counts. Completed is one claim at a time. Only a supervisor holds a claim. On a narrow window the row's buttons stay in view. Every CSV or Excel download is a line in the Audit trail (name, rows, client), never what is in the file.",
+  source:S("docs/rules/04-desks-posting-submission-rejections.md, docs/handoff.md (2.233.0) and app/app.jsx (HandoffsView, TatTag) with index.html (.desk-t); Hide claims waiting on the client (docs/rules/04); downloads in the Audit trail (docs/rules/06, Downloads and removed files; worker.js export.log)")}
 ]},
 {id:"bra-post-b",short:"Brahmastra Posting hand-offs",title:"Posting a hand-off",blurb:"With EOB and Without EOB hand-offs, the Completed form, the amounts check, a balance left, a credit, and what to do when you cannot post yet.",lessons:[
  {id:"bra-post-handoff",title:"Hand-offs from AR: With EOB and Without EOB",upd:D3,
@@ -167,7 +169,7 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
   ],
   remember:"Need to Post / Posting Correction = your desk. With EOB: post from the file. Without EOB: the amounts are filled in; check every one. No notes or no EOB: back to AR within the hour.",
   source:S("docs/rules/04 and 09-biller-day-claim-reports.md (Claim Paid With / Without EOB), app/app.jsx")},
- {id:"bra-post-complete",title:"Completed: the form, the amounts check and the outcome",upd:D9,
+ {id:"bra-post-complete",title:"Completed: the form, the amounts check and the outcome",upd:D,
   keywords:["completed form","posted date","check eft number","payment type","allowed paid","patient responsibility","amounts check","send to supervisor review","supervisor review amounts","balance after posting","balance left reason","next action","no action needed","claim already posted","credit overpayment","post it again","negative payment","attach proof","insert a template","i checked the amounts","mark completed grey","patient part stays on the balance"],
   line:"Post the payment from the EOB or ERA, then press Completed. Posted date (not in the future) and Check / EFT number are needed. Allowed must equal Paid + Patient responsibility, to the cent.",
   body:[
@@ -180,10 +182,10 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
    "**No action needed.** Only with the reason Claim already posted and the tick 'I confirm it was already posted' (the check number given is the earlier one). Then the claim closes as posted.",
    "**Credit / overpayment.** Paid more than the balance is refused unless you tick 'This is a credit / overpayment' and write a comment. It goes to the AR team lead for review.",
    "**Refused.** A negative payment or write-off (reversals are done in the practice system). A balance someone changed after the form opened (open it again). The same claim with the same Check / EFT number, until you tick 'Post it again (this is a second payment)'.",
-   "**Proof and templates.** Attach proof (up to 10 files): a screenshot of the posted payment or the EOB page, for posting QA and the biller. Insert a template adds your posting team lead's text to the comment."
+   "**Proof and templates.** Attach proof (up to 10 files): a screenshot of the posted payment or the EOB page, for posting QA and the biller. Insert a template adds your posting team lead's text to the comment. Attached the wrong file? Press Remove next to it. You can remove it within 24 hours (after that a team lead can), but not once Posting has closed the claim. Since 2.247.0 the removal is a line in the Audit trail: who, when and which claim, never the file's name."
   ],
-  remember:"Posted date + check number (else the button stays grey). Allowed = Paid + PR (no adjustment). Balance after posting = balance - Paid - Adjustment - Write-off: the patient part stays. Off = Send to supervisor review with why. $0 = closed as Payment posted. Balance left = Reason + Next action, to the AR team lead. No action needed = Claim already posted + tick. Over the balance = credit tick. Negative = refused. Same check = Post it again.",
-  source:S("docs/rules/04 (Posting a balance left) and 07 (Payment posting file, amounts), worker.js (postingBalanceRule, handoffs.close), app/app.jsx (HandoffCloseModal, postRuleUI)")},
+  remember:"Posted date + check number (else the button stays grey). Allowed = Paid + PR (no adjustment). Balance after posting = balance - Paid - Adjustment - Write-off: the patient part stays. Off = Send to supervisor review with why. $0 = closed as Payment posted. Balance left = Reason + Next action, to the AR team lead. No action needed = Claim already posted + tick. Over the balance = credit tick. Negative = refused. Same check = Post it again. Wrong file attached = Remove within 24 hours; the removal is kept in the Audit trail.",
+  source:S("docs/rules/04 (Posting a balance left), 06 (Downloads and removed files) and 07 (Payment posting file, amounts), worker.js (postingBalanceRule, handoffs.close, attachments.delete), app/app.jsx (HandoffCloseModal, postRuleUI)")},
  {id:"bra-post-choices",title:"When you cannot post yet: More ▾",upd:D3,
   keywords:["in process","pending","other","need assistance from ar","need assistance from client","need assistance from ev","with ev","ev answered","client answered","chase the client","wrong department","no eob era attached","wrong eob","third return","given to ar hidden","posted closed","reopened"],
   line:"More ▾ has In process, Pending, Need assistance from AR, Need assistance from client, Need assistance from EV and Other. Every choice but Completed keeps the TAT running.",
@@ -850,5 +852,26 @@ addP("Brahmastra Posting desk","bra-post-access",[
   "It is kept: My note saves by itself, and it is there when you open the tab again, on any computer",["It is lost: My note needs Save","It is kept only on this computer","Your team lead gets a copy"],
   ["There is no Save button: it saves a moment after you stop typing and when you close it.","It is kept with your account, the same on any computer.","Only you can see your note."],
   "My note is the tab under Feedback on the right edge (page 2.271.0). The bottom line says Saving, Saved, or Not saved yet, trying again."]
+]);
+/* Brahmastra 2.247.0 (page 2.293.0): downloads and removed claim files are lines in the Audit trail */
+addP("Brahmastra Posting desk","bra-post-queue",[
+ [1,74,"You press Download CSV on the desk list for client B to check 40 hand-offs. What does Brahmastra keep about it?",
+  "A line in the Audit trail: your name, the time, the file's name, how many rows and the client. Not what is in the file",["Nothing: a CSV is only a copy","A full copy of the file for your team lead","Nothing yet: it waits for your team lead to allow the download first"],
+  ["Since 2.247.0 every CSV or Excel download is a line in the Audit trail.","It never keeps what is in the file, and a team lead cannot open the Audit trail.","It blocks nobody: the download works as before."],
+  "The line says Downloaded a desk file, with the name, the rows and the client. Only the admin and the Vice President can read the Audit trail."],
+ [1,74,"Your team lead asks if you downloaded client B's desk list last Tuesday. You do not remember. Who can check, and where?",
+  "The admin or the Vice President, in the Audit trail with the filter Downloads: it shows who, when, the file's name, the rows and the client",["You, in My work","Your team lead, in line History on the Ledger board","Nobody: downloads are not kept"],
+  ["My work lists the claims you worked, not the files you downloaded.","Line History shows what happened to a ledger line, not downloads.","Every CSV or Excel download is kept since 2.247.0."],
+  "The Audit trail is only for the admin and the Vice President. Tell your team lead to ask one of them."]
+]);
+addP("Brahmastra Posting hand-offs","bra-post-complete",[
+ [2,21,"You attached a screenshot of the wrong patient as proof 10 minutes ago. The claim is still open on your desk. What do you do, and what is kept?",
+  "Press Remove next to the file and attach the right one. The Audit trail keeps who removed a file, when and the claim number, not the file's name",["Leave it and add a comment: files can never be removed","Remove it: nothing is kept about a removed file","Ask the admin: only the admin can remove a file"],
+  ["The person who attached a file can remove it within 24 hours.","Removed a claim file is a line in the Audit trail since 2.247.0.","You can, within 24 hours; after that a team lead can."],
+  "A wrong patient's file must not stay on the claim. The file's name is never kept, because a name can hold a patient's name."],
+ [2,21,"Two days ago you attached the wrong EOB page as proof on a hand-off that is still open. Today you see no Remove next to it. What do you do?",
+  "Ask your team lead to remove it: you can remove your own file only within 24 hours. Then attach the right page",["Attach the right page and leave the wrong one: nobody can remove it now","Sign out and in again: Remove comes back","Ask the biller who sent the claim to remove it"],
+  ["A team lead can still remove it, as long as Posting has not closed the claim.","The 24 hours are counted from when you attached it; a new sign-in does not change that.","The biller did not attach it, so the biller cannot remove it; a team lead can."],
+  "Only the person who attached it (within 24 hours) or a team lead can remove a file. Once Posting has closed the claim, its files stay."]
 ]);
 })();
