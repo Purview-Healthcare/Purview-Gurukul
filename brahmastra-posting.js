@@ -1,15 +1,10 @@
-/* Purview Gurukul: Brahmastra, the "Posting users" track (id posting, certificate key bra:posting).
-   It lives in its own file only because brahmastra.js is near the 600 KB limit a single file may have (tests/speed.test.js).
-   It loads right after brahmastra-sup.js (which loads right after brahmastra.js) and before brahmastra-postsup.js, and adds to the same lists: BRAHMASTRA_STEPS,
-   BRAHMASTRA_STEP_CAN, BRAHMASTRA_COMPETENCIES, BRAHMASTRA_TRACKS (before the Coming soon tracks) and BRAHMASTRA_QUIZ.
-   The Posting EOB scenarios of this certificate are made in brahmastra-postsup.js (its end), with the posting lead's.
-   Update it the same way as brahmastra.js (its top comment): change the lessons, then the questions that test them,
-   then the skills. Same rules: very simple English, no em dashes, no staff names, no email or web addresses, no
-   client contacts, no PHI, made-up amounts and dates only. */
+/* Purview Gurukul: Brahmastra, the "Posting users" track (id posting, certificate key bra:posting). It loads right after brahmastra-sup.js.
+   Notes and sources: tools/brahmastra-notes.md. Update it the same way as brahmastra.js (its top comment). Same rules: very simple English, no em dashes, no staff names, no email or web
+   addresses, no client contacts, no PHI, made-up data only. */
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 29 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 30 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
 const D9="2026-12-28"; /* lessons last changed on 28 December 2026 */
@@ -39,12 +34,12 @@ const L={a:"bra-post-access",q:"bra-post-queue",h:"bra-post-handoff",c:"bra-post
 [[1,0,1,"a","Name the menus a poster has and find each page: Payment posting, My performance, My tasks, My work, My quality, My clients, Files (Claims and AR audit only when given); Workflow is a side tab above Feedback when you are set on a client card."],
 [2,0,1,"a","Know what a poster cannot open or do: no SAAG work, inventory, allocation, Needs attention, Escalation tracker or team pages; no ledger decisions, audits, holds or targets."],
 [3,0,1,"aq","Know what the client's Payment posting person and backups 1 and 2 add: the whole client queue, assign and close any of its hand-offs; the person and backup 1 also get the amounts tick."],
-[4,1,1,"q","Read the desk cards (Open, Past TAT, On hold, Done · 30 days, Within TAT, Waiting on client) and click one to filter the list."],
+[4,1,1,"q","Read the desk cards (Total, Past TAT, Open, Closed; On hold and Waiting on client show only when there is one) and click one to filter the list."],
 [5,1,1,"q","Read the TAT tag (working hours, amber 'under 4 hours left', red past) and work Past TAT first."],
 [6,1,0,"qb","Pick the client in the client box on top (it moves the cards, the list and the Ledger board), then filter the desk list: Sent to the desk dates, payer, provider, patient, claim #, assigned to, and More filters."],
 [7,1,0,"q","Use the chips Open, Assigned to me, Waiting on client, Completed and Assistance from AR."],
 [8,1,0,"q","Download the desk list as CSV, in the production file's columns plus the desk and AR columns."],
-[9,2,1,"h","Know how a claim reaches the desk (Need to Post / Posting Correction) and that it is AR Closed-Pending Posting for AR."],
+[9,2,1,"h","Know how a claim reaches the desk (Need to Post / Posting Correction), that it is AR Closed-Pending Posting for AR, and that Brahmastra gives it by itself to the people who work the client's Payment posting (Responsible), shared equally."],
 [10,2,1,"h","Tell a With EOB hand-off (EOB attached) from a Without EOB one (the biller typed the remittance lines)."],
 [11,2,1,"hc","Check the amounts filled in from a Without EOB remittance before you complete."],
 [12,2,0,"h","Know the hourly 'No notes, no desk' return of a hand-off with no AR notes or no EOB."],
@@ -72,7 +67,7 @@ const L={a:"bra-post-access",q:"bra-post-queue",h:"bra-post-handoff",c:"bra-post
 [33,8,1,"g","Open the month's Posting ledger and type a row with the dropdowns."],
 [34,8,1,"g","Pick the right Next step for a ledger row."],
 [35,8,1,"g","Know the closing checks of a Posted - closed row and fix a Kept open row; a row whose only problems are the sums goes to Supervisor review (amounts do not add up)."],
-[36,8,1,"g","Know the ledger never closes an AR claim: AR reviews and closes it."],
+[36,8,1,"g","Know a Posted - closed row that passes its checks closes the AR claim as posted (balance 0, off every list, open for audit only); a balance left, a denial, a credit or help needed still goes to AR."],
 [37,8,1,"b","Know which rows wait in Supervisor review."],
 [38,8,0,"g","Handle a charge back row (Posted - balance left)."],
 [39,8,0,"b","Know where a Poster to check row goes."],
@@ -81,10 +76,10 @@ const L={a:"bra-post-access",q:"bra-post-queue",h:"bra-post-handoff",c:"bra-post
 [42,8,0,"b","Sync now and read the result; know the 2-minute read and the 5 days of last month."],
 [43,8,1,"b","Tell Test mode from Live on a ledger."],
 [44,8,1,"g","Work the rows AR adds to the ledger (From AR, Without EOB lines)."],
-[45,9,0,"b","Use the Ledger board: the client list (more than one client), the cards (a card is a filter), the five filters with the Excel's titles and their counts, More filters, Breakdown, CSV and line History."],
+[45,9,0,"b","Use the Ledger board: the client list (more than one client), the cards (a card is a filter), My claims to work, the five filters with the Excel's titles and their counts, More filters, Breakdown, CSV and line History (Earlier work, Operations, Audit, All columns)."],
 [46,9,1,"b","Work rows given to you (Assigned to me): fix, then Done, before the fix-by time."],
 [47,9,1,"b","Read the Supervisor decision column (Not decided yet, or the decision and the supervisor's comment); a poster cannot pick it and has no tick boxes."],
-[48,9,0,"b","Read what happens after the supervisor sends a row to AR or closes it."],
+[48,9,0,"b","Read what happens after the supervisor sends a row to AR or closes it (Close closes the claim as posted)."],
 [49,9,1,"bu","Handle a Return to poster: Error (an audit error and rework) or No error."],
 [50,10,1,"u","Read My quality: posted today, quality this month (pass 98%) and lines to fix or rebut."],
 [51,10,1,"u","Understand the check-wise posting audit: the check amount, 20 categories, Yes, No or FYI."],
@@ -94,12 +89,12 @@ const L={a:"bra-post-access",q:"bra-post-queue",h:"bra-post-handoff",c:"bra-post
 [55,11,1,"p","Read My performance: $ target, $ posted, lines, attainment, desk work, quality, floor time."],
 [56,11,1,"p","Know the $ a day target: your usual target and a day's target set by your team lead on Manage › Team with a comment (empty = usual, 0 = nothing that day); with none set there, your own or the client's."],
 [57,11,0,"p","Read your own week on My performance (Team · compare is no longer on the Payment posting tab)."],
-[58,12,1,"p","Explain the Posting Stack (out of 35, Expected = the sum of your days' targets on the days present) and see your month so far in the weekly review email and My posting stack once the month is locked."],
+[58,12,1,"p","Explain the Posting Stack (out of 35, Expected = the sum of your days' targets on the days present) and see your month so far on My posting stack (So far, not final), on My performance › My stack and in the weekly review email."],
 [59,13,1,"p","Work a team task: Update with the count, the status and a comment."],
 [60,14,0,"a","Know how escalations touch a poster: tell the team lead or SME, who logs it."],
 [61,15,0,"a","Use Files, My work, My clients and read-only Claims."],
-[62,16,0,"m","Know what happens to a claim Posting closed and what can open it again."],
-[63,17,0,"q","As a backup, give hand-offs to a person of the desk who works the client."],
+[62,16,0,"m","Know what happens to a claim Posting closed and what can open it again: a Return to biller or the posting supervisor's ledger decision, never a later inventory upload."],
+[63,17,0,"q","As a backup, give hand-offs to a person of the desk who works the client; know that AR's claims nobody has are given to the Responsible people who are in today by themselves."],
 [64,17,0,"c","As the person or backup 1, do the amounts check with the tick 'I checked the amounts'; know that backup 2 with a poster's role sends it to supervisor review."],
 [65,0,0,"a","Use the Workflow side tab (right edge, above Feedback) when you are set on a client card: how the client's posting work runs, your own step in green."],
 [66,0,0,"a","Use the To do tab (the bell, just before Ask a doubt): its four lists and filters, Delete with Undo on your own tasks, your tasks, Reminders with a time (a pop-up 10 minutes before), repeat, Remind me on a claim with no patient name, Notifications, the morning box; and Sarthi's Everything you can do."],
@@ -109,7 +104,8 @@ const L={a:"bra-post-access",q:"bra-post-queue",h:"bra-post-handoff",c:"bra-post
 [71,3,1,"c","Read Balance after posting on the desk: the claim's balance - Paid - Adjustment - Write-off; a patient part stays on the balance, so it needs a Reason and a Next action."],
 [72,9,0,"b","Find rows with the five ledger filters (Search, Next step, Supervisor decision, Brahmastra result, Payer; each choice shows its count) and More filters (Assigned to › Late to fix, Show rows deleted in Excel)."],
 [73,12,0,"p","Read the weekly review email laid out like the stack: this week, the month so far and its score, then total, % and Stack; Not available counts 0."],
-[68,8,1,"gb","Know the ledger's Category (AR posting or Regular posting, locked), that every open claim AR sent has a row, and that rows assigned to you get your Emp ID in Posted by (Emp ID) by themselves, with one bell line; work the longest waiting first."]
+[68,8,1,"gb","Know the ledger's Category (AR posting or Regular posting, locked), that every open claim AR sent has a row, and that rows assigned to you get your Emp ID in Posted by (Emp ID) by themselves, with one bell line; work the longest waiting first."],
+[75,8,0,"gc","Know a client can have its own columns in the Posting ledger and on the Completed box: added by the lead after the last column, optional, and changing nothing in AR; a removed column is hidden, and only a lead uses the Columns button."]
 ].forEach(x=>BRAHMASTRA_COMPETENCIES.push({id:"POSTING-"+K[x[1]]+"-"+String(x[0]).padStart(2,"0"),track:"posting",area:A[x[1]],critical:!!x[2],l:x[3].split("").map(k=>L[k]),canDo:x[4]}));
 
 /* the track: modules and lessons in work-day order */
@@ -139,12 +135,12 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
   remember:"Your bar: Payment posting, My performance, My tasks, My work, My quality, My clients, Files, To do (the bell: tasks, reminders, notifications; Delete with Undo on your own tasks), Ask a doubt (your team lead, never a manager) (Workflow is the side tab above Feedback; My note, under it, is your own sticky note that saves by itself). No SAAG, no Needs attention, no Escalation tracker, no ledger decisions, no audit, no hold. Person and backups 1 and 2: whole queue, assign, close. Amounts tick: person and backup 1.",
   source:S("app/app.jsx (navFor), worker.js (DESK_NOT, can_hold, ledgerSupervisorOk) and docs/rules/01, 02 (To do, Ask a doubt), 04, 05, 06, 07 (My note) and 10")},
  {id:"bra-post-queue",title:"The desk list: cards, TAT, filters and holds",upd:D,
-  keywords:["desk list","open card","past tat","on hold","done 30 days","within tat","waiting on client","tat tag","under 4 hours left","assigned to me","assistance from ar","desk filters","sent to the desk","download csv desk","downloads are kept","audit trail","bulk choices","assign all to","can't close yet","08:30 reminder","client box","hide claims waiting on the client"],
+  keywords:["desk list","total card","open card","closed card","past tat","on hold","within tat","waiting on client","given by themselves","responsible","shared equally","tat tag","under 4 hours left","assigned to me","assistance from ar","desk filters","sent to the desk","download csv desk","downloads are kept","audit trail","bulk choices","assign all to","can't close yet","08:30 reminder","client box","hide claims waiting on the client"],
   line:"Payment posting › Desk (the desk list; the other board is Ledger) shows the claims AR sent you. Each has the client's Posting TAT in working hours (24 to start; Saturday, Sunday and Shastra holidays not counted). Work Past TAT first, then the ones marked 'under 4 hours left'.",
   body:[
-   "**Cards.** Open, Past TAT (at the top of Open, in red), On hold, Done · 30 days, Within TAT % and Waiting on client (the TAT clock still runs). Click a card to filter the list; 'Show only these' shows only the Past TAT claims.",
+   "**Cards.** Four small cards: **Total** (open + closed in the last 30 days), **Past TAT** (part of Open, in red; these claims sit at the top of Open), **Open** (still to work) and **Closed** (completed or sent back in the last 30 days, with the % within TAT). On hold and Waiting on client are part of Open: each shows as a card only when there is one (the TAT clock still runs while a claim waits on the client). The old Done · 30 days and Within TAT cards are gone. Click a card to filter the list; 'Show only these' shows only the Past TAT claims. Above the cards, My posting stack shows your month so far.",
    "**The TAT tag.** It shows the time left, an amber '⚠ under 4 hours left' tag near the end, and red 'Past the TAT by …' once past. On-hold rows go to the bottom.",
-   "**Chips.** Open, Assigned to me, Waiting on client, Completed, Assistance from AR. **Hide claims waiting on the client** takes those out of Open and of the Past TAT count; their TAT still runs, and they come back on Open when it is time to chase the client.",
+   "**Chips.** Open, Assigned to me, Waiting on client, Completed, Assistance from AR. **Hide claims waiting on the client** takes those out of Open and of the Past TAT count; their TAT still runs. Untick it, or click Waiting on client, to see them and chase the client.",
    "**Client box (page 2.257.0).** The client box sits on top of the page. Pick a client and the cards, the list and the Ledger board all follow it; Clear filters leaves it as it is.",
    "**Filters.** Sent to the desk (All time, Today, This week, This month, Custom: the day AR saved the entry), Payer, Provider, Patient, Claim # / account, Assigned to; More filters: Location, AR status, AR action, Sent by, Balance from / to. The counts follow the filters. 500 rows a page, with Prev and Next.",
    "**A narrow window (page 2.269.0).** On a narrow window, each row's buttons stay in view at the right edge of the list while the other columns scroll.",
@@ -152,25 +148,26 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
    "**Downloads are kept (2.247.0).** Every CSV or Excel file you download is a line in the Audit trail: who, when, the file's name, how many rows and which client. It never keeps what is in the file. It does not block or slow the download. Print / PDF is not kept. Only the admin and the Vice President can read the Audit trail. So download only what your work needs.",
    "**Bulk.** Tick claims for In process, Pending, Need assistance from AR, client or EV, and Other; each claim is saved on its own. Completed is not offered in bulk on posting: each claim has its own amounts.",
    "**Assign.** The client's Payment posting person and backups open a hand-off and pick a person of the desk who works that client (only those are offered), or tick rows and use Assign all to. If two people assign at once, the second is told who was just given it.",
+   "**Given by themselves.** Every minute Brahmastra gives the open claims AR sent that nobody has to the people who work Payment posting on the client card (Responsible). One person: all go to that person. Two or more: each gets the same number a day (who was given the fewest today is next). Only the people who are in today share; when nobody is in, all of them share. With nobody Responsible, the claim waits for the team lead as before. A claim someone already has is never moved, and the team lead can still give it to another person. The claim's history says it was given by Brahmastra. When the claim already has a ledger row nobody worked yet, that row takes the person's Emp ID.",
    "**Past TAT and holds.** The Payment posting reminder email goes out at 08:30 IST, Monday to Friday, and the bell and the red bar point to the tab. Can't close yet (why and an expected date, up to 30 days) is only for a team lead or supervisor with edit access to the client. A poster finishes the claim, picks a desk choice, or asks the supervisor to hold it."
   ],
-  remember:"Past TAT first (red, top of Open), then 'under 4 hours left'. Waiting on client still runs the TAT. Filters change the counts. Completed is one claim at a time. Only a supervisor holds a claim. On a narrow window the row's buttons stay in view. Every CSV or Excel download is a line in the Audit trail (name, rows, client), never what is in the file.",
-  source:S("docs/rules/04-desks-posting-submission-rejections.md, docs/handoff.md (2.233.0) and app/app.jsx (HandoffsView, TatTag) with index.html (.desk-t); Hide claims waiting on the client (docs/rules/04); downloads in the Audit trail (docs/rules/06, Downloads and removed files; worker.js export.log)")}
+  remember:"Cards: Total, Past TAT, Open, Closed (On hold and Waiting on client only when there is one). Past TAT first (red, top of Open), then 'under 4 hours left'. Waiting on client still runs the TAT. AR's claims nobody has are given to the Responsible people by themselves, shared equally. Filters change the counts. Completed is one claim at a time. Only a supervisor holds a claim. On a narrow window the row's buttons stay in view. Every CSV or Excel download is a line in the Audit trail (name, rows, client), never what is in the file.",
+  source:S("docs/rules/04-desks-posting-submission-rejections.md, docs/handoff.md (2.233.0) and app/app.jsx (HandoffsView, TatTag) with index.html (.desk-t); Hide claims waiting on the client, the cards Total, Past TAT, Open and Closed, and AR's claims go to the Responsible person by themselves (docs/rules/04; worker.js deskShareRun); downloads in the Audit trail (docs/rules/06, Downloads and removed files; worker.js export.log)")}
 ]},
 {id:"bra-post-b",short:"Brahmastra Posting hand-offs",title:"Posting a hand-off",blurb:"With EOB and Without EOB hand-offs, the Completed form, the amounts check, a balance left, a credit, and what to do when you cannot post yet.",lessons:[
- {id:"bra-post-handoff",title:"Hand-offs from AR: With EOB and Without EOB",upd:D3,
-  keywords:["need to post","posting correction","ar closed pending posting","with eob","without eob","remittance card","remit without eob","filled from the without eob remittance","no notes no desk","eob missing","ar notes missing"],
-  line:"A biller's SAAG action Need to Post / Posting Correction sends the claim to the client's Payment posting person. For AR the claim is AR Closed-Pending Posting (bucket Closed), off the biller's list.",
+ {id:"bra-post-handoff",title:"Hand-offs from AR: With EOB and Without EOB",upd:D,
+  keywords:["need to post","posting correction","ar closed pending posting","with eob","without eob","remittance card","remit without eob","filled from the without eob remittance","no notes no desk","eob missing","ar notes missing","given by brahmastra","responsible"],
+  line:"A biller's SAAG action Need to Post / Posting Correction sends the claim to the Payment posting desk. Within about a minute Brahmastra gives it to the people who work the client's Payment posting (Responsible on the client card), shared equally. For AR the claim is AR Closed-Pending Posting (bucket Closed), off the biller's list.",
   body:[
    "**Read first.** Open the claim, read the AR note and the SAAG, then see which kind it is.",
    "**With EOB.** The EOB is attached to the claim (the biller must attach it). Post from it.",
    "**Without EOB.** For payers that give no EOB, the biller typed the remittance line by line (DOS, CPT, billed, allowed, co-pay, deductible, co-insurance, paid, adjustment, the Check / EFT number and date, Single or Bulk). The claim shows 'REMIT: Without EOB…' and the remittance card. It is for that one claim only, never the patient's other claims. Completed opens with the amounts and the check filled in from it, with a blue note: check the amounts. Compare each value and change any that is wrong.",
    "**No notes, no desk.** Every hour, an open Payment posting hand-off whose claim has no AR notes, or no EOB attached, goes back to AR by itself ('Sent without what the desk needs: AR notes missing' or 'EOB missing'). It waits for the AR team lead."
   ],
-  remember:"Need to Post / Posting Correction = your desk. With EOB: post from the file. Without EOB: the amounts are filled in; check every one. No notes or no EOB: back to AR within the hour.",
-  source:S("docs/rules/04 and 09-biller-day-claim-reports.md (Claim Paid With / Without EOB), app/app.jsx")},
+  remember:"Need to Post / Posting Correction = your desk; Brahmastra gives the claim to the Responsible people by itself. With EOB: post from the file. Without EOB: the amounts are filled in; check every one. No notes or no EOB: back to AR within the hour.",
+  source:S("docs/rules/04 (AR's claims go to the Responsible person by themselves) and 09-biller-day-claim-reports.md (Claim Paid With / Without EOB), worker.js (deskShareRun), app/app.jsx")},
  {id:"bra-post-complete",title:"Completed: the form, the amounts check and the outcome",upd:D,
-  keywords:["completed form","posted date","check eft number","payment type","allowed paid","patient responsibility","amounts check","send to supervisor review","supervisor review amounts","balance after posting","balance left reason","next action","no action needed","claim already posted","credit overpayment","post it again","negative payment","attach proof","insert a template","i checked the amounts","mark completed grey","patient part stays on the balance"],
+  keywords:["completed form","posted date","check eft number","payment type","allowed paid","patient responsibility","amounts check","send to supervisor review","supervisor review amounts","balance after posting","balance left reason","next action","no action needed","claim already posted","credit overpayment","post it again","negative payment","attach proof","insert a template","i checked the amounts","mark completed grey","patient part stays on the balance","this client's own columns"],
   line:"Post the payment from the EOB or ERA, then press Completed. Posted date (not in the future) and Check / EFT number are needed. Allowed must equal Paid + Patient responsibility, to the cent.",
   body:[
    "**The form.** Posted date and Check / EFT number (needed: **Mark completed** stays grey until both are filled); Check / EFT date and Payment type (EFT, Check, VCC, Patient payment); Allowed, Paid, Adjustment and its reason (for example CO-45), Write-off, Deductible, Co-insurance, Co-pay. Patient responsibility and Balance after posting work themselves out.",
@@ -182,12 +179,13 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
    "**No action needed.** Only with the reason Claim already posted and the tick 'I confirm it was already posted' (the check number given is the earlier one). Then the claim closes as posted.",
    "**Credit / overpayment.** Paid more than the balance is refused unless you tick 'This is a credit / overpayment' and write a comment. It goes to the AR team lead for review.",
    "**Refused.** A negative payment or write-off (reversals are done in the practice system). A balance someone changed after the form opened (open it again). The same claim with the same Check / EFT number, until you tick 'Post it again (this is a second payment)'.",
-   "**Proof and templates.** Attach proof (up to 10 files): a screenshot of the posted payment or the EOB page, for posting QA and the biller. Insert a template adds your posting team lead's text to the comment. Attached the wrong file? Before you save, Remove just takes the picked file off the box. Once it is saved on the claim, open the claim: Remove is next to the file there. You can remove it within 24 hours (after that a team lead can), but not once Posting has closed the claim. Since 2.247.0 the removal is a line in the Audit trail: who, when and which claim, never the file's name."
+   "**Proof and templates.** Attach proof (up to 10 files): a screenshot of the posted payment or the EOB page, for posting QA and the biller. Insert a template adds your posting team lead's text to the comment. Attached the wrong file? Before you save, Remove just takes the picked file off the box. Once it is saved on the claim, open the claim: Remove is next to the file there. You can remove it within 24 hours (after that a team lead can), but not once Posting has closed the claim. Since 2.247.0 the removal is a line in the Audit trail: who, when and which claim, never the file's name.",
+   "**This client's own columns.** When the client's lead added columns to its Payment posting Production file, Completed shows a box for each one under 'This client's own columns'. They are optional: left empty, the client's own file fills it when it has the column."
   ],
-  remember:"Posted date + check number (else the button stays grey). Allowed = Paid + PR (no adjustment). Balance after posting = balance - Paid - Adjustment - Write-off: the patient part stays. Off = Send to supervisor review with why. $0 = closed as Payment posted. Balance left = Reason + Next action, to the AR team lead. No action needed = Claim already posted + tick. Over the balance = credit tick. Negative = refused. Same check = Post it again. Wrong file attached = Remove within 24 hours; the removal is kept in the Audit trail.",
-  source:S("docs/rules/04 (Posting a balance left), 06 (Downloads and removed files) and 07 (Payment posting file, amounts), worker.js (postingBalanceRule, handoffs.close, attachments.delete), app/app.jsx (HandoffCloseModal, postRuleUI)")},
- {id:"bra-post-choices",title:"When you cannot post yet: More ▾",upd:D3,
-  keywords:["in process","pending","other","need assistance from ar","need assistance from client","need assistance from ev","with ev","ev answered","client answered","chase the client","wrong department","no eob era attached","wrong eob","third return","given to ar hidden","posted closed","reopened"],
+  remember:"Posted date + check number (else the button stays grey). Allowed = Paid + PR (no adjustment). Balance after posting = balance - Paid - Adjustment - Write-off: the patient part stays. Off = Send to supervisor review with why. $0 = closed as Payment posted. Balance left = Reason + Next action, to the AR team lead. No action needed = Claim already posted + tick. Over the balance = credit tick. Negative = refused. Same check = Post it again. Wrong file attached = Remove within 24 hours; the removal is kept in the Audit trail. This client's own columns are optional.",
+  source:S("docs/rules/04 (Posting a balance left), 06 (Downloads and removed files) and 07 (Payment posting file, amounts; Each client's own report columns), worker.js (postingBalanceRule, handoffs.close, attachments.delete), app/app.jsx (HandoffCloseModal, postRuleUI)")},
+ {id:"bra-post-choices",title:"When you cannot post yet: More ▾",upd:D,
+  keywords:["in process","pending","other","need assistance from ar","need assistance from client","need assistance from ev","with ev","ev answered","client answered","chase the client","wrong department","no eob era attached","wrong eob","third return","given to ar hidden","posted closed","reopened","stays closed","audit only","take-back","inventory upload"],
   line:"More ▾ has In process, Pending, Need assistance from AR, Need assistance from client, Need assistance from EV and Other. Every choice but Completed keeps the TAT running.",
   body:[
    "**Stay on the desk.** In process (comment optional), Pending (a comment of a few words), Other (a reason and a comment). The comment shows on the row.",
@@ -196,44 +194,45 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
    "**Need assistance from client.** A reason (Need EOB / ERA from the client, Need payment / deposit details, Need patient or account details, Other) and a comment. It stays with you under Waiting on client; the TAT keeps running and 'Chase the client' shows when it is time. When they answer, press Client answered: it is back in Open.",
    "**Need assistance from EV.** A comment on what to check (for example coverage on the DOS). The client's EV person gets it; the step stays on your desk as With EV (TAT running), cannot go to EV twice, and comes back as EV answered with EV's note.",
    "**Given to AR, gone from the desk.** Once the AR team lead gives a sent-back claim to an AR person, the desks no longer see it (lists, counts, search) until it is sent to the desk again.",
-   "**A claim Posting closed.** Its notes are locked and no note can be added (files can). A team lead cannot reopen it from Claims. Only a later inventory listing it open ('Reopened by upload'), a Return to biller by an AR team lead or account manager, or a posting supervisor's ledger decision opens it again. A Return to biller with Where is the error? = Payment posting comes back to your desk as a new posting step. With AR or Submission it opens again for the biller, and Posting's record stays."
+   "**A claim Posting closed.** Its notes are locked and no note can be added (files can). It is open for audit only and never goes in allocation. A team lead cannot reopen it from Claims. **A later inventory file that still lists it does not open it again**: it stays closed, and the upload says how many closed claims stayed closed. Only a person opens it: a Return to biller by an AR team lead or account manager, or the posting supervisor's ledger decision (Send to AR: 'Reopened by the Payment Posting supervisor'). A payer take-back is opened the same way. A Return to biller with Where is the error? = Payment posting comes back to your desk as a new posting step. With AR or Submission it opens again for the biller, and Posting's record stays."
   ],
-  remember:"Every More choice keeps the TAT running. AR: reason + clear comment, first on the biller's list. Client: Waiting on client, then Client answered. EV: once, With EV. Wrong department: say where. A posted claim opens again only by upload, a Return to biller (to your desk when the error is Payment posting) or the supervisor's ledger decision.",
-  source:S("docs/rules/04 (Desk choices, Sent back to AR, EV, After Posting closes a claim) and 09, app/app.jsx (AR_REASONS_UI, CLIENT_REASONS_UI)")}
+  remember:"Every More choice keeps the TAT running. AR: reason + clear comment, first on the biller's list. Client: Waiting on client, then Client answered. EV: once, With EV. Wrong department: say where. A posted claim stays closed when a later inventory file lists it; it opens again only by a Return to biller (to your desk when the error is Payment posting) or the supervisor's ledger decision.",
+  source:S("docs/rules/04 (Desk choices, Sent back to AR, EV, After Posting closes a claim), 08 (Closed stays closed) and 09, worker.js (teamClosed), app/app.jsx (AR_REASONS_UI, CLIENT_REASONS_UI)")}
 ]},
 {id:"bra-post-c",short:"Brahmastra Posting ledger",title:"The Posting ledger",blurb:"Typing the month's ledger, the Next step, the closing checks, the EOB folder, Test mode, Supervisor review and rows given to you.",lessons:[
- {id:"bra-post-ledger",title:"Typing the Posting ledger",upd:D9,
-  keywords:["posting ledger","open ledger","ledger sheet","next step","posted - closed","posted - balance left","need ar assistance","need client assistance","denial","poster to check","credit / overpayment","closing checks","kept open","locked columns","row id","emp id","posted by","payment type","charge back","eob folder","claim # in the file name","from ar to work","ar to review and close","category","ar posting","regular posting","assigned rows","going into the sheet"],
+ {id:"bra-post-ledger",title:"Typing the Posting ledger",upd:D,
+  keywords:["posting ledger","open ledger","ledger sheet","next step","posted - closed","posted - balance left","need ar assistance","need client assistance","denial","poster to check","credit / overpayment","closing checks","kept open","locked columns","row id","emp id","posted by","payment type","charge back","eob folder","claim # in the file name","from ar to work","posted and closed","audit only","already closed (posted)","own columns","columns button","who opens the ledger","category","ar posting","regular posting","assigned rows","going into the sheet"],
   line:"Each client has one Posting ledger a month (all locations), a sheet in the cloud. Open it from the Ledger board (📒 Ledger › Open ledger) and type one row per line, using the dropdowns.",
   body:[
    "**The row.** Claim # / Invoice, Account # / MRN, Patient name, DOS, Location, Payer, CPT, Billed, Check / EFT #, Check / EFT date, Payment type, Posted date, Allowed, Paid, Adjustment and its code, Deductible, Co-insurance, Co-pay, Patient resp, Write-off, Payment status (Posted / Resolved), Next step, Reason, Denial code, Comment, Posted by (Emp ID), Date worked, and **Category** (a locked column Brahmastra fills, 2.229.0: **AR posting** for a claim AR sent, **Regular posting** for every other row). Payment type is a must; a value not in its list is a problem.",
+   "**Who opens it, and the client's own columns.** Everyone on the Payment posting desk who works the client can open its ledger on the Ledger board, not only the client's Posting person and backups. A client can have its own columns: its lead may hide a column or add new ones after the last column, with the Columns button on the Ledger page. An added column is optional, and filling it changes nothing in AR. A hidden column is not deleted. A poster only looks: the button is the lead's.",
    "**Next step.** Posted - closed; Posted - balance left (Reason needed); Need AR assistance; Need client assistance (Reason and Comment); Denial (Denial code needed); Poster to check; Credit / overpayment.",
    "**Closing checks of Posted - closed.** The claim is found once; Check / EFT #, Check / EFT date and Posted date filled and not in the future; Paid 0 or more and not over Allowed; Billed - Paid - Adjustment - Write-off - Patient resp = $0.00; Patient resp = Deductible + Co-insurance + Co-pay; no repeated Check / EFT # on the claim; Billed the same as Brahmastra's. A failed check is Kept open with the problem in the row. **But** a row whose only problems are the sums (Paid more than Allowed, Patient resp not the parts, or 'Balance left is $x, not $0.00') goes to Supervisor review ('Supervisor review: amounts do not add up'), not Kept open.",
    "**A charge back.** Paid below 0 on Posted - closed: 'A charge back leaves a balance: pick Posted - balance left'.",
-   "**The ledger never closes an AR claim.** A passing Posted - closed row marks it 'Posted · pending AR review to close' (the row says 'Posted: AR to review and close'). The AR biller checks every CPT and closes it. A second posted row for the same claim is 'Already with AR to close'. The desk's Completed, by contrast, does close the claim.",
+   "**A passing Posted - closed row closes the claim.** When every check passes (balance left $0.00), the AR claim closes as posted: balance 0, off every list, open for audit only. The row says 'Posted and closed', the claim gets a note and a history line, and an open posting hand-off of that claim on the desk ends by itself ('Posted in the ledger'). A second posted row for the same claim says 'Already closed (posted)'. It is now the same as the desk's Completed. The old rule (the ledger never closes an AR claim, the AR biller closes it) is gone. A row with a balance left, a denial, a credit or help needed still goes to AR after Supervisor review. On a Test mode ledger nothing changes in AR.",
    "**Locked columns.** Never type in the purple Brahmastra columns, the Supervisor columns or Balance left (a formula). Sorting is safe: a row is known by its Row ID. Deleting a row undoes nothing, and the team leads hear of it.",
    "**Your Emp ID.** Pick your own from the Posted by (Emp ID) dropdown; never type a name. Your $ posted, My performance, the audit and the Posting Stack count the rows with your Emp ID. **Rows given to you (2.229.0)**: when your team lead (or the client's Posting person or a backup) assigns ledger rows to you, or shares them evenly, Brahmastra writes your Emp ID into Posted by (Emp ID) for you, and you get one bell line. If the sheet is open in the Excel app, it goes in at a later sync (the board says going into the sheet). Work those rows first, the longest waiting first.",
    "**Rows from AR.** Every claim AR sends that is open with Payment posting has a row in this month's ledger (From AR: to work, Category AR posting); each sync adds any that were missed. A Without EOB entry adds one row per service line, its Comment saying 'From AR (Without EOB: …): typed by …, line 1 of 2'. Fill Next step, Posted date and your Emp ID.",
    "**Denial EOBs.** Save a Denial row's EOB in the client's EOB folder in the cloud (Production › Payment posting › EOB; on the Ledger board: EOB folder or Copy EOB path) with the Claim # in the file name (4 or more letters or digits). Folders inside it are read too. Nothing is uploaded into Brahmastra. Only Denial rows need it."
   ],
-  remember:"One ledger a client a month. Dropdowns, your own Emp ID (assigned rows get it by themselves). Category: AR posting or Regular posting, locked. Posted - closed must balance to $0.00; sums-only problems go to Supervisor review, any other failed check is Kept open. The ledger never closes an AR claim. Never type in purple, Supervisor or Balance left columns. Denial EOB: EOB folder, Claim # in the file name.",
-  source:S("docs/rules/04 (Ledgers, closing checks, Supervisor review, Locked columns, Ledger page and AR, EOB folder), 07 and 09, worker.js (LEDGER_LAYOUT, LEDGER_LISTS, LEDGER_CALC, ledgerJudge)")},
- {id:"bra-post-board",title:"Sync, Test mode, Supervisor review and rows given to you",upd:D9,
-  keywords:["ledger board","sync now","brahmastra result","problem column","test mode","live ledger","supervisor review","as the poster said","send to ar","send to client","close no help needed","needs fixing","assigned to me","done","fix by","comes back","return to poster","no error","eob missing","to check list","line history","ledger cards","breakdown","client list","supervisor decision","not decided yet","ledger filters","late to fix","show rows deleted in excel"],
+  remember:"One ledger a client a month. Dropdowns, your own Emp ID (assigned rows get it by themselves). Category: AR posting or Regular posting, locked. Posted - closed must balance to $0.00; sums-only problems go to Supervisor review, any other failed check is Kept open. A passing Posted - closed row closes the AR claim as posted (audit only). The client's own columns are optional. Never type in purple, Supervisor or Balance left columns. Denial EOB: EOB folder, Claim # in the file name.",
+  source:S("docs/rules/04 (Ledgers, Who opens a ledger, closing checks, A completed posting closes the claim, Supervisor review, Locked columns, Own columns in a ledger, EOB folder), 07 and 09, worker.js (LEDGER_LAYOUT, LEDGER_LISTS, LEDGER_CALC, ledgerJudge, LEDGER_POSTED_CLOSE)")},
+ {id:"bra-post-board",title:"Sync, Test mode, Supervisor review and rows given to you",upd:D,
+  keywords:["ledger board","sync now","brahmastra result","problem column","test mode","live ledger","supervisor review","as the poster said","send to ar","send to client","close no help needed","needs fixing","assigned to me","done","fix by","comes back","return to poster","no error","eob missing","to check list","line history","ledger cards","breakdown","client list","supervisor decision","not decided yet","ledger filters","late to fix","show rows deleted in excel","my claims to work","earlier work","all columns","posted and closed"],
   line:"Brahmastra reads the ledger every 2 minutes, or on Sync now. Read the Brahmastra result and Problem of each row, and fix Kept open rows in the sheet.",
   body:[
    "**Sync.** Sync now works at most every 20 seconds; a sync already running says busy. Last month's ledger is still read for the first 5 days. A paid row whose claim is not in Brahmastra is Recorded only.",
    "**Test mode or Live.** A new ledger is in Test mode: each row says what Brahmastra would do ('Test mode: …') and nothing changes in AR until the admin turns it Live. Live acts on 150 rows a sync. The badge on the board says which.",
-   "**Supervisor review.** Need AR assistance, Need client assistance, Denial, Posted - balance left and Credit / overpayment rows do not go straight to AR: once their checks pass they wait in Supervisor review. A Posted - closed row whose only problems are sums also goes there. The posting supervisor (or a team lead or the admin) picks As the poster said, Send to AR, Send to client or Close: no help needed. **The Supervisor decision column** (the Excel's title, page 2.289.0): a poster sees it (Not decided yet, or the decision and the supervisor's comment, for example 'Close - with comment') but cannot pick it; there are no tick boxes for you.",
+   "**Supervisor review.** Need AR assistance, Need client assistance, Denial, Posted - balance left and Credit / overpayment rows do not go straight to AR: once their checks pass they wait in Supervisor review. A Posted - closed row whose only problems are sums also goes there (As the poster said then closes the claim as posted, with the supervisor's OK of the amounts). The posting supervisor (or a team lead or the admin) picks As the poster said, Send to AR, Send to client or Close: no help needed. **The Supervisor decision column** (the Excel's title, page 2.289.0): a poster sees it (Not decided yet, or the decision and the supervisor's comment, for example 'Close - with comment') but cannot pick it; there are no tick boxes for you.",
    "**EOB missing.** A Denial row with no matching file says 'Supervisor review: EOB missing (save it in the EOB folder, Claim # in the file name)' with a red EOB missing tag, and the supervisor's action is skipped. With the file it says 'Supervisor review: denial, EOB in the folder'.",
    "**Poster to check.** It goes to the desk's To check list for the supervisor. Nothing changes in AR.",
-   "**After the decision.** Send to AR or client: the AR team lead gets it in Needs attention › Sent back to AR (By Payment posting, From ledger) with your reason and note and the supervisor's comment. The AR / TL answer column shows AR's reply. Close: no help needed: the claim waits for the AR biller to close it.",
+   "**After the decision.** Send to AR or client: the AR team lead gets it in Needs attention › Sent back to AR (By Payment posting, From ledger) with your reason and note and the supervisor's comment. The AR / TL answer column shows AR's reply. Close: no help needed: the claim closes as posted (balance 0, off every list, open for audit only) and the row says 'Supervisor: posted and closed'. When the claim is not in AR, the close is recorded only.",
    "**Assigned to me.** Rows the supervisor gives you (To check, Needs fixing, On hold) come with a note, a fix-by time and a bell. Fix the sheet, then press Done with what you fixed. If the problem is still there after the next read, the row comes back (up to 3 times). A late row tells the supervisor.",
    "**Return to poster.** The supervisor can return any line. Error: the picked categories are saved as a posting audit error, your quality goes down and the line needs rework (Fixed it or a rebuttal). No error: a new update came, no score change. Both have a why, a to do and a fix-by time, sit on Assigned to me and ring the bell.",
-   "**The board (page 2.246.0).** With more than one client you start on a client list (each client's ledger, rows, Supervisor review, Needs fixing and last read; clients with work waiting come first) and open one client's ledger at a time: Open picks that client in the client box on top of the page (page 2.257.0), so the desk cards and list follow it too, and another client starts the filters clean. With one client its ledger opens at once. One row of cards: All rows, Payments posted, Charge backs, Supervisor review, Sent to AR, Sent to client, Closed, Needs fixing, and since 2.229.0 Late to work, AR posting and Regular posting. A card the client's process does not use is not shown. **Waiting** shows the working days since a row nobody worked yet came in, the longest on top, red past the client's Posting TAT. A card is a filter, and its count follows the other filters. Then the filters (page 2.289.0, the Excel's own titles). Five always show: **Search** (it finds a patient too), **Next step**, **Supervisor decision** (Not decided yet and the decisions saved), **Brahmastra result** (the Excel's words) and **Payer**; each choice shows its row count, for example 'Need AR assistance (5)'. **More filters**: Posted by, Date worked, DOS, Location, Reason, Payment type, Payment status, Denial code (CARC / RARC), Posted month, AR / TL answer, In AR inventory, Assigned to (with **Late to fix**) and 'Show rows deleted in Excel'. A list with only one choice is not shown. Patient, Category, Has a problem, Balance left and Assignment are gone (Search and the cards do them). Each filter is a chip with ×, and Clear all. The table and CSV headings use the Excel's titles. Then **Breakdown** (the months, top carriers and payment status), Download CSV, the In AR inventory column and History under a row number (Operations and Audit). The old console and tabs are gone."
+   "**The board (page 2.246.0).** With more than one client you start on a client list (each client's ledger, rows, Supervisor review, Needs fixing and last read; clients with work waiting come first) and open one client's ledger at a time: Open picks that client in the client box on top of the page (page 2.257.0), so the desk cards and list follow it too, and another client starts the filters clean. With one client its ledger opens at once. One row of cards: All rows, Payments posted, Charge backs, Supervisor review, Sent to AR, Sent to client, Closed, Needs fixing, since 2.229.0 Late to work, AR posting and Regular posting, and since page 2.296.0 **My claims to work** (the rows with your Emp ID that are still to work; the ledger opens on this card when you have such rows). A card the client's process does not use is not shown. **Waiting** shows the working days since a row nobody worked yet came in, the longest on top, red past the client's Posting TAT. A card is a filter, and its count follows the other filters. Then the filters (page 2.289.0, the Excel's own titles). Five always show: **Search** (it finds a patient too), **Next step**, **Supervisor decision** (Not decided yet and the decisions saved), **Brahmastra result** (the Excel's words) and **Payer**; each choice shows its row count, for example 'Need AR assistance (5)'. **More filters**: Posted by, Date worked, DOS, Location, Reason, Payment type, Payment status, Denial code (CARC / RARC), Posted month, AR / TL answer, In AR inventory, Assigned to (with **Late to fix**) and 'Show rows deleted in Excel'. A list with only one choice is not shown. Patient, Category, Has a problem, Balance left and Assignment are gone (Search and the cards do them). Each filter is a chip with ×, and Clear all. The table and CSV headings use the Excel's titles. Then **Breakdown** (the months, top carriers and payment status), Download CSV, the In AR inventory column and **History** under a row number, with four tabs: Earlier work (the claim's other ledger rows and AR's notes; it opens here on a row of yours to work), Operations, Audit and All columns (every column of the sheet's row, the client's own columns too). The old console and tabs are gone."
   ],
-  remember:"Sync, then read Result and Problem. Test mode changes nothing in AR. Rows to AR or the client wait in Supervisor review; only the supervisor decides (you read the Supervisor decision column). Filters: Search, Next step, Supervisor decision, Brahmastra result, Payer. Assigned to me: fix, Done, before the fix-by time (back up to 3 times). Return to poster Error = audit error and rework.",
-  source:S("docs/rules/04 (Ledgers, Supervisor review, EOB folder, Give rows to someone, Return to poster, Few filters with the Excel's titles) and 07, worker.js (ledgerSupervisorOk), app/app.jsx (LedgerBoard), docs/handoff.md")}
+  remember:"Sync, then read Result and Problem. Test mode changes nothing in AR. Rows to AR or the client wait in Supervisor review; only the supervisor decides (you read the Supervisor decision column). The supervisor's Close closes the claim as posted. My claims to work: your rows still to work. Filters: Search, Next step, Supervisor decision, Brahmastra result, Payer. History: Earlier work, Operations, Audit, All columns. Assigned to me: fix, Done, before the fix-by time (back up to 3 times). Return to poster Error = audit error and rework.",
+  source:S("docs/rules/04 (Ledgers, Supervisor review, A completed posting closes the claim, EOB folder, Give rows to someone, Return to poster, Few filters with the Excel's titles), 07 and 08 (Every scope the same), worker.js (ledgerSupervisorOk, ledgerAct), app/app.jsx (LedgerBoard, LEDGER_TABS, LedgerLineHistory), docs/handoff.md")}
 ]},
 {id:"bra-post-d",short:"Brahmastra Posting quality",title:"Quality, performance and your Stack",blurb:"The check-wise posting audit, line scores, rework and rebuttals, My performance, the $ target, the Posting Stack and team tasks.",lessons:[
  {id:"bra-post-quality",title:"Posting audit: score, rework and rebuttal",upd:D3,
@@ -248,21 +247,22 @@ const TRACK={id:"posting",name:"Posting users",short:"Posting user",who:"Payment
   ],
   remember:"Check-wise audit, 20 categories. Line = 100% minus weights; any fatal = 0%; FYI = nothing. Quality = average line score, pass 98%. Wrong audit: rebut within 48 working hours, before Fixed it. Right audit: fix the ledger, then Fixed it.",
   source:S("docs/rules/07 (The posting audit, check-wise), worker.js (PQA_CATS, pqa.fixed, pqa.rebut)")},
- {id:"bra-post-perf",title:"My performance, targets, the Posting Stack, feedback and tasks",upd:D9,
-  keywords:["my performance","dollar target","$ a day","$ posted","attainment","own target","usual target","target for the day","target comment","my week","posting stack","my posting stack","productivity","stack out of 35","team task","my tasks","update task","need help from team lead","end of day","my feedback","i have read this","weekly review","daily feedback","weekly email stack","month so far","not available"],
+ {id:"bra-post-perf",title:"My performance, targets, the Posting Stack, feedback and tasks",upd:D,
+  keywords:["my performance","dollar target","$ a day","$ posted","attainment","own target","usual target","target for the day","target comment","my week","posting stack","my posting stack","productivity","stack out of 35","team task","my tasks","update task","need help from team lead","end of day","my feedback","i have read this","weekly review","daily feedback","weekly email stack","month so far","not available","my stack","so far not final","this week","this month","improve this first","custom dates","feedback from my supervisor"],
   line:"Posting works to a $ a day target per person: your usual target and, on some days, a day's target, set by your team lead on Manage › Team with a comment. My performance shows your $ posted against it, and the Posting Stack counts the Paid on ledger rows with your Emp ID.",
   body:[
    "**My performance.** $ target a day, $ posted (up to yesterday, or today), lines, attainment, desk work (completed, sent to AR, within TAT, open now, past due now), posting audit quality, floor time, breaks over, attendance, escalations and the team lead's comment.",
    "**Targets (2.218.0).** The client card holds the client's posting target ($ posted a day a person). Your team lead (or a manager above) sets your usual target on Manage › Team and, when the inflow is low or high, a target for one day; empty goes back to the usual one and 0 means nothing is expected that day. Every change needs a comment and is kept. With none set there, your own target or the client's counts. You never set your own. Posting has no claim-count target; desk hand-offs work to the TAT.",
-   "**Your week.** My performance, with the dates you pick: your own row and your $ posted by day. Team · compare is no longer on the Payment posting tab (page 2.243.0): your team lead compares the team on the posting stack.",
-   "**Posting Stack.** Monthly, out of 35: Productivity 10 (Paid posted on ledgers with your Emp ID against Expected: the sum of your days' targets on the days present, a half day counting half), Quality 10 (posting audit average, expected 98%), Attendance 10, Others 5 (late logins, breaks, Team player, PKT). Time on floor is scored but not added. Stack 5 at 95.51% and above, then 4, 3, 2, 1 at 90.51%, 85.51%, 80.51%, 75.51%, else 0. **Your stack in the weekly email (2.244.0).** Your weekly review email is laid out like the stack: Productivity, Quality, Attendance (working and present days, AL, LWP), Others (late login, breaks, Team player, PKT) and TOS, each with this week, the month so far and its score, then the total, % and Stack. So you see your month so far before the month is locked. What is not there says **Not available** and counts 0. A week over two months counts in the month of its Thursday. My posting stack (on the desk page and My quality) shows your own locked month.",
+   "**Your week.** The My performance page has three tabs: My performance, My stack and Desk dashboard. On the first, with the dates you pick: your own row and your $ posted by day. Team · compare is no longer on the Payment posting tab (page 2.243.0): your team lead compares the team on the posting stack.",
+   "**Posting Stack.** Monthly, out of 35: Productivity 10 (Paid posted on ledgers with your Emp ID against Expected: the sum of your days' targets on the days present, a half day counting half), Quality 10 (posting audit average, expected 98%), Attendance 10, Others 5 (late logins, breaks, Team player, PKT). Time on floor is scored but not added. Stack 5 at 95.51% and above, then 4, 3, 2, 1 at 90.51%, 85.51%, 80.51%, 75.51%, else 0. **Your stack in the weekly email (2.244.0).** Your weekly review email is laid out like the stack: Productivity, Quality, Attendance (working and present days, AL, LWP), Others (late login, breaks, Team player, PKT) and TOS, each with this week, the month so far and its score, then the total, % and Stack. So you see your month so far before the month is locked. What is not there says **Not available** and counts 0. A week over two months counts in the month of its Thursday.",
+   "**Your stack while the month runs.** The **My posting stack** card on the desk page shows this month with the badge 'So far, not final': work up to yesterday, and it changes until your team lead locks the month. The month before stays a draft until it is locked; after that the locked months show. Click the card to see how it was worked out. The card is no longer on My quality. **My performance › My stack** has two cards, **This week** (Monday to Sunday, finished days) and **This month** (so far): the Stack, the points, up or down against the week or month before, how many points the next Stack needs, and **Improve this first** (your 3 biggest losses). Under them pick a month, one of its weeks, Whole month or Custom dates (at most 92 days), and read your own row in the same table your team lead sees on Team status & Stack Rank, with no rank; How it was worked out shows each point. **Feedback from my supervisor** is under it. You see only your own numbers, and a value your team lead types can take 10 minutes to show.",
    "**Heads up from your team lead (2.222.0).** After a low week (under 95% of your $ target or quality under 95%), your team lead may send you a Heads up: it comes to your bell and is kept on your coaching card. The next 3 working days are watched.",
-   "**My feedback (2.230.0).** Your team lead writes you a **weekly** review (everyone, Monday to Sunday: what went well, what to improve, your goal for next week) and, while you are on Training, OJT, Observation or PIP, a **daily** feedback for your last working day. The numbers fill in by themselves. You get an email (team lead and manager in CC) and a To do line; read it on **My feedback** or on top of My quality and press **I have read this**. Marks: 95% of your target and 95% quality (OJT 80% and 90%), 8 hours on the floor, breaks 60 minutes at most.",
+   "**My feedback (2.230.0).** Your team lead writes you a **weekly** review (everyone, Monday to Sunday: what went well, what to improve, your goal for next week) and, while you are on Training, OJT, Observation or PIP, a **daily** feedback for your last working day. The numbers fill in by themselves. You get an email (team lead and manager in CC) and a To do line; read it on **My feedback**, on top of My quality or under My stack (Feedback from my supervisor) and press **I have read this**. Marks: 95% of your target and 95% quality (OJT 80% and 90%), 8 hours on the floor, breaks 60 minutes at most.",
    "**Team tasks.** My tasks and the To do tab show each share with its TAT bar. Update: the count done, the status (In progress, Completed, Need help from team lead) and a comment (needed for help, and for Completed with some left). Past the TAT it stays on the bell until updated.",
    "**End of day.** No hand-off past its TAT without a choice, Waiting on client chased, and today's ledger rows synced with your Emp ID and no Problem left. My work shows what you closed."
   ],
-  remember:"$ a day target: usual, or the day's own, set with a comment. $ posted and the Stack count Paid on ledger rows with your Emp ID; Expected = the sum of your days' targets. Stack /35, 95.51% = 5; the weekly email shows the month so far (Not available = 0). My feedback: weekly for everyone, daily on Training, OJT, Observation or PIP; press I have read this. Tasks: Update with count, status and comment before the TAT.",
-  source:S("docs/rules/02 (Payment posting stack, Targets by day, Feedback: the weekly email laid out like the stack), 04 (Posting team performance, Team · compare) and 05 (Team tasks), worker.js (PSTACK_RULES, fbStacks, fbStackTable)")}
+  remember:"$ a day target: usual, or the day's own, set with a comment. $ posted and the Stack count Paid on ledger rows with your Emp ID; Expected = the sum of your days' targets. Stack /35, 95.51% = 5; My posting stack (So far, not final), My performance › My stack (This week, This month, Improve this first) and the weekly email show the month so far (Not available = 0). My feedback: weekly for everyone, daily on Training, OJT, Observation or PIP; press I have read this. Tasks: Update with count, status and comment before the TAT.",
+  source:S("docs/rules/02 (Payment posting stack, Targets by day, Everyone sees their own stack while the month runs, My performance, Feedback: the weekly email laid out like the stack), 04 (Posting team performance, Team · compare) and 05 (Team tasks), worker.js (PSTACK_RULES, stack.mineLive, stack.mineWeeks, stack.mineRange, fbStacks, fbStackTable), app/app.jsx (PosterDashboard, MyPerformance)")}
 ]}
 ]};
 const at=BRAHMASTRA_TRACKS.findIndex(t=>t.soon);
@@ -313,28 +313,28 @@ addP("Brahmastra Posting desk","bra-post-access",[
 ]);
 addP("Brahmastra Posting desk","bra-post-queue",[
  [1,4,"Morning: the cards show Open 30 and Past TAT 4. What do you do first?",
-  "Click Past TAT (or Show only these) and complete those 4 or pick a desk choice for each",["Work the list by claim number","Start with Done · 30 days to check yesterday","Wait for the 08:30 email to tell you which ones"],
-  ["Claim number order ignores the TAT.","Done is work already finished.","The email only points to the tab. Past TAT claims are already at the top."],
+  "Click Past TAT (or Show only these) and complete those 4 or pick a desk choice for each",["Work the list by claim number","Start with the Closed card to check yesterday","Wait for the 08:30 email to tell you which ones"],
+  ["Claim number order ignores the TAT.","Closed is work already finished.","The email only points to the tab. Past TAT claims are already at the top."],
   "Past TAT claims sit at the top of Open in red. Work them first."],
   [1,4,"Your Open list is crowded, and the Waiting on client card shows 5. You tick Hide claims waiting on the client. What happens to those 5?",
-  "They leave Open and the Past TAT count, but their TAT still runs; they come back on Open when it is time to chase the client",["They are paused until the client answers","They go back to AR","They are put on hold"],
+  "They leave Open and the Past TAT count, but their TAT still runs; untick the box, or open Waiting on client, to see them",["They are paused until the client answers","They go back to AR","They are put on hold"],
   ["The TAT does not pause while waiting on the client.","Claims sent to AR show under Assistance from AR.","Only a team lead or supervisor can hold a claim."],
   "When the client answers, press Client answered: the claim is back in Open."],
  [1,5,"A hand-off shows an amber '⚠ under 4 hours left' tag. What is the right step?",
   "Work it next, after any Past TAT claims, so it does not go red",["Leave it: amber means it is on hold","Send it to AR to stop the clock","Pick Pending to pause it"],
-  ["Hold has its own card. Amber means the TAT ends soon.","Sending to AR without a reason is wrong, and it is not a way to stop a clock.","Pending keeps the clock running."],
+  ["A held claim sits at the bottom of the list. Amber means the TAT ends soon.","Sending to AR without a reason is wrong, and it is not a way to stop a clock.","Pending keeps the clock running."],
   "TAT is in working hours (24 to start). Under 4 hours left: amber; past: red."],
  [1,5,"A claim reached the desk on Friday at 17:00 with a 24 working hour TAT. Why is it not past the TAT on Monday morning?",
   "Saturday, Sunday and Shastra holidays are not counted in working hours",["The TAT starts when you open it","Friday claims have 72 hours","The TAT stops at 18:00 every day"],
   ["The TAT starts when AR sends it.","Each client has one Posting TAT.","Only weekends and Shastra holidays are left out."],
   "Posting TAT: working hours, set per client (24 to start); Saturday, Sunday and Shastra holidays not counted."],
  [1,6,"Your team lead asks how many claims AR sent you on Monday for one client. How do you see it?",
-  "Pick the client in the client box on top, then Sent to the desk › Custom for Monday; the counts follow the filters",["Download every claim and count by hand","Use the Done · 30 days card","Search the claim # of each one"],
-  ["The filters already count it.","Done is what you finished, not what was sent.","Searching one by one is slow and misses some."],
+  "Pick the client in the client box on top, then Sent to the desk › Custom for Monday; the counts follow the filters",["Download every claim and count by hand","Use the Closed card","Search the claim # of each one"],
+  ["The filters already count it.","Closed is what was finished in the last 30 days, not what was sent.","Searching one by one is slow and misses some."],
   "Sent to the desk is the day the AR biller saved the entry."],
  [1,7,"You only want to see the hand-offs given to you, not the whole desk. What do you click?",
-  "The Assigned to me chip",["The On hold card","Assistance from AR","Waiting on client"],
-  ["On hold shows held claims.","Assistance from AR shows claims you sent to AR.","Waiting on client shows claims waiting for a client answer."],
+  "The Assigned to me chip",["The Closed card","Assistance from AR","Waiting on client"],
+  ["Closed shows claims finished in the last 30 days.","Assistance from AR shows claims you sent to AR.","Waiting on client shows claims waiting for a client answer."],
   "Chips: Open, Assigned to me, Waiting on client, Completed, Assistance from AR."],
  [1,8,"Your team lead wants the list of your open claims with the AR note, in the production file's columns. What do you do?",
   "Download CSV from the desk list: it adds Desk status, Sent by, TAT, AR SAAG and AR note after the production columns",["Copy the screen into Excel","Ask AR for an export","Use My quality › CSV"],
@@ -356,16 +356,16 @@ addP("Brahmastra Posting desk","bra-post-queue",[
   "Completed is not offered: posting is completed claim by claim, each with its own amounts",["They all close with the first claim's amounts","The bulk Completed button is broken: send Feedback","Use Other to close them"],
   ["Brahmastra never copies amounts across claims.","It is on purpose, not a fault.","Other keeps the claim on the desk."],
   "Bulk works for In process, Pending, Need assistance from AR, client or EV, and Other."],
- [1,63,"You are backup 1. The main poster is absent and 10 hand-offs are open. How do you give them to a poster who is in?",
+ [1,63,"You are backup 1. The main poster is absent and 10 hand-offs given to them are open. How do you give them to a poster who is in?",
   "Tick them and use Assign all to, picking a person of the Payment posting desk who works that client",["Give them to an AR biller","Use Live › Share out","Ask the admin to move them"],
   ["Only people of the desk who work the client are offered; the server refuses others.","Share out is on the posting team lead's Live page, for an absent poster.","A backup can assign."],
-  "If two people assign at once, the second is told who was just given it."]
+  "Brahmastra gives out by itself only the claims nobody has; a claim someone already has is never moved, so you move these by hand."]
 ]);
 addP("Brahmastra Posting hand-offs","bra-post-handoff",[
  [2,9,"A biller saves Claim Paid › EOB Available › Need to Post/Posting Correction. What does AR see on the claim now?",
   "AR Closed-Pending Posting, bucket Closed; it is with your desk and off the biller's list",["Pending-Collectible Insurance, bucket Payer","Closed as Payment posted","Pending-Submission, bucket Purview"],
   ["That is after Submission completes.","Only Completed on the desk makes it Payment posted.","That is a Submission action."],
-  "Need to Post / Posting Correction sends the claim to the client's Payment posting person."],
+  "Need to Post / Posting Correction sends the claim to the Payment posting desk; Brahmastra then gives it to the people who work the client's Payment posting (Responsible)."],
   [2,9,"A Posting Correction hand-off comes in. The AR note says a $60.00 payment was posted to DOS 03/04/2026 but belongs to DOS 03/11/2026, and the EOB is attached. What do you do?",
   "Fix the posting in the practice system as the note says, attach proof, then finish it on the desk with Completed",["Send it back to AR with the reason Wrong department","Post the $60.00 again with Post it again","Leave it: a correction is the AR biller's work"],
   ["A posting correction is Payment posting's work; Wrong department is for a claim another team must do.","Post it again is for a true second payment. This payment was posted to the wrong DOS.","Need to Post and Posting Correction are the two SAAG actions that send a claim to your desk."],
@@ -418,7 +418,7 @@ addP("Brahmastra Posting hand-offs","bra-post-complete",[
   "The claim's history gets a line, and that person gets a bell. With nobody set on the client it is refused: ask the admin to set one."],
  [2,16,"The EOB pays the claim in full and the balance after posting is $0.00. What happens when you press Completed?",
   "No reason or action is needed; the claim closes as Payment posted",["It waits for AR to close it","You must pick No action needed","It goes to supervisor review"],
-  ["That is the ledger's rule. The desk's Completed closes it.","Paid in full needs no reason.","Nothing is off."],
+  ["Nothing waits for AR: paid in full closes the claim.","Paid in full needs no reason.","Nothing is off."],
   "After that its notes are locked for everyone."],
  [2,16,"A biller wants to add a note to a claim you closed as posted yesterday. What is true?",
   "Nobody can add a note: its notes are locked (files can still be added)",["The biller can add one","Only you can add one","A team lead can reopen it from Claims"],
@@ -521,7 +521,7 @@ addP("Brahmastra Posting hand-offs","bra-post-choices",[
  [3,62,"A claim you completed yesterday shows 'posted · closed'. AR says one line went to the wrong patient. How does it come back to you?",
   "The team lead uses Return to biller with Where is the error? = Payment posting; a new posting step opens on your desk",["You add a note to the closed claim","A team lead reopens it from Claims","You post it again on the closed claim"],
   ["Its notes are locked.","Posted claims cannot be reopened from Claims.","A closed claim has no open step."],
-  "A later inventory or the supervisor's ledger decision can also open it."]
+  "The posting supervisor's ledger decision can also open it. A later inventory file that still lists it does not: it stays closed."]
 ]);
 addP("Brahmastra Posting ledger","bra-post-ledger",[
  [4,33,"You posted 6 lines from an ERA this morning. Where do you record them?",
@@ -552,14 +552,14 @@ addP("Brahmastra Posting ledger","bra-post-ledger",[
   "Fix the Posted date to the day you posted (today or before) and sync",["Wait for that date","Change Next step to Poster to check","Leave it: it closes by itself"],
   ["A future date always fails.","The fix is the date.","It stays Kept open until fixed."],
   "Check / EFT #, Check / EFT date and Posted date: filled and not in the future."],
- [4,36,"Your Posted - closed row passed every check. The biller asks why the claim is still open in AR. What is true?",
-  "The ledger never closes an AR claim: it is 'Posted: AR to review and close', and the biller closes it after checking every CPT",["Add a second Posted - closed row","Ask your supervisor to close it","Complete it on the desk again"],
-  ["A second row says 'Already with AR to close'.","The rule is the same for everyone.","The ledger row is the posting."],
-  "The desk's Completed closes a claim; the ledger never does."],
- [4,36,"A claim is open on your desk as a hand-off, and you also type its Posted - closed ledger row. What happens to the AR claim when the row passes?",
-  "It is marked 'Posted · pending AR review to close' and the posting hand-off ends; AR closes it",["It closes as Payment posted","Nothing happens","It goes to supervisor review"],
-  ["The ledger never closes it.","The row is acted on (on a Live ledger).","A passing Posted - closed row does not."],
-  "The biller uses Close claim: all CPTs paid, or Not all paid: keep open."],
+ [4,36,"On a Live ledger your Posted - closed row passed every check, and the row now says 'Posted and closed'. The biller asks what they must do on the claim. What is true?",
+  "Nothing: the claim closed as posted (balance 0), is off every list and is open for audit only",["The biller checks every CPT and closes it on the ledger review card","The AR team lead closes it from Needs attention","You press Completed on the desk to close it"],
+  ["That was the old rule. Since 2.260.0 a passing Posted - closed row closes the claim itself.","Only rows with a balance left, a denial, a credit or help needed go to AR.","The ledger row closed it; no second posting is needed."],
+  "A second Posted - closed row for the same claim says 'Already closed (posted)'."],
+ [4,36,"A claim is open on your desk as a hand-off, and you also type its Posted - closed ledger row on a Live ledger. What happens when the row passes?",
+  "The claim closes as posted, and its open posting hand-off on the desk ends by itself ('Posted in the ledger')",["The claim closes, but the hand-off stays open until you press Completed","The claim waits for the AR biller to close it","It goes to supervisor review"],
+  ["The open posting hand-off of that claim is ended with it.","Since 2.260.0 nothing waits for AR: the passing row closes the claim.","A passing Posted - closed row does not; only one held for its sums does."],
+  "The claim gets a note and a history line. On a Test mode ledger nothing changes in AR."],
  [4,38,"The ERA shows a charge back (Paid -$80.00). How do you type the ledger row?",
   "Payment type Charge back, Next step Posted - balance left",["Payment type Charge back, Next step Posted - closed","Paid 0 and a note","Skip the row"],
   ["A charge back on Posted - closed is a problem: it leaves a balance.","The money moved; record it.","Every line goes on the ledger."],
@@ -613,7 +613,7 @@ addP("Brahmastra Posting ledger","bra-post-board",[
  [5,37,"A Posted - closed row's only problem is that Paid is over Allowed by the payer's math. Where does it go?",
   "To Supervisor review, not Needs fixing",["Needs fixing","Straight to AR","Recorded only"],
   ["Sum-only problems go to the supervisor.","It is not sent to AR.","The claim is in Brahmastra."],
-  "'As the poster said' posts it with the supervisor's comment."],
+  "'As the poster said' then closes the claim as posted, with the supervisor's OK of the amounts."],
  [5,39,"You are not sure a row is right and want your supervisor to look. Which Next step do you use?",
   "Poster to check: it goes to the desk's To check list, and nothing changes in AR",["Need AR assistance","Denial","Credit / overpayment"],
   ["AR is not the one to check.","It is not a denial.","Nothing was overpaid."],
@@ -635,9 +635,9 @@ addP("Brahmastra Posting ledger","bra-post-board",[
   ["Posting rows to AR wait in Supervisor review, Live or not.","That was Test mode. Live acts on rows (up to 150 a sync).","You keep typing in the sheet."],
   "Test mode only shows what Brahmastra would do. Live acts on rows."],
  [5,45,"You want to see every action taken on one ledger line: syncs, decisions, returns and audits. Where do you look?",
-  "History under the row number on the Ledger board (Operations and Audit tabs)",["The claim's notes","My work","The Breakdown popup"],
+  "History under the row number on the Ledger board (its Operations and Audit tabs)",["The claim's notes","My work","The Breakdown popup"],
   ["A line may have no claim.","My work is hand-offs.","Breakdown shows totals by month and carrier."],
-  "The board also has cards (each one a filter), the filters with the Excel's titles, Breakdown and CSV."],
+  "History has four tabs: Earlier work, Operations, Audit and All columns (every column of the sheet's row). The board also has cards (each one a filter), the filters with the Excel's titles, Breakdown and CSV."],
  [5,46,"Bell: a ledger row was given to you, 'fix by today 6 PM: wrong check date'. What do you do?",
   "Ledger board › Assigned to me: fix the date in the sheet, Sync now, then press Done with what you fixed, before 6 PM",["Press Done first, fix later","Reply on the bell","Fix it tomorrow"],
   ["If the problem is still there after the next read, it comes back.","Done is the answer.","A late row tells the supervisor."],
@@ -657,7 +657,7 @@ addP("Brahmastra Posting ledger","bra-post-board",[
  [5,48,"The supervisor picked Send to AR on your row. What happens next?",
   "The AR team lead gets it in Needs attention (By Payment posting, From ledger) with your reason, note and the supervisor's comment; AR's reply shows in AR / TL answer",["It closes","It goes to the client","It comes back to you"],
   ["Send to AR does not close it.","That is Send to client.","It is with AR now."],
-  "Close: no help needed means the claim waits for the AR biller to close it."],
+  "Close: no help needed closes the claim as posted (balance 0, open for audit only)."],
  [5,49,"Your supervisor used Return to poster: Error, 'Patient Responsibility', on a line. What is true?",
   "It is a posting audit error (fatal: the line scores 0%) and needs rework: fix the line, then Fixed it, or rebut within 48 working hours",["No score change","Only a reminder","It goes to AR"],
   ["Only No error has no score change.","It is saved as an audit error.","It is your line to fix."],
@@ -738,10 +738,10 @@ addP("Brahmastra Posting quality","bra-post-perf",[
   "90%: $81,000.00 against Expected $90,000.00 (the sum of your 18 days' targets)",["81%: $81,000.00 against $100,000.00 for a 20-day month","100%: every posted row counts as done","It is the hand-offs you completed on the desk"],
   ["Expected counts only the days you were present.","Productivity is $ against Expected, not rows.","Completed counts are desk work, not the Stack."],
   "Posting Stack: out of 35 (Productivity 10, Quality 10, Attendance 10, Others 5). Rows without your Emp ID do not count for you."],
- [7,58,"Your Posting Stack total is 33 of 35 (94.29%). What Stack is it, and where do you see it?",
-  "Stack 4 (90.51% and above); on My posting stack once the month is locked",["Stack 5; on Reports","Stack 3; on the Ledger board","Stack 4; any time on Stack Rank"],
-  ["5 needs 95.51%, and Reports is not yours.","3 starts at 85.51%.","Stack Rank is not on your bar."],
-  "Stack 5 at 95.51%, 4 at 90.51%, 3 at 85.51%, 2 at 80.51%, 1 at 75.51%. Before the lock, your weekly review email shows the month so far."],
+ [7,58,"On the 20th your Posting Stack total so far is 33 of 35 (94.29%). What Stack is it, and where do you see it?",
+  "Stack 4 (90.51% and above); on the My posting stack card on the desk page, marked So far, not final, and on My performance › My stack",["Stack 5; on Reports","Stack 3; on the Ledger board","Stack 4; but only after the month is locked"],
+  ["5 needs 95.51%, and Reports is not yours.","3 starts at 85.51%.","Since page 2.300.0 you see your own stack while the month runs."],
+  "Stack 5 at 95.51%, 4 at 90.51%, 3 at 85.51%, 2 at 80.51%, 1 at 75.51%. It counts work up to yesterday and changes until your team lead locks the month."],
  [7,59,"Task: post an ERA batch of 40 lines, TAT 24 working hours. You did 25 and are stuck on a missing deposit. What do you do?",
   "My tasks › Update: count 25, status Need help from team lead, with a comment on the missing deposit",["Mark Completed with 15 left and no comment","Do not update until it is done","Send the batch to AR"],
   ["Completed with some left needs a comment.","Past the TAT it stays on the bell.","It is your task."],
@@ -818,14 +818,14 @@ addP("Brahmastra Posting ledger","bra-post-board",[
   "Type the patient in Search; then More filters › Assigned to › Late to fix",["More filters › Patient; then the Late to work card","The Brahmastra result filter; then More filters › Balance left","Download the CSV and search it by hand"],
   ["The Patient filter was removed: Search finds the patient. Late to work is rows nobody worked yet.","Brahmastra result lists the Excel's words, and Balance left was removed.","The filters already find them."],
   "A list with only one choice is not shown. 'Show rows deleted in Excel' is the last item of More filters."],
- [5,47,"Your Denial row's Supervisor decision column now says 'Close - with comment', with the comment 'Denial worked, nothing to send'. What happens next?",
-  "Nothing for you: the claim waits for the AR biller to close it",["You close the claim in AR","Pick another decision in the column","It goes to the AR team lead's Sent back to AR"],
-  ["The ledger never closes an AR claim; the AR biller does.","A poster sees the decision but cannot pick it.","That is what Send to AR does."],
-  "A row still waiting shows Not decided yet. Send to AR or client goes to the AR team lead in Needs attention › Sent back to AR."]
+ [5,47,"Your Denial row's Supervisor decision column now says 'Close - with comment', with the comment 'Denial worked, nothing to send'. The claim is in AR. What happens next?",
+  "Nothing for you: the supervisor's Close closed the claim as posted (balance 0, open for audit only)",["You close the claim in AR","Pick another decision in the column","It goes to the AR team lead's Sent back to AR"],
+  ["The supervisor's Close already closed it; a poster closes nothing in AR.","A poster sees the decision but cannot pick it.","That is what Send to AR does."],
+  "A row still waiting shows Not decided yet. Send to AR or client goes to the AR team lead in Needs attention › Sent back to AR. For a claim that is not in AR, Close is recorded only."]
 ]);
 addP("Brahmastra Posting quality","bra-post-perf",[
  [7,73,"Mid-month your weekly review email shows Productivity month so far 88%, Quality 'Not available', and Stack 3. What does it mean?",
-  "It is your month so far, laid out like the stack: Quality is not there yet, so it counts 0 for now; the locked month shows later on My posting stack",["Your month is locked at Stack 3","Quality counts full marks until you are audited","The email is only for AR billers"],
+  "It is your month so far, laid out like the stack: Quality is not there yet, so it counts 0 for now; My posting stack shows the same month, marked So far, not final",["Your month is locked at Stack 3","Quality counts full marks until you are audited","The email is only for AR billers"],
   ["The email shows the month so far; the month is locked later.","Not available counts 0.","Everyone with a stack gets it, posters too."],
   "Each part shows this week, the month so far and its score, then total, % and Stack. A week over two months counts in the month of its Thursday."]
 ]);
@@ -873,5 +873,51 @@ addP("Brahmastra Posting hand-offs","bra-post-complete",[
   "Ask your team lead to remove it: you can remove your own file only within 24 hours. Then attach the right page",["Attach the right page and leave the wrong one: nobody can remove it now","Sign out and in again: Remove comes back","Ask the biller who sent the claim to remove it"],
   ["A team lead can still remove it, as long as Posting has not closed the claim.","The 24 hours are counted from when you attached it; a new sign-in does not change that.","The biller did not attach it, so the biller cannot remove it; a team lead can."],
   "Only the person who attached it (within 24 hours) or a team lead can remove a file. Once Posting has closed the claim, its files stay."]
+]);
+/* Brahmastra 2.249.0 to 2.274.0 (page 2.296.0 to 2.320.0), 30 December 2026: the desk cards Total, Past TAT, Open, Closed; AR's claims given to the
+   Responsible people by themselves; a posted claim stays closed at an upload; My claims to work; the client's own columns; My stack */
+addP("Brahmastra Posting desk","bra-post-queue",[
+ [1,4,"This morning the desk shows four cards: Total 120, Past TAT 6, Open 40 and Closed 80. A teammate asks where the On hold card went. What do you say?",
+  "On hold is part of Open: its card shows only when a claim is on hold",["On hold was removed: nobody can hold a claim now","It moved into More filters","Held claims are counted in Closed"],
+  ["A supervisor can still hold a claim with Can't close yet.","More filters has Location, AR status, AR action, Sent by and the balance, not the cards.","Closed is completed or sent back in the last 30 days; a held claim is still open."],
+  "Total = Open + Closed. Past TAT is part of Open. Waiting on client also shows as a card only when there is one. Closed shows the % within TAT."],
+ [1,63,"You and a teammate are both set as Responsible for client K's Payment posting. Your teammate is marked Out today. AR sends 6 new claims, and nobody assigns them. Who gets them?",
+  "You get all 6 within about a minute: only the people who are in today share; your teammate's own open claims stay with them",["3 each, as on every day","They wait until your teammate is back","They wait for the team lead to assign them"],
+  ["Only the people who are in today share the new claims.","Brahmastra gives them out every minute; it does not wait.","They wait for the team lead only when nobody is Responsible on the client card."],
+  "A claim someone already has is never moved by Brahmastra. The team lead can still give a claim to another person."]
+]);
+addP("Brahmastra Posting hand-offs","bra-post-handoff",[
+ [2,9,"Client K has two posters set as Responsible for Payment posting: you and a teammate, both in today, and neither was given a claim yet today. At 10:00 a biller saves Need to Post on 8 claims, and nobody assigns them. What do you see a few minutes later?",
+  "Brahmastra gave them out by itself: 4 to each of you",["All 8 wait in the queue until the team lead assigns them","All 8 go to whoever opens the desk first","All 8 go back to AR as not assigned"],
+  ["They wait for the team lead only when nobody is Responsible on the client card.","Brahmastra shares them equally: who was given the fewest today is next.","Only a hand-off with no AR notes or no EOB goes back to AR by itself."],
+  "The claim's history says it was given by Brahmastra. With one Responsible person, all go to that person."]
+]);
+addP("Brahmastra Posting hand-offs","bra-post-choices",[
+ [3,62,"You completed a claim last week and it shows 'posted · closed'. Today the AR team lead uploads a new inventory file that still lists it as open. What happens to the claim?",
+  "It stays closed: the upload says how many closed claims stayed closed, and only a person can open it again",["It opens again for the biller as 'Reopened by upload'","It comes back to your desk as a new posting step","It is excluded from the inventory"],
+  ["Since 2.260.0 an upload reopens only a claim an earlier file had closed, or an excluded one.","That needs a Return to biller with Where is the error? = Payment posting.","Nothing is excluded: it stays closed as posted."],
+  "A posted claim is open for audit only. A payer take-back is opened by a Return to biller or by the posting supervisor's ledger decision."]
+]);
+addP("Brahmastra Posting ledger","bra-post-ledger",[
+ [4,75,"This month client M's Posting ledger has a new column after the last one, 'Deposit batch', and one old column is no longer there. What is true?",
+  "The client's lead changed its columns: the added one is optional and filling it changes nothing in AR; the removed one is hidden, not deleted",["The sheet is broken: ask for a new ledger","You must fill the new column, or the row is Kept open","You can bring the old column back with the Columns button"],
+  ["It is the client's own layout, set with Columns on the Ledger page.","An added column is never a must.","Columns is for the lead of Payment posting, the client's AR team lead and the admin; a poster only looks."],
+  "On the desk, Completed shows a box for each column the lead added to the Production file, under This client's own columns. They are optional too."]
+]);
+addP("Brahmastra Posting ledger","bra-post-board",[
+ [5,68,"You open client B's ledger on the Ledger board. It opens on the card My claims to work, with 9 rows. What are these rows, and what do you do?",
+  "The rows with your Emp ID that are still to work: work them, the longest waiting first",["Rows your supervisor returned with an error: rebut them","Every row you posted this month: nothing to do","Rows waiting in Supervisor review: decide them"],
+  ["Returned lines are on Assigned to me, with a why and a fix-by time.","Rows you already worked are not on this card.","Only the posting supervisor, a team lead or the admin decides those."],
+  "For a poster the ledger opens on My claims to work when there are such rows. History on a row of yours opens on Earlier work: the claim's other ledger rows and AR's notes."]
+]);
+addP("Brahmastra Posting quality","bra-post-perf",[
+ [7,58,"It is the 16th and you want to reach the next Stack this month. Where do you see what to work on first?",
+  "My performance › My stack, the This month card: the points the next Stack needs and Improve this first, your 3 biggest losses",["My quality: the stack card is on top","Reports › People - Stack Rank","Nowhere yet: nothing shows before the month is locked"],
+  ["The stack card is no longer on My quality.","Reports is not on a poster's bar.","Since page 2.300.0 you see your own stack while the month runs."],
+  "My stack also has a This week card, each week of the month, Whole month and Custom dates (at most 92 days), and your own row with no rank."],
+ [7,58,"The My posting stack card for this month has the badge 'So far, not final' and says Work up to yesterday. You posted $9,000.00 today and the card did not move. Why?",
+  "It counts work up to yesterday, so today's posting shows from tomorrow; it changes until your team lead locks the month",["The month is already locked","The stack counts only desk hand-offs, not the ledger","The card shows only locked months"],
+  ["A locked month has no So far, not final badge.","Productivity is the Paid on ledger rows with your Emp ID.","Since page 2.300.0 it shows the month so far too; the month before stays a draft until locked."],
+  "A value your team lead types, such as PKT, can take 10 minutes to show. Click the card to see how each point was worked out."]
 ]);
 })();

@@ -1,28 +1,14 @@
-/* Purview Gurukul: Brahmastra, the "EV supervisors and team leads" track (id evsup, certificate key bra:evsup).
-   It lives in its own file only because the other Brahmastra files are big (tests/speed.test.js has a limit a file).
-   It loads right after brahmastra-ev.js and adds to the same lists: BRAHMASTRA_STEPS, BRAHMASTRA_STEP_CAN,
-   BRAHMASTRA_COMPETENCIES, BRAHMASTRA_TRACKS (before any Coming soon track) and BRAHMASTRA_QUIZ.
-   Who: the EV supervisor of a client (Supervisor (accountable) on the client card, and the backups Supervisor 2 and 3),
-   EV team leads and SMEs, a team lead over AR and EV, and the managers Consulted on an EV client. The verifier's own day is
-   the track "ev" in brahmastra-ev.js (take EV user first).
-   Every fact was checked against Brahmastra 2.248.0 (page 2.295.0) on 29 December 2026: docs/rules/01, 02, 03, 04, 05, 06 and 11,
-   app/app.jsx (navFor, evTab, evOnlyUi, EvView, EvWhen, EvNeeds, EvSyncLine, EvProd, EvBreakdown, EvQa, DentalEvBoard, EvRows,
-   EvMiss, EvPending, EvFiles, FilesView, EvClaimChecks, EvDoneModal, ClientDaySummary, useScopePick, StackAssocRow,
-   StackPersonModal, msForget) and worker.js (evLeads, evCanEdit, evMine, EV_ALLOWED, EV_LEAD_ALLOWED, evClaimSql, tatDepts,
-   EV_ISSUE, evEmpKey, evFolderCron, evFoldersDue, evSpan, evByAppt, evPresent, evDowDays, stackLive, dentalev.setTarget,
-   dentalev.summary, dentalev.board, dentalev.sync, export.log, the refusal for someone only on EV).
-   6 of the 30 questions of the test are EV scenarios made fresh each time (made at the end of brahmastra-evsup.js);
-   the other 24 come from its own bank.
-   Update it the same way as brahmastra.js (its top comment): change the lessons, then the questions that test them,
-   then the skills. Same rules: very simple English, no em dashes, no staff names, no email or web addresses, no
-   client contacts, no PHI, made-up dates, numbers, claim numbers and employee IDs only. Say "the cloud folder", never the
-   product name of the cloud storage. */
+/* Purview Gurukul: Brahmastra, the "EV supervisors and team leads" track (id evsup, certificate key bra:evsup). It loads right after brahmastra-ev.js; its end makes the EV scenarios of both EV certificates.
+   Every fact was checked against Brahmastra 2.274.0 (page 2.320.0) on 30 December 2026.
+   Notes and sources: tools/brahmastra-notes.md. Update it the same way as brahmastra.js (its top comment). Same rules: very simple English, no em dashes, no staff names, no email or web
+   addresses, no client contacts, no PHI, made-up data only. */
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 29 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 30 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D10="2026-12-29"; /* lessons last changed on 29 December 2026 */
 const D9="2026-12-28"; /* lessons last changed on 28 December 2026 */
 
 /* the EV lead's work day, in order; every question names one of these steps in "s" */
@@ -45,7 +31,7 @@ const A=["Access and menu","Morning check","Sync","Counting rules","Production d
 const K=["ACC","MRN","SYN","CNT","PRD","DIS","FIL","QUA","SMP","LIV","TGT","TSK","STK","HUF","EML","SET","FLD","AHD","PMS","CLM"];
 const L={a:"bra-evs-access",m:"bra-evs-morning",c:"bra-evs-claims",n:"bra-evs-count",i:"bra-evs-issues",q:"bra-evs-quality",f:"bra-evs-floor",p:"bra-evs-people",e:"bra-evs-emails",s:"bra-evs-setup",o:"bra-evs-folders",u:"bra-evs-pms"};
 [[1,0,1,"a","Find every page from the EV team lead's bar: Work ▾ (Needs attention, Eligibility Verification, Escalation tracker, My tasks when given one), Claims, Audit, Live, SLA, Reports, To do, Ask a doubt and Manage ▾ (Team, Note templates, Clients & locations, Files), filled with EV people and claims sent to EV."],
-[2,0,1,"a","Know a verifier's bar: Eligibility Verification only, My tasks when a task is theirs, Feedback inbox only for a Feedback reader; AR, Posting and Submission work is refused for them."],
+[2,0,1,"a","Know a verifier's bar: Eligibility Verification and My performance, My tasks when a task is theirs, Feedback inbox only for a Feedback reader; AR, Posting and Submission work is refused for them."],
 [3,0,0,"a","Know the client's EV supervisor and both backups get Eligibility Verification on the menu whatever their department (under Work for a team lead or SME), while EV is in the client's scope; it opens on their EV client and they upload, set targets and remove files there."],
 [4,0,0,"a","Know a manager Consulted on an EV client's RACI, who is a team lead or up and may edit the client, sees that client's EV page too."],
 [5,0,1,"a","Know what an EV team lead does not get: AR's claims pool, Inventory & allocation, From ledger, repeat denials, TFL / AFL and SAAG reference; the AR, posting and submission ledgers and month files stay closed; Claims shows only claims sent to EV; the server refuses the rest ('That is AR's work...')."],
@@ -82,15 +68,15 @@ const L={a:"bra-evs-access",m:"bra-evs-morning",c:"bra-evs-claims",n:"bra-evs-co
 [36,12,1,"p","Read the EV people on Reports › People - Stack Rank (out of 40; the EV page has no stack rank any more): Achieved counted from the EV sheets, Expected the daily target for the days worked (DOW), Quality the month's average dental QA (no audit scores 0); only PKT is typed (yellow), by the team lead, managers above or the admin, until the month is locked."],
 [37,12,1,"p","Know locking is for managers and above, from 05:00 IST on the 1st, and lists what is still empty; every EV person, also one who works AR too, is ranked on the stack in Reports, and a lead over AR and EV sees one AR & EV stack with an AR or EV tag."],
 [38,13,1,"p","Read Heads up on top of People - Stack Rank: a low week is work under 95% of the Manage › Team target (for EV the target of the days worked on the EV sheets) or quality under 95% (empty weeks skipped); Dipping is 1 low week, May go to Observation 2 or more in a row; never PIP under 6 months; Give heads up goes to the bell and the coaching card."],
-[39,13,1,"p","Send feedback on Reports › Feedback: daily for Observation, PIP, OJT and Training (due the next working day by 6 PM IST), weekly for everyone with 3 must boxes (due the second working day after the week); each box 2+ words and 8+ letters; Send names what is missing; Missed is the supervisor's miss."],
+[39,13,1,"p","Send feedback on Reports › Feedback: daily for Observation, PIP, OJT and Training (due the next working day by 6 PM IST), weekly for everyone with 3 must boxes (due the second working day after the week); each box 2+ words and 8+ letters; Send names what is missing; Missed is the supervisor's miss; the window shows that person's own stack, to share on a call."],
 [40,13,0,"p","Know on your leave what is still to send goes to the backup on the person's client card (else your manager) and comes back when you return; know the weekly email is laid out like the stack Excel and Not available counts 0."],
 [41,14,1,"e","Know the EV day summary: Monday to Friday by 11 PM US Eastern, To the client's EV person and backups, Cc the managers and VP above them and the RACI Accountable, Consulted and Informed, nobody twice; the list follows the RACI."],
 [42,14,1,"e","Read the EV day summary: Production % in the subject is excl. RV, each verifier's form types with RV in its own column and achieved % both ways, QA, no patient names; it is switched On or Off on the client card › Emails by team leads and above."],
 [43,14,0,"e","Know the Client 360 EV page reads an EV production file uploaded on the report's start screen, not the EV sheets; a new file for the same dates replaces the old rows; patient identifiers are never read."],
-[44,15,1,"s","Add an EV-only client: in 'Needed to create the client' the name, Eligibility Verification ticked, the daily EV target (25 to start) and the team lead; no location and no AR target needed; the person who adds it is Supervisor (accountable)."],
+[44,15,1,"s","Add an EV-only client: in 'Needed to create the client' the name, Eligibility Verification ticked, the daily EV target (25 to start), the team lead and who does the work (at least one verifier), then 1. Report columns and 2. Workflow; no location and no AR target needed; the person who adds it is Supervisor (accountable)."],
 [45,15,1,"s","Pick at step 5 'Brahmastra makes the sheets' (the default blank sheet with Verifier's EMP ID) or 'We already have sheets' (paste the folder link), the working days, and one sheet for all locations or a sheet per location."],
-[46,15,0,"s","Pick the EV auditor at step 6 Quality & Audit: who does the EV work cannot be picked, an EV-only person audits EV only, and the auditor gets a bell line."],
-[47,16,1,"o","Save this month's appointment sheets folder and QA folder for the whole client (or a location's own) on the client card, EV folders; know a link to a file is refused, and 'Add (next month) folder links' saves next month's ahead."],
+[46,15,0,"s","Pick the EV auditor at step 6 Quality & Audit: who does the EV work cannot be picked, the auditor is an SME, a team lead or above, an EV-only person audits EV only, and the auditor gets a bell line."],
+[47,16,1,"o","Save this month's appointment sheets folder and QA folder for the whole client (or a location's own) on the client card, EV folders; know a link to a file is refused, 'Add (next month) folder links' saves next month's ahead, and a folder outside the client's own shared folder is added the first time by the admin."],
 [48,16,1,"o","Know the month rollover: last month's folders are read until the 5th; the new month's folder is found by name (in January under the new year's folder); until it is there the card is red and EV supervisors get a bell line and an email once a day from 9 AM IST, unless next month's folder is already in."],
 [49,16,0,"o","Use Change on a saved folder (another link, location or sheet type), knowing the old folder's rows come out so nothing counts twice; know a sheet formatted to its last row is read 2,000 rows at a time."],
 [50,17,0,"o","Set a Sheets made ahead plan: folder and file name patterns, working days, closed days, make day (15th by default, 1 to 15 allowed); the blank sheet holds no patients; a file there is never written over; Make (month) now."],
@@ -104,7 +90,9 @@ const L={a:"bra-evs-access",m:"bra-evs-morning",c:"bra-evs-claims",n:"bra-evs-co
 [56,19,0,"c","Know Claims on an EV lead's bar lists only claims sent to EV, and a claim never sent to EV is refused."],
 [59,4,1,"n","Pick the dates on the EV page: Day wise, Week wise, Month wise or From and to dates (at most one year), and DOW wise or Appointment date wise; know Appointment date wise shows only User, Production, Days worked and Worked on (DOW), allows dates after today, and says to pick DOW wise for time, target, achieved and quality."],
 [60,4,1,"n","Tell Present days (Shastra, every day in, a half day 0.5) from Days worked (days with work on the EV sheets); know Avg / day is the total divided by Days worked and Target is the daily target for each day worked."],
-[61,0,0,"an","Know every CSV or Excel download is recorded for the admin and the VP (who, when, the file's name, the rows and the client, never what is in it), and that Sign out also ends the file sign-in for the cloud folder: press Sign out on a shared computer."]
+[61,0,0,"an","Know every CSV or Excel download is recorded for the admin and the VP (who, when, the file's name, the rows and the client, never what is in it), and that Sign out also ends the file sign-in for the cloud folder: press Sign out on a shared computer."],
+[62,12,0,"p","Know what a verifier sees on My performance: their own stack only, This week and This month (so far, not final), what to improve first, a month, a week or their own dates, and Feedback from my supervisor; no rank and nobody else's numbers."],
+[63,15,0,"s","Change the columns of a client's EV appointment sheet with Report columns (the client's EV supervisor and backups may): a column taken off is hidden, never deleted; the columns Brahmastra counts from are locked; a client that keeps its own sheets changes its own blank sheet."]
 ].forEach(x=>BRAHMASTRA_COMPETENCIES.push({id:"EVSUP-"+K[x[1]]+"-"+String(x[0]).padStart(2,"0"),track:"evsup",area:A[x[1]],critical:!!x[2],l:x[3].split("").map(k=>L[k]),canDo:x[4]}));
 
 /* the track: modules and lessons in work-day order */
@@ -114,11 +102,11 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
  modules:[
 {id:"bra-evs-a",short:"Brahmastra EV lead start",title:"Your bar and the morning check",blurb:"What an EV lead sees and what is not theirs, then the first look of the day.",lessons:[
  {id:"bra-evs-access",title:"Your EV lead bar, who gets the EV page, and what is not yours",upd:D,
-  keywords:["ev team lead","ev supervisor","supervisor (accountable)","supervisor 2","supervisor 3","backup","consulted","raci","sme","bar","work","needs attention","eligibility verification","escalation tracker","my tasks","claims","audit","live","sla","reports","manage","team","files","verifier bar","feedback inbox","ar and ev","ar / ev switch","tag","inventory","saag","tfl","refused","that is ar's work","shared computer","sign out","file sign-in","downloads","audit trail"],
+  keywords:["ev team lead","ev supervisor","supervisor (accountable)","supervisor 2","supervisor 3","backup","consulted","raci","sme","bar","work","needs attention","eligibility verification","escalation tracker","my tasks","claims","audit","live","sla","reports","manage","team","files","verifier bar","my performance","feedback inbox","ar and ev","ar / ev switch","tag","inventory","saag","tfl","refused","that is ar's work","shared computer","sign out","file sign-in","downloads","audit trail"],
   line:"Every team lead has the same bar, whatever the scope, filled with their own people. For an EV team lead or SME the pages are filled with EV people and the claims sent to EV.",
   body:[
    "**Your bar.** **Work ▾** (Needs attention, Eligibility Verification, Escalation tracker, and My tasks when a task is yours), **Claims**, **Audit**, **Live**, **SLA**, **Reports** and **Manage ▾** (Team, Note templates, Clients & locations, Files). To do (the bell) and Ask a doubt are on the bar for everyone. Workflow is the side tab above Feedback.",
-   "**A verifier's bar** is much shorter: **Eligibility Verification** (their home page), **My tasks** only when a task is theirs, and **Feedback inbox** only for a Feedback reader. AR, Posting and Submission work is refused for them on the server. So when a verifier says a page is missing, it is usually not theirs.",
+   "**A verifier's bar** is much shorter: **Eligibility Verification** (their home page), **My performance** (their own stack, nobody else's), **My tasks** only when a task is theirs, and **Feedback inbox** only for a Feedback reader. AR, Posting and Submission work is refused for them on the server. So when a verifier says a page is missing, it is usually not theirs.",
    "**Who gets the EV page.** The client's **EV supervisor** (Supervisor (accountable) on the client card) and both backups (Supervisor 2 and 3) get Eligibility Verification on the menu **whatever their department** (under Work for a team lead or SME), while EV is in the client's scope. It opens on their EV client, and they upload, set targets and remove files there as the supervisor does. A manager **Consulted** on the client's RACI, who is a team lead or up and may edit the client, sees it too.",
    "**A team lead over AR and EV.** Accountable for both: the AR bar, **one Heads up box** and **one AR & EV stack**, with an **AR / EV tag** beside each name. **Live** and **Audit** have the **AR / EV switch**. An EV supervisor or backup whose verifiers report to someone else also gets the one Heads up box and the AR & EV stack with the tags, but their bar stays the one their own department gives (an EV team lead keeps the EV lead bar).",
    "**What is not yours.** An EV team lead has no AR claims pool, **Inventory & allocation**, From ledger, repeat denials, **TFL / AFL** or **SAAG reference**. The AR, posting and submission ledgers and month files stay closed. **Claims** shows only the claims sent to EV. Anything else is refused by the server: 'That is AR's work. You are on Eligibility Verification: you see the EV screens.' Manage › Files tells you the EV sheets are on the EV page (Data issues › Files). Roster and Data health are the admin's.",
@@ -127,7 +115,7 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
   ],
   remember:"Bar: Work ▾ (Needs attention, Eligibility Verification, Escalation tracker), Claims (sent to EV only), Audit, Live, SLA, Reports, Manage ▾. EV supervisor and backups get the EV page whatever their department. AR and EV lead: one stack with AR / EV tags, the switch on Live and Audit. No Inventory, SAAG, TFL / AFL. Shared computer: press Sign out; it ends the file sign-in too.",
   source:S("app/app.jsx (navFor, evTab, evOnlyUi, useScopePick, FilesView) and worker.js (evOnly, EV_ALLOWED, EV_LEAD_ALLOWED, evClaimSql, evMine, the refusal) and docs/rules/01-roles-and-roster.md (Eligibility Verification, 2.211.0), docs/rules/02-dashboard-and-sla.md (Same in every scope), docs/rules/06-accounts-and-sign-in.md (Downloads and removed files, the file sign-in ends at sign-out)")},
- {id:"bra-evs-morning",title:"The morning check: To do, Needs attention and doubts",upd:D,
+ {id:"bra-evs-morning",title:"The morning check: To do, Needs attention and doubts",upd:D10,
   keywords:["to do","bell","morning box","first sign-in","feedback to send","one-on-ones","stage time over","missed","red","needs attention","waiting on you","escalated","client requests","sent back","start of day","now","day summary","preview","send me a test","no today block","live","day summary tab","ask a doubt","from my team","send it up","got it","ask again","past tat","almost due","chase the client","open now","needs you now","team tasks"],
   line:"Before the floor gets busy, read what waits on you: To do, then the red Needs attention line on top of the EV page's Production tab, then the doubts your verifiers sent.",
   body:[
@@ -156,7 +144,7 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
   source:S("docs/rules/04-desks-posting-submission-rejections.md (EV is one more send to; Someone only on Eligibility Verification), app/app.jsx (EvClaimChecks, EvDoneModal) and worker.js (tatDepts, evClaimSql)")}
 ]},
 {id:"bra-evs-c",short:"Brahmastra EV lead numbers",title:"Sync, counting and Data issues",blurb:"How Brahmastra reads and counts the sheets, the Production tab, and getting every row fixed at source.",lessons:[
- {id:"bra-evs-count",title:"Sync now, the counting rules and the Production tab",upd:D,
+ {id:"bra-evs-count",title:"Sync now, the counting rules and the Production tab",upd:D10,
   keywords:["sync now","read now","every 3 minutes","25 files","last read","no appointment sheets folder link","red line","dow","appointment date","dow's month","work date","emp id","first name","span","slash","phc 100","the same work twice","two appointments","recently verified","rv","excl. rv","urgent","fyi","filters","form type","pill","clear the filters","date","day wise","week wise","month wise","from and to dates","more filters","fewer filters","every insurance","every status","dow wise","appointment date wise","worked on (dow)","verifier performance","days worked","time on floor","break","idle time","target","not in shastra","production breakdown","present days","see data issues","excel"],
   line:"Nobody uploads the day's work: Brahmastra reads the sheets in the client's cloud folder and counts each row by clear rules. Your job is to keep the reading on and the rows clean.",
   body:[
@@ -181,6 +169,7 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
   body:[
    "**The red box on top.** '**N rows not counted**': one line a person and reason (for example: 13 rows, not on the EV team in Shastra), each with links to its own appointment sheets, 6 lines then Show all. Then **Pending appointments by date**, then three parts: **Rows to fix** (Errors by sheet, then each row with **Open sheet**), **Counted rows** and **Files**.",
    "**Whole month, whatever the dates.** Rows to fix, Pending appointments and Files are always for the whole month of the last day picked. With a day, week or dates picked the page says: 'Not counted until put right in the sheet. All of (month), whatever the dates picked.' **Counted rows** do follow the dates and the filters, and each production row shows two dates: **DOW** and **Appointment date**. Appointment date wise finds work done up to 4 months before the appointment. A row whose appointment date was typed with the wrong year in the sheet is missing from Appointment date wise (it still counts DOW wise): pick DOW wise, find it in Counted rows by its Appointment date column, and get the year corrected in the sheet.",
+   "**The download.** The download of Rows to fix and of Counted rows also has every other column of the sheet (not for a PMS-upload client, whose page shows no patient names).",
    "**The kinds and their fix.** **No date**: add the date in the sheet. **No name or employee ID**: the verifier types their Emp ID. **Not on the EV team in Shastra**: the ID is right but the person is not on the EV team; get their record fixed in Shastra (the roster is read every hour) and the rows count with nothing typed again. **The same work twice**: remove the extra rows. **No DOW**: fill the DOW. **DOW after today**: put the day the work was done. **Not worked**: a patient row with no name and no status; work it or close it in the sheet.",
    "**Never in Brahmastra.** There is nothing to edit or delete on the page. Fix in the sheet (or Shastra), then **Sync now**. Do not retype rows under another person's Emp ID, and do not change a target to hide a shortfall.",
    "**Pending is not an issue.** A row with **no Status and no DOW** is pending: not a data issue and not counted. Pending appointments by date shows each sheet and date with counted, pending, Emp ID on it and no Emp ID. A **red date** has passed: chase those sheets first.",
@@ -191,7 +180,7 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
   source:S("docs/rules/11-eligibility-verification.md (Data issues, Data issues › Files, Names and empty rows, Pending appointments, Always the whole month) and app/app.jsx (EvMiss, EvPending, EvFiles, EvRows) and worker.js (EV_ISSUE, evSpan, evApptWhere, dentalev.rows, dentalev.removeFile)")}
 ]},
 {id:"bra-evs-d",short:"Brahmastra EV lead quality",title:"Quality and the 5% sample",blurb:"Reading Quality, planning the audits each verifier still needs, and acting on what QA shows.",lessons:[
- {id:"bra-evs-quality",title:"Quality: QA not done, the 5% sample and calibration",upd:D,
+ {id:"bra-evs-quality",title:"Quality: QA not done, the 5% sample and calibration",upd:D10,
   keywords:["quality","qa not done","no quality score","never 0%","needed at 5%","still to audit","sample","qa score","pass 95%","at 100%","under 95%","top error","fatal","non fatal","dental qa sheet","9 checks","form uploaded in pms","tat maintained","dual coverage verified","final score","client column","qa folder","auditor","quality & audit","step 6","own work","repeat error","one-on-one","calibration","all ev clients","this client","csv","audit","dashboard","team lead filter","rebuttals","rework","in process","third eye","note templates","month wise","no audit dated on these dates","no audit on the dates","audit date","dates"],
   line:"Quality shows the QA for the client and the dates picked: a row a verifier with the score, the audits and what is still to audit. Your part is to make sure every verifier reaches the 5% sample and that the scores are fair.",
   body:[
@@ -208,7 +197,7 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
   source:S("docs/rules/11-eligibility-verification.md (Quality, Dates, Dental EV quality board and one QA sheet), docs/rules/03-client-profile-search-digest-raci.md (An auditor for each scope), app/app.jsx (EvQa, evQaOf, DentalEvBoard, EvWhen) and worker.js (dentalev.board, dentalev.qaRows)")}
 ]},
 {id:"bra-evs-e",short:"Brahmastra EV lead team",title:"Live, targets and tasks",blurb:"Today's floor, each person's target with its reason, team tasks and escalations.",lessons:[
- {id:"bra-evs-floor",title:"Live, targets, Expected, team tasks and escalations",upd:D,
+ {id:"bra-evs-floor",title:"Live, targets, Expected, team tasks and escalations",upd:D10,
   keywords:["live","floor","in","working","idle","out","out today","client box","scope switch","ar / ev","manage › team","usual target","day's target","0","comment","history","another desk","targets of people from another desk","why","your own","every target change made here","expected","days worked","dow days","half day","25 a day","client default","team tasks","eligibility (ev)","tat","my tasks","10:00","escalation tracker","sla","escalations kpi"],
   line:"Today is on Live. Targets are set on Manage › Team, always with a reason. Work that is not a row on a sheet is a team task.",
   body:[
@@ -224,19 +213,21 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
 ]},
 {id:"bra-evs-f",short:"Brahmastra EV lead people",title:"Stack, Heads up, feedback and the emails",blurb:"Ranking the month, acting early, writing feedback that sends, and the emails Brahmastra sends for you.",lessons:[
  {id:"bra-evs-people",title:"The EV stack, Heads up and feedback",upd:D,
-  keywords:["stack rank","out of 40","reports","days worked","dow","achieved","expected","quality","dental qa","no audit","0","pkt","yellow","lock","managers","05:00","1st","ar & ev","people - stack rank","heads up","low week","95%","dipping","may go to observation","pip","6 months","give heads up","coaching card","feedback","daily","weekly","6 pm ist","what went well","what to improve","goal for next week","2 words","8 letters","missed","on leave","backup","stack excel","not available"],
+  keywords:["stack rank","out of 40","reports","days worked","dow","achieved","expected","quality","dental qa","no audit","0","pkt","yellow","lock","managers","05:00","1st","ar & ev","people - stack rank","heads up","low week","95%","dipping","may go to observation","pip","6 months","give heads up","coaching card","feedback","daily","weekly","6 pm ist","what went well","what to improve","goal for next week","2 words","8 letters","missed","on leave","backup","stack excel","not available","my performance","this week","this month","so far","custom dates","improve this first","stack on the feedback window","one-on-one"],
   line:"The stack ranks the month on the stack sheet's rules, in Reports. Heads up tells you early who is slipping. Feedback is due on time, with real words.",
   body:[
    "**The EV stack is in Reports.** Reports › People - Stack Rank (team leads and above, your own people; a lead over AR and EV sees an AR or EV tag beside each name). The EV page has no Stack rank card any more. Out of 40. **Achieved** is the work counted on the EV sheets; **Expected** is the daily target for the **days worked (DOW)**: the hint says 'Counted from the EV sheets, against the daily target for the days worked (DOW)', and the person's line says 'expected is N a day for the N days worked (DOW)'. The person's box still says N of M working days present, from Shastra (Total Present Day in the Stack Excel). **Quality** is the month's average dental QA score: **no audit is an empty quality and scores 0**, so get the audits done before the month closes.",
    "**Only PKT is typed.** Achieved, Expected, Quality and Team player are closed. **PKT** (the yellow cell) is typed by the person's team lead, the managers above them or the admin, until the month is locked. The lock lists any PKT still empty, and the weekly email counts a PKT not typed as 0.",
    "**Locking.** **Managers and above** lock the month, once it is over (from 05:00 IST on the 1st). The lock lists what is still empty and asks first. A locked month does not change. Everyone on EV is ranked there, also someone who works AR too.",
+   "**What a verifier sees: My performance.** Each verifier has a **My performance** tab with their **own** stack while the month runs: two cards, **This week** (Monday to Sunday, finished days) and **This month** (so far, not final), with the points the next stack needs and **Improve this first**. Under them: a month, one of its weeks, Whole month or Custom dates (at most 92 days), their own row in the same table as your Stack Rank with **no rank**, and **Feedback from my supervisor**. Work counts up to yesterday, and a value you type, like PKT, can take 10 minutes to show. The tab is for verifiers: a team lead has Reports.",
    "**Heads up** (on top of People - Stack Rank, your own people). A **low week** is a full week with work under **95%** of the Manage › Team target or quality under 95%; a week with nothing recorded is skipped, never 0%. For EV the week's target is the target of the days worked on the EV sheets (DOW), so a day in the office with no EV work does not make a low week. **Dipping**: 1 low week. **May go to Observation**: 2 or more in a row. The steps: feedback within 2 working days, 3 working days of watching, a one-on-one, then 5 working days of Observation; then PIP. Someone who **joined under 6 months** ago is never put on PIP. **Give heads up** sends it to the person's bell and keeps it on their coaching card. On an EV person's coaching card, Done · 30 days reads 'X% of target · N days worked'.",
    "**Feedback** (Reports › Feedback). **Daily** for everyone on Observation, PIP, OJT or Training, due the next working day by **6 PM IST**. **Weekly** for everyone (Monday to Sunday), due by 6 PM IST on the **second working day** after the week, with three must boxes: what went well, what to improve, the goal for next week. Each box needs **at least 2 words and 8 letters**; pressed too early, **Send** names what is still needed in red. **Missed** is the supervisor's miss, emailed with the clients' Consulted and Informed in Cc.",
+   "**The stack is on the feedback window.** Under the numbers, daily, weekly and one-on-one windows show a **Stack** block for that person only, so you can share the window on a call. Weekly: a line for the week and one for the month so far. Daily: the month up to that day. One-on-one: up to yesterday. Click a line to see how each point was worked out. Nothing is typed there: PKT is still typed on the Stack Rank. Someone in Training has no stack, and the block says why.",
    "**The weekly email (2.244.0)** is laid out like the stack Excel: productivity, quality, attendance, others and TOS, this week and the month so far, then the score. What is not there yet says **Not available** and counts 0, PKT too.",
    "**On leave.** When Shastra (or Mark out) shows you on leave, what is still to send goes to the **backup** on the person's client card, else your manager, and comes back to you when you return."
   ],
-  remember:"EV stack: Reports › People - Stack Rank only, out of 40: Achieved from sheets, Expected = targets x days worked (DOW), Quality = average dental QA (no audit scores 0). Only PKT is typed. Managers lock from the 1st. Heads up: 1 low week Dipping, 2 in a row May go to Observation, never PIP under 6 months. Feedback: daily next working day, weekly second working day, 2 words and 8 letters a box.",
-  source:S("docs/rules/11-eligibility-verification.md (Stack rank is in Reports), docs/rules/02-dashboard-and-sla.md (Stack, EV's target counts on the DOW, Lock the month, Heads up, Feedback) and app/app.jsx (StackAssocRow, StackPersonModal) and worker.js (stackLive, evDowDays, huFigures)")},
+  remember:"EV stack: Reports › People - Stack Rank only, out of 40: Achieved from sheets, Expected = targets x days worked (DOW), Quality = average dental QA (no audit scores 0). Only PKT is typed. Managers lock from the 1st. Heads up: 1 low week Dipping, 2 in a row May go to Observation, never PIP under 6 months. Feedback: daily next working day, weekly second working day, 2 words and 8 letters a box; the window shows that person's stack. Verifiers see only their own stack, on My performance.",
+  source:S("docs/rules/11-eligibility-verification.md (Stack rank is in Reports), docs/rules/02-dashboard-and-sla.md (Stack, EV's target counts on the DOW, Lock the month, Heads up, Feedback, My performance, The stack is on the feedback window) and app/app.jsx (StackAssocRow, StackPersonModal, MyPerformance, FbStack) and worker.js (stackLive, stack.mineLive, people.fbStack, evDowDays, huFigures)")},
  {id:"bra-evs-emails",title:"The EV day summary and the Client 360 EV page",upd:D9,
   keywords:["day summary","11 pm us eastern","monday to friday","to","cc","ev person","backups","managers","vp","raci","accountable","consulted","informed","nobody twice","subject","production %","excl. rv","qa","form types","rv column","achieved","no patient names","client card","emails","on","off","preview","send me a test","client 360","upload ev","same dates","replaces"],
   line:"Brahmastra sends the client's EV day summary by itself every working day. You check its numbers make sense and keep the RACI right, so the right people get it.",
@@ -252,29 +243,32 @@ const TRACK={id:"evsup",name:"EV supervisors and team leads",short:"EV superviso
   source:S("docs/rules/05-tasks-escalations-digest-wfm.md (Day summary, Turn a client's emails on or off), docs/rules/02-dashboard-and-sla.md (Client 360 report) and app/app.jsx (ClientDaySummary, ClientMails, EvNeeds)")}
 ]},
 {id:"bra-evs-g",short:"Brahmastra EV lead set-up",title:"EV clients, monthly folders and sheets",blurb:"Adding an EV client, keeping its folders right month after month, sheets made ahead, and the PMS upload.",lessons:[
- {id:"bra-evs-setup",title:"Adding an EV client and its auditor",upd:D9,
-  keywords:["add client","needed to create the client","eligibility verification","scope","daily ev target","25","team lead","no location","no ar target","supervisor (accountable)","supervisor 2","supervisor 3","create client","step 5","brahmastra makes the sheets","we already have sheets","verifier's emp id","working days","one sheet for all","a sheet per location","step 6","quality & audit","auditor","own work","ev only"],
-  line:"A new EV-only client needs only four things: the name, the scope (Eligibility Verification ticked), the daily EV target and who is responsible. Everything else can come later.",
+ {id:"bra-evs-setup",title:"Adding an EV client and its auditor",upd:D,
+  keywords:["add client","needed to create the client","eligibility verification","scope","daily ev target","25","team lead","no location","no ar target","supervisor (accountable)","supervisor 2","supervisor 3","create client","step 5","brahmastra makes the sheets","we already have sheets","verifier's emp id","working days","one sheet for all","a sheet per location","step 6","quality & audit","auditor","own work","ev only","responsible","who does the work","report columns","workflow","keep it as it is","columns","hidden","locked","sme"],
+  line:"A new EV-only client needs the name, the scope (Eligibility Verification ticked), the daily EV target, its team lead and who does the work. Then two needed steps: Report columns and Workflow. Everything else can come later.",
   body:[
-   "**Add client.** Manage › Clients & locations › **Add client**. In the box '**Needed to create the client**': the client name, tick **Eligibility Verification**, the **daily EV target** (**25** to start) and its **team lead** (backups optional). Create client turns on when nothing needed is left.",
+   "**Add client.** Manage › Clients & locations › **Add client**. In the box '**Needed to create the client**': the client name, tick **Eligibility Verification**, the **daily EV target** (**25** to start), its **team lead** (backups optional) and **Responsible**, who does the work: at least one verifier. Without one the client cannot be created.",
+   "**Two more needed steps, in this order.** Under the box: **1. Report columns** (the EV appointment sheet: press **Keep it as it is**, or change it and press **Use these columns**), then **2. Workflow** (nothing is picked to start with: pick **Standard workflow, no changes**, or **Changes needed** and write the change in a few words). If you are only on EV, Brahmastra cannot send the change for you yet: pick Standard workflow, and ask an AR team lead or the admin to write the change on the client card. **Create client** stays off until both are done. Emails can be set there too, before Create client. An EV lead does not share the client: an AR team lead or the admin does that on the client card.",
    "**Not needed.** An EV-only client has **no follow-up and no AR target**, and **no location** is needed (the client itself is the one place). The person who adds it becomes **Supervisor (accountable)**; Supervisor 2 and 3 are optional.",
-   "**Step 5: the sheets.** **Brahmastra makes the sheets** is the default: Brahmastra's own blank sheet, with **Verifier's EMP ID** and DOW and lists on Form Type, Status, Patient Type and Urgent. **We already have sheets** is for a client that keeps its own format (Costa, Alpha): paste the folder link. Pick the **working days** (Monday to Friday to start) and, with locations, **one sheet for all** or **a sheet per location**. On save it makes the rest of this month and next month.",
-   "**Step 6: the auditor.** Each scope gets an auditor. Who does the EV work cannot be picked, and an EV-only person audits EV only. The auditor gets a bell line."
+   "**Step 5: the sheets.** **Brahmastra makes the sheets** is the default: Brahmastra's own blank sheet, with **Verifier's EMP ID** and DOW and lists on Form Type, Status, Patient Type and Urgent. **We already have sheets** is for a client that keeps its own format (Costa, Alpha): paste the folder link (kept outside the client's own shared folder? The admin adds it the first time). Pick the **working days** (Monday to Friday to start) and, with locations, **one sheet for all** or **a sheet per location**. On save it makes the rest of this month and next month.",
+   "**Step 6: the auditor.** Each scope gets an auditor. Who does the EV work cannot be picked. The EV auditor is an **SME, a team lead or above**, and an EV-only person audits EV only. The auditor gets a bell line.",
+   "**Report columns later.** The client card's **Report columns** button (also in Edit profile, Files step). The client's **EV supervisor and backups** change the EV appointment sheet; its AR team lead and the admin can too. Take a column off or add your own after the last one. **Taken off is hidden, never deleted**: tick it again and it is back with its data. The columns Brahmastra counts from are **locked**: Appointment Date, Patient Name, Form Type, Status, Verifier's EMP ID, DOW and Auditor EMP ID. The blank sheet and the sheets **from today on** change after the save; older days stay. A client that **keeps its own sheets** has nothing to change here: change its own blank sheet, and Brahmastra copies it for each new day."
   ],
-  remember:"EV-only client: name, EV ticked, daily EV target (25), team lead. No location, no AR target. You become Supervisor (accountable). Step 5: Brahmastra makes the sheets (default) or We already have sheets (paste the folder). Step 6: an EV auditor who is not doing the work.",
-  source:S("docs/rules/11-eligibility-verification.md (An EV client and its monthly folders, Brahmastra makes the sheets), docs/rules/03-client-profile-search-digest-raci.md (Add client, An auditor for each scope)")},
- {id:"bra-evs-folders",title:"Monthly folders, the new month and sheets made ahead",upd:D9,
-  keywords:["ev folders","appointment sheets folder","qa folder","whole client","location","link to a file","refused","add next month folder links","next month","5th","found by name","new year","january","red card","9 am","bell","email","change","rows come out","folder not found","rangeexceedslimit","2,000 rows","sheets made ahead","plan","folder pattern","file name pattern","working days","closed days","make day","15th","1 to 15","blank sheet","no patients","never written over","make now","appointment sheets ready"],
+  remember:"EV-only client: name, EV ticked, daily EV target (25), team lead, who does the work; then 1. Report columns and 2. Workflow. No location, no AR target. You become Supervisor (accountable). Step 5: Brahmastra makes the sheets (default) or We already have sheets (paste the folder). Step 6: an EV auditor (SME or above) who is not doing the work. Report columns: off is hidden, never deleted; the counting columns are locked.",
+  source:S("docs/rules/11-eligibility-verification.md (An EV client and its monthly folders, Brahmastra makes the sheets), docs/rules/03-client-profile-search-digest-raci.md (Add client, An auditor for each scope), docs/rules/07 (Each client's own report columns) and app/app.jsx (NewClientNeeded, ReportColumns, AuditorTable) and worker.js (newClientTeam, columns.save, auditorPicks)")},
+ {id:"bra-evs-folders",title:"Monthly folders, the new month and sheets made ahead",upd:D,
+  keywords:["ev folders","appointment sheets folder","qa folder","whole client","location","link to a file","refused","add next month folder links","next month","5th","found by name","new year","january","red card","9 am","bell","email","change","rows come out","folder not found","rangeexceedslimit","2,000 rows","sheets made ahead","plan","folder pattern","file name pattern","working days","closed days","make day","15th","1 to 15","blank sheet","no patients","never written over","make now","appointment sheets ready","own shared folder","outside","admin adds it the first time"],
   line:"Brahmastra counts only what is in the folders saved on the client card. Keep this month's and next month's folders right, and the counting never stops.",
   body:[
    "**Save the folders.** Client card › **Eligibility Verification · folders** (Edit profile, Files step, More for EV): this month's **appointment sheets folder** (production) and **QA folder** for the whole client; a location that keeps its own sheets may get its own. Paste a **folder** link: **a link to a file is refused**. Admins and the client's supervisors set them; every change is in the change history.",
+   "**Inside the client's own shared folder.** You can add only a folder inside the client's own shared folder. A folder kept somewhere else is refused: the **admin adds it the first time**. After that you add its next months yourself, when only the month or the year in the path is different. The same goes for Sheets made ahead: a place or a blank sheet outside is the admin's to pick. What is linked already keeps working.",
    "**Next month ahead.** '**Add (next month) folder links**' saves next month's links any day of this month (one month ahead). They are read every 3 minutes from then on, so work done ahead counts.",
    "**The new month.** Last month's folders are still read **until the 5th** for late entries, then kept as history only. The new month's folder is **found by name** next to last month's ('12. December' to '01. January'; in January also under the new year's folder: '2026 › Great Falls › 12. December' to '2027 › Great Falls › 01. January'). Until this month's appointment sheets folder is there, the card is **red** and the client's EV supervisors get a **bell line and an email once a day from 9 AM IST**: 'Add January's EV folder links for (client)'. Production is not counted until it is added. When next month's folder is already in, nobody is reminded.",
    "**Change.** Each saved folder has **Change**: another link, another location (or the whole client), or the other sheet type. The old folder's rows come out, so nothing counts twice. Do not point last month's folder at the new month: its rows would come out. A sheet formatted to its last row (RangeExceedsLimit) is read 2,000 rows at a time.",
    "**Sheets made ahead** (client card › EV folders). A plan: the folder pattern, the file name pattern, the **working days** (Costa Monday to Friday, Alpha Monday to Saturday) and the **closed days** (like 01-01). On the **make day** (the **15th** by default, **1 to 15** allowed, so always at least 2 weeks ahead) the hourly job makes next month's folder and a sheet a working day. **Make (month) now** does it at once. The blank sheet must hold **no patients** (the plan is refused). A file already there is **never written over**. You and the admins get 'Appointment sheets ready for (month)'."
   ],
-  remember:"Folder links, never a file. Add next month's ahead. Last month read until the 5th. New month found by name; else a red card and a 9 AM bell and email. Change takes the old rows out. Sheets made ahead: make day 15th (1 to 15), no patients in the blank sheet, never written over, Make now.",
-  source:S("docs/rules/11-eligibility-verification.md (The folders, A new month, Next month ahead, This month left out, Change a folder, Too big, Appointment sheets made ahead) and worker.js (evFolderCron, evFoldersDue, evfolders.save)")},
+  remember:"Folder links, never a file. Outside the client's own shared folder: the admin adds the first one, then you add its next months. Add next month's ahead. Last month read until the 5th. New month found by name; else a red card and a 9 AM bell and email. Change takes the old rows out. Sheets made ahead: make day 15th (1 to 15), no patients in the blank sheet, never written over, Make now.",
+  source:S("docs/rules/11-eligibility-verification.md (The folders, A new month, Next month ahead, This month left out, Change a folder, Too big, Appointment sheets made ahead) and worker.js (evFolderCron, evFoldersDue, evfolders.save, odMine, odPlace)")},
  {id:"bra-evs-pms",title:"The PMS upload (NAEC): one EV sheet a month",upd:D9,
   keywords:["pms","appointment status report","raw","upload appointments","upload to the sheet","data uploaded to this sheet","please start working","one ev sheet a month","no doubles","same patient","same day","same time","pms status","row note","cancelled","moved","new row","nothing a verifier typed","no patient names","sheet card","open sheet","open folder","work date","worked ahead","costa","alpha","daily sheets","consulted"],
   line:"For a client on the PMS report (NAEC), nobody formats the report by hand: the EV supervisor uploads the raw report every day and Brahmastra adds the appointments to one EV sheet a month.",
@@ -308,8 +302,8 @@ addS(T1,"bra-evs-access",[
   "Manage ▾ › Team for the target, and Manage ▾ › Clients & locations › Add client for the client",["Reports › People - Stack Rank for both","The EV page's Production tab for both","Work ▾ › Needs attention for both"],
   ["The stack reads targets; it does not set them.","Production shows targets; a team lead changes them on Manage › Team.","Needs attention lists items waiting on you."],
   "Manage ▾ holds Team, Note templates, Clients & locations and Files."],
- [0,2,"A new verifier says her bar shows only Eligibility Verification and asks where Live and Reports are. What do you tell her?",
-  "That is right for a verifier: her bar is Eligibility Verification, plus My tasks when a task is hers and Feedback inbox only for a Feedback reader",["Her account is broken: send Feedback","Ask the admin to give her the team lead bar","Live and Reports are under Settings"],
+ [0,2,"A new verifier says her bar shows only Eligibility Verification and My performance, and asks where Live and Reports are. What do you tell her?",
+  "That is right for a verifier: her bar is Eligibility Verification and My performance (her own stack), plus My tasks when a task is hers and Feedback inbox only for a Feedback reader",["Her account is broken: send Feedback","Ask the admin to give her the team lead bar","Live and Reports are under Settings"],
   ["Nothing is broken.","Live and Reports are lead pages.","Settings holds her password and appearance."],
   "AR, Posting and Submission work is refused for someone only on EV."],
  [0,2,"A verifier asks why My tasks is on her colleague's bar but not on hers. What is true?",
@@ -777,6 +771,14 @@ addS(T6,"bra-evs-people",[
   "On the one AR & EV stack in Reports › People - Stack Rank, with a tag that says AR or EV",["On a Stack rank card on the EV page","On two stacks, with half her work on each","Nowhere until a manager locks the month"],
   ["The EV page has no stack rank any more.","There is one stack, with tags.","The stack shows the month so far before the lock."],
   "Managers and above lock the month, from 05:00 IST on the 1st."],
+ [7,62,"It is the 16th. A verifier asks where she can see her own stack for this month. What do you tell her?",
+  "On her My performance tab: This week and This month, so far and not final, with what to improve first",["Nowhere until a manager locks the month","On Reports › People - Stack Rank","On the EV page, Production tab, Stack rank card"],
+  ["She sees the month so far while it runs.","A verifier has no Reports tab: the Stack Rank there is for team leads and above.","The EV page has no stack card."],
+  "Work counts up to yesterday. She sees only her own row, with no rank."],
+ [7,62,"You typed a verifier's PKT a minute ago. She says her My performance tab still shows the old points. What do you tell her?",
+  "A typed value can take 10 minutes to show there: look again a little later",["Type her PKT a second time","She sees it only after the month is locked","Ask her to type it on her own tab"],
+  ["It is saved: the page keeps the last working for 10 minutes.","The tab shows the month so far.","Only the team lead, the managers above or the admin type PKT."],
+  "My performance shows the same numbers as your Stack Rank, for that person only."],
  [7,38,"Heads up shows a verifier as 'May go to Observation'. What does it mean and what do you do?",
   "2 or more low weeks in a row: follow the steps (feedback within 2 working days, 3 days of watching, a one-on-one) and record it with Give heads up",["Put her straight on PIP","Count her leave week as 0%","Tell her only by voice"],
   ["The steps come first.","Empty weeks are skipped.","Give heads up keeps it on her bell and coaching card."],
@@ -801,6 +803,10 @@ addS(T6,"bra-evs-people",[
   "Wednesday by 6 PM IST, the next working day",["Friday","The next Monday","There is no daily feedback on OJT"],
   ["It is daily.","Too late.","OJT gets daily feedback."],
   "Daily: everyone on Observation, PIP, OJT or Training."],
+ [7,39,"You are on a call to give a verifier her weekly review and want to show her how her points were worked out, but nobody else's. What do you do?",
+  "Share the feedback window: its Stack block has only her row, for the week and the month so far; click a line to see how each point was worked out",["Share Reports › People - Stack Rank","Send her the Stack Excel of the team","Type her points in What to improve"],
+  ["That page shows your whole team.","It has the other people's numbers.","The window already shows them, and nothing about the stack is typed there."],
+  "The block is on the daily, weekly and one-on-one windows. It has the same numbers as People - Stack Rank."],
  [7,39,"You missed a weekly review's due time. What happens?",
   "It is marked Missed, your miss as supervisor, emailed with the clients' Consulted and Informed in Cc, and red on your To do",["The verifier is marked missed","Nothing happens","The review is deleted"],
   ["Missed is the supervisor's.","It is recorded.","Send it still."],
@@ -844,9 +850,21 @@ addS(T6,"bra-evs-emails",[
 
 addS(T7,"bra-evs-setup",[
  [8,44,"You add a new EV-only dental client. What must you fill before Create client turns on?",
-  "The client name, Eligibility Verification ticked, the daily EV target (25 to start) and its team lead",["All of that plus at least one location","All of that plus an AR target","All of that plus the folder links"],
+  "The client name, Eligibility Verification ticked, the daily EV target (25 to start), its team lead and who does the work; then 1. Report columns and 2. Workflow",["All of that plus at least one location","All of that plus an AR target","All of that plus the folder links"],
   ["No location is needed.","An EV-only client has no AR target.","Folders are optional and can come later."],
   "The person who adds it is Supervisor (accountable)."],
+ [8,44,"On a new EV-only client the top box is all filled, but Create client is still off. 1. Report columns shows a green tick. What is left?",
+  "2. Workflow: nothing is picked to start with, so pick one, like Standard workflow, no changes",["Sharing: pick the people who can open it","Quality & Audit: pick the EV auditor","Locations: add at least one"],
+  ["Sharing is not needed, and an AR team lead or the admin does it.","The auditor can be picked later.","No location is needed: the client itself is the one place."],
+  "Needed: the top box, then 1. Report columns, then 2. Workflow. The rest is optional."],
+ [8,63,"The verifiers of a client on Brahmastra's own sheets ask for a new column, Plan Notes, in the appointment sheet. You are its EV supervisor. What do you do?",
+  "Client card › Report columns: add Plan Notes to the appointment sheet and save; it goes after the last column, in the sheets from today on",["Type the new title in today's sheet only","Ask each verifier to add the column in their own copy","Make a new client with the right columns"],
+  ["The next days' sheets would not have it.","There is one sheet, not a copy for each person.","The columns of this client can be changed."],
+  "The client's EV supervisor and backups change the EV appointment sheet's columns. Older days stay as they were."],
+ [8,63,"On Report columns you want to take the DOW column off the EV appointment sheet, and it is locked. Why?",
+  "Brahmastra counts the work from it, so it cannot be taken off",["Only the admin can take DOW off","It opens on the 1st of next month","You must delete the rows first"],
+  ["Nobody can: the lock is the same for the admin.","The lock has no date.","Nothing is deleted: a column taken off is only hidden."],
+  "Also locked: Appointment Date, Patient Name, Form Type, Status, Verifier's EMP ID and Auditor EMP ID. A column that can come off is hidden, never deleted."],
  [8,44,"You created an EV client. Who is its Supervisor (accountable)?",
   "You, the person who added it; Supervisor 2 and 3 are optional",["The admin","Nobody until the RACI is saved","The first verifier on it"],
   ["The adder is.","It is set at once.","Verifiers are not supervisors."],
@@ -866,7 +884,7 @@ addS(T7,"bra-evs-setup",[
  [8,46,"At step 6 you try to pick a verifier who works the client's EV rows as its EV auditor. What happens?",
   "Who does that scope's work cannot be picked: choose someone else",["She is picked and audits herself","Any name is fine","The step is skipped"],
   ["Nobody audits their own work.","Not those who do the work.","The step shows ! until each scope has one."],
-  "An EV-only person audits EV only."]
+  "The EV auditor is an SME, a team lead or above, and does not do this client's EV work. An EV-only person audits EV only."]
 ]);
 
 addS(T7,"bra-evs-folders",[
@@ -878,6 +896,10 @@ addS(T7,"bra-evs-folders",[
   "Use 'Add January folder links' on the client card to save them ahead; they are read from now on",["Wait until 1 January","Point December's folder at January with Change","Upload January by hand"],
   ["Saving ahead stops the reminder.","That takes December's rows out.","Not needed."],
   "One month ahead, no more."],
+ [8,47,"A new client's appointment sheets folder is kept outside the client's own shared folder. You, the EV supervisor, paste its link and it is refused. What do you do?",
+  "Ask the admin to add it the first time; after that you add its next months yourself",["Paste the link of one sheet in it instead","Paste it again after the 5th","Ask the admin to add every month's folder from now on"],
+  ["A link to a file is refused too.","The date does not change it.","Only the first one: you add the next months when only the month or the year in the path is different."],
+  "A lead can add only a folder inside the client's own shared folder. What is linked already keeps working."],
  [8,48,"1 January: the Costa card is red and you got the 9 AM email 'Add January's EV folder links for Costa'. December's folder was '2026 › Great Falls › 12. December'. What do you do?",
   "Check January's folder exists as '2027 › Great Falls › 01. January' (then it is found by name), else paste the January folders on the client card",["Paste one daily file's link","Point December's folder at January with Change","Ignore it"],
   ["A file link is refused.","Change takes December's rows out.","January's production is not counted until then."],
@@ -936,13 +958,7 @@ addS(T7,"bra-evs-pms",[
 ]);
 })();
 
-/* ══════════════ EV scenarios (made fresh, for the two EV certificates) ══════════════
-   An appointment row, a day's rows, a claim sent to EV or a verifier's month, with made-up dates, counts, claim numbers and
-   EMP IDs (no patient names). The verifier says what goes in the row, what counts, how a data issue is fixed and where a claim
-   goes back. The EV lead plans the 5% sample, reads QA not done and the stack's Quality, works out Expected (the days worked), reads Heads up,
-   the day summary and the TAT of a claim sent to EV, and gets rows fixed at source.
-   BRAHMASTRA_SCEN.make("ev" or "evsup", n) gives them; share: 6 of every 30. Every fact here is in the lessons they link to
-   (bra-ev-sheet, -count, -claims, -issues; bra-evs-count, -issues, -claims, -quality, -floor, -people, -emails). */
+/* ══ EV scenarios (made fresh, for the two EV certificates): see tools/brahmastra-notes.md ══ */
 (function(){
 if(typeof BRAHMASTRA_SCEN==="undefined"||typeof BRAHMASTRA_TRACKS==="undefined") return;
 function rng(seed){ if(seed==null) return Math.random; let a=(seed>>>0)^0x5bd1e995; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
