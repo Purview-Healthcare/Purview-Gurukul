@@ -72,7 +72,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
       backup: qOf("bra-backup").filter(q => /backup/i.test(q.q) && /ledger review|Client A only/.test(q.correct)).length, portal: qOf("bra-stuck").filter(q => /Need Portal Access/.test(q.correct)).length };
     /* 2.186.0 to 2.191.0 (18 December 2026) */
     out.q191 = { ev: qOf("bra-needs").filter(q => /EV/.test(q.q + q.correct)).length, evBack: qOf("bra-routing").filter(q => /EV/.test(q.q + q.correct)).length,
-      routeAR: qOf("bra-routing").filter(q => /Need to submit/.test(q.q) && /client's Submission person/.test(q.correct) && /2\.207\.0/.test(q.ex)).length, routeTL: qOf("bra-client-setup").filter(q => /Submission person/.test(q.correct) && /2\.207\.0/.test(q.ex)).length,
+      routeAR: qOf("bra-routing").filter(q => /Need to submit/.test(q.q) && /client's Submission desk/.test(q.correct) && /2\.274\.0/.test(q.ex)).length, routeTL: qOf("bra-client-setup").filter(q => /Submission person/.test(q.correct) && /2\.207\.0/.test(q.ex)).length,
       review: qOf("bra-claim-actions").filter(q => /review file/i.test(q.q + q.correct)).length, deskAudit: qOf("bra-audit-tl").filter(q => /Posting audit/.test(q.correct) && /QA person/.test(q.correct)).length,
       subRej: qOf("bra-backup").filter(q => /Submission backup/.test(q.q) && /Rejections/.test(q.correct)).length };
     out.attnCats = !/3\+ follow-ups, still open|3\+ follow-ups \(still open\)/.test(txt(les("bra-needs"))) && /Follow-ups filter/.test(txt(les("bra-claims-page"))) && /4\+, 5\+/.test(txt(les("bra-claims-page")));
@@ -147,10 +147,10 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(/2\.186\.0/.test(r["L_bra-backup"]) && /Rejections claims/.test(r["L_bra-backup"]) && /Submission runs its Rejections too/.test(r["L_bra-ss-handoffs"]) && /2\.193\.0/.test(r["L_bra-audit-tl"]) && /Posting audit/.test(r["L_bra-audit-tl"]) && !/every desk team lead/.test(r["L_bra-audit-tl"]), "Submission people act on Rejections claims (2.186.0); since 2.193.0 a desk team lead audits AR only as QA person or RACI A, C or I, and a posting team lead's Audit is the Posting audit");
   t.check(Object.values(r.q191).every(n => n >= 1), "questions test EV in Review, a claim back from EV, Submission going to the Submission person now routing is gone (AR and team lead), Apply a review file, desk team lead audits and Submission acting on Rejections", r.q191);
   /* review of the certificates (18 December 2026): a biller picked as QA person, Audit › Dental EV, the Posting audit score */
-  t.check(/picked as a QA person/.test(r["L_bra-audit-biller"]) && /Claims, Dashboard, Rebuttals, Rework and Error list/.test(r["L_bra-audit-biller"]) && /Never audit your own work/.test(r["L_bra-audit-biller"]) && /AR-QUA-06/.test(SRC) && (SRC.match(/comp:"AR-QUA-06"/g) || []).length >= 2,
+  t.check(/picked as a QA person/.test(r["L_bra-audit-biller"]) && /Claims, Dashboard, Rebuttals, Rework and Error list/.test(r["L_bra-audit-biller"]) && /Never audit your own work/.test(r["L_bra-audit-biller"]) && /AR-QUA-06/.test(SRC) && (SRC.match(/^ \["AR-QUA-06",\d,/gm) || []).length >= 2,
     "a biller picked as a client's QA person learns the auditor sub tabs, never auditing their own work, and rebuttal verdicts (AR-QUA-06, 2 questions)");
   t.check(!/Billers never judge audits/.test(SRC) && /Another biller does so only if picked as that client's QA person/.test(SRC), "no question says billers never judge audits: a biller picked as QA person can give the verdict");
-  t.check(/Dental EV/.test(r["L_bra-audit-tl"]) && /95%/.test(r["L_bra-audit-tl"]) && /QA not done/.test(r["L_bra-audit-tl"]) && /Download shown \(CSV\)/.test(r["L_bra-audit-tl"]) && /Eligibility Verification/.test(r["L_bra-roles"]) && /comp:"SUP-AU-11"/.test(SUPSRC) && /a scope switch \(AR, Eligibility Verification/.test(SRC + SUPSRC),
+  t.check(/Dental EV/.test(r["L_bra-audit-tl"]) && /95%/.test(r["L_bra-audit-tl"]) && /QA not done/.test(r["L_bra-audit-tl"]) && /Download shown \(CSV\)/.test(r["L_bra-audit-tl"]) && /Eligibility Verification/.test(r["L_bra-roles"]) && /^ \["SUP-AU-11",\d,/m.test(SUPSRC) && /a scope switch \(AR, Eligibility Verification/.test(SRC + SUPSRC),
     "team leads learn the EV audit (red row = no audit, pass 95%, Download shown; on the Audit scope switch since page 2.248.0) and the EV tab, with a skill and a question");
   t.check(!/clean lines \/ audited lines/.test(r["L_bra-post-quality"]) && /average line score/.test(r["L_bra-post-quality"]) && /type \(Fatal, Major or Non-fatal\) and a weight/.test(r["L_bra-post-quality"]), "the Posting audit is scored like AR: type and weight per error, 0% with a fatal, Quality = average line score");
   t.check(r.attnCats, "3+ follow-ups left Needs attention (page 2.217.0) and is taught as the Claims Follow-ups filter (3+, 4+, 5+ or a number)");
@@ -305,7 +305,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(/Audit › Checks \(the first tab; then Dashboard, Rebuttals, Rework and Error list/.test(psAudit) && /Audit › Dashboard \(it was called Where it stands until page 2\.248\.0\)/.test(psAudit) && /Set target/.test(psAudit)
     && /client card and Audit › Dashboard show \*\*Set target\*\*/.test(L221["bra-ps-reports"]) && /client card or Audit › Dashboard › Set target/.test(psQ) && /Checks, Dashboard, Rebuttals, Rework and Error list/.test(psQ)
     && !/Where it stands/.test(psQ) && !/Where it stands/.test(Object.keys(L221).filter(id => /^bra-ps-/.test(id)).map(id => L221[id]).join(" ").replace("it was called Where it stands", "")) && !/Audit › Check-wise|"where it stands"/.test(psSrc)
-    && / 2026-12-2[458]$/.test(r221.S["bra-ps-audit"]) && r221.up.lessons.includes("bra-ps-audit"),
+    && / 2026-12-(2[458]|30)$/.test(r221.S["bra-ps-audit"]) && r221.up.lessons.includes("bra-ps-audit"),
     "the Posting audit tabs are Checks, Dashboard, Rebuttals, Rework (page 2.248.0): Where it stands is now Audit › Dashboard, where Set target is, in lessons and questions");
   const scopeAll = [L221["bra-stack"], L221["bra-ps-reports"]].join(" ");
   t.check(/Stack Rank has All my people, AR & EV, Payment posting and Submission; Live has All my people, AR, Eligibility Verification, Payment posting and Submission; Audit has AR, Eligibility Verification, Payment posting and Submission, with no All my people/.test(L221["bra-stack"])
@@ -438,9 +438,9 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     "Edit profile has 9 steps in a new order (RACI 5, Quality & Audit 6, Files 7; Must 1, 2, 4, 5; page 2.260.0), a must-know skill with questions");
   t.check(/\*\*Consulted\*\* \(up to 5\)/.test(L232["bra-client-setup"]) && /C \(Consulted\) is up to 5 people/.test(L232["bra-raci"]) && /same for every desk/.test(L232["bra-raci"]) && /up to 5/.test(r232.cs05[0]) && r232.cs05[1] === 1,
     "RACI is one step with tabs; Consulted up to 5 and Informed are the same for every desk, taught and asked");
-  t.check(/An auditor for each scope \(step 6, 2\.227\.0\)/.test(L232["bra-client-setup"]) && /an auditor for each scope/.test(L232["bra-audit-tl"]) && /AR the auditor is an SME or above/.test(L232["bra-audit-tl"]) && /Select the auditor/.test(r232.au08[0]) && r232.au08[1] >= 2
-    && /must be an SME or above/.test(L232["bra-audit-biller"]) && /keeps it/.test(L232["bra-audit-biller"]) && !/client card › Quality & Audit › QA people/.test(r232.allQ),
-    "an auditor is picked for each scope on Edit profile step 6 (AR: an SME or above, never who works the scope; 2.227.0), taught and asked");
+  t.check(/An auditor for each scope \(step 6, 2\.227\.0\)/.test(L232["bra-client-setup"]) && /an auditor for each scope/.test(L232["bra-audit-tl"]) && /for AR anyone else but an EV-only person can; for Payment posting, Rejections and EV an SME or above/.test(L232["bra-audit-tl"]) && /Select the auditor/.test(r232.au08[0]) && r232.au08[1] >= 2
+    && /anyone may be picked for AR except someone who does that client's AR work/.test(L232["bra-audit-biller"]) && !/must be an SME or above/.test(L232["bra-audit-biller"]) && !/client card › Quality & Audit › QA people/.test(r232.allQ),
+    "an auditor is picked for each scope on Edit profile step 6 (AR: anyone who does not work the client's AR; Posting, Rejections and EV: an SME or above; 2.227.0, worker.js auditorPicks), taught and asked");
   t.check(/auditor picked for Payment posting on the client card/.test(L232["bra-ps-audit"]) && /auditor picked for Payment posting/.test(r232.s23) && r232.s51[1] >= 1,
     "posting leads: the auditor picked for Payment posting on the client card audits posting too (2.227.0), taught and asked");
   t.check(/One line on top \(page 2\.267\.0\)/.test(L232["bra-claims-page"]) && /\*\*Show\*\*, \*\*Client \/ Location\*\*, \*\*Priority\*\*, \*\*Upload\*\*, \*\*Download\*\*/.test(L232["bra-claims-page"]) && /Only clients with AR \(page 2\.265\.0\)/.test(L232["bra-claims-page"])
@@ -454,10 +454,10 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     "posting leads: Assign to… one person or Share evenly, Category, Waiting and Late to work, the 9:00 bell line and counts by Category (2.229.0), a must-know skill with 3 questions");
   t.check(/Your claim is a row in the desk's ledger \(2\.229\.0\)/.test(L232["bra-routing"]) && /AR submission/.test(L232["bra-routing"]) && /AR posting/.test(L232["bra-routing"]) && r232.hnd10 >= 1,
     "AR users: a claim sent to Submission or Posting becomes a ledger row with Category AR submission or AR posting (2.229.0), taught and asked");
-  t.check(r232.live && r232.subQ >= 100 && /Who gets the claims is never picked on the upload \(2\.226\.0\)/.test(ssText(L232)) && /Same claim = same claim number and same insurance \(2\.228\.0\)/.test(ssText(L232))
+  t.check(r232.live && r232.subQ >= 100 && /Upload inventory and assign \(server 2\.250\.0, NAEC only\)/.test(ssText(L232)) && /Same claim = same claim number and same insurance \(2\.228\.0\)/.test(ssText(L232))
     && /Assigning ledger claims and Category \(2\.229\.0\)/.test(ssText(L232)) && /AR submission or Regular submission/.test(ssText(L232)) && /it audits Rejections too, 2\.227\.0/.test(ssText(L232))
     && !/among the people the team lead ticks/.test(ssText(L232)),
-    "the Submission lead track is live (100+ questions); its lessons name the upload going to the card's people, same claim = same insurance, ledger assigning with Category, and the picked Submission auditor");
+    "the Submission lead track is live (100+ questions); its lessons name NAEC's Upload inventory and assign, same claim = same insurance, ledger assigning with Category, and the picked Submission auditor");
 
   /* 2.233.0 to 2.235.0 (page 2.269.0 to 2.272.0, docs and owner notes of 25 and 26 December 2026, read 26 December 2026): one test per changed fact */
   const r235 = await page.evaluate(() => {
@@ -496,9 +496,9 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && r235.mf.n >= 1 && r235.p69.n >= 1 && r235.s71.n >= 1 && r235.ps52.n >= 1 && r235.ss51.n >= 1
     && [r235.ar, r235.mf, r235.p69, r235.s71, r235.ps52, r235.ss51].every(qok) && r235.p69.qs[0][6] === "posting" && r235.s71.qs[0][6] === "submission" && r235.ps52.qs[0][6] === "postsup" && r235.ss51.qs[0][6] === "subsup",
     "My note is a skill with questions in all six tracks (4 options, why-nots and an explanation each)", [r235.ar.n, r235.mf.n, r235.p69.n, r235.s71.n, r235.ps52.n, r235.ss51.n]);
-  t.check(/One standard workflow \(2\.234\.0, page 2\.270\.0\)/.test(L235["bra-client-setup"]) && /first line under Optional is \*\*Workflow\*\*/.test(L235["bra-client-setup"]) && /\*\*See the standard workflow\*\* opens the chart for the work ticked/.test(L235["bra-client-setup"])
-    && /\*\*Standard workflow, no changes\*\* \(the default\) or \*\*Changes needed\*\*/.test(L235["bra-client-setup"]) && /sent when you press Create client/.test(L235["bra-client-setup"]) && /Changes needed with no words stops Create client with a message/.test(L235["bra-client-setup"]),
-    "AR supervisor: Add client's first Optional line is Workflow: See the standard workflow, Standard (default) or Changes needed with words, sent on Create client (2.234.0)");
+  t.check(/One standard workflow \(2\.234\.0, page 2\.270\.0\)/.test(L235["bra-client-setup"]) && /\*\*2\. Workflow\*\*, after Report columns/.test(L235["bra-client-setup"]) && /\*\*See the standard workflow\*\* opens the chart for the work ticked/.test(L235["bra-client-setup"])
+    && /\*\*Standard workflow, no changes\*\* or \*\*Changes needed\*\*/.test(L235["bra-client-setup"]) && /sent when you press Create client/.test(L235["bra-client-setup"]) && /Create client stays off until one is picked, and until Changes needed has words/.test(L235["bra-client-setup"]),
+    "AR supervisor: Add client's step 2 is Workflow, a needed step with nothing picked to start with: See the standard workflow, Standard or Changes needed with words, sent on Create client (2.234.0, page 2.313.0)");
   t.check(/It sits above People and desks/.test(L235["bra-client-setup"]) && /\*\*Standard workflow\*\*, \*\*Changes asked · waiting\*\* or \*\*Standard \+ changes done\*\*/.test(L235["bra-client-setup"]) && /\*\*Ask a change\*\* \(team leads and up who may edit the client; at most 10 changes waiting/.test(L235["bra-client-setup"])
     && /\*\*Mark done\*\* or \*\*Open it again\*\* \(only the people set to get Feedback, and the admin\)/.test(L235["bra-client-setup"]) && ["bra-ps-setup", "bra-ss-setup"].every(id => /Workflow\*\* line above People and desks/.test(L235[id]) && /\*\*Ask a change\*\* \(a team lead who may edit the client\)/.test(L235[id]) && /only the people set to get Feedback, and the admin/.test(L235[id])),
     "AR, Posting and Submission leads: the client card's Workflow line sits above People and desks, with its badge, Ask a change (leads who may edit) and Mark done (feedback people and the admin)");
@@ -551,7 +551,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && r242.up.date === "2026-12-27" && r242.up.by === "Gurukul" && !/—/.test(r242.up.title + r242.up.summary)
     && changed242.every(id => r242.up.lessons.includes(id) && updIn(r242.S[id], "2026-12-27", r242.ver))
     && Object.keys(r242.upd).filter(id => r242.upd[id] === "2026-12-27").every(id => changed242.includes(id))
-    && ["bra-client-setup", "bra-post-queue", "bra-ps-setup", "bra-sub-queue", "bra-ss-setup"].every(id => r242.upd[id] === "2026-12-26" || (["bra-post-queue", "bra-sub-queue", "bra-ss-setup"].includes(id) && r242.upd[id] >= "2026-12-28")),
+    && ["bra-client-setup", "bra-post-queue", "bra-ps-setup", "bra-sub-queue", "bra-ss-setup"].every(id => r242.upd[id] === "2026-12-26" || r242.upd[id] >= "2026-12-28"),
     "the module follows Brahmastra 2.242.0 (page 2.282.0), dated 27 December 2026, with one Gurukul update naming every changed topic; unchanged topics keep their date", r242.ver);
   t.check(/Ask a doubt \(2\.237\.0, page 2\.274\.0\)/.test(L242["bra-screens"]) && /right after To do/.test(L242["bra-screens"]) && /\*\*Never a manager or above\*\*, even one you report to/.test(L242["bra-screens"])
     && /up to 10 claims/.test(L242["bra-screens"]) && /\*\*Got it\*\*/.test(L242["bra-screens"]) && /\*\*Ask again\*\* \(it goes back to the person you first asked, not to a manager who answered\)/.test(L242["bra-screens"]) && /not the admin\. There are no emails/.test(L242["bra-screens"])
@@ -629,12 +629,12 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && r244.up.by === "Gurukul" && !/—/.test(r244.up.title + r244.up.summary) && !/onedrive/i.test(r244.up.summary)
     && changed244.every(id => r244.up.lessons.includes(id) && updIn(r244.S[id], "2026-12-28", r244.ver))
     && Object.keys(r244.upd).filter(id => r244.upd[id] === "2026-12-28").every(id => r244.up.lessons.includes(id))
-    && ["bra-tl-day", "bra-followup", "bra-routing", "bra-raci"].every(id => r244.upd[id] < "2026-12-28"),
+    && ["bra-tl-day", "bra-followup", "bra-raci"].every(id => r244.upd[id] < "2026-12-28"),
     "the module follows Brahmastra 2.244.0 (page 2.290.0), dated 28 December 2026, with one Gurukul update naming every changed topic; unchanged topics keep their date", r244.ver);
   t.check(/Your stack in the weekly email \(2\.244\.0\)/.test(L244["bra-mystack"]) && /this week and the month so far/.test(L244["bra-mystack"]) && /\*\*Not available\*\* \(PKT too\) counts 0/.test(L244["bra-mystack"]) && /month of its Thursday/.test(L244["bra-mystack"])
     && /weekly review email \(2\.244\.0\)/.test(K244["AR-EOD-05"].canDo) && has244(K244["AR-EOD-05"], /^In your weekly review email/) && has244(K244["AR-EOD-04"], /Not available counts 0/)
-    && has244(K244["AR-EOD-04"], /Your weekly review email shows the month so far/) && qok244(K244["AR-EOD-05"]) && qok244(K244["AR-EOD-04"]),
-    "AR user: the weekly review email shows the stack for this week and the month so far (Not available counts 0), and My stack still shows locked months only (2.244.0)");
+    && has244(K244["AR-EOD-04"], /^My performance › the This month card/) && /shows this month so far \(marked So far, not final\) and your locked months/.test(L244["bra-mystack"]) && !/shows locked months only/.test(L244["bra-mystack"]) && qok244(K244["AR-EOD-05"]) && qok244(K244["AR-EOD-04"]),
+    "AR user: the weekly review email shows the stack for this week and the month so far (Not available counts 0), and My stack and My performance show this month so far too (2.244.0, page 2.300.0)");
   t.check(/The weekly email is laid out like the stack sheet \(2\.244\.0\)/.test(L244["bra-stack"]) && /a PKT you have not typed shows as 0/.test(L244["bra-stack"]) && /Send says why \(page 2\.290\.0\)/.test(L244["bra-stack"]) && /at least 2 words and 8 letters/.test(L244["bra-stack"])
     && has244(K244["SUP-RS-16"], /^PKT: Not available/) && has244(K244["SUP-RS-16"], /Send names in red what is still needed/) && /Not available \(a PKT not typed too\) counts 0/.test(K244["SUP-RS-16"].canDo) && qok244(K244["SUP-RS-16"]),
     "AR supervisor: a PKT not typed counts 0 in the weekly email, and Send says why it cannot send (2.244.0, page 2.290.0)");
@@ -707,8 +707,8 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   });
   const LP = rP244.L, KP = rP244.K, okP = k => k.qs.length && k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && q.ex), hasP = (k, re) => k.qs.some(q => re.test(q.correct));
   const num = t => Number(String(t).replace(/[$,]/g, ""));
-  t.check(["bra-post-queue", "bra-post-complete", "bra-post-ledger", "bra-post-board", "bra-post-perf"].every(id => (rP244.upd[id] === "2026-12-28" || (["bra-post-queue", "bra-post-complete"].includes(id) && rP244.upd[id] === "2026-12-29")) && rP244.up.lessons.includes(id)) && /Posting users:/.test(rP244.up.summary) && !/—/.test(rP244.up.summary) && rP244.n >= 100,
-    "Posting user: the five changed lessons are dated 28 December 2026 (the desk list and Completed changed again on 29 December) and named in the one Gurukul update of that day; the track keeps 100 or more questions", rP244.n);
+  t.check(["bra-post-queue", "bra-post-complete", "bra-post-ledger", "bra-post-board", "bra-post-perf"].every(id => rP244.upd[id] >= "2026-12-28" && rP244.up.lessons.includes(id)) && /Posting users:/.test(rP244.up.summary) && !/—/.test(rP244.up.summary) && rP244.n >= 100,
+    "Posting user: the five changed lessons are dated 28 December 2026 or later and named in the one Gurukul update of that day; the track keeps 100 or more questions", rP244.n);
   t.check(/only problems are the sums .{0,140}goes to Supervisor review \('Supervisor review: amounts do not add up'\), not Kept open/.test(LP["bra-post-ledger"]) && /Supervisor review/.test(KP["POSTING-LED-35"].canDo)
     && hasP(KP["POSTING-LED-35"], /sums are its only problem, so it waits for the supervisor/) && !/Patient resp \$20\.00[^"]*It says Kept open/.test(rP244.allText) && okP(KP["POSTING-LED-35"]),
     "Posting user: a Posted - closed row whose only problems are the sums goes to Supervisor review, not Kept open (worker.js LEDGER_CALC, ledgerJudge)");
@@ -729,7 +729,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && !/filters as chips|a card and a filter for each|The board also has tabs/.test(rP244.allText),
     "Posting user: the Ledger board's five filters with the Excel's titles and counts, More filters (Late to fix, rows deleted in Excel); Category and the tabs are gone (page 2.289.0)");
   t.check(/The Supervisor decision column\*\*/.test(LP["bra-post-board"]) && /cannot pick it/.test(LP["bra-post-board"]) && !/A poster has no Action box/.test(LP["bra-post-board"]) && /Supervisor decision column/.test(KP["POSTING-BRD-47"].canDo)
-    && hasP(KP["POSTING-BRD-47"], /waits for the AR biller to close it/) && okP(KP["POSTING-BRD-47"]),
+    && hasP(KP["POSTING-BRD-47"], /supervisor's Close closed the claim as posted/) && okP(KP["POSTING-BRD-47"]),
     "Posting user: a poster reads the Supervisor decision column (Not decided yet, or the decision and comment) but cannot pick it (page 2.289.0)");
   t.check(/Your stack in the weekly email \(2\.244\.0\)/.test(LP["bra-post-perf"]) && /\*\*Not available\*\* and counts 0/.test(LP["bra-post-perf"]) && /month of its Thursday/.test(LP["bra-post-perf"]) && !/You see only your own locked month/.test(LP["bra-post-perf"] + rP244.allText)
     && /weekly review email/.test(KP["POSTING-STK-58"].canDo) && KP["POSTING-STK-73"].qs.length >= 1 && okP(KP["POSTING-STK-73"]) && hasP(KP["POSTING-STK-73"], /counts 0 for now/),
@@ -752,8 +752,8 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
       allText: Q.map(q => [q.q, q.correct, q.ex].concat(q.wrongs, q.whyNot || []).join(" ")).join(" ") + " " + BRAHMASTRA_COMPETENCIES.filter(c => c.track === "postsup").map(c => c.canDo).join(" ") };
   });
   const LS4 = rS244.L, KS4 = rS244.K, okS = k => k.qs.length && k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && q.ex), hasS = (k, re) => k.qs.some(q => re.test(q.correct)), psL = ["bra-ps-ledger", "bra-ps-review", "bra-ps-rows", "bra-ps-audit", "bra-ps-reports"];
-  t.check(psL.every(id => rS244.upd[id] === "2026-12-28" && rS244.up.lessons.includes(id)) && /Posting supervisors:/.test(rS244.up.summary) && !/—/.test(rS244.up.summary) && rS244.n >= 100,
-    "Posting supervisor: the five changed lessons are dated 28 December 2026 and named in the one Gurukul update of that day; the track keeps 100 or more questions", rS244.n);
+  t.check(psL.every(id => rS244.upd[id] >= "2026-12-28" && rS244.up.lessons.includes(id)) && /Posting supervisors:/.test(rS244.up.summary) && !/—/.test(rS244.up.summary) && rS244.n >= 100,
+    "Posting supervisor: the five changed lessons are dated 28 December 2026 or later and named in the one Gurukul update of that day; the track keeps 100 or more questions", rS244.n);
   t.check(/Five always show, with the Excel's titles: \*\*Search\*\* \(it finds a patient too\), \*\*Next step\*\*, \*\*Supervisor decision\*\*/.test(LS4["bra-ps-ledger"]) && /Assigned to \(with Late to fix\) and Show rows deleted in Excel/.test(LS4["bra-ps-ledger"])
     && !/Filters as chips|has a problem, assigned to|assignment open/.test(LS4["bra-ps-ledger"] + rS244.allText) && /five filters with their counts/.test(KS4["10"].canDo)
     && hasS(KS4["10"], /^Next step = Need AR assistance \(its row count shows\) and Supervisor decision = Not decided yet/) && hasS(KS4["10"], /^Type the patient's name in Search/) && okS(KS4["10"]),
@@ -794,15 +794,15 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     const L = {}, upd = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { L[l.id] = [l.title, l.line, l.remember].concat(l.body || [], l.keywords || []).join(" "); upd[l.id] = l.upd; })));
     const Q = BRAHMASTRA_QUIZ.filter(q => q.c === "submission" && !q.scen), comp = n => BRAHMASTRA_COMPETENCIES.find(c => c.track === "submission" && c.id.endsWith("-" + n)) || {};
     const sk = n => ({ crit: !!comp(n).critical, canDo: comp(n).canDo || "", qs: Q.filter(q => q.comp === comp(n).id).map(q => ({ q: q.q, correct: q.correct, wrongs: q.wrongs, whyNot: q.whyNot || [], ex: q.ex || "" })) });
-    const K = {}; ["03", "04", "05", "08", "09", "10", "15", "22", "27", "31", "44", "48", "50", "51", "53", "54", "56", "62", "63", "65", "66", "68", "71", "74", "75"].forEach(n => { K[n] = sk(n); });
+    const K = {}; ["03", "04", "05", "08", "09", "10", "15", "22", "27", "31", "44", "48", "50", "51", "53", "54", "56", "62", "63", "65", "66", "79", "68", "71", "74", "75"].forEach(n => { K[n] = sk(n); });
     const S = BRAHMASTRA_SCEN.sub, mk = (list, v) => { for (let i = 1; i < 400; i++) { let a = i; const R = () => { a = (a * 1103515245 + 12345) % 2147483648; return a / 2147483648; }; const x = list.map(f => f(R)).find(x => x.v === v); if (x) return x; } return {}; };
     const scen = {}; [["desk", "bulkmix"], ["back", "clientans"], ["ledger", "lreason"], ["ledger", "ldone"], ["ledger", "ltwice"], ["ledger", "lfreshpayer"], ["ledger", "lcorr"], ["lead", "fresh"]].forEach(([k, v]) => { scen[v] = mk(S[k], v); });
     return { L, upd, K, scen, qs: Q.map(q => q.q), n: Q.length, up: BRAHMASTRA_UPDATES.find(u => u.date === "2026-12-28") || {},
       allText: Q.map(q => [q.q, q.correct, q.ex].concat(q.wrongs, q.whyNot || []).join(" ")).join(" ") + " " + BRAHMASTRA_COMPETENCIES.filter(c => c.track === "submission").map(c => c.canDo).join(" ") };
   });
   const LU4 = rU244.L, KU4 = rU244.K, okU = k => k.qs.length && k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && q.ex), hasU = (k, re) => k.qs.some(q => re.test(q.correct)), suL = ["bra-sub-access", "bra-sub-queue", "bra-sub-ledger", "bra-sub-board", "bra-sub-perf"];
-  t.check(suL.every(id => (rU244.upd[id] === "2026-12-28" || (id === "bra-sub-queue" && rU244.upd[id] === "2026-12-29")) && rU244.up.lessons.includes(id)) && /Submission users:/.test(rU244.up.summary) && !/—/.test(rU244.up.summary) && rU244.n >= 100,
-    "Submission user: the five changed lessons are dated 28 December 2026 (the desk list changed again on 29 December) and named in the one Gurukul update of that day; the track keeps 100 or more questions", rU244.n);
+  t.check(suL.every(id => rU244.upd[id] >= "2026-12-28" && rU244.up.lessons.includes(id)) && /Submission users:/.test(rU244.up.summary) && !/—/.test(rU244.up.summary) && rU244.n >= 100,
+    "Submission user: the five changed lessons are dated 28 December 2026 or later and named in the one Gurukul update of that day; the track keeps 100 or more questions", rU244.n);
   t.check(/Five always show, with the Excel's own titles: \*\*Search\*\*, \*\*Next step\*\*, \*\*Supervisor decision\*\*/.test(LU4["bra-sub-board"]) && /Assigned to \(with Late to fix\) and Show rows deleted in Excel/.test(LU4["bra-sub-board"])
     && !/search, Brahmastra result, next step, location, person, Category/.test(LU4["bra-sub-board"]) && /Category has its cards/.test(LU4["bra-sub-board"]) && /five filters that always show/.test(KU4["51"].canDo)
     && hasU(KU4["51"], /^The Next step filter: each choice shows its row count/) && okU(KU4["51"]),
@@ -817,7 +817,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && !/no longer counted or shown red/.test(rU244.allText) && KU4["08"].qs.some(q => q.wrongs.includes("On top of Open, counted in Past TAT")),
     "Submission user: a held claim sits at the bottom with an amber On hold until tag, out of the Past TAT count and reminders; no claim about its red tag (app.jsx TatTag, HoldCell, handoffDueKey)");
   t.check(/The weekly email with your stack \(2\.244\.0\)/.test(LU4["bra-sub-perf"]) && /\*\*Not available\*\* and counts 0 \(PKT too\)/.test(LU4["bra-sub-perf"]) && /month of its Thursday/.test(LU4["bra-sub-perf"]) && /not while on Training/.test(LU4["bra-sub-perf"])
-    && /weekly review email the month so far/.test(KU4["65"].canDo) && /weekly review email/.test(KU4["66"].canDo) && hasU(KU4["65"], /^Your PKT for the month is not typed yet, so it counts 0/) && hasU(KU4["65"], /^Your weekly review email: it shows your stack for the week and the month so far/)
+    && /weekly review email the month so far/.test(KU4["65"].canDo) && /weekly review email/.test(KU4["66"].canDo) && hasU(KU4["65"], /^Your PKT for the month is not typed yet, so it counts 0/) && hasU(KU4["79"], /^My performance: the This month card shows your stack so far, not final/)
     && hasU(KU4["65"], /month of its Thursday \(1 October\)/) && hasU(KU4["66"], /^People on Training keep the short weekly email/) && okU(KU4["65"]) && okU(KU4["66"]),
     "Submission user: the weekly review email shows the Submission stack month so far, Not available counts 0, a week counts in its Thursday's month, Training keeps the short email (worker.js fbStacks, fbStackTable; server 2.244.0)");
   t.check(KU4["22"].qs.some(q => /Tuesday 3 November/.test(q.q) && /^Wednesday 18 November/.test(q.correct)) && !/25 December|10 December/.test(rU244.allText),
@@ -851,8 +851,8 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
       allText: Q.map(q => [q.q, q.correct, q.ex].concat(q.wrongs, q.whyNot || []).join(" ")).join(" ") + " " + BRAHMASTRA_COMPETENCIES.filter(c => c.track === "subsup").map(c => c.canDo).join(" ") };
   });
   const LS5 = rSS4.L, KS5 = rSS4.K, okSS = k => k.qs.length && k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && q.ex), hasSS = (k, re) => k.qs.some(q => re.test(q.correct)), ssL5 = ["bra-ss-day", "bra-ss-ledger", "bra-ss-rows", "bra-ss-answers", "bra-ss-reports"];
-  t.check(ssL5.every(id => rSS4.upd[id] === "2026-12-28" && rSS4.up.lessons.includes(id)) && /Submission supervisors:/.test(rSS4.up.summary) && !/—/.test(rSS4.up.summary) && rSS4.n >= 100,
-    "Submission supervisor: the five changed lessons are dated 28 December 2026 and named in the one Gurukul update of that day; the track keeps 100 or more questions", rSS4.n);
+  t.check(ssL5.every(id => rSS4.upd[id] >= "2026-12-28" && rSS4.up.lessons.includes(id)) && /Submission supervisors:/.test(rSS4.up.summary) && !/—/.test(rSS4.up.summary) && rSS4.n >= 100,
+    "Submission supervisor: the five changed lessons are dated 28 December 2026 or later and named in the one Gurukul update of that day; the track keeps 100 or more questions", rSS4.n);
   t.check(/Always shown: \*\*Search\*\*, \*\*Next step\*\*, \*\*Supervisor decision\*\*, \*\*Brahmastra result\*\* and \*\*Payer\*\*, each choice with its row count/.test(LS5["bra-ss-ledger"]) && /\*\*More filters\*\*: Submitted by, Date worked, DOS, Location/.test(LS5["bra-ss-ledger"])
     && !/Filters: search, result, next step, location, worked by, Category/.test(LS5["bra-ss-ledger"]) && !/a card and a filter for each/.test(LS5["bra-ss-ledger"]) && /There is no Category filter since page 2\.289\.0/.test(LS5["bra-ss-ledger"])
     && /five filters with their counts/.test(KS5["23"].canDo) && /there is no Category filter/.test(KS5["22"].canDo) && okSS(KS5["23"]) && okSS(KS5["22"]),
@@ -864,10 +864,10 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(/Do each row's action/.test(LS5["bra-ss-rows"]) && /\*\*✓ Close: no help needed\*\*/.test(LS5["bra-ss-rows"]) && /\*\*→ All to AR\*\*/.test(LS5["bra-ss-rows"]) && /Do each row's action/.test(KS5["19"].canDo)
     && hasSS(KS5["19"], /^In each row's Supervisor decision box pick its action/) && KS5["19"].crit && KS5["19"].qs.length >= 4 && okSS(KS5["19"]),
     "Submission supervisor: each ledger row's Supervisor decision box and Do each row's action, and the buttons for all ticked rows (app.jsx LEDGER_ACTS, page 2.289.0)");
-  t.check(!/Close with a comment/.test(rSS4.allText + LS5["bra-ss-rows"]) && /the AR biller confirms and closes it/.test(LS5["bra-ss-rows"]) && /'the claim is not in Brahmastra'/.test(LS5["bra-ss-rows"])
-    && KS5["19"].qs.some(q => q.whyNot.some(w => /the biller only confirms and closes/.test(w))) && !KS5["19"].qs.some(q => q.whyNot.includes("AR has nothing to do with them."))
+  t.check(!/Close with a comment/.test(rSS4.allText + LS5["bra-ss-rows"]) && /it closes in AR as posted, balance \$0, off AR's lists, open for audit only/.test(LS5["bra-ss-rows"]) && /No AR biller checks it after you/.test(LS5["bra-ss-rows"]) && /'the claim is not in Brahmastra'/.test(LS5["bra-ss-rows"])
+    && KS5["19"].qs.some(q => /each claim closes in AR as posted, balance \$0/.test(q.correct)) && !/the biller only confirms and closes/.test(rSS4.allText) && !KS5["19"].qs.some(q => q.whyNot.includes("AR has nothing to do with them."))
     && hasSS(KS5["19"], /^Decide it again with Send to AR/) && (rSS4.gen.decide || []).every(x => /skipped for a claim not in Brahmastra/.test(x.whyNot[1]) && !/Close with/.test(x.correct + x.ex)),
-    "Submission supervisor: Close is 'Close: no help needed': the AR biller confirms and closes, and it is skipped for a claim not in Brahmastra (worker.js ledgerSupAct, ledger.decide)");
+    "Submission supervisor: Close is 'Close: no help needed': the claim closes in AR as posted (server 2.260.0), and it is skipped for a claim not in Brahmastra (worker.js ledgerSupAct, ledger.decide)");
   t.check(/8 letters or more/.test(LS5["bra-ss-rows"]) && /8 letters or more/.test(KS5["19"].canDo) && hasSS(KS5["19"], /a comment of 8 letters or more is always a must/),
     "Submission supervisor: a ledger decision's comment needs 8 letters or more (LedgerDecideModal)");
   t.check(/\*\*Feedback inbox\*\* shows under Manage ▾/.test(LS5["bra-ss-day"]) && !/shows on the bar only for someone chosen/.test(LS5["bra-ss-day"]),
@@ -900,8 +900,27 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && hasSS(KS5["49"], /^Give it to her on the desk if she works the client/) && hasSS(KS5["40"], /^Sends to Submission/) && hasSS(KS5["36"], /^Your message came to her bell/) && hasSS(KS5["30"], /^She cannot: Fixed it accepts the error/) && hasSS(KS5["32"], /^She cannot: nobody sets their own stage/) && hasSS(KS5["01"], /^The Submission tab, first on your bar: the desk list/),
     "Submission supervisor: the ten trivia questions are now work moments with a claim, a row or a next step");
 
+  /* 2.249.0 to 2.274.0 (page 2.296.0 to 2.320.0), 30 December 2026: closed stays closed, desk claims shared, the desk cards, My performance, Report columns */
+  const r274 = await page.evaluate(() => {
+    const L = {}, upd = {}; BRAHMASTRA_TRACKS.forEach(c => c.modules.forEach(m => m.lessons.forEach(l => { L[l.id] = [l.line, l.remember].concat(l.body || []).join(" "); upd[l.id] = l.upd; })));
+    const ups = BRAHMASTRA_UPDATES.filter(u => u.date === "2026-12-30");
+    return { ver: BRAHMASTRA_VERSION, L, upd, n: ups.length, up: ups[0] || {}, first: BRAHMASTRA_UPDATES[0].date,
+      Q: BRAHMASTRA_QUIZ.map(q => ({ c: q.c, comp: q.comp, q: q.q, correct: q.correct, wrongs: q.wrongs, whyNot: q.whyNot || [], ex: q.ex || "" })) };
+  });
+  t.check(r274.ver.server === "2.274.0" && r274.ver.page === "2.320.0" && r274.ver.date === "2026-12-30" && r274.n === 1 && r274.first === "2026-12-30" && r274.up.by === "Gurukul" && /2\.249\.0 to 2\.274\.0, page 2\.296\.0 to 2\.320\.0/.test(r274.up.title) && !/[\u2013\u2014]|onedrive/i.test(r274.up.title + r274.up.summary)
+    && Object.keys(r274.upd).filter(id => r274.upd[id] === "2026-12-30").sort().join() === r274.up.lessons.slice().sort().join(),
+    "the module follows Brahmastra 2.274.0 (page 2.320.0), dated 30 December 2026, with one Gurukul update naming exactly the topics that carry that date", r274.ver);
+  { const L = r274.L, Q = (c, re) => r274.Q.filter(q => q.c === c && re.test(q.q + " " + q.correct));
+    t.check(["bra-client-setup", "bra-post-queue", "bra-ps-handoffs"].every(id => /Responsible/.test(L[id])) && /by all of them when nobody is in/.test(L["bra-client-setup"]) && !/each claim's ledger row has the Emp ID/.test(JSON.stringify(r274.Q)) && Q("posting", /4 to each of you/).length === 1,
+      "claims AR sent that nobody has go to the Responsible people by themselves (worker.js deskShareRun): shared by those in today, by all when nobody is in");
+    t.check(["bra-post-queue", "bra-sub-queue", "bra-ps-day", "bra-ss-day"].every(id => /Past TAT/.test(L[id]) && /Closed/.test(L[id])) && !/come back on Open when it is time to chase/.test(JSON.stringify(r274.Q) + L["bra-post-queue"]),
+      "the desk cards are Total, Past TAT, Open and Closed in all four desk tracks; a hidden waiting claim does not come back by itself (worker.js deskStateSql openall)");
+    t.check(["bra-mystack", "bra-post-perf", "bra-sub-perf", "bra-ev-start"].every(id => /My performance/.test(L[id])) && /a manager locks it/.test(L["bra-ev-start"]) && !/team lead locks/.test(L["bra-ev-start"]),
+      "billers, posters, submitters and verifiers read their own stack on My performance; managers lock the month (worker.js stack.lock)");
+    t.check(/Report columns/.test(L["bra-client-setup"]) && /Report columns/.test(L["bra-evs-setup"]) && Q("sup", /only hidden, so it comes back with its data/).length === 1, "Add client needs the Report columns; a column taken off is hidden, never deleted"); }
+
   /* the Posting user track (22 December 2026): the owner's rules a poster must know */
-  t.check(/never closes an AR claim/.test(r["L_bra-post-ledger"]) && /EOB folder/.test(r["L_bra-post-ledger"]) && !/Denial EOBs? folder/.test(r["L_bra-post-ledger"] + r["L_bra-post-board"]) && /Test mode/.test(r["L_bra-post-board"]) && /Supervisor review/.test(r["L_bra-post-board"]) && /cannot decide ledger rows/.test(r["L_bra-post-access"]) && /Allowed = Paid \+ Patient responsibility/.test(r["L_bra-post-complete"]), "Posting lessons: the ledger never closes an AR claim, the EOB folder (not Denial EOBs), Test mode, Supervisor review, a backup cannot decide ledger rows, the amounts check");
+  t.check(/A passing Posted - closed row closes the claim/.test(r["L_bra-post-ledger"]) && /closes as posted: balance 0, off every list, open for audit only/.test(r["L_bra-post-ledger"]) && /EOB folder/.test(r["L_bra-post-ledger"]) && !/Denial EOBs? folder/.test(r["L_bra-post-ledger"] + r["L_bra-post-board"]) && /Test mode/.test(r["L_bra-post-board"]) && /Supervisor review/.test(r["L_bra-post-board"]) && /cannot decide ledger rows/.test(r["L_bra-post-access"]) && /Allowed = Paid \+ Patient responsibility/.test(r["L_bra-post-complete"]), "Posting lessons: a passing Posted - closed row closes the AR claim (server 2.260.0), the EOB folder (not Denial EOBs), Test mode, Supervisor review, a backup cannot decide ledger rows, the amounts check");
   t.check(Object.values(r.qNew).every(n => n >= 1), "questions test Without EOB, Return to biller, rebuttal to the auditor, Audit › Claims, AR backup claim powers and Need Portal Access", r.qNew);
   t.check(r.steps && r.steps.ar.length >= 6 && r.steps.sup.includes("AR backup") && !r.stepBad.length, "every live question names a step of its track's work day (BRAHMASTRA_STEPS)", r.stepBad.slice(0, 5));
   t.check(Object.values(r.stepCount).every(n => n >= 5), "every step of the work day has at least 5 questions", r.stepCount);
@@ -961,9 +980,9 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   t.check(newIds.every(id => KL[id].qs.length >= 3 && KL[id].qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && !!q.ex && !q.wrongs.includes(q.correct) && new Set(q.wrongs).size === 3 && q.s === KL[id].area && KL[id].l.includes(q.l))),
     "AR team lead: each new skill has 3 or more work-moment questions, each with one right answer, 3 different wrong ones with a reason each, an explanation, the skill's step and the skill's lesson", newIds.map(id => KL[id].qs.length));
   t.check(!/—/.test(newText) && !/onedrive/i.test(newText) && !/https?:|@[a-z]+\./i.test(newText), "AR team lead: the new lesson lines, skills and questions have no em dash, no banned word, no link and no email address");
-  t.check(rLead.ver.server === "2.248.0" && rLead.ver.page === "2.295.0" && rLead.ver.date === "2026-12-29" && rLead.nUp === 1 && ["bra-roles", "bra-ledger", "bra-tasks-tl"].every(id => rLead.up.lessons.includes(id) && rLead.upd[id] === "2026-12-29")
+  t.check(rLead.nUp === 1 && ["bra-roles", "bra-ledger", "bra-tasks-tl"].every(id => rLead.up.lessons.includes(id) && rLead.upd[id] >= "2026-12-29")
     && /AR team leads, three more screens: My tasks/.test(rLead.up.summary) && /the Feedback inbox under Manage \(only for the people set to get Feedback/.test(rLead.up.summary) && /the Ledger board \(Work › Posting & submission, then Ledger/.test(rLead.up.summary),
-    "the 29 December update (still one entry, same version) names My tasks, the Feedback inbox and the Ledger board, and its three lessons carry that date", [rLead.nUp, rLead.upd["bra-ledger"], rLead.upd["bra-tasks-tl"]]);
+    "the 29 December update (still one entry) names My tasks, the Feedback inbox and the Ledger board, and its three lessons carry that date or a later one", [rLead.nUp, rLead.upd["bra-ledger"], rLead.upd["bra-tasks-tl"]]);
   /* the client list of the Ledger board (app.jsx LedgerClients): Supervisor review is a column only when the ledger type is Posting ledger */
   t.check(/a client list \(Rows, Needs fixing, Last read, and Supervisor review on a Posting ledger\): press Open on one/.test(LL["bra-ledger"]) && !/\(Rows, Supervisor review, Needs fixing, Last read\)/.test(LL["bra-ledger"]),
     "AR team lead: the Ledger board's client list has Rows, Needs fixing and Last read, and Supervisor review only on a Posting ledger");
@@ -1022,13 +1041,13 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   const q248 = (id, re) => K248[id].qs.find(q => re.test(q.q)) || { q: "", correct: "", wrongs: [], whyNot: [], ex: "" };
   const full248 = q => q.wrongs.length === 3 && q.whyNot.length === 3 && !!q.ex;
   const changed248 = ["bra-signin", "bra-screens", "bra-entry", "bra-roles", "bra-team", "bra-needs", "bra-stack", "bra-audit-tl", "bra-upload"];
-  t.check(r248.ver.server === "2.248.0" && r248.ver.page === "2.295.0" && r248.ver.date === "2026-12-29" && verLabel(r248.ver)
-    && r248.n29 === 1 && r248.first === "2026-12-29" && r248.up.by === "Gurukul" && /2\.245\.0 to 2\.248\.0, page 2\.291\.0 to 2\.295\.0/.test(r248.up.title) && !/—/.test(r248.up.title + r248.up.summary) && !/onedrive/i.test(r248.up.title + r248.up.summary)
-    && changed248.every(id => r248.up.lessons.includes(id) && r248.upd[id] === "2026-12-29" && verLine(r248.ver, r248.S[id]))
+  t.check(r248.ver.server === "2.274.0" && r248.ver.page === "2.320.0" && r248.ver.date === "2026-12-30" && verLabel(r248.ver)
+    && r248.n29 === 1 && r248.first === "2026-12-30" && r248.up.by === "Gurukul" && /2\.245\.0 to 2\.248\.0, page 2\.291\.0 to 2\.295\.0/.test(r248.up.title) && !/—/.test(r248.up.title + r248.up.summary) && !/onedrive/i.test(r248.up.title + r248.up.summary)
+    && changed248.every(id => r248.up.lessons.includes(id) && r248.upd[id] >= "2026-12-29" && verLine(r248.ver, r248.S[id]))
     && Object.keys(r248.upd).filter(id => r248.upd[id] === "2026-12-29").every(id => r248.up.lessons.includes(id))
     && Object.keys(r248.S).every(id => verLine(r248.ver, r248.S[id]))
-    && ["bra-biller-role", "bra-myday", "bra-recheck", "bra-stuck", "bra-mystack", "bra-sla"].every(id => r248.upd[id] === "2026-12-28"),
-    "the module follows Brahmastra 2.248.0 (page 2.295.0), dated 29 December 2026, with one Gurukul update naming every changed topic; topics not changed keep 28 December", r248.ver);
+    && ["bra-stuck", "bra-sla"].every(id => r248.upd[id] === "2026-12-28"),
+    "the 29 December update (2.245.0 to 2.248.0) is one Gurukul entry naming every topic changed then; topics not changed since keep 28 December", r248.ver);
   t.check(/Received date narrows|Received date box/.test(r248.up.summary) && /days worked \(DOW\)/.test(r248.up.summary) && /Dates box/.test(r248.up.summary) && /Audit trail/.test(r248.up.summary) && /file sign-in for the client's folder/.test(r248.up.summary),
     "the 29 December update tells team leads and users what changed: Received date, EV targets on the days worked, the Dates box, downloads in the Audit trail, the file sign-in");
   /* Needs attention: Received date (page 2.294.0) */
@@ -1100,9 +1119,9 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     return { K, floor: [(floor.body || []).join(" "), floor.remember || ""], psWho: [psTrack.who || "", psTrack.blurb || ""], text: txt("posting") + " " + txt("postsup"), steps: { posting: steps("posting"), postsup: steps("postsup") } };
   });
   const KPo = rPo248.K, fullPo = k => k.qs.length >= 2 && k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && !!q.ex), posting248 = ["bra-post-queue", "bra-post-complete", "bra-ps-day", "bra-ps-team"];
-  t.check(posting248.every(id => r248.upd[id] === "2026-12-29" && r248.up.lessons.includes(id) && verLine(r248.ver, r248.S[id])) && /Posting: posters and posting leads/.test(r248.up.summary)
-    && ["bra-post-access", "bra-post-ledger", "bra-post-board", "bra-post-perf", "bra-ps-reports", "bra-ps-ledger"].every(id => r248.upd[id] < "2026-12-29"),
-    "Posting user and Posting supervisor: the four lessons changed for 2.247.0 are dated 29 December 2026 and named in that day's Gurukul update; the others keep their date", posting248.map(id => r248.upd[id]));
+  t.check(posting248.every(id => r248.upd[id] >= "2026-12-29" && r248.up.lessons.includes(id) && verLine(r248.ver, r248.S[id])) && /Posting: posters and posting leads/.test(r248.up.summary)
+    && ["bra-post-access", "bra-post-ledger", "bra-post-board", "bra-post-perf", "bra-ps-reports", "bra-ps-ledger"].every(id => !r248.up.lessons.includes(id)),
+    "Posting user and Posting supervisor: the four lessons changed for 2.247.0 are dated 29 December 2026 or later and named in that day's Gurukul update; the others are not", posting248.map(id => r248.upd[id]));
   t.check(/\*\*Downloads are kept \(2\.247\.0\)\.\*\* Every CSV or Excel file you download is a line in the Audit trail: who, when, the file's name, how many rows and which client/.test(L248["bra-post-queue"]) && /never keeps what is in the file/.test(L248["bra-post-queue"]) && /does not block or slow the download/.test(L248["bra-post-queue"]) && /Print \/ PDF is not kept/.test(L248["bra-post-queue"]) && /Only the admin and the Vice President can read the Audit trail/.test(L248["bra-post-queue"])
     && KPo["POSTING-FIL-74"].track === "posting" && KPo["POSTING-FIL-74"].l.join() === "bra-post-queue" && fullPo(KPo["POSTING-FIL-74"]) && KPo["POSTING-FIL-74"].qs.every(q => q.l === "bra-post-queue" && q.s === "Desk queue")
     && KPo["POSTING-FIL-74"].qs.some(q => /^A line in the Audit trail: your name, the time, the file's name, how many rows and the client\. Not what is in the file/.test(q.correct) && q.whyNot.some(w => /blocks nobody/.test(w)))
@@ -1159,9 +1178,9 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   });
   const KSu = rSu248.K, fullSu = k => k.qs.length >= 2 && k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && !!q.ex), sub248 = ["bra-sub-queue", "bra-sub-complete", "bra-ss-setup"];
   const subAll = rSu248.subL.map(id => L248[id]).join(" ") + " " + rSu248.sub, ssAll = rSu248.ssL.map(id => L248[id]).join(" ") + " " + rSu248.ss;
-  t.check(sub248.every(id => r248.upd[id] === "2026-12-29" && r248.up.lessons.includes(id) && verLine(r248.ver, r248.S[id])) && /Submission: submitters and Submission leads/.test(r248.up.summary)
-    && rSu248.subL.concat(rSu248.ssL).filter(id => !sub248.includes(id)).every(id => r248.upd[id] < "2026-12-29" && !r248.up.lessons.includes(id)) && rSu248.subL.length === 10 && rSu248.ssL.length === 10,
-    "Submission user and Submission supervisor: the three lessons changed for 2.247.0 are dated 29 December 2026 and named in that day's Gurukul update; the other 17 keep their date", sub248.map(id => r248.upd[id]));
+  t.check(sub248.every(id => r248.upd[id] >= "2026-12-29" && r248.up.lessons.includes(id) && verLine(r248.ver, r248.S[id])) && /Submission: submitters and Submission leads/.test(r248.up.summary)
+    && rSu248.subL.concat(rSu248.ssL).filter(id => !sub248.includes(id)).every(id => !r248.up.lessons.includes(id)) && rSu248.subL.length === 10 && rSu248.ssL.length === 10,
+    "Submission user and Submission supervisor: the three lessons changed for 2.247.0 are dated 29 December 2026 or later and named in that day's Gurukul update; the other 17 are not", sub248.map(id => r248.upd[id]));
   t.check(/\*\*Every download is noted \(2\.247\.0\)\.\*\* Each CSV or Excel file you download, here, on the Ledger board, on My quality or in Files, is a line in the Audit trail: who, when, the file's name, how many rows and which client/.test(L248["bra-sub-queue"])
     && /never keeps what is in the file and it does not slow or stop the download/.test(L248["bra-sub-queue"]) && /Only the admin and the Vice President can read the Audit trail/.test(L248["bra-sub-queue"]) && /Print \/ PDF is not noted/.test(L248["bra-sub-queue"])
     && /Every CSV or Excel download is noted in the Audit trail \(name, rows, client\), never its contents/.test(L248["bra-sub-queue"]) && !/Opened a production file/.test(subAll + ssAll)
@@ -1210,9 +1229,9 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   const fullE = k => k && k.qs.length >= (k.crit ? 2 : 1) && k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && !!q.ex);
   const qE = (id, re) => ((KE[id] || { qs: [] }).qs.find(q => re.test(q.q)) || { q: "", correct: "", wrongs: [], whyNot: [], ex: "" });
   const ev248 = ["bra-ev-access", "bra-ev-start", "bra-ev-sheet", "bra-ev-folders", "bra-ev-count", "bra-ev-prod", "bra-ev-issues", "bra-ev-quality", "bra-ev-help"];
-  t.check(rEv248.ids.length === 10 && ev248.every(id => r248.upd[id] === "2026-12-29" && r248.up.lessons.includes(id) && verLine(r248.ver, r248.S[id])) && r248.upd["bra-ev-claims"] === "2026-12-28" && !r248.up.lessons.includes("bra-ev-claims")
+  t.check(rEv248.ids.length === 10 && ev248.every(id => r248.upd[id] >= "2026-12-29" && r248.up.lessons.includes(id) && verLine(r248.ver, r248.S[id])) && r248.upd["bra-ev-claims"] === "2026-12-28" && !r248.up.lessons.includes("bra-ev-claims")
     && /EV verifiers: the Eligibility Verification page now has only Client and Date on top/.test(r248.up.summary) && /Production is two tables/.test(r248.up.summary) && /average a day uses Days worked, not Present days/.test(r248.up.summary),
-    "EV user: the nine lessons changed for 2.245.0 to 2.248.0 are dated 29 December 2026 and named in that day's Gurukul update; Claims sent to EV keeps 28 December", ev248.map(id => r248.upd[id]));
+    "EV user: the nine lessons changed for 2.245.0 to 2.248.0 are dated 29 December 2026 or later and named in that day's Gurukul update; Claims sent to EV keeps 28 December", ev248.map(id => r248.upd[id]));
   /* REMOVED from the EV page (page 2.291.0): the number cards, the charts, Insights, the Stack rank card, the month rows, '(sheet)', the pencil */
   t.check(!/Stack rank card|the \*\*Stack rank\*\*|Lead-only: Needs attention, Stack rank/.test(evAll) && !/[Ss]ix cards|every card|Sample card|Pending appointments\*\* card|Pending appointments card counts|The Production card says/.test(evAll)
     && !/\(sheet\)|last 3, 6 or 12 months|pick Last 3 months;|Appointment status by verifier|✎|form type pill|Short Form pill|A day, Target, Achieved, Audited/.test(evAll) && !/insights, weekly production and the insurance mix/.test(evAll)
@@ -1290,8 +1309,8 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && KE["EV-PRD-58"].l.join() === "bra-ev-prod" && fullE(KE["EV-PRD-58"]) && /^It downloads at once; a line with your name, the time, the file's name and the rows goes to the Audit trail, which the admin and the Vice President read; nothing of what is inside is kept/.test(qE("EV-PRD-58", /⬇ Excel on Production breakdown/).correct)
     && qE("EV-PRD-58", /⬇ Excel/).whyNot.some(w => /EV too/.test(w)),
     "EV user: every Excel or CSV download is a line in the Audit trail (who, when, name, rows, client; never the contents; nothing waits), read by the admin and the Vice President, taught where ⬇ Excel is and asked (2.247.0)");
-  t.check(!/onedrive/i.test(evAll) && !/—/.test(evAll) && rEv248.steps.every(n => n >= 2) && Object.keys(KE).length === 58 && Object.values(KE).every(fullE),
-    "the EV user text has no em dash and never names the file product; 58 skills, each with its questions (2+ for a must-know one), and every step of the certificate has 2 or more questions", rEv248.steps);
+  t.check(!/onedrive/i.test(evAll) && !/—/.test(evAll) && rEv248.steps.every(n => n >= 2) && Object.keys(KE).length === 60 && Object.values(KE).every(fullE),
+    "the EV user text has no em dash and never names the file product; 60 skills, each with its questions (2+ for a must-know one), and every step of the certificate has 2 or more questions", rEv248.steps);
   /* 2.245.0 to 2.248.0 (page 2.291.0 to 2.295.0), EV supervisor and team lead (brahmastra-evsup.js and its fresh scenarios):
      Client and Date, DOW wise or Appointment date wise, More filters, Production as two tables, Present days and Days worked,
      Expected on the days worked (DOW), the stack only in Reports, what stays the whole month, Quality and the Audit dashboard
@@ -1314,12 +1333,12 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
   const fullS = k => k && k.qs.length >= (k.crit ? 2 : 1) && k.qs.every(q => q.wrongs.length === 3 && q.whyNot.length === 3 && !!q.ex);
   const qS = (id, re) => ((KS[id] || { qs: [] }).qs.find(q => re.test(q.q)) || { q: "", correct: "", wrongs: [], whyNot: [], ex: "" });
   const es248 = ["bra-evs-access", "bra-evs-morning", "bra-evs-count", "bra-evs-issues", "bra-evs-quality", "bra-evs-floor", "bra-evs-people"];
-  t.check(rEs248.ids.length === 12 && es248.every(id => r248.upd[id] === "2026-12-29" && r248.up.lessons.includes(id) && verLine(r248.ver, r248.S[id]))
-    && ["bra-evs-claims", "bra-evs-emails", "bra-evs-setup", "bra-evs-folders", "bra-evs-pms"].every(id => r248.upd[id] === "2026-12-28" && !r248.up.lessons.includes(id))
+  t.check(rEs248.ids.length === 12 && es248.every(id => r248.upd[id] >= "2026-12-29" && r248.up.lessons.includes(id) && verLine(r248.ver, r248.S[id]))
+    && ["bra-evs-claims", "bra-evs-emails", "bra-evs-pms"].every(id => r248.upd[id] === "2026-12-28") && ["bra-evs-claims", "bra-evs-emails", "bra-evs-setup", "bra-evs-folders", "bra-evs-pms"].every(id => !r248.up.lessons.includes(id))
     && /EV supervisors and team leads: your lessons now follow the same page/.test(r248.up.summary) && /the stack for EV people is only in Reports, People - Stack Rank/.test(r248.up.summary) && /Expected counts the days worked on the EV sheets, not the days present/.test(r248.up.summary)
-    && /Every fact was checked against Brahmastra 2\.248\.0 \(page 2\.295\.0\) on 29 December 2026/.test(EVSSRC) && !/EvStackCard|dentalev\.stack|2\.244\.0 \(page 2\.290\.0\) on 28 December/.test(EVSSRC)
+    && /Every fact was checked against Brahmastra 2\.274\.0 \(page 2\.320\.0\) on 30 December 2026/.test(EVSSRC) && !/EvStackCard|dentalev\.stack|2\.244\.0 \(page 2\.290\.0\) on 28 December/.test(EVSSRC)
     && /StackAssocRow, StackPersonModal/.test(r248.S["bra-evs-people"]) && /evDowDays/.test(r248.S["bra-evs-people"]) && /EvWhen/.test(r248.S["bra-evs-count"]),
-    "EV supervisor: the seven lessons changed for 2.245.0 to 2.248.0 are dated 29 December 2026 and named in that day's Gurukul update; the other five keep 28 December; the file names its sources at 2.248.0 and no longer the removed stack card", es248.map(id => r248.upd[id]));
+    "EV supervisor: the seven lessons changed for 2.245.0 to 2.248.0 are dated 29 December 2026 or later and named in that day's Gurukul update; the other five are not; the file names its sources at 2.274.0 and no longer the removed stack card", es248.map(id => r248.upd[id]));
   /* REMOVED from the EV page (page 2.291.0): the number cards, charts, Insights, the Stack rank card, the months box, '(sheet)' days */
   t.check(!/[Ss]ix cards|every card|Every card changed|Pending appointments card|Rows with data issues cards|Appointment status by verifier|\(sheet\)|3, 6 or 12 months|pick 3 months|Whole EV team|How it is worked out|not on the EV card|Production breakdown and Insights|Insights name who|A day, Target, Achieved, Audited|Download gives the Excel/.test(esAll)
     && !/Stack rank card|Last 3 months/.test(esLessons.replace(/The EV page has no Stack rank card any more/g, "") + " " + rEs248.skills)
@@ -1416,8 +1435,8 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     && /^Press Sign out: it also ends the file sign-in, so she must do the file sign-in with her own account/.test(qS("EVSUP-ACC-61", /shared computer/).correct) && qS("EVSUP-ACC-61", /shared computer/).whyNot.some(w => /Closing the tab without Sign out does not forget the file sign-in/.test(w))
     && /^A line for the admin and the VP: your name, the time, the file's name, how many rows and the client, never what is in the file; the download does not wait/.test(qS("EVSUP-ACC-61", /⬇ Excel on Production breakdown/).correct),
     "EV supervisor: Sign out (and the 30-minute and server sign-out, not a closed tab) ends the file sign-in on a shared computer, and every CSV or Excel download is recorded for the admin and the VP (name, rows, client; never the contents), taught and asked (2.247.0)");
-  t.check(!/onedrive/i.test(esAll) && !/—/.test(esAll) && rEs248.steps.every(n => n >= 2) && Object.keys(KS).length === 61 && Object.values(KS).every(fullS),
-    "the EV supervisor text has no em dash and never names the file product; 61 skills, each with its questions (2+ for a must-know one), and every step of the certificate has 2 or more questions", rEs248.steps);
+  t.check(!/onedrive/i.test(esAll) && !/—/.test(esAll) && rEs248.steps.every(n => n >= 2) && Object.keys(KS).length === 63 && Object.values(KS).every(fullS),
+    "the EV supervisor text has no em dash and never names the file product; 63 skills, each with its questions (2+ for a must-know one), and every step of the certificate has 2 or more questions", rEs248.steps);
   /* ── 1a. skills: passing the AR user certificate means using Brahmastra in full. Every skill in
      BRAHMASTRA_COMPETENCIES is taught (its lessons exist in its track) and asked; a must-know skill has 2+ questions ── */
   const cp = await page.evaluate(() => {
@@ -1874,17 +1893,17 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
     const arBarQ = rv.Q.filter(q => q.l === "bra-sub-access" && /Posting & submission/.test(q.correct));
     t.check(arBarQ.length >= 1 && arBarQ.every(q => /department is AR|follow-up person/.test(q.q)), "Submission user: a question asks where an AR-department backup or follow-up biller finds the recheck (Posting & submission)", arBarQ.map(q => q.q));
     const csv = rv.Q.find(q => q.l === "bra-sub-queue" && /today's completed claims/.test(q.q));
-    t.check(csv && /Completed chip and DOW: Today/.test(csv.correct) && !/and the dates/.test(csv.correct), "Submission user: today's completed claims are found with the Completed chip and DOW: Today, not the Sent to the desk dates", csv && csv.correct);
+    t.check(csv && /Completed chip/.test(csv.correct) && /in the file by its DOW column/.test(csv.correct) && !/and the dates/.test(csv.correct), "Submission user: today's completed claims are found with the Completed chip and the file's own DOW column (the DOW box does not narrow the file), not the Sent to the desk dates", csv && csv.correct);
     const rcU = rv.Q.find(q => q.l === "bra-sub-recheck" && /nobody active for Rejections or Submission/.test(q.q));
     t.check(rcU && /biller still works the client/.test(rcU.q) && /back on the biller's list/.test(rcU.correct), "Submission user: the rejected-recheck-with-nobody-set question says the biller still works the client (else the claim would go to the pool)", rcU && rcU.q);
     const SSRC = fs.readFileSync(path.join(ROOT, "brahmastra-subsup.js"), "utf8"), USRC = fs.readFileSync(path.join(ROOT, "brahmastra-submission.js"), "utf8");
     t.check(/Q\("rcnobody",[^\n]*biller still works the client/.test(SSRC), "Submission lead: the rcnobody scenario says the claim's biller still works the client");
     const au = rv.L["bra-ss-audit"];
-    t.check(au && /An SME audits only when picked as the auditor on the client card \(Edit profile step 6\) or set as the client's Submission supervisor/.test(au.body) && /always a team lead or an SME/.test(au.body),
+    t.check(au && /An SME audits only when picked as the auditor on the client card \(Edit profile step 6\) or set as the client's Submission supervisor/.test(au.body) && /the picked auditor for Submission can be any team member/.test(au.body) && /Nobody audits their own work/.test(au.body),
       "Submission lead: an SME audits only when picked on the client card or set as Submission supervisor (worker.js sqaAuditor)");
     t.check(/or one EV sent back to the desk is never 'by mistake'/.test(rv.L["bra-sub-handoff"].body), "Submission user: a hand-off EV sent back is never 'by mistake' (DESK_ON_PURPOSE_SQL)");
-    t.check(/the follow-up person, the biller when the client says so, else whoever submitted/.test(rv.L["bra-ss-setup"].body) && /the biller when the client says so, or else whoever submitted/.test(rv.L["bra-ss-handoffs"].body),
-      "Submission lead: who rechecks names the biller mode too (submission_check_mode biller)");
+    t.check(/recheck person and hours are off the card/.test(rv.L["bra-ss-setup"].body) && /for the biller who sent the claim/.test(rv.L["bra-ss-handoffs"].body) && /with nothing set, it goes to whoever submitted/.test(rv.L["bra-ss-handoffs"].body),
+      "Submission lead: the biller who sent the claim rechecks; the person and hours are off the client card, an older client keeps its own (submission_check_mode)");
     t.check(/\*\*Feedback inbox\*\* shows on the bar only for someone chosen to read Feedback/.test(acc.body) && /\*\*Feedback inbox\*\* shows under Manage ▾ only for someone chosen to read Feedback/.test(rv.L["bra-ss-day"].body)
       && /EV supervisor or EV backup of a client sees \*\*Eligibility Verification\*\* under Work/.test(rv.L["bra-ss-day"].body),
       "Submission tracks: Feedback inbox only for a Feedback reader, and Eligibility Verification under Work for a lead who is EV supervisor or backup");

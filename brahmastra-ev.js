@@ -1,21 +1,13 @@
-/* Purview Gurukul: Brahmastra, the "EV verifiers" track (id ev, certificate key bra:ev).
-   It lives in its own file only because brahmastra.js and the other track files are big (tests/speed.test.js has a limit a file).
-   It loads right after brahmastra-subsup.js and adds to the same lists: BRAHMASTRA_STEPS, BRAHMASTRA_STEP_CAN,
-   BRAHMASTRA_COMPETENCIES, BRAHMASTRA_TRACKS (before any Coming soon track) and BRAHMASTRA_QUIZ.
-   Who: the verifiers of the dental Eligibility Verification (EV) team, and anyone whose Shastra department is EV and who is on no
-   AR, Posting, Submission, Subcheck or Rejection department. The EV team lead's own work is not in this track.
-   6 of the 30 questions of the test are EV scenarios made fresh each time (made at the end of brahmastra-evsup.js);
-   the other 24 come from its own bank.
-   Update it the same way as brahmastra.js (its top comment): change the lessons, then the questions that test them,
-   then the skills. Same rules: very simple English, no em dashes, no staff names, no email or web addresses, no
-   client contacts, no PHI, made-up dates, patients, claim numbers and employee IDs only. Say "the cloud folder", never the
-   product name of the cloud storage. */
+/* Purview Gurukul: Brahmastra, the "EV verifiers" track (id ev, certificate key bra:ev). It loads right after brahmastra-subsup.js.
+   Notes and sources: tools/brahmastra-notes.md. Update it the same way as brahmastra.js (its top comment). Same rules: very simple English, no em dashes, no staff names, no email or web
+   addresses, no client contacts, no PHI, made-up data only. */
 "use strict";
 (function(){
 if(typeof BRAHMASTRA_TRACKS==="undefined") return;
-const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 29 December 2026.";
+const V=" Brahmastra "+BRAHMASTRA_VERSION.server+" (page "+BRAHMASTRA_VERSION.page+"), 30 December 2026.";
 const S=f=>"Brahmastra repo "+f+","+V;
 const D=BRAHMASTRA_VERSION.date; /* lessons changed in this update */
+const D29="2026-12-29"; /* lessons last changed on 29 December 2026 */
 const D9="2026-12-28"; /* lessons last changed on 28 December 2026 */
 
 /* the verifier's work day, in order; every question names one of these steps in "s" */
@@ -36,13 +28,13 @@ const A=["Access and menu","Sign in and settings","Start of day","Claims sent to
 /* the id is EV-<area code>-<n>; questions name a skill by its n alone */
 const K=["ACC","SGN","SOD","CLM","APT","FLD","PMS","SYN","CNT","PRD","TGT","DIS","QUA","HLP","LDO"];
 const L={a:"bra-ev-access",s:"bra-ev-start",c:"bra-ev-claims",w:"bra-ev-sheet",f:"bra-ev-folders",n:"bra-ev-count",p:"bra-ev-prod",i:"bra-ev-issues",q:"bra-ev-quality",h:"bra-ev-help"};
-[[1,0,1,"a","Name an EV verifier's bar: Eligibility Verification (the home page), My tasks only when a team lead gave you a task, Feedback inbox only if you read Feedback; To do (the bell) and Ask a doubt sit on the top bar."],
+[[1,0,1,"a","Name an EV verifier's bar: Eligibility Verification (the home page), My performance (your own stack), My tasks only when a team lead gave you a task, Feedback inbox only if you read Feedback; To do (the bell) and Ask a doubt sit on the top bar."],
 [2,0,1,"a","Know AR, Posting and Submission work is refused for someone only on EV ('That is AR's work. You are on Eligibility Verification: you see the EV screens.'), and that only claims sent to EV open (any other claim: 'This claim is not in your queue: EV sees the claims sent to EV.')."],
 [3,0,0,"a","Know who is EV only: Shastra department EV and no AR, Posting, Submission, Subcheck or Rejection department; someone also on AR keeps the AR bar, with Eligibility Verification on it."],
 [4,0,0,"a","Know the client box shows the clients your roster projects (Shastra) put you on; a missing client is fixed in the roster, so ask your team lead."],
 [5,0,0,"a","Know the EV page's tabs: Production, Quality and Data issues (with its count); Upload appointments shows only to the client's EV supervisors, its Consulted people and the admin."],
 [6,1,1,"a","Sign in the first time: find your name, type the one-time code sent to your official email, choose a password; after that, name and password."],
-[7,1,0,"a","Change your password (Settings › Password & sign-in), use Forgot it? or a sign-in code from your team lead, and set the theme and text size under Appearance."],
+[7,1,0,"a","Change your password (Settings › Password & sign-in), use Set a password with a one-time code on the sign-in screen (or a sign-in code from your team lead) when you forgot it, and set the theme and text size under Appearance."],
 [8,2,1,"s","Read the My feedback box on top of the EV page (daily feedback or the weekly review) and press I have read this."],
 [9,2,0,"s","Read the weekly review email laid out like the stack sheet (2.244.0): this week and the month so far; anything not there yet, PKT too, says Not available and counts 0."],
 [10,2,0,"s","Use the bell (To do): four lists (To do, Reminders, Notifications, Done), Add a task, Remind me, Delete on your own tasks with Undo for 8 seconds; lines Brahmastra adds by itself have no Delete."],
@@ -88,11 +80,13 @@ const L={a:"bra-ev-access",s:"bra-ev-start",c:"bra-ev-claims",w:"bra-ev-sheet",f
 [50,13,1,"h","Use Ask a doubt: about a claim, the workflow or general; it goes to your team lead in Shastra, or the team leads and backups of your desk on your clients, never a manager; read the answer there and in To do, then Got it or Ask again."],
 [51,13,0,"h","Use the Feedback tab (right edge) for something wrong in Brahmastra, with Capture this screen; when the screen and a lesson differ, follow the screen."],
 [52,13,0,"h","Use My note (right edge, under Feedback): no Save button, it saves by itself; only you see it; the same on any computer; up to 10,000 characters."],
-[53,14,1,"ah","Know what is a lead's, not yours: the red Needs attention line (team leads, only when the dates picked are in this month), the Stack report in Reports, All EV clients on Quality, Upload appointments, uploading or removing files, changing targets and the EV folders."],
+[53,14,1,"ah","Know what is a lead's, not yours: the red Needs attention line (team leads, only when the dates picked are in this month), the Stack report in Reports, All EV clients on Quality, Upload appointments, uploading or removing files, changing targets and the EV folders; your own stack is yours, on My performance."],
 [54,14,0,"q","Know All EV clients on Quality is for team leads and the admin: you see your client's quality, and you pick another client in the client box when you are on it."],
 [55,9,1,"p","Pick the dates with the Date box: Day wise, Week wise (Monday to Sunday; this week ends today), Month wise (the page opens on it) or From and to dates (it opens on the last 7 days; one year at most: 'Pick at most one year.'), and use ‹ and › to go before or after."],
 [56,9,1,"p","Know DOW wise (the start choice: the day you verified) and Appointment date wise (the same counted rows by the appointment's date; dates after today can be picked): in Appointment date wise Verifier performance shows only User, Production, Days worked and Worked on (DOW), so pick DOW wise for time, target, achieved and quality; Quality has no such choice."],
 [57,11,0,"ip","Know rows to fix, pending appointments and Files are always for the whole month of the last day picked ('All of (month), whatever the dates picked'), while counted rows follow the dates."],
+[59,2,1,"s","Read My performance (second on your bar): the cards This week (Monday to Sunday, finished days) and This month (so far, not final), each with your Stack, the points, up or down against the period before, the points the next Stack needs and Improve this first; a Month box with its weeks, Whole month or Custom dates (at most 92 days); your own row with How it was worked out; Feedback from my supervisor. Work counts up to yesterday, only your own numbers, and a typed value can take 10 minutes to show."],
+[60,4,0,"w","Know a client's EV lead can hide a column of the appointment sheet or add the client's own columns (Report columns): a hidden column is not deleted, a column Brahmastra counts from stays, and an added column comes after the last one and is never a must."],
 [58,9,0,"p","Know every Excel or CSV download is noted in the Audit trail for the admin and the Vice President (who, when, the file's name, the rows and the client, never what is in it); download only what the work needs."]
 ].forEach(x=>BRAHMASTRA_COMPETENCIES.push({id:"EV-"+K[x[1]]+"-"+String(x[0]).padStart(2,"0"),track:"ev",area:A[x[1]],critical:!!x[2],l:x[3].split("").map(k=>L[k]),canDo:x[4]}));
 
@@ -103,31 +97,33 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
  modules:[
 {id:"bra-ev-a",short:"Brahmastra EV start",title:"Your EV bar and the start of the day",blurb:"Signing in, what you see and what is not yours, then what to read before you start.",lessons:[
  {id:"bra-ev-access",title:"Sign in, your EV bar and what is not yours",upd:D,
-  keywords:["ev","eligibility verification","verifier","ev only","ev user","sign in","first time","one-time code","password","forgot it","theme","text size","appearance","settings","my tasks","feedback inbox","to do","bell","ask a doubt","that is ar's work","refused","client box","roster","shastra project","tabs","production","quality","data issues","upload appointments","needs attention","stack report","all ev clients","lead only"],
-  line:"Someone whose Shastra department is EV, and who is on no AR, Posting, Submission, Subcheck or Rejection department, is EV only. Your bar is short: Eligibility Verification (your home page), My tasks (only when a team lead gave you a task) and Feedback inbox (only if you read Feedback). To do (the bell) and Ask a doubt sit on the top bar for everyone.",
+  keywords:["ev","eligibility verification","verifier","ev only","ev user","sign in","first time","one-time code","password","forgot it","theme","text size","appearance","settings","my performance","my tasks","feedback inbox","to do","bell","ask a doubt","that is ar's work","refused","client box","roster","shastra project","tabs","production","quality","data issues","upload appointments","needs attention","stack report","all ev clients","lead only"],
+  line:"Someone whose Shastra department is EV, and who is on no AR, Posting, Submission, Subcheck or Rejection department, is EV only. Your bar is short: Eligibility Verification (your home page), My performance (your own stack), My tasks (only when a team lead gave you a task) and Feedback inbox (only if you read Feedback). To do (the bell) and Ask a doubt sit on the top bar for everyone.",
   body:[
-   "**Sign in.** The first time: find your name on the sign-in screen, type the one-time code sent to your official email, and choose a password. After that, sign in with your name and password. Forgot it? is on the sign-in screen, or ask your team lead for a sign-in code.",
+   "**Sign in.** The first time: find your name on the sign-in screen, type the one-time code sent to your official email, and choose a password. After that, sign in with your name and password. Forgot it? Under the password box the line 'First time here, or forgot it?' has **Set a password with a one-time code**; or ask your team lead for a sign-in code.",
    "**Settings.** Open Settings from your name at the top right. **Password & sign-in** changes your password. **Appearance** has Light, Navy, Gold or Match my computer, and Normal or Larger text. It is saved to your account, so it follows you to any computer.",
-   "**Your home page.** After you sign in you land on **Work › Eligibility Verification**. It shows, from the top: your **My feedback** box (only when you have feedback), the **Claims from AR / Submission** card (only when claims were sent to EV), then the EV page with its filters and tabs.",
+   "**Your home page.** After you sign in you land on **Work › Eligibility Verification**. It shows, from the top: your **My feedback** box (only when you have feedback), the **Claims from AR / Submission** card (only when claims were sent to EV), then the EV page with its filters and tabs. **My performance**, the second tab on your bar, is your own stack (see Before you start); there is no stack card on the EV page.",
    "**The tabs.** **Production**, **Quality** and **Data issues** (with the number of rows to fix in brackets). A fourth tab, **Upload appointments**, shows only to a PMS-upload client's EV supervisors, its Consulted people and the admin: never to a verifier.",
    "**What is refused.** The server lets someone only on EV use the EV screens, Settings, Feedback, To do, Ask a doubt, My note and their own tasks. AR, Posting and Submission work is refused with: 'That is AR's work. You are on Eligibility Verification: you see the EV screens.' Of the claims, you open only the ones sent to EV. Any other claim says: 'This claim is not in your queue: EV sees the claims sent to EV.'",
    "**Also on AR?** Someone whose departments include AR (or Posting, Submission, Subcheck or Rejection) is not EV only: they keep that bar, with Eligibility Verification on it as one more tab.",
    "**The client box.** You see the clients your roster projects (Shastra) put you on. A client is missing? The roster is not set for you: ask your team lead. You cannot add a client yourself.",
-   "**Lead-only things you will not see.** The red **Needs attention** line on top of Production (team leads and up, only when the dates picked are in this month), the **Stack report** (Reports, People - Stack Rank, a team lead page; it is no longer on the EV page), **All EV clients** on Quality (team leads and the admin), Upload appointments, uploading or removing files by hand, the **Change** button on targets, and the EV folders on the client card (admins and the client's supervisors). Nothing is missing on your screen: ask your team lead when you need one of them."
+   "**Lead-only things you will not see.** The red **Needs attention** line on top of Production (team leads and up, only when the dates picked are in this month), the **Stack report** (Reports, People - Stack Rank, a team lead page; it is no longer on the EV page), with the whole team and the rank (your own row is on My performance), **All EV clients** on Quality (team leads and the admin), Upload appointments, uploading or removing files by hand, the **Change** button on targets, and the EV folders on the client card (admins and the client's supervisors). Nothing is missing on your screen: ask your team lead when you need one of them."
   ],
-  remember:"EV only = department EV and no AR-side department. Bar: Eligibility Verification (home), My tasks (when given), Feedback inbox (if a reader); To do and Ask a doubt on top. AR, Posting, Submission: refused. Needs attention, the Stack report, All EV clients, uploads, targets, folders: the lead's.",
+  remember:"EV only = department EV and no AR-side department. Bar: Eligibility Verification (home), My performance (your own stack), My tasks (when given), Feedback inbox (if a reader); To do and Ask a doubt on top. AR, Posting, Submission: refused. Needs attention, the Stack report, All EV clients, uploads, targets, folders: the lead's.",
   source:S("app/app.jsx (navFor, evOnlyUi, the start page, EvView tabs, help signin, password, theme), worker.js (evOnly, EV_ALLOWED, the refusal) and docs/rules/01-roles-and-roster.md, docs/rules/11-eligibility-verification.md")},
  {id:"bra-ev-start",title:"Before you start: My feedback, To do and My tasks",upd:D,
-  keywords:["my feedback","i have read this","daily feedback","weekly review","weekly email","stack","month so far","not available","pkt","to do","bell","reminders","notifications","done","remind me","add a task","delete","undo","my tasks","team task","need help from team lead","completed","in progress"],
-  line:"Before you open the day's sheet, read what is waiting for you: the My feedback box on top of the EV page, the bell (To do) and, when it is on your bar, My tasks.",
+  keywords:["my performance","this week","this month","so far, not final","improve this first","whole month","custom dates","92 days","how it was worked out","feedback from my supervisor","my stack","my feedback","i have read this","daily feedback","weekly review","weekly email","stack","month so far","not available","pkt","to do","bell","reminders","notifications","done","remind me","add a task","delete","undo","my tasks","team task","need help from team lead","completed","in progress"],
+  line:"Before you open the day's sheet, read what is waiting for you: the My feedback box on top of the EV page, the bell (To do) and, when it is on your bar, My tasks. My performance, the second tab on your bar, shows where your stack stands this week and this month.",
   body:[
    "**My feedback.** Your team lead's feedback comes to your email, to the bell and to the **My feedback** box on top of the EV page: a **weekly** review for everyone (Monday to Sunday), and **daily** feedback while you are on Training, OJT, Observation or PIP. A new one is marked New: read it and press **I have read this**. The box hides when there is nothing.",
-   "**The weekly email with your stack (2.244.0).** The weekly review email (not while on Training) is laid out like the stack sheet: Productivity, Quality, Attendance, Others (late login, breaks, Team player, PKT) and TOS, each with this week, the month so far and its score, then the total and the Stack. Anything not there yet says **Not available** and counts 0, PKT too, until it is typed. So you see your month so far before the month is locked. For EV, Productivity counts your work against your daily target for the days with work on the EV sheets (the DOW days), not the days present (2.248.0).",
+   "**The weekly email with your stack (2.244.0).** The weekly review email (not while on Training) is laid out like the stack sheet: Productivity, Quality, Attendance, Others (late login, breaks, Team player, PKT) and TOS, each with this week, the month so far and its score, then the total and the Stack. Anything not there yet says **Not available** and counts 0, PKT too, until it is typed. So the email also shows your month so far before the month is locked. For EV, Productivity counts your work against your daily target for the days with work on the EV sheets (the DOW days), not the days present (2.248.0).",
+   "**My performance: your stack while the month runs.** The second tab on your bar. It says: 'Where you stand this week and this month. Only you and your leads see it.' Two cards on top: **This week** (Monday to Sunday, only its finished days) and **This month** (so far, **not final**). Each shows your Stack, the points, up or down against the week or month before, how many more points the next Stack needs, and **Improve this first**: your 3 biggest losses (for example Production, Quality, Attendance, Late login, Breaks, PKT %, Time on floor). Under them one box: pick a **Month**, then one of its weeks, **Whole month** or **Custom dates** (at most 92 days). Then your own row in the same table your team lead reads on Stack Rank, with no rank and nobody else's row; **How it was worked out** opens each point. At the bottom, **Feedback from my supervisor**.",
+   "**What My performance counts.** Work **up to yesterday**: today counts from tomorrow, so on the first day of a week the card says 'No finished day this week yet. Today counts from tomorrow.' The month changes until it is locked (a manager locks it once the month is over); the month before stays a draft until it is locked, then it says locked. The numbers are the same as your team lead's report, and they are kept for 10 minutes, so a value your team lead just typed (PKT) can take that long to show. There is no My stack card on the EV page: your stack is only here.",
    "**The bell (To do).** Four lists: **To do** (your own tasks; type one and press Add), **Reminders** (tasks with a time; red once passed), **Notifications** (what changed) and **Done**. Any line can go on your list (Add to to do) or get a time (Remind me). 10 minutes before its time a task shows on your screen. Find, Scope, Issue and When filter the lines. Your own tasks have **Delete**, with **Undo** for 8 seconds; the lines Brahmastra adds by itself have no Delete: they go when the work is done. Nobody else sees your own tasks.",
    "**My tasks.** When a team lead gives you a task (for example, recheck one day's Not Eligible rows), **My tasks** shows on your bar, with the task and its TAT. Update how many are done as you go; pick **In progress**, **Completed** or **Need help from team lead** (help needs a comment, and so does Completed with some left). Your team lead gets a notice each time."
   ],
-  remember:"Read My feedback first and press I have read this. Weekly email: month so far, Not available counts 0. To do: four lists, Delete your own tasks (Undo 8 seconds). My tasks: count, Need help from team lead (with a comment), Completed.",
-  source:S("app/app.jsx (MyFeedback box on the EV page, the bell, MyTasksView) and docs/rules/02-dashboard-and-sla.md (Feedback, To do), docs/rules/05-tasks-escalations-digest-wfm.md (team tasks)")}
+  remember:"Read My feedback first and press I have read this. My performance (second tab): This week and This month so far, not final, work up to yesterday, Improve this first; only your own row. Weekly email: month so far, Not available counts 0. To do: four lists, Delete your own tasks (Undo 8 seconds). My tasks: count, Need help from team lead (with a comment), Completed.",
+  source:S("app/app.jsx (MyFeedback box on the EV page, MyPerformance, StandCard, navFor, the bell, MyTasksView), worker.js (stack.mineLive, stack.mineWeeks, stack.mineRange) and docs/rules/02-dashboard-and-sla.md (Feedback, To do, Everyone sees their own stack while the month runs, My performance), docs/rules/05-tasks-escalations-digest-wfm.md (team tasks)")}
 ]},
 {id:"bra-ev-b",short:"Brahmastra EV claims",title:"Claims sent to EV",blurb:"A claim a desk or a team lead sent to EV: open it, check, and send it back with your note.",lessons:[
  {id:"bra-ev-claims",title:"Claims from AR / Submission: Open claim and Done",upd:D9,
@@ -146,7 +142,7 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
 ]},
 {id:"bra-ev-c",short:"Brahmastra EV sheets",title:"The appointment sheet and what counts",blurb:"Your EMP ID, the DOW and the lists; where the sheets come from; the PMS sheet; Sync now and the counting rules.",lessons:[
  {id:"bra-ev-sheet",title:"The appointment sheet: EMP ID, DOW and the lists",upd:D,
-  keywords:["appointment sheet","verifier's emp id","emp id","employee id","name","first name","two names","slash","phc","dow","day of work","appointment date","form type","full breakdown","short form","recently verified","terminated","n/a","status","eligible","not eligible","patient type","new","recall","urgent","notes","default sheet"],
+  keywords:["appointment sheet","verifier's emp id","emp id","employee id","name","first name","two names","slash","phc","dow","day of work","appointment date","form type","full breakdown","short form","recently verified","terminated","n/a","status","eligible","not eligible","patient type","new","recall","urgent","notes","default sheet","report columns","own columns","hidden column","added column"],
   line:"You work the appointments in the day's appointment sheet in the client's cloud folder. Brahmastra counts your work from the sheet, so the sheet must say who did it (your EMP ID), when (the DOW) and what (Form Type and Status).",
   body:[
    "**Your EMP ID, never your name.** Type your **Verifier's EMP ID** on every row you work. Your name, status (Production, OJT, Training) and team come from Shastra, never from how a name was typed. 'PHC 245' or 'phc-245' (a space or a dash) is read as PHC245: nothing to fix.",
@@ -154,11 +150,12 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
    "**The DOW is the day you did the work.** In a sheet with a **DOW** column (most client sheets and Brahmastra's own sheet) each row counts on its DOW, in the DOW's month, **never on the appointment date**. January appointments verified on 22 December count on 22 December, in December. The **Appointment date wise** button on the EV page only shows the same counted rows by the date of the appointment; your production, target and achieved still count on the DOW.",
    "**Form Type and Status from the lists.** On Brahmastra's default sheet: **Form Type** Full Breakdown, Short Form, Recently Verified, Terminated or N/A; **Status** Eligible, Not Eligible or N/A; **Patient Type** New or Recall; **Urgent** Yes or No; then Notes. Pick from the list: a word not on it is refused by the sheet. A patient whose plan has ended: Form Type Terminated, Status Not Eligible.",
    "**The default sheet's columns.** Appointment Date, Time, Location, Patient Name, Birth Date, Primary Insurance, Secondary Insurance, Form Type, Status, Patient Type, Verifier's EMP ID, DOW, Urgent, Notes, then Auditor EMP ID, Audit Comments and Audit Date for the auditor. Costa and Alpha keep their own format; Brahmastra matches the columns by their names.",
+   "**A client's own columns.** A client's EV lead (also the client's AR team lead and the admin) can take a column off the client's appointment sheet or add the client's own columns, under **Report columns** on the client card. A column taken off is only hidden, never deleted: ticked on again it is back with what was in it. The columns Brahmastra counts from (Appointment Date, Patient Name, Form Type, Status, Verifier's EMP ID, DOW, Auditor EMP ID) cannot be taken off. An added column comes after the last one and is **never a must**: fill it when your team lead asks, and your row counts the same with it empty. The sheets from today on change soon after the lead saves (a client with one sheet for the month: that month's sheet); earlier days and older months stay as they were. A team that keeps its own sheets changes its own blank sheet. You only look: a verifier does not change the columns.",
    "**A row done right** has the EMP ID, the DOW (today, the day you worked it), the Form Type and the Status. A Status with no DOW, a DOW after today, or the same work twice is not counted (see Data issues)."
   ],
-  remember:"EMP ID on every row, never a name. DOW = the day you worked it; the work counts on the DOW, not the appointment date. Form Type, Status, Patient Type, Urgent from the lists. Plan ended: Terminated, Not Eligible.",
-  source:S("docs/rules/11-eligibility-verification.md (the sheet carries the employee ID, Names and empty rows, Production counts on the DOW), tools/apt/apt_template.py (the lists) and worker.js (evEmpKey, evSaveRowsFor)")},
- {id:"bra-ev-folders",title:"Where the sheets come from, new months and the PMS sheet",upd:D,
+  remember:"EMP ID on every row, never a name. DOW = the day you worked it; the work counts on the DOW, not the appointment date. Form Type, Status, Patient Type, Urgent from the lists. Plan ended: Terminated, Not Eligible. An added own column is never a must; a hidden column is not deleted.",
+  source:S("docs/rules/11-eligibility-verification.md (the sheet carries the employee ID, Names and empty rows, Production counts on the DOW, Own columns), docs/rules/07 (Each client's own report columns), tools/apt/apt_template.py (the lists) and worker.js (evEmpKey, evSaveRowsFor, COLS_FILES)")},
+ {id:"bra-ev-folders",title:"Where the sheets come from, new months and the PMS sheet",upd:D29,
   keywords:["cloud folder","folder","daily sheet","sheets made ahead","15th","next month","brahmastra clients","blank sheet","never written over","last month","5th","late entries","worked ahead","folder link","client card","ev folders","naec","pms","pms report","upload appointments","ev sheet","month sheet","open sheet","open folder","row note","cancelled","pms status","appt time","no patient names","a column for each status"],
   line:"Each client keeps one appointment sheet a day (or one sheet a month for a PMS-upload client like NAEC) in a cloud folder. A supervisor saves the folder link on the client card; you work in the sheets, and Brahmastra reads them.",
   body:[
@@ -173,7 +170,7 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
   ],
   remember:"Sheets made ahead on the 15th, never written over. Last month read until the 5th. Next month's sheet counts now (on the DOW). No folder link: tell your lead; a supervisor adds it. NAEC: one EV sheet a month, open it from the sheet card; uploads never change what you typed.",
   source:S("docs/rules/11-eligibility-verification.md (folders, Appointment sheets made ahead, Brahmastra makes the sheets, The raw PMS report into the month's EV sheet, Worked ahead) and app/app.jsx (EvSheetCard, EvSyncLine, EvUploadAppts)")},
- {id:"bra-ev-count",title:"Sync now and what counts",upd:D,
+ {id:"bra-ev-count",title:"Sync now and what counts",upd:D29,
   keywords:["sync now","every 3 minutes","refreshes by itself","synced","no sheet has changed","being read right now","last read","counted","recently verified","rv","excl. rv","incl. rv","urgent","urgent request","fyi","the same work twice","duplicate","two appointments","pending","pending appointments","not counted","see data issues","no status","no dow","day summary","production %"],
   line:"You do not wait for anyone to load your work: Brahmastra reads the sheets every 3 minutes (only the files that changed) and the EV page refreshes by itself. Sync now reads them at once.",
   body:[
@@ -188,7 +185,7 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
   source:S("docs/rules/11-eligibility-verification.md (Production, Production counts on the DOW, Every 3 minutes and Sync now), docs/rules/05-tasks-escalations-digest-wfm.md (EV day summary), app/app.jsx (EvSyncLine, EvBreakdown) and worker.js (EV_RV, evSaveRowsFor, dentalev.sync)")}
 ]},
 {id:"bra-ev-d",short:"Brahmastra EV numbers",title:"Production, targets and Data issues",blurb:"Client and date, the two tables, your row and your target, then the rows not counted and how to put them right.",lessons:[
- {id:"bra-ev-prod",title:"Production: client and date, your row and your target",upd:D,
+ {id:"bra-ev-prod",title:"Production: client and date, your row and your target",upd:D29,
   keywords:["production","client","date","day wise","week wise","month wise","from and to dates","dow wise","appointment date wise","worked on","more filters","fewer filters","location","team","verifier","insurance","status","form type","clear the filters","verifier performance","days worked","present days","time on floor","break","idle time","target","achieved","quality score","not in shastra","production breakdown","total","avg / day","rv","excel","see data issues","not counted","audit trail","25 a day","why","change","team lead"],
   line:"Production shows two tables for the client and the dates picked on top: Verifier performance and the Production breakdown. The page says: 'Pick the client and the dates. Everything on the page follows them.'",
   body:[
@@ -202,7 +199,7 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
   ],
   remember:"Client and Date on top; More filters for the rest. DOW wise = the day you worked; Appointment date wise = by appointment. Two tables. Average a day uses Days worked, not Present days. Target = daily target x Days worked; only a team lead changes it.",
   source:S("app/app.jsx (EvView, EvWhen, EvProd, EvBreakdown, EvFiles targets), worker.js (evSpan, dentalev.summary, evDowDays, evCanEdit, export.log) and docs/rules/11-eligibility-verification.md (Dates, Production), docs/rules/02-dashboard-and-sla.md (EV's target counts on the DOW), docs/rules/06-accounts-and-sign-in.md (Downloads and removed files)")},
- {id:"bra-ev-issues",title:"Data issues: rows not counted and how to fix them",upd:D,
+ {id:"bra-ev-issues",title:"Data issues: rows not counted and how to fix them",upd:D29,
   keywords:["data issues","rows not counted","red box","show all","errors by sheet","rows to fix","what is wrong","open sheet","no date","no employee id","no name or id","not in shastra","not on the ev team in shastra","the same work twice","twice","no dow","dow after today","not worked","no name, no status","counted rows","files","pending appointments by date","nothing is thrown away","fix in the sheet","sync now","whole month","whatever the dates picked","dow","appointment date","wrong year"],
   line:"A row that cannot count is never thrown away: it is kept as it came, left out of the counts, and listed on Data issues with what is wrong, so you put it right in the sheet.",
   body:[
@@ -217,7 +214,7 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
   source:S("app/app.jsx (EvMiss, EvPending, EvSheetErrors, EvRows, EvFiles, EV_KINDS, EV_MISS_WHY), worker.js (EV_ISSUE, evSaveRowsFor, dentalev.rows) and docs/rules/11-eligibility-verification.md (Data issues, Names and empty rows)")}
 ]},
 {id:"bra-ev-e",short:"Brahmastra EV quality and help",title:"Your quality, and whom to ask",blurb:"Your QA score and the Dental QA sheet, then Ask a doubt, Feedback, My note and Sarthi.",lessons:[
- {id:"bra-ev-quality",title:"Quality: your QA score and the Dental QA sheet",upd:D,
+ {id:"bra-ev-quality",title:"Quality: your QA score and the Dental QA sheet",upd:D29,
   keywords:["quality","qa score","pass 95%","97%","green","amber","red","audited","needed at 5%","still to audit","at 100%","under 95%","with an error","top error","qa not done","no quality score","never 0%","no audit dated on this day","month wise","audit date","dental qa sheet","fatal","form uploaded in pms","tat maintained","dual coverage verified","final score","client column","qa insights","repeat error","one-on-one","error by verifier","all ev clients"],
   line:"Quality shows the QA for the client and the dates picked: one row a verifier with the score and the audits, then QA insights, the Error by verifier grid and QA by auditor.",
   body:[
@@ -232,17 +229,17 @@ const TRACK={id:"ev",name:"EV verifiers",short:"EV user",who:"Eligibility Verifi
   remember:"Pass 95%: green 97+, amber 95 to 97, red under 95. QA not done (Month wise) = no audit yet, never 0%. A day or dates picked: no red, no 5%. Dental QA: 9 checks, 1 = error; fatal: Form Uploaded in PMS, TAT Maintained, Dual Coverage Verified. Repeat error = one-on-one.",
   source:S("app/app.jsx (EvQa, evQaOf, devQaTone) and docs/rules/11-eligibility-verification.md (Quality, Dental EV quality board and one QA sheet) and worker.js (dentalev.board)")},
  {id:"bra-ev-help",title:"When you are stuck: Ask a doubt, Feedback, My note and Sarthi",upd:D,
-  keywords:["ask a doubt","doubt","team lead","backup","never a manager","got it","ask again","feedback","feedback tab","capture this screen","something is wrong","an idea","this helped me","my note","sticky note","no save button","only you see it","10,000 characters","sarthi","ask me anything","how to","lead only","needs attention","stack report"],
+  keywords:["ask a doubt","doubt","team lead","backup","never a manager","got it","ask again","feedback","feedback tab","capture this screen","something is wrong","an idea","this helped me","my note","sticky note","no save button","only you see it","10,000 characters","sarthi","ask me anything","how to","lead only","needs attention","stack report","my performance"],
   line:"A doubt about the work goes to Ask a doubt; something wrong in Brahmastra goes to Feedback; your own jottings go in My note; a how-to goes to Sarthi, the Ask me anything button.",
   body:[
    "**Ask a doubt.** On the top bar, beside To do. Pick **A claim** (paste its link or type its number), **Workflow** or **General**, type your doubt, pick who to ask and press Send. You can ask your **team lead in Shastra**, then the **team leads and backups of your desk on your clients**: **never a manager or above**. If they cannot answer, they send it up. The answer comes on the same page and in To do: press **Got it**, or **Ask again** (it goes back to the person you first asked). Only the people a doubt was with can read it. No emails.",
    "**Feedback.** Something wrong in Brahmastra (an error, a wrong number, a button that does nothing)? Use the **Feedback** tab on the right edge: pick what it is (something is wrong, an idea, this helped me), write a few words and add **Capture this screen**. When the screen and a lesson differ, follow the screen and send Feedback. Feedback is not for work doubts.",
    "**My note.** Your own sticky note: the **My note** tab on the right edge, under Feedback. **There is no Save button**: it saves by itself and says Saved at the bottom. **Only you can see it**, not your team lead or the admin. It is the same on any computer and holds up to 10,000 characters. It is not a way to ask anyone anything.",
    "**Sarthi.** The round **Ask me anything** button, bottom left, finds a how-to (the steps and Take me there) for what your login can open.",
-   "**Not yours: ask your team lead.** A target to change, a missing client, a folder link, Needs attention, the Stack report, All EV clients, uploads and removing files are a lead's. Nothing is missing on your screen when you do not see them."
+   "**Not yours: ask your team lead.** A target to change, a missing client, a folder link, Needs attention, the Stack report, All EV clients, uploads and removing files are a lead's. Nothing is missing on your screen when you do not see them. Your own stack is not a lead's: it is on **My performance**."
   ],
   remember:"Work doubt: Ask a doubt (team lead or your desk's leads and backups, never a manager). Brahmastra problem: Feedback with Capture this screen. Own jottings: My note (saves itself, only you). How-to: Sarthi. Lead things: ask your team lead.",
-  source:S("docs/rules/02-dashboard-and-sla.md (Ask a doubt), docs/rules/07 (My note), docs/rules/08-inventory-allocation-help.md (Ask me anything) and app/app.jsx (help feedback, doubt, mynote)")}
+  source:S("docs/rules/02-dashboard-and-sla.md (Ask a doubt, My performance), docs/rules/07 (My note), docs/rules/08-inventory-allocation-help.md (Ask me anything) and app/app.jsx (help feedback, doubt, mynote)")}
 ]}
 ]};
 const at=BRAHMASTRA_TRACKS.findIndex(t=>t.soon);
@@ -258,19 +255,19 @@ addS("Brahmastra EV start","bra-ev-access",[
  [0,6,"First day on the EV team. On the Brahmastra sign-in screen you find your name, and a one-time code comes to your official email. What do you do next?",
   "Type the code and choose a password; from then on you sign in with your name and password",["Ask a colleague for their password for today","Wait for your team lead to sign in for you","Type the code every day: there is no password"],
   ["Never use another person's sign-in: the work would count for them.","Nobody signs in for you.","The code is for the first time; after that you sign in with your password."],
-  "First sign-in: find your name, type the one-time code from your official email, choose a password. Forgot it? is on the sign-in screen."],
+  "First sign-in: find your name, type the one-time code from your official email, choose a password. Forgot it later? Set a password with a one-time code is on the sign-in screen."],
  [0,6,"You forgot your password on a Monday morning and the EV sheets are waiting. What can you do?",
-  "Press Forgot it? on the sign-in screen, or ask your team lead for a sign-in code",["Make a new account with another email","Work in the sheet and type a colleague's EMP ID","Wait for the admin to email you a password"],
-  ["One account a person; a new one is not how it is fixed.","Your work must carry your own EMP ID.","Forgot it? or a sign-in code from your team lead is the way; nobody emails passwords."],
+  "On the sign-in screen pick your name and press Set a password with a one-time code (the line 'First time here, or forgot it?'), or ask your team lead for a sign-in code",["Make a new account with another email","Work in the sheet and type a colleague's EMP ID","Wait for the admin to email you a password"],
+  ["One account a person; a new one is not how it is fixed.","Your work must carry your own EMP ID.","A one-time code or a sign-in code from your team lead is the way; nobody emails passwords."],
   "Settings › Password & sign-in changes a password once you are in."],
  [0,7,"The screen is too bright for you and the text too small. What do you do?",
   "Settings (your name, top right) › Appearance: pick Navy or Gold (dark) and Larger text; it follows you to any computer",["Send Feedback asking for a dark page","Zoom the sheet in the cloud folder","Ask the admin to change it for the team"],
   ["You can set it yourself; Feedback is for problems.","The sheet's zoom does not change Brahmastra.","It is each person's own setting."],
   "Appearance: Light, Navy, Gold or Match my computer; Normal or Larger text."],
  [0,1,"You are only on EV. After you sign in, which page opens, and what is on your bar?",
-  "Work › Eligibility Verification opens; the bar has Eligibility Verification, My tasks only when a team lead gave you a task, and Feedback inbox only if you read Feedback; To do and Ask a doubt are on the top bar",["My day opens, with the AR claims","Reports opens, with Stack Rank and Live","The Submission desk opens first"],
+  "Work › Eligibility Verification opens; the bar has Eligibility Verification, My performance, My tasks only when a team lead gave you a task, and Feedback inbox only if you read Feedback; To do and Ask a doubt are on the top bar",["My day opens, with the AR claims","Reports opens, with Stack Rank and Live","The Submission desk opens first"],
   ["My day is the AR biller's list; it is refused for someone only on EV.","Reports and Live are team lead pages.","The desk pages are for Posting and Submission people."],
-  "Someone only on EV has the EV page as their home page and works their own tasks."],
+  "Someone only on EV has the EV page as their home page; My performance, the second tab, is their own stack."],
  [0,1,"A colleague's bar shows My tasks, but yours does not. Is something wrong with your login?",
   "No: My tasks shows only when a team lead gave you a task; it comes on the bar when one is yours",["Yes: report it on Feedback","Yes: ask the admin for My tasks","No: My tasks is only for team leads"],
   ["Nothing is broken.","Nobody turns it on: a task does.","A verifier gets My tasks when a task is theirs."],
@@ -298,7 +295,7 @@ addS("Brahmastra EV start","bra-ev-access",[
  [0,53,"Your team lead says a red Needs attention line is on top of her Production tab, and that she reads the EV stack rank in Reports. You see no red line and no Reports tab. What does it mean?",
   "Nothing is wrong: the Needs attention line is only for team leads (and only when the dates picked are in this month), and the Stack report is in Reports, a team lead page",["The EV page did not load: send Feedback","Your numbers are hidden because of a data issue","Press Sync now to bring them back"],
   ["They are lead-only by design.","Data issues do not hide anything on the page.","Sync now reads sheets; it does not show lead pages."],
-  "Lead-only: Needs attention, the Stack report in Reports, All EV clients, Upload appointments, uploads and removing files, targets, EV folders."],
+  "Lead-only: Needs attention, the Stack report in Reports, All EV clients, Upload appointments, uploads and removing files, targets, EV folders. Your own stack is on My performance."],
  [0,53,"You think one sheet of last week was read twice and want to remove that file from the month on Data issues › Files. What do you do?",
   "You cannot remove files: Remove and upload by hand are for leads; tell your team lead which sheet (sending the same file again replaces its rows, so nothing doubles)",["Press Remove beside the file","Delete the sheet from the cloud folder","Retype the rows in another sheet"],
   ["A verifier sees no Remove button.","A file taken out of the folder takes its rows out: you would lose the day's work.","That would make the same work twice."],
@@ -309,7 +306,7 @@ addS("Brahmastra EV start","bra-ev-start",[
  [1,8,"You open the EV page and a My feedback box sits on top with a weekly review marked New. What do you do before your sheet?",
   "Read it and press I have read this",["Close the page: it comes by email anyway","Wait: it marks itself read after a day","Ask a doubt to say you saw it"],
   ["The email is a copy; the review waits for you to read it on the page.","It stays New until you press I have read this.","Ask a doubt is for doubts, not to acknowledge."],
-  "My feedback sits on top of the EV page (and comes to the bell and your email): daily feedback and weekly reviews."],
+  "My feedback sits on top of the EV page (and comes to the bell and your email): daily feedback and weekly reviews. My performance lists it too, under Feedback from my supervisor."],
  [1,8,"You are on OJT. Why do you get a feedback every day when your colleague in Production gets one a week?",
   "Daily feedback is for people on Training, OJT, Observation or PIP; everyone gets the weekly review",["You made an error every day","Your team lead picked you at random","Daily feedback is for EV only"],
   ["Daily feedback follows your stage, not errors.","It follows the stage.","It is the same rule for every scope."],
@@ -319,9 +316,25 @@ addS("Brahmastra EV start","bra-ev-start",[
   ["Not available means not typed yet.","Nothing to retake.","It is part of the stack; it counts 0 until typed."],
   "Since 2.244.0 the weekly review email is laid out like the stack sheet, with this week and the month so far."],
  [1,9,"Where do you see how your stack is going this month before the month is locked?",
-  "In the weekly review email: this week, the month so far and the score, laid out like the stack sheet",["On the Production tab of the EV page","On Data issues › Counted rows","Nowhere until the month is locked"],
-  ["Production has only two tables, Verifier performance and Production breakdown; the stack rank is in Reports, a team lead page.","Counted rows are your rows, not the stack.","The weekly email shows the month so far (2.244.0)."],
-  "Anything not there yet says Not available and counts 0."],
+  "On My performance, the second tab on your bar: the This month card shows your Stack so far, marked not final, with work up to yesterday",["On the Production tab of the EV page","On Data issues › Counted rows","Nowhere until the month is locked"],
+  ["Production has only two tables, Verifier performance and Production breakdown; the stack rank is in Reports, a team lead page.","Counted rows are your rows, not the stack.","You see your own stack while the month runs; it only changes until a manager locks the month."],
+  "The weekly review email also shows the month so far; anything not there yet says Not available and counts 0."],
+ [1,59,"It is Thursday. On My performance the This week card shows Stack 3, the This month card shows Stack 4, and under This week it says Improve this first: Production, lost 4 of 10. What is the page telling you?",
+  "This week (Monday to yesterday) is going lower than your month so far, mostly on Production: work on that first, or the month goes down if the week stays like this",["Your month is locked at Stack 4 and cannot change","Your team lead ranked you third in the team this week","A data issue hid a point: press Sync now on this page"],
+  ["This month is so far, not final: it changes until a manager locks the month.","My performance shows only your own row, with no rank.","My performance has no Sync now; Improve this first names where the points were lost."],
+  "The two cards: This week counts only this week's finished days, This month every day of the month so far. Improve this first lists your 3 biggest losses."],
+ [1,59,"Monday, 9:30 AM. You open My performance and the This week card says 'No finished day this week yet. Today counts from tomorrow.' Is something wrong?",
+  "No: My performance counts work up to yesterday, so a week shows once it has a finished day; the This month card still shows the month so far",["Yes: your sheet was not read, so press Sync now","Yes: send Feedback, your stack is lost","No: the week is shown only after the month is locked"],
+  ["Sync now reads the EV sheets; the card waits for a finished day, not for a read.","Nothing is lost: today counts from tomorrow.","The week and the month so far both show while the month runs."],
+  "Work counts up to yesterday; the numbers are the same as your team lead's report."],
+ [1,59,"Your team lead says she typed your PKT score two minutes ago. On My performance the PKT line still says not typed yet. What do you do?",
+  "Wait and open the page again a little later: the working is kept for 10 minutes, so a typed value can take that long to show",["Ask her to type it again, it was not saved","Send Feedback at once: the stack is wrong","Pick Custom dates to make it show now"],
+  ["Nothing says it was not saved; the page shows a working up to 10 minutes old.","Wait the 10 minutes first; it is how the page works.","Custom dates changes the days, not how fresh the typed values are."],
+  "On EV only PKT is typed, by your team lead or a manager above; Brahmastra fills the rest. You only read your own row."],
+ [1,59,"You want your stack for 1 November to 15 February in one go on My performance. You pick Custom dates and the page refuses. Why, and what do you pick?",
+  "Custom dates takes at most 92 days: pick a shorter range, or pick each Month and read Whole month",["Custom dates is only for team leads","My performance shows this month only","You must first press How it was worked out"],
+  ["Custom dates is on your own page.","The Month box has your earlier months too, with their weeks.","That opens the points of the dates already picked."],
+  "Under the two cards: Month, one of its weeks, Whole month or Custom dates (at most 92 days)."],
  [1,10,"At 10 AM you must call a payer back at 3 PM about one patient's plan. How can Brahmastra remind you?",
   "On To do (the bell): add a task with a time; it shows on your screen 10 minutes before (no patient name in it)",["Write it in the sheet's Notes","Ask a doubt to your team lead","Type it in My note and keep it open"],
   ["Notes are for the appointment, not a reminder.","A doubt is a question, not a reminder.","My note does not remind you at a time."],
@@ -447,7 +460,11 @@ addS("Brahmastra EV sheets","bra-ev-sheet",[
  [3,22,"Two verifiers on the team share the same first name, and one of them types only the first name. What happens to those rows?",
   "They are not guessed: they wait under Data issues until an EMP ID is typed",["They go to the senior one","They go to both","They count for the team, not a person"],
   ["Brahmastra never guesses between two people.","A row counts once.","Work counts for a person."],
-  "Only a single match among the people under the client's EV supervisor counts."]
+  "Only a single match among the people under the client's EV supervisor counts."],
+ [3,60,"This month a new column 'Office Remark' shows after the last column of your client's appointment sheet, and the Urgent column you never used is gone. Your team lead says she changed the client's Report columns. What is true for your work?",
+  "The added column is never a must: fill it when your team lead asks, and your rows count the same with it empty; Urgent is only hidden, not deleted, and comes back with its data if she ticks it on again",["Every row with an empty Office Remark is a data issue and is not counted","Urgent and everything typed in it were deleted for good","You can bring Urgent back yourself under More filters"],
+  ["An added column is never a must; a row counts on its EMP ID, DOW, Form Type and Status.","A column taken off is hidden, never deleted.","A verifier only looks: the client's EV lead, its AR team lead or the admin changes the columns."],
+  "The columns Brahmastra counts from (Appointment Date, Patient Name, Form Type, Status, Verifier's EMP ID, DOW, Auditor EMP ID) cannot be taken off."]
 ]);
 
 addS("Brahmastra EV sheets","bra-ev-folders",[
