@@ -378,7 +378,7 @@ async function addClaim(p, ref, score) {
     const a = await C.openCert({ signedIn: false, over: async body => { if (body.message) { sends++; await sleep(700); return { ok: true }; } } });
     const p = a.page;
     await p.evaluate(() => fbOpen()); await p.fill("#fbMsg", "The Ask tab is great");
-    await p.dblclick("#fbSend"); await p.waitForTimeout(100);
+    await p.check("#fbPhi"); await p.dblclick("#fbSend"); await p.waitForTimeout(100);
     await p.fill("#fbMsg", "A second thought typed while it is sending");
     await p.waitForTimeout(1000);
     t.check(sends === 1, "double click on Send feedback sends one email", { sends });

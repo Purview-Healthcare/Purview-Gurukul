@@ -187,7 +187,7 @@ const uniq = a => [...new Set(a)];
       const out = {};
       out.raw = await callScript({ action: "dash-get", token: "x" }, 4000);
       await dashLoad(true); out.dash = document.getElementById("dashLockMsg").textContent;
-      document.getElementById("fbMsg").value = "A made up note for the maintainers"; await fbSendDirect(); out.fb = document.getElementById("fbErr").textContent;
+      document.getElementById("fbMsg").value = "A made up note for the maintainers"; document.getElementById("fbPhi").checked = true; await fbSendDirect(); out.fb = document.getElementById("fbErr").textContent;
       return out;
     });
     await ap.page.evaluate(() => { certLockNow(); showPanel("certPanel"); }); await ap.page.waitForTimeout(500);   // let the Dashboard answer settle first
@@ -254,7 +254,7 @@ const uniq = a => [...new Set(a)];
   /* feedback end to end */
   app = await openCert({});
   await app.page.evaluate(() => { fbOpen(); document.getElementById("fbMsg").value = "Typo on the denials page, made up."; document.getElementById("fbName").value = "Asha"; document.getElementById("fbEmail").value = "asha@example.com"; });
-  await app.page.click("#fbSend"); await app.page.waitForTimeout(500);
+  await app.page.check("#fbPhi"); await app.page.click("#fbSend"); await app.page.waitForTimeout(500);
   const fm = app.g.sent[app.g.sent.length - 1], fc = app.calls.find(c => !c.action);
   t.check(fm && fm.replyTo === "asha@example.com" && /Typo on the denials/.test(fm.body) && /Where: /.test(fm.body) && fc.website === "" && Object.keys(fc).length === 8, "a feedback message reaches the mail with reply-to, text and where, and the trap field stays empty", fm && fm.body.slice(0, 120));
   t.check(await app.page.evaluate(() => !document.getElementById("fbDone").hidden), "the page shows the sent confirmation");

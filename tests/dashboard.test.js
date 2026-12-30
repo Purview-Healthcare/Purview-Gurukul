@@ -315,5 +315,94 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
     t.check(!JSON.stringify([...a.g.props.entries()]).includes("asha@example.com") || JSON.stringify([...a.g.props.entries()].filter(e => !["CERT_EMAILS"].includes(e[0]))).indexOf("asha@example.com") < 0, "end to end: the script never stored the raw email ID of the person who cleared it");
     await a.browser.close();
   }
+
+  /* ── version 90: joining results, Check a certificate, Remove saved details, other saved entries, Sign out ── */
+  {
+    let mode = "";
+    const a = await open({ over: (b, g) => (mode && ["cert-check", "dash-delete"].includes(b.action) ? { ok: false, error: mode } : undefined) }), p = a.page, now = Date.now();
+    const dashTok = JSON.parse(await p.evaluate(() => localStorage.getItem("gk_dash_access"))).token;
+    a.g.props.set("JOIN_RECENT", JSON.stringify({ n: 45, list: [
+      { t: iso(now - 60000), p: "exp1-first", name: "<img src=x onerror=window.__xss=1>", s: 16, n: 20, by: "asha" },
+      { t: iso(now - 3600000), p: "fresher-first", name: "Test Candidate", s: 31, n: 40, by: "asha" },
+      { t: iso(now - 7200000), p: "exp1-first", name: "Odd Row", s: 25, n: 20, by: "asha" }, null, "text" ] }));
+    const all = JSON.parse(a.g.props.get("DASH_PROJECTS")); all.oldproj = { status: "yes", reason: "", manager: "", tl: "", scope: [], by: "asha@example.com", at: iso(now - DAY) };
+    a.g.props.set("DASH_PROJECTS", JSON.stringify(all));
+    await go(a);
+    const jv = await p.evaluate(() => ({ n: $("#dashJoinN").textContent, rows: $$("#dashJoins li").map(x => x.textContent), img: $$("#dashMore img").length, note: $("#dashJoinBox .certnote").textContent, head: $$("#dashMore h3").map(x => x.textContent).join("|"),
+      before: !!($("#dashMore").compareDocumentPosition($("#dashBody").lastElementChild) & Node.DOCUMENT_POSITION_FOLLOWING) }));
+    t.check(jv.n === "45 received" && jv.rows.length === 2 && jv.head === "Joining assessments|Check a certificate|Other saved entries" && jv.before, "joining: the Dashboard shows the count and a short list, above the closing note", jv);
+    t.check(/Experienced, up to 1 year: first assessment · self-reported/.test(jv.rows[0]) && /16 \/ 20 \(80%\) · Passed/.test(jv.rows[0]) && /Test Candidate/.test(jv.rows[1]) && /31 \/ 40 \(78%\) · Not passed/.test(jv.rows[1]) && jv.rows.every(r => /self-reported/.test(r)),
+      "joining: each row has the name, the paper, the score, Passed or Not passed worked out on the page, the time, and the words self-reported", jv.rows);
+    t.check(jv.img === 0 && !(await p.evaluate(() => window.__xss)) && /<img src=x/.test(jv.rows[0]), "joining: a name with HTML in it is shown as text", jv.rows[0]);
+    t.check(jv.note === "These scores are self-reported: they come from the candidate's browser and are not verified. Ask the candidate to show you the result screen.", "joining: the note says the scores are not verified", jv.note);
+
+    /* Check a certificate, against a code the script itself made */
+    const day = new Date().toISOString().slice(0, 10);
+    const made = a.g.post({ action: "cert-log", token: a.g.oneToken(C.EMAIL, "Test Candidate"), k: "rcm", name: "Test Candidate", pct: 90, day: day });
+    const OUT = { yes: "Genuine: the email script recorded this certificate. The score was sent by the person's browser and is not checked by the script.",
+      no: "Not genuine, or a detail is typed differently from the certificate. Check the name, certificate, score, date and code.", limit: "Too many checks in the last hour. Try again later.",
+      old: "The Gurukul email script needs its new version to check certificates. Please tell the Gurukul admin.", net: "Could not reach the Gurukul email script. Check your connection and try again.", retry: "The Gurukul email script had a problem just now. Try again in a minute." };
+    const check = async (name, pct, code, d) => { await p.fill("#ccName", name); await p.selectOption("#ccKey", "rcm"); await p.fill("#ccPct", String(pct)); await p.fill("#ccDay", d || made.day); await p.fill("#ccCode", code); await p.click("#ccGo"); await p.waitForTimeout(300); return p.textContent("#ccOut"); };
+    t.check(/^[0-9A-Z]{5}-[0-9A-Z]{5}$/.test(made.code || "") && await p.evaluate(() => $$("#ccKey option").length > 3 && !$$("#ccKey option").some(o => /^qa:/.test(o.value))), "check: the script gave a check code, and the box lists every certificate except the QA ones", made);
+    await p.click("#ccGo");
+    t.check(await p.textContent("#ccOut") === "Fill in all five boxes." && !a.calls.some(c => c.action === "cert-check"), "check: an empty box is asked for, with no call");
+    t.check(await check("test   CANDIDATE", 90, made.code.toLowerCase().replace("-", " ")) === OUT.yes, "check: the right name, certificate, score, date and code are genuine (capitals, spaces and the dash do not matter)", await p.textContent("#ccOut"));
+    const sentCheck = a.calls.filter(c => c.action === "cert-check").pop();
+    t.check(sentCheck && sentCheck.token === dashTok && sentCheck.pct === 90 && sentCheck.k === "rcm" && sentCheck.day === made.day, "check: the call carries the Dashboard sign-in and the score as a number", sentCheck && Object.keys(sentCheck));
+    t.check(await check("Test Candidate", 100, made.code) === OUT.no && await check("Other Person", 90, made.code) === OUT.no && await check("Test Candidate", 90, "AAAAA-BBBBB") === OUT.no && await check("Test Candidate", 90, made.code, "2026-01-01") === OUT.no,
+      "check: a changed score, name, code or date is not genuine", await p.textContent("#ccOut"));
+    t.check(await check("Test Candidate", 90.5, made.code) === OUT.no, "check: a score that is not a whole number is not genuine", await p.textContent("#ccOut"));
+    await p.evaluate(() => dashRender());
+    t.check(await p.inputValue("#ccName") === "Test Candidate" && await p.inputValue("#ccCode") === made.code, "check: what was typed stays when the Dashboard is drawn again");
+    for (const [m, want] of [["limit", OUT.limit], ["bad-action", OUT.old], ["empty", OUT.old], ["network", OUT.net], ["busy", OUT.retry]]) { mode = m;
+      t.check(await check("Test Candidate", 90, made.code) === want, "check: the script answers " + m + ": " + want, await p.textContent("#ccOut")); }
+    mode = "";
+
+    /* Remove saved details */
+    const delCalls = () => a.calls.filter(c => c.action === "dash-delete");
+    await p.click('.dedit-btn[data-id="spec-vision"]');
+    t.check(await p.evaluate(() => !!$("#dashEdit form") && !$("#dashDel")), "remove: a row that was never saved has no Remove saved details button");
+    await p.click("#dashEdit .dcancel >> nth=1");
+    await p.click('.dedit-btn[data-id="abw"]');
+    t.check(await p.textContent("#dashDel") === "Remove saved details", "remove: the edit form of a saved row has a Remove saved details button");
+    let asked = ""; p.once("dialog", d => { asked = d.message(); d.dismiss(); }); await p.click("#dashDel"); await p.waitForTimeout(200);
+    t.check(asked === "Remove the saved details of this entry? The status, reason, owners and scope are deleted for everyone." && !delCalls().length && "abw" in JSON.parse(a.g.props.get("DASH_PROJECTS")), "remove: it asks first, and Cancel changes nothing", asked);
+    p.once("dialog", d => d.accept()); await p.click("#dashDel"); await p.waitForTimeout(400);
+    const gone = await p.evaluate(() => ({ form: !!$("#dashEdit form"), row: "abw" in DASH.projects, card: $('.dedit-btn[data-id="abw"]').closest("article").textContent, toast: $("#toast").textContent }));
+    t.check(delCalls().length === 1 && delCalls()[0].id === "abw" && delCalls()[0].token === dashTok && !("abw" in JSON.parse(a.g.props.get("DASH_PROJECTS"))) && !gone.form && !gone.row && /Never updated/.test(gone.card) && /Removed/.test(gone.toast),
+      "remove: OK calls dash-delete, the script deletes the row, the form closes and the card is back to never updated", gone);
+    mode = "bad-action";
+    await p.click('.dedit-btn[data-id="hagion"]'); p.once("dialog", d => d.accept()); await p.click("#dashDel"); await p.waitForTimeout(300);
+    t.check(/Could not remove: the email script needs its new version\. Tell the Gurukul admin\./.test(await p.textContent("#toast")) && await p.evaluate(() => "hagion" in DASH.projects && !!$("#dashEdit form")), "remove: the script that is live today does not know it: a plain message, and the row stays", await p.textContent("#toast"));
+    mode = "busy"; p.once("dialog", d => d.accept()); await p.click("#dashDel"); await p.waitForTimeout(300);
+    t.check(/Could not remove just now: the script is busy\. Try again in a minute\./.test(await p.textContent("#toast")), "remove: a busy script gives a try-again message");
+    mode = ""; await p.click("#dashEdit .dcancel >> nth=1");
+
+    /* an entry of no project on this page */
+    const other = await p.evaluate(() => ({ rows: $$("#dashOther .certrow").map(x => x.textContent), note: $("#dashOther .certnote").textContent }));
+    t.check(other.rows.length === 1 && /^oldproj/.test(other.rows[0]) && other.note === "These entries belong to no project or track on this page.", "other entries: a saved id that is no project or track on this page is listed", other);
+    p.once("dialog", d => d.accept()); await p.click('#dashOther [data-del="oldproj"]'); await p.waitForTimeout(400);
+    t.check(!("oldproj" in JSON.parse(a.g.props.get("DASH_PROJECTS"))) && await p.evaluate(() => $("#dashOther").innerHTML === ""), "other entries: it can be removed, and the block goes when none is left");
+
+    /* Sign out tells the script and leaves nothing on the page */
+    await p.fill("#ccName", "Test Candidate");
+    await p.click("#dashSignOut"); await p.waitForTimeout(300);
+    const so = a.calls.filter(c => c.action === "sign-out");
+    t.check(so.length === 1 && so[0].token === dashTok && a.g.post({ action: "dash-get", token: dashTok }).error === "no-access", "sign out: one sign-out call with the Dashboard sign-in, and the script refuses that sign-in from then on", so.length);
+    t.check(await p.evaluate(() => $("#dashMore").innerHTML === "" && DASH.joins == null && localStorage.getItem("gk_dash_access") === null), "sign out: the joining list, the check box and what was typed in it are gone from the page");
+    t.check(!a.errors.length, "version 90 blocks: no page errors", a.errors);
+    await a.browser.close();
+  }
+
+  /* ── the script that is live today: no joins in the reply, and it does not know the new actions ── */
+  {
+    const a = await open({ over: (b, g) => { if (b.action === "dash-get") { const r = g.post(b); delete r.joins; return r; } if (["cert-check", "dash-delete", "sign-out"].includes(b.action)) return { ok: false, error: "bad-action" }; } }), p = a.page;
+    await go(a);
+    const v = await p.evaluate(() => ({ joins: !!$("#dashJoins") || /Joining assessments/.test($("#dashMore").textContent), check: !!$("#ccGo"), cards: $$("#dashProjects article").length, recent: $$("#dashRecent li").length }));
+    t.check(!v.joins && v.check && v.cards > 5 && v.recent > 0, "old script: the Dashboard works as before, with no Joining assessments block", v);
+    await p.click("#dashSignOut"); await p.waitForTimeout(300);
+    t.check(await p.isVisible("#dashLock") && await p.evaluate(() => localStorage.getItem("gk_dash_access") === null) && !a.errors.length, "old script: Sign out still signs out on this device at once, with no page error", a.errors);
+    await a.browser.close();
+  }
   t.done();
 })().catch(e => { console.log("  FAIL  dashboard test crashed  ->  " + e.stack); process.exitCode = 1; });

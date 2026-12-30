@@ -78,7 +78,7 @@ async function passRcm(page) {
   await tab(A.page, "basicsPanel");
   const mark = await A.page.evaluate(() => { const d = document.querySelector("#basicsTree details.les"); let p = d.parentElement; while (p && p.id !== "basicsTree") { if (p.tagName === "DETAILS") p.open = true; p = p.parentElement; } d.open = true; ensureBody(d); const b = d.querySelector("[data-mark]"); b.click(); return { on: b.classList.contains("on"), txt: b.textContent.trim() }; });
   t.check(A.errors.length === 0 && mark.txt.length > 0, "storage blocked: ticking a topic as read does not crash", { mark, errors: A.errors });
-  await A.page.click("#fbOpen"); await A.page.fill("#fbMsg", "hello there"); await A.page.fill("#fbName", "Tester");
+  await A.page.click("#fbOpen"); await A.page.fill("#fbMsg", "hello there"); await A.page.fill("#fbName", "Tester"); await A.page.check("#fbPhi");
   const fbOk = await A.page.evaluate(() => fbReady(false));
   t.check(fbOk !== false && A.errors.length === 0, "storage blocked: the feedback form still works", A.errors);
   await A.page.click("#fbWrap .fbx, #fbClose").catch(() => {});
@@ -171,7 +171,7 @@ async function passRcm(page) {
     await tab(B.page, "dashPanel"); await B.page.waitForTimeout(400);
     r.dash = await B.page.evaluate(() => ({ lock: !$("#dashLock").hidden, msg: $("#dashLockMsg").textContent, retry: !$("#dashRetry").hidden }));
     /* feedback */
-    await B.page.click("#fbOpen"); await B.page.fill("#fbMsg", "Please fix the typo in topic three."); await B.page.click("#fbSend"); await B.page.waitForTimeout(500);
+    await B.page.click("#fbOpen"); await B.page.fill("#fbMsg", "Please fix the typo in topic three."); await B.page.check("#fbPhi"); await B.page.click("#fbSend"); await B.page.waitForTimeout(500);
     r.fb = await B.page.evaluate(() => ({ err: !$("#fbErr").hidden && $("#fbErr").textContent, kept: $("#fbMsg").value, btn: $("#fbSend").disabled, mail: !$("#fbMail").hidden }));
     await B.page.evaluate(() => fbClose());
     /* otp send: sign out first */
@@ -196,7 +196,7 @@ async function passRcm(page) {
   await H.page.clock.runFor(21000); await H.page.waitForTimeout(300);
   const hd = await H.page.evaluate(() => ({ lock: !$("#dashLock").hidden, msg: $("#dashLockMsg").textContent, loading: $("#dashBody").classList.contains("loading") }));
   t.check(hd.lock && /could not reach|connection/i.test(hd.msg) && !hd.loading, "script hangs: after 20 seconds the Dashboard gives up with a connection message and stops loading", hd);
-  await H.page.click("#fbOpen"); await H.page.fill("#fbMsg", "Waiting forever test"); await H.page.click("#fbSend"); await H.page.waitForTimeout(100);
+  await H.page.click("#fbOpen"); await H.page.fill("#fbMsg", "Waiting forever test"); await H.page.check("#fbPhi"); await H.page.click("#fbSend"); await H.page.waitForTimeout(100);
   const sending = await H.page.evaluate(() => ({ off: $("#fbSend").disabled, txt: $("#fbSend").textContent }));
   t.check(sending.off && /Sending/.test(sending.txt), "script hangs: feedback shows 'Sending' and blocks a second click while it waits", sending);
   await H.page.clock.runFor(21000); await H.page.waitForTimeout(300);
