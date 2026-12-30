@@ -4,7 +4,8 @@
      Fail: refresher training, then the second assessment.
    - an experienced joiner takes the first assessment on joining. Pass: project training starts.
      Fail: refresher training, then the second assessment.
-   Open to anyone, with no OTP and no sign-in. Nothing here reads or changes the certificates.
+   Open to anyone, with no OTP and no sign-in. The result is emailed to the trainer only when a trainer email ID is typed.
+   The end of this file holds small parts of other screens: removing the data on this device and the extra Dashboard blocks.
 
    Rules for this file (the repository is public):
    - Very simple English. No long dashes: use "to", a comma or a colon.
@@ -207,9 +208,11 @@ const JOINING={ver:1,pass:80,
     ["A patient visits the hospital with a shoulder injury sustained while lifting heavy equipment during working hours at the workplace. The patient has an active employer-sponsored commercial health insurance plan.\nWhich insurance should generally be billed first?",["Employer-sponsored commercial insurance","Workers' Compensation insurance","Patient's personal health insurance","Medicare"],1]]}]}
  ]};
 
-const JOIN_RUN_KEY="gk_join_run", JOIN_LAST_KEY="gk_join_last", JOIN_LOG_KEY="gk_join_log", JOIN_LOG_MAX=10, JOIN_SEND=false;
+const JOIN_RUN_KEY="gk_join_run", JOIN_LAST_KEY="gk_join_last", JOIN_LOG_KEY="gk_join_log", JOIN_LOG_MAX=10, JOIN_SEND=true;
+const JOIN_MAIL_RE=/^[^\s\x40<>,;]+\x40[^\s\x40<>,;]+\.[^\s\x40<>,;]+$/;
+const JOIN_SENT_TEXT=["Sending the result to your trainer…","Result sent to your trainer.","Result could not be sent. Show this screen to your trainer."];
 const JOIN_TAB=Math.random().toString(36).slice(2)+Date.now().toString(36);
-let JOIN_KIND="", JOIN_ATT="", JOIN_ID="", JOIN_NOSAVE="", JOIN_NAME="", JOIN_REC=null;
+let JOIN_KIND="", JOIN_ATT="", JOIN_ID="", JOIN_NOSAVE="", JOIN_NAME="", JOIN_REC=null, JOIN_TRAINER="", JOIN_SENT=null;   // JOIN_SENT: {at, s: 0 sending, 1 sent, 2 not sent}
 
 function joinPaper(id){ return JOINING.papers.find(p=>p.id===id)||null; }
 function joinCount(p){ return p.sections.reduce((a,s)=>a+s.qs.length,0); }
@@ -245,7 +248,7 @@ function joinDrop(key){ try{ localStorage.removeItem(key); }catch(e){} }
 function joinNameOk(s){ return typeof s==="string"&&s!==""&&s===certCleanName(s); }
 function joinRunGet(){
   return joinRead(JOIN_RUN_KEY,(o,p)=>!!p&&typeof o.id==="string"&&/^[a-z0-9]{6,40}$/.test(o.id)&&typeof o.tab==="string"&&o.tab.length<=40&&joinNameOk(o.name)&&
-    Number.isFinite(o.startedAt)&&Array.isArray(o.picks)&&o.picks.length<=joinCount(p)&&o.picks.every(k=>joinInt(k,0,3)));
+    Number.isFinite(o.startedAt)&&(o.trainer===undefined||(typeof o.trainer==="string"&&o.trainer.length<=120))&&Array.isArray(o.picks)&&o.picks.length<=joinCount(p)&&o.picks.every(k=>joinInt(k,0,3)));
 }
 function joinLastGet(){
   return joinRead(JOIN_LAST_KEY,(o,p)=>{
@@ -296,9 +299,11 @@ function joinRec(o){
 function joinBuild(){
   const box=$("#joinBox"); if(!box) return;
   box.addEventListener("click",joinClick);
-  box.addEventListener("input",e=>{ if(e.target.id==="joinName"){ JOIN_NAME=e.target.value; $("#joinErr").hidden=true; } });
-  box.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.id==="joinName"){ e.preventDefault(); joinStart(); } });
+  box.addEventListener("input",e=>{ const i=e.target.id; if(i==="joinName") JOIN_NAME=e.target.value; else if(i==="joinTrainer") JOIN_TRAINER=e.target.value; else return; $("#joinErr").hidden=true; });
+  box.addEventListener("keydown",e=>{ if(e.key==="Enter"&&/^join(Name|Trainer)$/.test(e.target.id)){ e.preventDefault(); joinStart(); } });
   joinDraw();
+  const cb=$("#certBody");
+  if(cb&&!$("#gkWipe")){ cb.parentNode.insertAdjacentHTML("beforeend",'<p class="certnote" id="gkWipeRow">On a shared computer, use this when you finish: <button class="linkbtn" id="gkWipe">Remove my Gurukul data from this device</button></p>'); $("#gkWipe").addEventListener("click",gkWipe); }
 }
 function joinDraw(){
   const run=joinRunGet(), lastRaw=joinLastGet(), last=lastRaw?joinRec(lastRaw):null, kind=joinKind(JOIN_KIND);
@@ -319,11 +324,13 @@ function joinDraw(){
       [["first","First assessment"],["second","Second assessment, after refresher training"]].map(a=>'<button class="btn'+(JOIN_ATT===a[0]?'':' ghost')+'" data-ja="'+a[0]+'" aria-pressed="'+(JOIN_ATT===a[0])+'">'+a[1]+' ('+joinCount(paperOf(a[0]))+' questions)</button>').join("")+'</div>'+
       '<p class="certnote">Take the second assessment only after refresher training, when your trainer tells you.</p>'+
       '<label class="fbl" for="joinName">Step 3: your full name (it goes on your result)</label><div class="certrow"><input class="fbin" id="joinName" maxlength="80" autocomplete="off" placeholder="Full name"><button class="btn" id="joinStart">Start the assessment</button></div>'+
+      '<label class="fbl" for="joinTrainer">Trainer email ID (optional)</label><input class="fbin" id="joinTrainer" type="email" maxlength="120" autocomplete="off" placeholder="Trainer email ID">'+
+      '<p class="certnote">If you type it, your score is sent by email when you finish. Still show the result screen to your trainer. Leave it empty to keep the result on this device only.</p>'+
       '<div class="fberr" id="joinErr" role="alert" hidden></div>';
   }
-  h+='</div><p class="certnote">Open to everyone, no OTP. Your result is shown on this screen and kept on this device only, with any earlier results. Show the result screen to your trainer.</p>';
+  h+='</div><p class="certnote">Open to everyone, no OTP. Your result is shown on this screen and kept on this device, with any earlier results. It is sent to your trainer only if you type a trainer email ID. Show the result screen to your trainer.</p>';
   const body=$("#joinBody"); body.innerHTML=h; body.hidden=false;
-  const nm=$("#joinName"); if(nm) nm.value=JOIN_NAME;
+  const nm=$("#joinName"); if(nm){ nm.value=JOIN_NAME; $("#joinTrainer").value=JOIN_TRAINER; }
 }
 function joinErr(m){ const e=$("#joinErr"); if(!e) return toast(m); e.textContent=m; e.hidden=false; }
 function joinClick(e){
@@ -340,7 +347,7 @@ function joinClick(e){
   else if(id==="joinPrint"){ if(JOIN_REC) joinPrint(JOIN_REC); }
   else if(id==="joinCopy"){ if(JOIN_REC) copy(joinText(JOIN_REC)); }
   else if(id==="joinClose") joinBack();
-  else if(id==="joinAgain"){ const r=JOIN_REC; if(!r) return; if(joinRunGet()) return toast("Another assessment is not finished on this device"); joinBegin(joinPaper(r.paper),r.name); }
+  else if(id==="joinAgain"){ const r=JOIN_REC; if(!r) return; if(joinRunGet()) return toast("Another assessment is not finished on this device"); joinBegin(joinPaper(r.paper),r.name,r.trainer); }
 }
 /* back to the box: the quiz or the result leaves the screen */
 function joinBack(keep){
@@ -354,11 +361,14 @@ function joinStart(){
   const name=certCleanName($("#joinName").value);
   if(!name){ joinErr("Type your full name first. It goes on your result."); $("#joinName").focus(); return; }
   if(joinRunGet()) return joinErr("An assessment is not finished on this device. Resume it or discard it first.");
-  joinBegin(p,name);
+  const tb=$("#joinTrainer"), to=tb.value.trim().toLowerCase();
+  if(to&&(to.length>120||!JOIN_MAIL_RE.test(to))){ joinErr("Check the trainer email ID, or leave it empty."); tb.focus(); return; }
+  joinBegin(p,name,to);
 }
-function joinBegin(p,name){
-  const run={id:Math.random().toString(36).slice(2,10)+Date.now().toString(36),ver:JOINING.ver,paper:p.id,name:name,startedAt:Date.now(),picks:[],tab:JOIN_TAB};
-  JOIN_NAME=""; joinRunPut(run); joinRun(run);
+/* to: the trainer email ID, kept only with the attempt in progress */
+function joinBegin(p,name,to){
+  const run={id:Math.random().toString(36).slice(2,10)+Date.now().toString(36),ver:JOINING.ver,paper:p.id,name:name,startedAt:Date.now(),picks:[],tab:JOIN_TAB,trainer:to||""};
+  JOIN_NAME=JOIN_TRAINER=""; joinRunPut(run); joinRun(run);
 }
 function joinResume(){
   const run=joinRunGet(); if(!run) return joinDraw();
@@ -385,13 +395,14 @@ function joinFinish(run,picks){
   joinLogAdd(o);
   JOIN_ID=""; JOIN_NOSAVE="";
   const rec=JOIN_REC=joinRec(o);
-  try{ joinReport(rec); }catch(e){}
+  rec.trainer=run.trainer||"";
+  try{ joinReport(rec,rec.trainer); }catch(e){}
   return rec;
 }
 /* picks: the answers of the attempt just finished, or null when a kept result is opened again (then only the right answers are shown) */
 function joinResultHTML(rec,picks){
   const p=joinPaper(rec.paper), qs=picks?null:joinQs(p);
-  const tries=joinTriesText(rec);
+  const tries=joinTriesText(rec), sn=JOIN_SENT&&JOIN_SENT.at===rec.at?JOIN_SENT:null;
   const miss=picks?picks.filter(x=>x.pick!==x.q.correct):rec.missed.map(i=>({q:qs[i],pick:-1}));
   return '<div id="joinResult" data-pass="'+(rec.passed?1:0)+'"><div class="result"><div class="big">'+rec.score+' / '+rec.n+'</div><div class="pct">'+rec.pct+'% correct · pass mark '+JOINING.pass+'%</div><h3>'+(rec.passed?'Passed':'Not passed')+'</h3></div>'+
     '<div class="verdict '+(rec.passed?'ok':'no')+'" id="joinNextStep">'+esc(joinNext(rec.kind,rec.attempt,rec.passed))+'</div>'+
@@ -399,7 +410,7 @@ function joinResultHTML(rec,picks){
     (tries?'<p class="certnote" id="joinTries">'+esc(tries)+'</p>':'')+
     (rec.secs.length?'<div class="areas" id="joinSecs"><h4>Score by section</h4>'+rec.secs.map(s=>{ const ap=Math.round(s[1]/s[2]*100); return '<div class="arearow'+(joinPassed(s[1],s[2])?'':' weak')+'"><span>'+esc(s[0])+'</span><b>'+s[1]+' / '+s[2]+' · '+ap+'%</b><span class="abar"><i style="width:'+ap+'%"></i></span></div>'; }).join("")+'</div>':'')+
     '<p class="certnote" id="joinShow"><b>Show this screen to your trainer.</b> You can also print it or copy it. It is kept on this device until someone removes it.</p>'+
-    '<p class="certnote" id="joinSent" role="status" hidden></p>'+
+    '<p class="certnote" id="joinSent" role="status"'+(sn?'>'+JOIN_SENT_TEXT[sn.s]:' hidden>')+'</p>'+
     (miss.length?'<div class="misslist"><h4>Questions to review ('+miss.length+')</h4>'+miss.map(missRowHTML).join("")+'</div>':'')+
     '<div class="certrow"><button class="btn ghost" id="joinPrint">'+IC.print+'Print or save as PDF</button><button class="btn ghost" id="joinCopy">'+IC.copy+'Copy result as text</button><button class="btn ghost" id="joinAgain">Take this assessment again</button><button class="btn" id="joinClose">Close</button></div></div>';
 }
@@ -427,10 +438,75 @@ function joinText(rec){
   if(rec.missed.length){ L.push("","Questions to review ("+rec.missed.length+"):"); rec.missed.forEach(i=>L.push((i+1)+". "+stripHtml(qs[i].q.replace(/<br>/g," "))+" Right answer: "+qs[i].options[qs[i].correct])); }
   return L.join("\n");
 }
-/* The script side is not built yet. When it is: set JOIN_SEND to true and this sends the result to the email script,
-   which emails the trainer and counts it on the Dashboard. Until then it does nothing, and nothing depends on it. */
-function joinReport(rec){
-  if(!JOIN_SEND||typeof callScript!=="function") return Promise.resolve(null);
-  return callScript({action:"join-result",paper:rec.paper,kind:rec.kind,attempt:rec.attempt,name:rec.name,score:rec.score,n:rec.n,pct:rec.pct,passed:rec.passed,sections:rec.secs,startedAt:rec.startedAt,at:rec.at,ver:rec.ver})
-    .then(j=>{ const e=$("#joinSent"); if(e){ e.hidden=false; e.textContent=j&&j.ok?"Your result was sent to your trainer.":"Your result could not be sent. Show this screen to your trainer."; } return j; }).catch(()=>null);
+/* sent only when a trainer email ID was typed. The score comes from this browser and is not verified */
+function joinReport(rec,to){
+  if(!JOIN_SEND||!to||typeof callScript!=="function") return Promise.resolve(null);
+  const st=JOIN_SENT={at:rec.at,s:0};
+  const done=ok=>{ st.s=ok?1:2; const e=$("#joinSent"); if(e&&!e.hidden&&JOIN_REC&&JOIN_REC.at===rec.at) e.textContent=JOIN_SENT_TEXT[st.s]; };
+  return callScript({action:"join-result",trainer:to,name:rec.name,paper:rec.paper,score:rec.score,n:rec.n,startedAt:rec.startedAt,at:rec.at,tries:joinEarlier(rec).length+1},30000)
+    .then(j=>{ done(!!j&&j.ok===true); return j; }).catch(()=>{ done(false); return null; });
+}
+
+/* ── Remove my Gurukul data from this device ── */
+function gkWipe(){
+  if(!confirm("Remove all Gurukul data from this device? This removes certificates, signature pictures, joining assessment results, reading progress and sign-ins kept in this browser. Print or download your certificates first. This cannot be undone.")) return;
+  const wait=ms=>new Promise(r=>setTimeout(r,ms)), bye=typeof gkBye==="function"?gkBye():null;
+  const wipe=()=>["localStorage","sessionStorage"].forEach(n=>{ try{ const st=window[n]; Object.keys(st).filter(k=>k.indexOf("gk_")===0).forEach(k=>st.removeItem(k)); }catch(e){} });
+  try{ certLockNow(true); dashSignOut(true); lockClearScreen(); }catch(e){}
+  wipe(); toast("Gurukul data was removed from this device");
+  Promise.all([Promise.race([bye,wait(4000)]),wait(1200)]).then(()=>{ wipe(); location.reload(); });
+}
+
+/* ── Dashboard extras: joining results, Check a certificate, entries of no project ── */
+const CC_NO="Not genuine, or a detail is typed differently from the certificate. Check the name, certificate, score, date and code.";
+const dashErr=e=>/^(network|http|timeout)$/.test(e)?1:/^(send failed|busy|bad request)$/.test(e)?2:0;
+function dashExtra(){
+  let m=$("#dashMore");
+  if(!m){ const ps=$$("#dashBody>p.certnote"); if(!ps.length) return;
+    m=document.createElement("div"); m.id="dashMore"; ps[ps.length-1].before(m);
+    m.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; if(b.id==="ccGo") ccCheck(); else if(b.dataset.del) dashRemove(b.dataset.del); }); }
+  if(DASH.error||!dashAccess()){ DASH.joins=null; m.innerHTML=""; return; }
+  const lab=(t,c)=>'<label class="fbl">'+t+c+'</label>';
+  if(!$("#ccGo")) m.innerHTML='<div id="dashJoinBox"></div><div class="bhead"><h3>Check a certificate</h3></div><div class="dpanel"><p class="certnote">Type the details as they are printed on the certificate. The check code and its date are at the bottom, after the certificate number.</p><div class="certrow">'+
+    lab('Name','<input class="fbin" id="ccName" maxlength="80" autocomplete="off">')+
+    lab('Certificate','<select class="fbin" id="ccKey">'+CERT_DEFS.filter(d=>d.kind!=="qa").map(d=>'<option value="'+esc(d.k)+'">'+esc(dashKeyLabel(d.k))+'</option>').join("")+'</select>')+
+    lab('Score in percent','<input class="fbin" id="ccPct" type="number" min="0" max="100">')+
+    lab('Date next to the code','<input class="fbin" id="ccDay" type="date">')+
+    lab('Check code','<input class="fbin" id="ccCode" maxlength="14" autocomplete="off">')+
+    '<button class="btn" id="ccGo">Check</button></div><p class="certnote" id="ccOut" role="status"></p></div><div id="dashOther"></div>';
+  const J=DASH.joins; let h="";
+  if(isObj(J)&&Array.isArray(J.list)){
+    const rows=J.list.slice(0,40).filter(x=>isObj(x)&&joinInt(x.n,1,999)&&joinInt(x.s,0,x.n)).map(x=>{ const p=joinPaper(dashStr(x.p)), at=Date.parse(dashStr(x.t));
+      return '<li><span class="dav sm">'+esc(dashInitials(dashStr(x.name)))+'</span><div><b>'+esc(dashStr(x.name))+'</b><span class="dmeta">'+esc(p?p.title:dashStr(x.p))+' · self-reported'+(x.m===0?' · no email':'')+'</span></div><span class="dpct">'+x.s+' / '+x.n+' ('+Math.round(x.s/x.n*100)+'%) · '+(joinPassed(x.s,x.n)?'Passed':'Not passed')+'</span><span class="dmeta">'+(isNaN(at)?'':esc(joinWhen(at)))+'</span></li>'; });
+    h='<div class="bhead"><h3>Joining assessments</h3><span id="dashJoinN">'+(Number(J.n)||0)+' received</span></div><div class="dpanel"><ul class="drecent" id="dashJoins">'+(rows.join("")||'<li class="dmeta">No joining assessment results have been received yet.</li>')+
+      '</ul></div><p class="certnote">These scores are self-reported: they come from the candidate\'s browser and are not verified. Ask the candidate to show you the result screen.</p>';
+  }
+  $("#dashJoinBox").innerHTML=h;
+  const known=dashItems().map(x=>x.id), odd=Object.keys(DASH.projects).filter(id=>known.indexOf(id)<0);
+  $("#dashOther").innerHTML=odd.length?'<div class="bhead"><h3>Other saved entries</h3></div><div class="dpanel">'+odd.map(id=>'<div class="certrow"><span>'+esc(id)+'</span><button class="linkbtn" data-del="'+esc(id)+'" aria-label="Remove '+esc(id)+'">Remove</button></div>').join("")+'<p class="certnote">These entries belong to no project or track on this page.</p></div>':"";
+}
+function ccCheck(){
+  const out=$("#ccOut"), b=$("#ccGo"), v=["Name","Key","Pct","Day","Code"].map(x=>$("#cc"+x).value.trim());
+  if(v.some(x=>!x)){ out.textContent="Fill in all five boxes."; return; }
+  b.disabled=true; out.textContent="Checking…";
+  dashCall({action:"cert-check",name:v[0],k:v[1],pct:Number(v[2]),day:v[3],code:v[4]},20000).catch(()=>null).then(j=>{
+    if(!b.isConnected) return;
+    b.disabled=false; const e=j&&j.error, k=dashErr(e);
+    if(e==="no-access") return dashLoad(true);
+    out.textContent=j&&j.ok===true?(j.genuine===true?"Genuine: the email script recorded this certificate. The score was sent by the person's browser and is not checked by the script.":CC_NO):/^bad-(score|date|key)$/.test(e)?CC_NO:
+      e==="limit"?"Too many checks in the last hour. Try again later.":k===1?"Could not reach the Gurukul email script. Check your connection and try again.":
+      k===2?"The Gurukul email script had a problem just now. Try again in a minute.":"The Gurukul email script needs its new version to check certificates. Please tell the Gurukul admin.";
+  });
+}
+function dashRemove(id){
+  if(!confirm("Remove the saved details of this entry? The status, reason, owners and scope are deleted for everyone.")) return;
+  dashCall({action:"dash-delete",id:id},20000).catch(()=>null).then(j=>{
+    if(!dashAccess()) return;
+    const e=j&&j.error, k=dashErr(e);
+    if(e==="no-access") return dashLoad(true);
+    if(!j||j.ok!==true) return toast(k===1?"Could not remove. Check your connection and try again.":k===2?"Could not remove just now: the script is busy. Try again in a minute.":"Could not remove: the email script needs its new version. Tell the Gurukul admin.");
+    delete DASH.projects[id];
+    const f=$("#dashEdit form"); if(f&&f.dataset.id===id) $("#dashEdit").innerHTML="";
+    dashRender(); toast("Removed");
+  });
 }

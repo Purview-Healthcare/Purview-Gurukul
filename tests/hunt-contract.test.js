@@ -17,10 +17,14 @@ const uniq = a => [...new Set(a)];
   const t = suite("Page and script contract");
 
   /* ── A. both files side by side ── */
-  const pageActions = uniq([...HTML.matchAll(/callScript\(\{action:"([a-z-]+)"/g)].map(m => m[1]));
+  /* script 90.1: the page code is split, so joining.js is read too, and calls made through dashCall count. The four
+     actions that are new in script 90.1 may be ahead of the page (the owner redeploys the script by hand) */
+  const JOINJS = fs.existsSync(path.join(ROOT, "joining.js")) ? fs.readFileSync(path.join(ROOT, "joining.js"), "utf8") : "";
+  const pageActions = uniq([...(HTML + JOINJS).matchAll(/(?:callScript|dashCall)\(\{action:"([a-z-]+)"/g)].map(m => m[1]));
   const gsActions = uniq([...GS.matchAll(/d\.action === "([a-z-]+)"/g)].map(m => m[1]));
-  t.check(pageActions.length === 6 && pageActions.every(a => gsActions.includes(a)), "every action the page sends (otp-send, otp-verify, dash-get, dash-save, cert-log, cert-mail) is handled by the script", { pageActions, gsActions });
-  t.check(gsActions.every(a => pageActions.includes(a)), "the script has no action the page never uses", gsActions.filter(a => !pageActions.includes(a)));
+  const NEW_901 = ["join-result", "sign-out", "dash-delete", "cert-check"];
+  t.check(["otp-send", "otp-verify", "dash-get", "dash-save", "cert-log", "cert-mail"].every(a => pageActions.includes(a)) && pageActions.every(a => gsActions.includes(a)), "every action the page sends (otp-send, otp-verify, dash-get, dash-save, cert-log, cert-mail, and the new ones of v90) is handled by the script", { pageActions, gsActions });
+  t.check(gsActions.every(a => pageActions.includes(a) || NEW_901.includes(a)), "the script has no action the page never uses (the four new in script 90.1 may come before the page)", gsActions.filter(a => !pageActions.includes(a)));
 
   const sent = {
     "otp-send": ["email", "name"], "otp-verify": ["email", "code", "rid"], "dash-get": ["token"],
@@ -99,9 +103,9 @@ const uniq = a => [...new Set(a)];
   g.clock.now -= 13 * 3600000;
   const g3 = load({ start: Date.now() }); g3.setList(EMAIL + "," + OTHER);
   const a = g3.loginSelf(EMAIL), b = g3.loginSelf(OTHER);
-  g3.post({ action: "cert-log", token: a.token, k: "rcm", name: "Asha", pct: 100 });
-  g3.post({ action: "cert-log", token: a.token, k: "denials", name: "Asha", pct: 90 });
-  g3.post({ action: "cert-log", token: b.token, k: "rcm", name: "Bala", pct: 85 });
+  g3.post({ action: "cert-log", token: g3.oneToken(EMAIL, "Asha"), k: "rcm", name: "Asha", pct: 100 });
+  g3.post({ action: "cert-log", token: g3.oneToken(EMAIL, "Asha"), k: "denials", name: "Asha", pct: 90 });
+  g3.post({ action: "cert-log", token: g3.oneToken(OTHER, "Bala"), k: "rcm", name: "Bala", pct: 85 });
   const dg = g3.post({ action: "dash-get", token: a.token });
   t.check(dg.holders.all === 2 && dg.holders.rcm === 2 && dg.holders.denials === 1 && dg.counts.rcm.n === 2 && dg.recent.length === 3, "Dashboard holders count each person once while certificate counts add up", { holders: dg.holders, counts: dg.counts });
   t.check(["all", "rcm", "denials", "final", "proc", "qa", "spec"].every(k => k in dg.holders), "holders carries every group the page asks for");
@@ -109,8 +113,8 @@ const uniq = a => [...new Set(a)];
   t.check(g3.post({ action: "dash-get", token: b.token }).error === "no-access", "a person removed from the approved list loses the Dashboard at once");
   const sv = g3.post({ action: "dash-save", token: a.token, id: "abw", status: "no", reason: "", scope: ["x"] });
   t.check(sv.error === "reason-needed" && g3.post({ action: "dash-save", token: a.token, id: "abw", status: "maybe", reason: "r" }).error === "bad-status" && g3.post({ action: "dash-save", token: a.token, id: "A B", status: "yes" }).error === "bad-id", "dash-save refuses a missing reason, an unknown status and a bad id with distinct codes");
-  const sc = g3.post({ action: "dash-save", token: a.token, id: "abw", status: "yes", scope: "a,b,c,d,e,f,g,h,i,j,k,l,m,n" });
-  t.check(sc.ok && sc.row.scope.length === 12, "dash-save keeps at most 12 scope items", sc.row && sc.row.scope.length);
+  const sc = g3.post({ action: "dash-save", token: a.token, id: "abw", status: "yes", scope: "a,b,c,d,e,f,g,h,i,j,k,l" });
+  t.check(sc.ok && sc.row.scope.length === 12 && g3.post({ action: "dash-save", token: a.token, id: "abw", status: "yes", scope: "a,b,c,d,e,f,g,h,i,j,k,l,m,n" }).error === "too-large", "dash-save keeps at most 12 scope items: more is refused as too-large (script 90.1)", sc.row && sc.row.scope.length);
   t.check(g3.post({ action: "cert-log", token: a.token, k: "qa:abw", name: "Asha", pct: 150 }).ok && JSON.parse(g3.props.get("CERT_RECENT"))[0].pct === 100, "cert-log clamps a percentage above 100 to 100");
 
   /* ── C. the real page against the real script ── */
@@ -183,7 +187,7 @@ const uniq = a => [...new Set(a)];
       const out = {};
       out.raw = await callScript({ action: "dash-get", token: "x" }, 4000);
       await dashLoad(true); out.dash = document.getElementById("dashLockMsg").textContent;
-      document.getElementById("fbMsg").value = "A made up note for the maintainers"; await fbSendDirect(); out.fb = document.getElementById("fbErr").textContent;
+      document.getElementById("fbMsg").value = "A made up note for the maintainers"; document.getElementById("fbPhi").checked = true; await fbSendDirect(); out.fb = document.getElementById("fbErr").textContent;
       return out;
     });
     await ap.page.evaluate(() => { certLockNow(); showPanel("certPanel"); }); await ap.page.waitForTimeout(500);   // let the Dashboard answer settle first
@@ -250,7 +254,7 @@ const uniq = a => [...new Set(a)];
   /* feedback end to end */
   app = await openCert({});
   await app.page.evaluate(() => { fbOpen(); document.getElementById("fbMsg").value = "Typo on the denials page, made up."; document.getElementById("fbName").value = "Asha"; document.getElementById("fbEmail").value = "asha@example.com"; });
-  await app.page.click("#fbSend"); await app.page.waitForTimeout(500);
+  await app.page.check("#fbPhi"); await app.page.click("#fbSend"); await app.page.waitForTimeout(500);
   const fm = app.g.sent[app.g.sent.length - 1], fc = app.calls.find(c => !c.action);
   t.check(fm && fm.replyTo === "asha@example.com" && /Typo on the denials/.test(fm.body) && /Where: /.test(fm.body) && fc.website === "" && Object.keys(fc).length === 8, "a feedback message reaches the mail with reply-to, text and where, and the trap field stays empty", fm && fm.body.slice(0, 120));
   t.check(await app.page.evaluate(() => !document.getElementById("fbDone").hidden), "the page shows the sent confirmation");

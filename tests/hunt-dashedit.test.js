@@ -109,8 +109,13 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
     t.check(lim.join() === "600,80,400", "the form fields have limits of 600, 80 and 400 characters", lim);
     await p.evaluate(() => { const f = document.querySelector("#dashEdit form"); f.dreason.value = "r".repeat(4500); f.dmanager.value = "m".repeat(4500); f.dscope.value = Array.from({ length: 20 }, (_, i) => "item" + i + "x".repeat(70)).join(","); document.querySelector("input[name=dstatus][value=other]").checked = true; });
     await p.click(FORM + " button[type=submit]"); await p.waitForTimeout(500);
+    /* script 90.1 refuses over-long text instead of cutting it: nothing is stored and the form says so */
+    const r1 = JSON.parse(a.g.props.get("DASH_PROJECTS")).abw, msg1 = await p.textContent(FORM + " .derr").catch(() => "");
+    t.check(r1.reason === NASTY && /Too much text to save/.test(msg1), "4500 characters in reason and manager and 20 scope items are refused by the script: the saved row is unchanged and the form says to shorten the text", [r1.reason.length, msg1]);
+    await p.evaluate(() => { const f = document.querySelector("#dashEdit form"); f.dreason.value = "r".repeat(600); f.dmanager.value = "m".repeat(80); f.dscope.value = Array.from({ length: 12 }, (_, i) => ("item" + i + "x".repeat(70)).slice(0, 30)).join(","); document.querySelector("input[name=dstatus][value=other]").checked = true; });
+    await p.click(FORM + " button[type=submit]"); await p.waitForTimeout(500);
     const r2 = JSON.parse(a.g.props.get("DASH_PROJECTS")).abw;
-    t.check(r2.reason.length === 600 && r2.manager.length === 80 && r2.scope.length === 12 && r2.scope.every(s => s.length <= 60), "4500 characters in reason and manager and 20 scope items are cut by the script to 600, 80 and 12 items of up to 60", [r2.reason.length, r2.manager.length, r2.scope.length]);
+    t.check(r2.reason.length === 600 && r2.manager.length === 80 && r2.scope.length === 12 && r2.scope.every(s => s.length === 30), "the most the form lets a person type (600, 80 and 12 scope items in 400 characters) is saved whole", [r2.reason.length, r2.manager.length, r2.scope.length]);
     t.check(await p.$$eval('#dashProjects .dcard[data-id="abw"] .dscope span', e => e.length) === 12, "the card shows exactly the 12 saved scope items");
     t.check(!(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)), "a 600 character reason and 12 long scope items do not make the page scroll sideways");
     /* empty scope: what does the card say */
@@ -185,8 +190,10 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
   {
     const a = await open(); const p = a.page; await go(a);
     const before = await p.textContent("#dashOverview");
-    /* three certificates recorded under a supervisor's own token (a one-assessment approval records only one) */
-    await p.evaluate(() => { const x = certAccess(); x.token = dashToken(); localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLog("proc:abw", "Live Person", 91); certLog("qa:abw", "Live Person", 88); certLog("rcm", "Live Person", 95); });
+    /* three certificates: the Quality one under the supervisor's own sign-in, the other two each under a
+       one-assessment approval (an approval records only one, and the supervisor's sign-in records only Quality ones) */
+    const ones = [a.g.oneToken(C.EMAIL, "Live Person"), a.g.oneToken(C.EMAIL, "Live Person")];
+    await p.evaluate(tk => { certLog("proc:abw", "Live Person", 91, "", tk[0]); certLog("qa:abw", "Live Person", 88, "", dashToken()); certLog("rcm", "Live Person", 95, "", tk[1]); }, ones);
     await p.waitForTimeout(700);
     await go(a);
     const stats = await p.$$eval("#dashStats .dstat", els => els.map(e => [e.querySelector(".dl").textContent, +e.querySelector("b").textContent, e.querySelector("em").textContent]));
@@ -204,7 +211,7 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
   /* open the Dashboard before the cert-log reply has come back (Apps Script is slow) */
   {
     const a = await open({ over: async b => { if (b.action === "cert-log") await sleep(1200); return undefined; } }); const p = a.page; await go(a);
-    await p.evaluate(() => { const x = certAccess(); x.token = dashToken(); localStorage.setItem("gk_cert_access", JSON.stringify(x)); certLog("rcm", "Quick Person", 90); });
+    await p.evaluate(tk => { certLog("rcm", "Quick Person", 90, "", tk); }, a.g.oneToken(C.EMAIL, "Quick Person"));
     await p.evaluate(() => { showPanel("certPanel"); }); await p.waitForTimeout(100);
     await p.evaluate(() => { showPanel("dashPanel"); }); await p.waitForTimeout(2000);
     const shown = +(await p.textContent("#dashOverview .dov-b b"));

@@ -29,7 +29,7 @@ const b64 = b => b.toString("base64");
   await p.click("#fbOpen");
 
   /* ---- 0 screenshots, then 1 to 3 ---- */
-  await p.fill("#fbMsg", "Zero screenshots message"); await p.click("#fbSend"); await p.waitForTimeout(500);
+  await p.fill("#fbMsg", "Zero screenshots message"); await p.check("#fbPhi"); await p.click("#fbSend"); await p.waitForTimeout(500);
   let last = calls()[calls().length - 1], mail = g.sent[g.sent.length - 1];
   t.check(last && last.attachments.length === 0 && mail && !mail.attachments && !/Screenshots:/.test(mail.body), "0 screenshots: sent without attachments and the mail does not mention screenshots", mail && mail.body);
   t.check(/went by email to .*\.$/.test(await p.textContent("#fbDoneTo")) && !/screenshot/.test(await p.textContent("#fbDoneTo")), "0 screenshots: the done message does not mention screenshots", await p.textContent("#fbDoneTo"));
@@ -88,7 +88,7 @@ const b64 = b => b.toString("base64");
   await p.evaluate(async () => { const fl = [__f["x1.png"], __f["x2.png"], __f["x3.png"]]; await Promise.all([fbAddFiles(fl), fbAddFiles(fl)]); });
   const over = await p.evaluate(() => FB_FILES.length);
   t.check(over <= 3, "limit: two quick drops cannot push the count past 3", over + " screenshots held, thumbnails " + await thumbs());
-  await p.fill("#fbMsg", "Quick double drop"); await p.check("#fbPhi"); await p.click("#fbSend"); await p.waitForTimeout(700);
+  await p.fill("#fbMsg", "Quick double drop"); await p.check("#fbPhi"); await p.check("#fbPhi"); await p.click("#fbSend"); await p.waitForTimeout(700);
   mail = g.sent[g.sent.length - 1];
   const said = (/with (\d+) screenshot/.exec(await p.textContent("#fbDoneTo")) || [])[1];
   t.check(mail.attachments && Number(said) === mail.attachments.length, "send: the done message states the number of screenshots that were really attached", "page said " + said + ", mail had " + (mail.attachments || []).length);
@@ -140,7 +140,7 @@ const b64 = b => b.toString("base64");
   /* ---- mail content and privacy ---- */
   fb({ type: "T\nBcc: a@b.c", where: "Ask — <b>x</b>\r\nBcc: q@w.e", name: "Asha\nBcc: z@z.zz", email: "asha@example.com", page: "https://x/?a=1#b" });
   mail = g.sent[g.sent.length - 1];
-  t.check(!/[\r\n]/.test(mail.subject) && mail.subject === "Gurukul feedback: T Bcc: a@b.c — Ask — <b>x</b> Bcc: q@w.e", "mail: the subject is one clean line even if type or where has line breaks", mail.subject);
+  t.check(!/[\r\n]/.test(mail.subject) && mail.subject === "Gurukul feedback: Feedback — Ask — <b>x</b> Bcc: q@w.e", "mail: the subject is one clean line even if type or where has line breaks", mail.subject);
   t.check(mail.replyTo === "asha@example.com" && !mail.htmlBody && !mail.cc && !mail.bcc, "mail: reply-to set, plain text only, no cc or bcc");
   for (const bad of ["not-an-email", "a@b", "a@b.c, d@e.f", "<x@y.zz>", ""]) { fb({ email: bad }); mail = g.sent[g.sent.length - 1]; if (mail.replyTo) t.check(false, "mail: an invalid reply-to is not used: " + bad, mail.replyTo); }
   t.check(true, "mail: invalid or empty reply-to emails (no address, a@b, two addresses, angle brackets) set no reply-to");
@@ -152,7 +152,7 @@ const b64 = b => b.toString("base64");
   /* ---- page failure messages ---- */
   const b = await C.openCert({ signedIn: false, over: async body => { if (body.action) return undefined; if (body.message === "SENDFAIL") return { ok: false, error: "send failed" }; if (body.message === "EMPTYERR") return { ok: false, error: "empty" }; return undefined; } });
   const q = b.page; await q.click("#fbOpen");
-  await q.fill("#fbMsg", "SENDFAIL"); await q.click("#fbSend"); await q.waitForTimeout(500);
+  await q.fill("#fbMsg", "SENDFAIL"); await q.check("#fbPhi"); await q.click("#fbSend"); await q.waitForTimeout(500);
   const err = await q.textContent("#fbErr");
   t.check(/Not sent/.test(err) && await q.isEnabled("#fbSend") && /Send feedback/.test(await q.textContent("#fbSend")), "failure: Not sent is shown and the Send button is usable again");
   t.check(!/could not be reached/.test(err), "failure: when the script answered with an error, the page does not say the service could not be reached", err);
@@ -199,11 +199,11 @@ const b64 = b => b.toString("base64");
   await m.fill("#fbMsg", "x".repeat(4000)); const longUrl = await m.evaluate(() => fbMailto());
   // info only: the mail link is never shortened.
   t.info(longUrl.length <= 2000, "no script: a 4000 character message makes a mail link of 2000 characters or less, which mail apps can open (otherwise text is lost, use Copy)", "link is " + longUrl.length + " characters");
-  await m.fill("#fbMsg", "Ok message"); await m.fill("#fbEmail", "bad"); await m.click("#fbMail");
+  await m.fill("#fbMsg", "Ok message"); await m.fill("#fbEmail", "bad"); await m.check("#fbPhi"); await m.click("#fbMail");
   t.check(/Check the email address/.test(await m.textContent("#toast")), "no script: a bad email is refused before the mail app opens");
-  await m.fill("#fbEmail", ""); await m.fill("#fbMsg", "   \n  "); await m.click("#fbCopy");
+  await m.fill("#fbEmail", ""); await m.fill("#fbMsg", "   \n  "); await m.check("#fbPhi"); await m.click("#fbCopy");
   t.check(/Write a line/.test(await m.textContent("#toast")), "no script: Copy with only spaces and newlines is refused");
-  await m.fill("#fbMsg", "Ok message"); await m.click("#fbMail"); await m.waitForTimeout(900);
+  await m.fill("#fbMsg", "Ok message"); await m.check("#fbPhi"); await m.click("#fbMail"); await m.waitForTimeout(900);
   t.check(!(await m.isVisible("#fbWrap")) && /Opening your email app/.test(await m.textContent("#toast")), "no script: Open in email closes the form after opening the mail app");
   t.check(!merrs.length, "no script: no page errors", merrs);
   await br.close(); fs.rmSync(dir, { recursive: true, force: true });

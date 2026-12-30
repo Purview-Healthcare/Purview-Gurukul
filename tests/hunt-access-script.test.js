@@ -219,8 +219,8 @@ const body = (g, action, tok) => {
   const f4 = g4.sent[0];
   t.check(!/[\u0085\u2028\u2029\u000b\u000c]/.test(f4.subject) && !/[\u0085]/.test(f4.replyTo || ""), "D: the next-line character (U+0085) in type, where or reply-to does not survive into the subject or the reply-to", [JSON.stringify(f4.subject), JSON.stringify(f4.replyTo)]);
   const g5 = fresh();
-  g5.post({ message: "Hello there.\r\nBcc: evil@example.com\r\nSubject: other", type: "x" });
-  t.check(g5.sent[0].subject === "Gurukul feedback: x" && g5.sent[0].body.indexOf("\nBcc: evil@example.com\nSubject: other") > 0, "D: header-like text in the message stays in the body and the subject is unchanged");
+  g5.post({ message: "Hello there.\r\nBcc: evil@example.com\r\nSubject: other", type: "Suggestion" });
+  t.check(g5.sent[0].subject === "Gurukul feedback: Suggestion" && g5.sent[0].body.indexOf("\nBcc: evil@example.com\nSubject: other") > 0, "D: header-like text in the message stays in the body and the subject is unchanged");
   /* error replies reveal nothing */
   const gl = fresh(); const tok = gl.loginSelf(A).token; const seen = [];
   const calls = [ "x", "null", "[]", "{", { action: "otp-send" }, { action: "otp-send", email: OUT }, { action: "otp-send", email: A }, { action: "otp-verify", email: OUT, code: "123456" },
@@ -243,20 +243,20 @@ const body = (g, action, tok) => {
   const oks = []; let lastFail = null;
   const TAMIL = "\u0b85".repeat(40);   /* a 40 letter name in Tamil script: 3 bytes a letter in storage */
   for (let i = 0; i < 70; i++) {
-    const r = g.post({ action: "cert-log", token: tok, k: "proc:hagion", name: TAMIL, pct: 100 });
+    const r = g.post({ action: "cert-log", token: g.oneToken(A, TAMIL), k: "proc:hagion", name: TAMIL, pct: 100 });
     oks.push(r.ok); if (!r.ok) lastFail = r;
   }
   const stored = JSON.parse(g.props.get("CERTS_proc:hagion")).n, good = oks.filter(Boolean).length;
   t.check(oks.every(Boolean), "E: 70 certificates with a 40 letter non-Latin name can all be logged (the recent list is capped at 60)", "first failure at call " + (oks.indexOf(false) + 1) + ": " + JSON.stringify(lastFail));
   t.check(stored === good, "E: a certificate whose log call failed is not counted anyway (count must equal the successful calls)", "count stored " + stored + ", successful calls " + good);
   const gL = fresh(); const tokL = gL.loginSelf(A).token; let okL = 0;
-  for (let i = 0; i < 70; i++) if (gL.post({ action: "cert-log", token: tokL, k: "spec:vision", name: "N".repeat(80), pct: 100 }).ok) okL++;
+  for (let i = 0; i < 70; i++) if (gL.post({ action: "cert-log", token: gL.oneToken(A, "N".repeat(80)), k: "spec:vision", name: "N".repeat(80), pct: 100 }).ok) okL++;
   t.check(okL === 70, "E: 70 certificates with the longest Latin name (80 letters) are all logged, though the recent list is within 160 bytes of the limit", okL + " of 70, recent list " + Buffer.byteLength(gL.props.get("CERT_RECENT")) + " bytes");
   const g2 = fresh(); const tok2 = g2.loginSelf(A).token;
-  for (let i = 0; i < 70; i++) g2.post({ action: "cert-log", token: tok2, k: "rcm", name: "Ravi Kumar " + i, pct: 85 });
+  for (let i = 0; i < 70; i++) g2.post({ action: "cert-log", token: g2.oneToken(A, "Ravi Kumar " + i), k: "rcm", name: "Ravi Kumar " + i, pct: 85 });
   t.check(JSON.parse(g2.props.get("CERT_RECENT")).length === 60 && JSON.parse(g2.props.get("CERTS_rcm")).n === 70, "E: with ordinary names, 70 certificates are all counted and the recent list keeps 60");
-  const big = g2.post({ action: "dash-save", token: tok2, id: "abw", status: "no", reason: "r".repeat(600), scope: Array(12).fill("s".repeat(60)), manager: "m".repeat(80), tl: "t".repeat(80) });
-  t.check(big.ok === true, "E: the largest allowed Dashboard row can be saved");
+  const big = g2.post({ action: "dash-save", token: tok2, id: "abw", status: "no", reason: "r".repeat(600), scope: Array(12).fill("s".repeat(30)), manager: "m".repeat(80), tl: "t".repeat(80) });
+  t.check(big.ok === true, "E: a Dashboard row with the longest reason and names and 12 scope items can be saved (a row is held to 1400 bytes in all)");
 }
 
 /* ── F. the page: what it shows after a refusal, and the 12 hours ── */

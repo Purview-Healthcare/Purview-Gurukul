@@ -93,18 +93,18 @@ for (const [name, v] of [["text", "garbage"], ["old plain number", "7"], ["null"
   t.check(r.ok === false && r.error === "send failed", "OTP mail failure answers send failed", r);
   t.check(!g.cacheMap.has("otpgap:" + A) && !g.cacheMap.has("otpcount:" + A) && !g.cacheMap.has("otpburst") && !g.cacheMap.has("otp:" + A), "a failed OTP mail leaves no code, gap or count");
 }
-/* OTP burst of 40 for everyone */
+/* OTP burst of 300 for everyone (a safety stop) */
 {
-  const emails = []; for (let i = 0; i < 42; i++) emails.push("p" + i + "@example.com");
-  const g = load(); g.setList(emails.join(","));
+  const emails = []; for (let i = 0; i < 302; i++) emails.push("p" + i + "@example.com");
+  const g = load({ quotaLeft: 1000 }); g.setList(emails.join(","));
   const t0 = g.clock.now; let ok = 0, busy = 0;
   for (const e of emails) { const r = g.post({ action: "otp-send", email: e }); if (r.ok) ok++; else if (r.error === "busy") busy++; }
-  t.check(ok === 40 && busy === 2, "40 OTPs in 10 minutes for everyone, then busy (the 41st is busy)", { ok, busy });
+  t.check(ok === 300 && busy === 2, "300 OTPs in 10 minutes for everyone, then busy (the 301st is busy)", { ok, busy });
   g.clock.now = t0 + sec(600);
-  t.check(g.post({ action: "otp-send", email: emails[41] }).ok === true, "the OTP burst resets at exactly 600 s");
+  t.check(g.post({ action: "otp-send", email: emails[301] }).ok === true, "the OTP burst resets at exactly 600 s");
   t.check(JSON.parse(g.cacheMap.get("otpcount:" + emails[41]).v).n === 1 && JSON.parse(g.cacheMap.get("otpperson:" + emails[41] + "|test person").v).n === 1, "a refused busy OTP did not use up that supervisor's or that team member's hourly count");
 }
-/* concurrent requests: the check and the count are not atomic (no lock) */
+/* requests that overlap: the check and the count are done together under the script lock, before the mail */
 {
   const g = fresh();
   let nested = false, inner = 0;
@@ -113,16 +113,14 @@ for (const [name, v] of [["text", "garbage"], ["old plain number", "7"], ["null"
   };
   const r = fb(g);
   const stored = JSON.parse(g.cacheMap.get("burst").v).n;
-  // info only, R1-18 owner decision: window counts are written back from a stale read.
-  t.info(stored >= 20, "after 26 feedback messages overlap the stored count is at least 20 (a slow mail send must not erase other messages from the count)", { outerOk: r.ok, innerOk: inner, stored });
+  t.check(stored === 20 && r.ok === true && inner === 19 && g.sent.length === 0, "after 26 feedback messages overlap the stored count is 20 and only 20 were let in (a slow mail send does not erase other messages from the count)", { outerOk: r.ok, innerOk: inner, stored });
 }
 {
   const g = fresh(); let nested = false;
   g.run("MailApp").sendEmail = function (m) { if (!nested) { nested = true; g.clock.now += sec(61); g.post({ action: "otp-send", email: A }); } };
   g.post({ action: "otp-send", email: A });
   const n = JSON.parse(g.cacheMap.get("otpcount:" + A).v).n;
-  // info only, R1-18 owner decision: window counts are written back from a stale read.
-  t.info(n === 2, "two overlapping OTP sends for one person are both counted in the hour", n);
+  t.check(n === 2, "two overlapping OTP sends for one person are both counted in the hour", n);
 }
 
 /* ── dashboard save ── */
@@ -212,7 +210,7 @@ function seed(g, map) { Object.keys(map).forEach(k => g.props.set("CERTS_" + k, 
 /* real flow: cert-log feeds holders */
 {
   const g = fresh(); const tok = token(g);
-  const log = k => g.post({ action: "cert-log", token: tok, k, name: "Asha", pct: 90 });
+  const log = k => g.post({ action: "cert-log", token: k.indexOf("qa:") === 0 ? tok : g.oneToken(A, "Asha"), k, name: "Asha", pct: 90 });   // a Quality certificate goes with the supervisor's own sign-in, every other one with a one-assessment approval
   log("rcm"); log("rcm"); log("proc:loula"); log("qa:loula");
   const j = g.post({ action: "dash-get", token: tok });
   t.check(j.holders.all === 1 && j.holders.rcm === 1 && j.counts.rcm.n === 2, "one person logging 4 certificates is 1 holder, counts show 2 rcm certificates", { h: j.holders, c: j.counts.rcm });
@@ -223,7 +221,7 @@ function seed(g, map) { Object.keys(map).forEach(k => g.props.set("CERTS_" + k, 
   let fails = 0, firstFail = -1;
   for (let i = 0; i < 400; i++) {
     const g2 = g; g2.props.set("CERTS_rcm", JSON.stringify(Object.assign({ n: i, people: {} }, { people: Object.fromEntries(Array.from({ length: i }, (_, k) => ["fp" + String(k).padStart(14, "0"), "2026-11-25"])) })));
-    const r = g.post({ action: "cert-log", token: tok, k: "rcm", name: "N", pct: 80 });
+    const r = g.post({ action: "cert-log", token: g.oneToken(A, "N"), k: "rcm", name: "N", pct: 80 });
     if (!r.ok) { fails++; if (firstFail < 0) firstFail = i; }
   }
   // info only: the CERTS_ property fills near 287 people under one key.
@@ -232,7 +230,7 @@ function seed(g, map) { Object.keys(map).forEach(k => g.props.set("CERTS_" + k, 
 /* ── certificate keys: only the Brahmastra tracks with an assessment are counted ── */
 {
   const g = fresh(); const tok = token(g);
-  const log = k => g.post({ action: "cert-log", token: tok, k, name: "Asha", pct: 90 });
+  const log = k => g.post({ action: "cert-log", token: k.indexOf("qa:") === 0 ? tok : g.oneToken(A, "Asha"), k, name: "Asha", pct: 90 });   // a Quality certificate goes with the supervisor's own sign-in, every other one with a one-assessment approval
   t.check(log("bra:ar").ok === true && log("bra:sup").ok === true && log("bra:posting").ok === true && log("bra:postsup").ok === true && log("bra:submission").ok === true && log("bra:subsup").ok === true && log("bra:ev").ok === true && log("bra:evsup").ok === true, "cert-log accepts the Brahmastra AR, supervisor, Posting user, Posting supervisor, Submission user, Submission supervisor, EV user and EV supervisor tracks");
   const soon = ["bra:evx", "bra:x"].map(k => log(k).error);
   t.check(soon.every(e => e === "bad-key"), "cert-log refuses Coming soon Brahmastra tracks, which have no assessment", soon);
@@ -254,24 +252,24 @@ function seed(g, map) { Object.keys(map).forEach(k => g.props.set("CERTS_" + k, 
   t.check(Object.keys(r1).sort().join() === Object.keys(r2).sort().join(), "the two replies have the same fields", { r1, r2 });
 }
 {
-  /* made-up guesses fill the same burst as real requests: "busy" comes after 40 whatever the mix */
+  /* made-up guesses fill the same burst as real requests: "busy" comes after 300 whatever the mix */
   const g = load(); g.setList(A);
   let busyAt = -1;
-  for (let i = 0; i < 45 && busyAt < 0; i++) {
+  for (let i = 0; i < 305 && busyAt < 0; i++) {
     const r = g.post({ action: "otp-send", email: "guess" + i + "@example.com", name: "Person " + String.fromCharCode(65 + Math.floor(i / 26)) + String.fromCharCode(65 + (i % 26)) });
     if (r.error === "busy") busyAt = i;
   }
-  t.check(busyAt === 40, "40 not-listed requests fill the burst just like 40 listed ones", busyAt);
+  t.check(busyAt === 300, "300 not-listed requests fill the burst just like 300 listed ones", busyAt);
   t.check(g.post({ action: "otp-send", email: A, name: "Devi Kumar" }).error === "busy", "after that a listed request gets the same busy reply");
   t.check(g.sent.length === 0, "no mail went out for the guesses");
-  t.check(g.slept.length === 40 && g.slept.every(ms => ms >= 2500 && ms < 3000), "every accepted request waited the padding", g.slept);
+  t.check(g.slept.length === 300 && g.slept.every(ms => ms >= 2500 && ms < 3000), "every accepted request waited the padding", g.slept);
 }
 /* ── OTP hourly count: the Dashboard sign-in is counted apart from assessment requests ── */
 {
   const g = fresh(); const t0 = g.clock.now;
   const name = i => "Trainee " + String.fromCharCode(65 + Math.floor(i / 26)) + String.fromCharCode(65 + (i % 26));
   let last, okN = 0;
-  for (let i = 0; i < 61; i++) { g.clock.now = t0 + sec(i * 20); last = g.post({ action: "otp-send", email: A, name: name(i) }); if (last.ok) okN++; }   // 20 s apart: under 40 in any 10 minutes
+  for (let i = 0; i < 61; i++) { g.clock.now = t0 + sec(i * 20); last = g.post({ action: "otp-send", email: A, name: name(i) }); if (last.ok) okN++; }   // 20 s apart, all inside one hour
   t.check(okN === 60 && last.error === "limit", "60 assessment requests from 60 different team members to one supervisor in the hour all go; the 61st is refused as limit", { okN, last });
   const self = g.post({ action: "otp-send", email: A, purpose: "self" });
   t.check(self.ok === true, "60 assessment requests with different names do not stop the same email ID's Dashboard sign-in OTP", self);
@@ -286,7 +284,7 @@ function seed(g, map) { Object.keys(map).forEach(k => g.props.set("CERTS_" + k, 
   for (let i = 0; i < 60; i++) { g.clock.now = t0 + sec(i * 20); g.post({ action: "otp-send", email: A, name: "Trainee " + String.fromCharCode(65 + Math.floor(i / 26)) + String.fromCharCode(65 + (i % 26)) }); }
   const r = [];
   for (let i = 0; i < 7; i++) { g.clock.now = t0 + sec(1200 + i * 61); r.push(g.post({ action: "otp-send", email: A, purpose: "self" })); }
-  t.check(r.slice(0, 6).every(x => x.ok) && r[6].error === "limit" && JSON.parse(g.cacheMap.get("otpcount:" + A + "#self").v).n === 6, "after 60 assessment requests the Dashboard sign-in still gets its own 6 an hour and stops at the 7th", r.map(x => x.ok || x.error));
+  t.check(r.slice(0, 6).every(x => x.ok) && r[6].error === "limit" && JSON.parse(g.cacheMap.get("otpcount-self:" + A).v).n === 6, "after 60 assessment requests the Dashboard sign-in still gets its own 6 an hour and stops at the 7th", r.map(x => x.ok || x.error));
 }
 {
   /* one team member at the limit does not stop another; a refused request is not counted */
@@ -296,10 +294,10 @@ function seed(g, map) { Object.keys(map).forEach(k => g.props.set("CERTS_" + k, 
   t.check(JSON.parse(g.cacheMap.get("otpcount:" + A).v).n === 6 && JSON.parse(g.cacheMap.get("otpperson:" + A + "|ravi kumar").v).n === 6 && JSON.parse(g.cacheMap.get("otpburst").v).n === 6 && g.sent.length === 6, "a limit-person refusal counts toward neither the supervisor, the team member nor the burst, and sends no mail");
   g.clock.now = t0 + sec(9 * 61);
   t.check(g.post({ action: "otp-send", email: A, name: "Neha Shah" }).ok === true, "another team member still gets an OTP from the same supervisor");
-  /* a supervisor at 60: the refusal does not count for the team member */
+  /* a supervisor at the hourly cap: the refusal does not count for the team member */
   const h = fresh(); h.cacheMap.set("otpcount:" + A, { v: JSON.stringify({ n: 60, start: h.clock.now }), exp: h.clock.now + sec(3600) });
   const over = h.post({ action: "otp-send", email: A, name: "Ravi Kumar" });
-  t.check(over.error === "limit" && !h.cacheMap.has("otpperson:" + A + "|ravi kumar") && !h.cacheMap.has("otpburst") && !h.cacheMap.has("otpgap:" + A + "|ravi kumar") && JSON.parse(h.cacheMap.get("otpcount:" + A).v).n === 60 && h.sent.length === 0, "a limit refusal leaves no team member count, burst count or wait, and the supervisor count stays at 60", over);
+  t.check(over.error === "limit" && !h.cacheMap.has("otpperson:" + A + "|ravi kumar") && !h.cacheMap.has("otpburst") && !h.cacheMap.has("otpgap:" + A + "|ravi kumar") && JSON.parse(h.cacheMap.get("otpcount:" + A).v).n === 60 && !h.cacheMap.has("otpday:" + A) && h.sent.length === 0, "a limit refusal leaves no team member count, burst count, 6 hour count or wait, and the supervisor count stays at 60", over);
 }
 {
   /* the team member count is kept by the cleaned name: case, extra spaces and stray marks do not give a fresh 6 */

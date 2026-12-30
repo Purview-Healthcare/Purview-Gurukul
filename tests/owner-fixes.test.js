@@ -66,11 +66,11 @@ const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
     t.check(m1.subject === "Purview Gurukul OTP for Ravi Kumar" && !/\d/.test(m1.subject) && m1.body.indexOf(c1) > 0 && m1.htmlBody.indexOf(c1) > 0, "N5: the assessment OTP is in the body, never in the subject", m1.subject);
     t.check(m2.subject === "Purview Gurukul Dashboard OTP" && !/\d/.test(m2.subject) && m2.body.indexOf(c2) > 0, "N5: the Dashboard OTP is in the body, never in the subject", m2.subject);
   }
-  /* N6: at most 60 assessment OTP emails per supervisor per hour, 6 per team member per supervisor per hour,
-     6 Dashboard sign-in OTPs per email ID per hour, 40 per 10 minutes overall, and the wait stays */
+  /* N6: at most 60 assessment OTP emails per supervisor per hour and 80 in 6 hours, 6 per team member per supervisor per hour,
+     6 Dashboard sign-in OTPs per email ID per hour, a high safety stop per 10 minutes overall, and the wait stays */
   {
     const gs = read("tools/gurukul-email.gs");
-    t.check(/const OTP_PER_HOUR = 6;/.test(gs) && /const OTP_PER_SUPERVISOR = 60;/.test(gs) && /const OTP_BURST = 40;/.test(gs) && /const OTP_GAP = 60;/.test(gs), "N6: the limits are named constants: 60 an hour per supervisor, 6 an hour per team member and per Dashboard sign-in, 40 in 10 minutes overall, 60 seconds between requests");
+    t.check(/const OTP_PER_HOUR = 6;/.test(gs) && /const OTP_PER_SUPERVISOR = 60;/.test(gs) && /const OTP_PER_SUPERVISOR_LONG = 80;/.test(gs) && /const OTP_BURST = 300;/.test(gs) && /const OTP_BURST_SELF = 100;/.test(gs) && /const OTP_SELF_RESERVE = 10;/.test(gs) && /const OTP_GAP = 60;/.test(gs), "N6: the limits are named constants: 60 an hour and 80 in 6 hours per supervisor, 6 an hour per team member and per Dashboard sign-in, 300 assessment and 100 Dashboard requests in 10 minutes overall, 10 emails kept for Dashboard sign-in, 60 seconds between requests");
     const g = load(); g.setList(A); const r = [];
     for (let i = 0; i < 61; i++) { r.push(g.post({ action: "otp-send", email: A, name: "Trainee " + "ABCDEFGHIJ"[Math.floor(i / 10)] + "ABCDEFGHIJ"[i % 10] })); g.clock.now += 20000; }
     t.check(r.slice(0, 60).every(x => x.ok) && r[60].error === "limit" && g.sent.length === 60, "N6: the 61st assessment OTP email to one supervisor in an hour is refused", r.map(x => x.ok || x.error).slice(58));
@@ -80,9 +80,10 @@ const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
     const s = load(); s.setList(A); const sr = [];
     for (let i = 0; i < 7; i++) { sr.push(s.post({ action: "otp-send", email: A, purpose: "self" })); s.clock.now += 61000; }
     t.check(sr.slice(0, 6).every(x => x.ok) && sr[6].error === "limit" && s.sent.length === 6, "N6: the 7th Dashboard sign-in OTP email to one email ID in an hour is refused", sr.map(x => x.ok || x.error));
-    const h = load(); const many = []; for (let i = 0; i < 41; i++) many.push("p" + i + "@example.com"); h.setList(many.join(","));
-    const out = many.map(e => h.post({ action: "otp-send", email: e }));
-    t.check(out.slice(0, 40).every(x => x.ok) && out[40].error === "busy" && h.sent.length === 40, "N6: the 41st OTP email in 10 minutes for everyone is refused", out.map(x => x.ok || x.error).slice(38));
+    const h = load(); const many = []; for (let i = 0; i < 301; i++) many.push("p" + i + "@example.com"); h.setList(many.join(","));
+    const h2 = load({ quotaLeft: 1000 }); h2.setList(many.join(","));
+    const out = many.map(e => h2.post({ action: "otp-send", email: e }));
+    t.check(out.slice(0, 300).every(x => x.ok) && out[300].error === "busy" && h2.sent.length === 300, "N6: the 301st OTP request in 10 minutes for everyone is refused (a safety stop)", out.map(x => x.ok || x.error).slice(298));
     const k = load(); k.setList(A); k.post({ action: "otp-send", email: A, name: "Ravi Kumar" });
     t.check(k.post({ action: "otp-send", email: A, name: "Ravi Kumar" }).error === "wait", "N6: the wait between two requests from the same person is kept");
   }

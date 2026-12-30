@@ -366,8 +366,8 @@ async function addClaim(p, ref, score) {
     t.check(s1.ok && s2.ok && s3.ok && all.hagion.status === "yes" && all.abw.reason === "three", "script: saves on two rows keep both, and the later save on the same row wins");
     const get = g.post({ action: "dash-get", token: v.token });
     t.check(get.ok && get.projects.abw.status === "other" && get.projects.hagion.status === "yes", "script: dash-get right after the saves returns the final rows");
-    g.post({ action: "cert-log", token: v.token, k: "rcm", name: "Asha", pct: 90 });
-    g.post({ action: "cert-log", token: v.token, k: "denials", name: "Asha", pct: 90 });
+    g.post({ action: "cert-log", token: g.oneToken(C.EMAIL, "Asha"), k: "rcm", name: "Asha", pct: 90 });
+    g.post({ action: "cert-log", token: g.oneToken(C.EMAIL, "Asha"), k: "denials", name: "Asha", pct: 90 });
     const d = g.post({ action: "dash-get", token: v.token });
     t.check(d.counts.rcm.n === 1 && d.counts.denials.n === 1 && d.holders.all === 1, "script: two logs by one person count two certificates and one holder");
   }
@@ -378,7 +378,7 @@ async function addClaim(p, ref, score) {
     const a = await C.openCert({ signedIn: false, over: async body => { if (body.message) { sends++; await sleep(700); return { ok: true }; } } });
     const p = a.page;
     await p.evaluate(() => fbOpen()); await p.fill("#fbMsg", "The Ask tab is great");
-    await p.dblclick("#fbSend"); await p.waitForTimeout(100);
+    await p.check("#fbPhi"); await p.dblclick("#fbSend"); await p.waitForTimeout(100);
     await p.fill("#fbMsg", "A second thought typed while it is sending");
     await p.waitForTimeout(1000);
     t.check(sends === 1, "double click on Send feedback sends one email", { sends });

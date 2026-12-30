@@ -1,5 +1,6 @@
 /* Joining assessments (joining.js, the Joining assessment box at the top of the Certification tab).
-   Six fixed papers for new joiners, open to anyone with no OTP, pass mark 80%, nothing sent anywhere.
+   Six fixed papers for new joiners, open to anyone with no OTP, pass mark 80%. The result is sent to the email script
+   only when a trainer email ID is typed (answered here by the real script code in tests/gas-harness.js, or by a mock).
    Checks the data (counts, four options, one answer, the answer keys, the text rules, the wiring) and, in the browser,
    a pass and a fail for every kind of joiner, the next step, the pass mark edges, a refresh in the middle, bad stored
    data, two tabs, print and copy, and that the Certification lock and the certificates work as before.
@@ -90,7 +91,7 @@ const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
   t.check(cob && cob[1][cob[2]] === "Coordination of Benefits" && ps && ps[1][ps[2]] === "Patient, Provider, Payer", "COB and the 3 Ps are keyed the same way in every paper that asks them");
   t.check(!/[\u2013\u2014\u2012\u2015]/.test(src) && !/onedrive/i.test(src) && !/@/.test(src) && !/https?:|www\./i.test(src) && !/[\w.]+@[\w.]+\.\w+/.test(src), "joining.js has no long dash, no banned word, no email or web address");
   t.check(!/\b(password|secret|token|api[_-]?key)\b/i.test(src), "joining.js holds no secret");
-  t.check(D.pass === 80 && D.ver === 1 && J.JOIN_SEND === false, "the pass mark is 80% and nothing is sent to the script yet");
+  t.check(D.pass === 80 && D.ver === 1 && J.JOIN_SEND === true, "the pass mark is 80% and the result can be sent to a trainer");
   const nx = []; ["fresher", "exp1", "exp1p"].forEach(k => ["first", "second"].forEach(a => [true, false].forEach(p => { if (J.joinNext(k, a, p) !== nextFor(k, a, p)) nx.push([k, a, p]); })));
   t.check(!nx.length && Object.keys(NEXT).length === 8, "the next step is the right sentence for all 12 outcomes (3 kinds, first or second, pass or fail)", nx);
   t.check(J.joinPassed(32, 40) && !J.joinPassed(31, 40) && J.joinPassed(32, 39) && !J.joinPassed(31, 39) && J.joinPassed(16, 20) && !J.joinPassed(15, 20) && J.joinPassed(14, 17) && !J.joinPassed(13, 17) && J.joinPassed(18, 22) && !J.joinPassed(17, 22) && !J.joinPassed(0, 0),
@@ -233,7 +234,7 @@ const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
     const keptLog = await store(page, "gk_join_log");
     page.once("dialog", d => d.accept()); await page.click("#joinLogClear");
     t.check(keptLog !== null && (await store(page, "gk_join_log")) === null && (await store(page, "gk_join_last")) === null && await page.evaluate(() => !$("#joinLog") && !$("#joinLast")), "Remove all results asks first, then clears the list and the last result");
-    t.check(A.calls.length === 0 && await page.evaluate(() => JOIN_SEND === false), "no call to the script in any run", A.calls.length);
+    t.check(A.calls.length === 0 && await page.evaluate(() => JOIN_SEND === true), "no trainer email ID typed: no call to the script in any run", A.calls.length);
     t.check(!A.errors.length, "no page error in any run", A.errors);
     await A.browser.close();
   }
@@ -365,6 +366,113 @@ const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
     const w3 = await over();
     t.check(w1 <= 0 && w2 <= 0 && w3 <= 0 && hasTries, "a name that is one 80 letter word wraps: no sideways scroll on the box, the result or the question screen", [w1, w2, w3, hasTries]);
     t.check(!A.errors.length, "no page error at phone width", A.errors);
+    await A.browser.close();
+  }
+
+
+  /* ── the trainer email ID (optional) and the result report ── */
+  const SENT = "Result sent to your trainer.", NOT_SENT = "Result could not be sent. Show this screen to your trainer.";
+  const sentLine = page => page.evaluate(() => { const e = $("#joinSent"); return e ? { hidden: e.hidden, text: e.textContent } : null; });
+  const beginTo = async (page, P, name, to) => {
+    await page.click('#joinKinds [data-jk="' + P.kind + '"]'); await page.click('#joinAtt [data-ja="' + P.attempt + '"]');
+    await page.fill("#joinName", name); await page.fill("#joinTrainer", to); await page.click("#joinStart");
+  };
+  const everywhere = (page, text) => page.evaluate(text => { const out = []; [localStorage, sessionStorage].forEach(st => { for (let i = 0; i < st.length; i++) { const k = st.key(i); if ((k + st.getItem(k)).toLowerCase().indexOf(text) >= 0) out.push(k); } }); return out; }, text);
+  {
+    const { server, EMAIL } = require("./cert-common");
+    const S = server(), A = await openApp({ script: S.handler }), page = A.page, P = PAPERS[2];
+    const joins = () => A.calls.filter(c => c.action === "join-result");
+    await tab(page, "certPanel");
+    await page.click('#joinKinds [data-jk="exp1"]'); await page.click('#joinAtt [data-ja="first"]');
+    const box = await page.evaluate(() => { const i = $("#joinTrainer"), l = $('label[for="joinTrainer"]'); return { label: l && l.textContent, type: i.type, max: i.maxLength, req: i.required, note: i.nextElementSibling.textContent, foot: $("#joinBody").lastElementChild.textContent }; });
+    t.check(box.label === "Trainer email ID (optional)" && box.type === "email" && box.max === 120 && !box.req && box.note === "If you type it, your score is sent by email when you finish. Still show the result screen to your trainer. Leave it empty to keep the result on this device only.",
+      "the start screen has an optional Trainer email ID box that says what it does", box);
+    t.check(/It is sent to your trainer only if you type a trainer email ID\./.test(box.foot) && !/on this device only/.test(box.foot), "the note under the box says when the result is sent", box.foot);
+    for (const bad of ["not an email", "a@b", "two@example.com, three@example.com", "x@" + "y".repeat(120) + ".com"]) {
+      await page.fill("#joinName", "Test Candidate"); await page.evaluate(v => { const i = $("#joinTrainer"); i.value = v; i.dispatchEvent(new Event("input", { bubbles: true })); }, bad); await page.click("#joinStart");
+      const e = await page.evaluate(() => ({ err: $("#joinErr").hidden ? "" : $("#joinErr").textContent, opts: $$("#joinBox .opt").length, run: localStorage.getItem("gk_join_run"), focus: document.activeElement.id }));
+      t.check(e.err === "Check the trainer email ID, or leave it empty." && !e.opts && e.run === null && e.focus === "joinTrainer", "a trainer email ID that is not one email address (" + bad.slice(0, 20) + "): a plain message, nothing starts", e);
+    }
+    await page.click('#joinKinds [data-jk="exp1p"]'); await page.click('#joinKinds [data-jk="exp1"]'); await page.click('#joinAtt [data-ja="first"]');
+    t.check(await page.inputValue("#joinTrainer") !== "" && await page.inputValue("#joinName") === "Test Candidate", "the typed name and trainer email ID stay when the box is drawn again");
+
+    /* a listed trainer, with a reload in the middle */
+    await page.fill("#joinTrainer", "  Asha@Example.com "); await page.press("#joinTrainer", "Enter"); await page.waitForTimeout(100);
+    const run = JSON.parse(await store(page, "gk_join_run"));
+    t.check(run && run.trainer === EMAIL && await page.evaluate(() => $$("#joinQuiz .opt").length === 4), "Enter in the box starts; the trainer email ID is kept, in small letters, with the attempt in progress only", run && run.trainer);
+    await answer(page, 16, 0, 6);
+    await page.reload({ waitUntil: "load" }); await page.waitForTimeout(300); await tab(page, "certPanel");
+    await page.click("#joinResumeGo"); await page.waitForTimeout(100);
+    await answer(page, 16, 6); await page.waitForTimeout(500);
+    let line = await sentLine(page), c = joins();
+    t.check(line && !line.hidden && line.text === SENT, "after a reload in the middle the result is still sent at the end, and the result screen says: " + SENT, line);
+    t.check(c.length === 1 && Object.keys(c[0]).sort().join() === "action,at,n,name,paper,score,startedAt,trainer,tries" && c[0].trainer === EMAIL && c[0].name === "Test Candidate" && c[0].paper === "exp1-first" && c[0].score === 16 && c[0].n === 20 && c[0].tries === 1 &&
+      c[0].startedAt === run.startedAt && c[0].at > c[0].startedAt, "exactly one join-result call, with the name, paper, score, number of questions, start and finish time and attempt number, and nothing else (no message, no percent, no passed)", c);
+    const m = S.g.sent[S.g.sent.length - 1];
+    t.check(S.g.sent.length === 1 && m.to === EMAIL && /Score: 16 of 20 \(80%\)/.test(m.body) && /Result: Passed/.test(m.body) && /reported by the candidate's browser/.test(m.body) && /not verified/.test(m.body) && !/16|Passed/.test(m.subject),
+      "the script mails the listed trainer once: the score, Passed worked out by the script, and that the score is not verified", m && m.subject);
+    t.check(!(await everywhere(page, "asha@example.com")).length && (await store(page, "gk_join_run")) === null, "after the finish the trainer email ID is in no storage key", await everywhere(page, "asha@example.com"));
+    t.check(!/approved|listed|not on/i.test(await page.evaluate(() => $("#joinResult").textContent.replace(/Questions to review[\s\S]*/, ""))), "the result screen says nothing about the trainer being approved");
+
+    /* Take this assessment again: the same trainer, attempt 2, a fail */
+    await page.click("#joinAgain"); await page.waitForTimeout(100);
+    await answer(page, 15, 0); await page.waitForTimeout(500);
+    line = await sentLine(page); c = joins();
+    t.check(c.length === 2 && c[1].tries === 2 && c[1].score === 15 && c[1].trainer === EMAIL && line.text === SENT && /Result: Not passed/.test(S.g.sent[1].body) && /Attempt on that device: 2/.test(S.g.sent[1].body), "Take this assessment again sends the next result to the same trainer as attempt 2, and the mail says Not passed", [c.length, line]);
+    await page.click("#joinClose");
+
+    /* a trainer email ID that is not on the list: the page shows the same line, and no mail goes out */
+    await beginTo(page, P, "Test Candidate", "nobody@example.com"); await page.waitForTimeout(100);
+    await answer(page, 20, 0); await page.waitForTimeout(500);
+    line = await sentLine(page); c = joins();
+    t.check(c.length === 3 && line.text === SENT && S.g.sent.length === 2 && !/nobody/.test(S.g.props.get("JOIN_RECENT") || ""), "an email ID that is not approved gets the same line on the result screen; no mail goes out and nothing is stored", [line, S.g.sent.length]);
+    await page.click("#joinClose");
+
+    /* a kept result opened again later: nothing is sent, no line */
+    await page.reload({ waitUntil: "load" }); await page.waitForTimeout(300); await tab(page, "certPanel");
+    await page.click("#joinLastShow"); await page.waitForTimeout(100);
+    line = await sentLine(page);
+    t.check(line && line.hidden && joins().length === 3 && !(await everywhere(page, "nobody@example.com")).length, "a kept result opened again sends nothing and shows no line", line);
+    await page.click("#joinAgain"); await page.waitForTimeout(100); await answer(page, 20, 0); await page.waitForTimeout(300);
+    t.check(joins().length === 3 && (await sentLine(page)).hidden, "Take this assessment again from a kept result has no trainer: nothing is sent");
+    t.check(!A.errors.length, "no page error with a trainer email ID", A.errors);
+    await A.browser.close();
+  }
+
+  /* ── the script that is live today (it does not know join-result), a broken reply and no network ── */
+  {
+    let mode = "bad-action";
+    const A = await openApp({ script: b => mode === "drop" ? "abort" : mode === "slow" ? new Promise(r => setTimeout(() => r({ ok: true }), 1200)) : { ok: false, error: mode } }), page = A.page;
+    await A.context.route(/^https:\/\/script\.google(usercontent)?\.com\//, route => mode === "500" ? route.fulfill({ status: 500, contentType: "text/html", body: "<html><body>Error</body></html>" }) : route.fallback());
+    await tab(page, "certPanel");
+    for (const md of ["bad-action", "empty", "500", "drop", "limit", "busy"]) {
+      mode = md;
+      await beginTo(page, PAPERS[4], "Test Candidate", "trainer@example.com"); await page.waitForTimeout(100);
+      await answer(page, 14, 0); await page.waitForTimeout(400);
+      const line = await sentLine(page), r = await result(page);
+      t.check(line && !line.hidden && line.text === NOT_SENT && r && r.big === "14 / 17" && !/bad-action|empty|limit|busy|500/.test(line.text), "the script answers " + (md === "drop" ? "nothing (no network)" : md === "500" ? "with an error page" : md) + ": the result shows, with the line: " + NOT_SENT, line);
+      await page.click("#joinClose");
+    }
+    mode = "slow";
+    await beginTo(page, PAPERS[4], "Test Candidate", "trainer@example.com"); await page.waitForTimeout(100);
+    await answer(page, 14, 0); await page.waitForTimeout(200);
+    const first = await sentLine(page); await page.waitForTimeout(1500);
+    t.check(first.text === "Sending the result to your trainer…" && (await sentLine(page)).text === SENT, "while the script has not answered the line says the result is being sent", first);
+    await page.click("#joinClose");
+    t.check((await store(page, "gk_join_last")) !== null && !(await everywhere(page, "trainer@example.com")).length, "the result is kept on the device as before, without the trainer email ID");
+    t.check(!A.errors.length, "no page error with the old script, an error page or no network", A.errors);
+    await A.browser.close();
+  }
+
+  /* ── a run saved by the version before (no trainer field) still resumes, and sends nothing ── */
+  {
+    const old = JSON.stringify({ id: "abc123def456", ver: 1, paper: "exp1-second", name: "Test Candidate", startedAt: Date.now() - 60000, picks: [1, 1], tab: "oldtab" });
+    const A = await openApp({ init: new Function(`try{ if(location.protocol!=="about:"&&window.name!=="seeded"){ window.name="seeded"; localStorage.setItem("gk_join_run",${JSON.stringify(old)}); } }catch(e){}`) }), page = A.page;
+    await tab(page, "certPanel");
+    await page.click("#joinResumeGo"); await page.waitForTimeout(100);
+    await answer(page, 17, 2); await page.waitForTimeout(300);
+    const r = await result(page);
+    t.check(r && r.big === "17 / 17" && r.sentHidden && A.calls.length === 0 && !A.errors.length, "an unfinished attempt saved by the version before resumes, finishes and sends nothing", [r && r.big, A.calls.length, A.errors]);
     await A.browser.close();
   }
 

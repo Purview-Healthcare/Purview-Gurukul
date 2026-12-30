@@ -18,7 +18,7 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     const a = g.post({ action: "otp-send", email: SUP, name: "Ravi Kumar" }), b = g.post({ action: "otp-send", email: SUP, name: "Neha Shah" });
     const ma = g.sent[0], mb = g.sent[1];
     t.check(a.ok && b.ok && a.rid && b.rid && a.rid !== b.rid && g.sent.length === 2 && ma.to === SUP && mb.to === SUP, "two team members can ask the same supervisor at the same moment: two OTP emails, both to the supervisor, each with its own request", { a, b });
-    t.check(ma.subject === "Purview Gurukul OTP for Ravi Kumar" && /Ravi Kumar asks to take one assessment/.test(ma.body) && /for one assessment/.test(ma.body) && /<b>Ravi Kumar<\/b> asks/.test(ma.htmlBody), "the email to the supervisor names the team member and says the OTP is for one assessment", { subject: ma.subject });
+    t.check(ma.subject === "Purview Gurukul OTP for Ravi Kumar" && /typed the name "Ravi Kumar" asks to take one assessment/.test(ma.body) && /for one assessment/.test(ma.body) && /typed the name <b>Ravi Kumar<\/b> asks/.test(ma.htmlBody), "the email to the supervisor names the team member and says the OTP is for one assessment", { subject: ma.subject });
     const ca = codeFor(g, "Ravi Kumar"), cb = codeFor(g, "Neha Shah");
     const cross = g.post({ action: "otp-verify", email: SUP, code: cb, rid: a.rid });
     t.check(cross.ok === false && cross.error === "wrong", "one person's OTP does not work for the other person's request", cross);
@@ -32,7 +32,7 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     /* 60 an hour to one supervisor (a training batch asks at once), 6 an hour for one team member */
     const tname = i => "Trainee " + String.fromCharCode(65 + Math.floor(i / 26)) + String.fromCharCode(65 + (i % 26));
     const g3 = load(); g3.setList(SUP); let last, okN = 0;
-    for (let i = 0; i < 60; i++) { last = g3.post({ action: "otp-send", email: SUP, name: tname(i) }); if (last.ok) okN++; g3.clock.now += 20000; }   // 20 s apart: 30 in any 10 minutes, under the limit for everyone together
+    for (let i = 0; i < 60; i++) { last = g3.post({ action: "otp-send", email: SUP, name: tname(i) }); if (last.ok) okN++; g3.clock.now += 20000; }   // 20 s apart, all inside one hour
     const over = g3.post({ action: "otp-send", email: SUP, name: "Trainee Zz" });
     t.check(okN === 60 && last.ok === true && over.error === "limit" && g3.sent.length === 60 && new Set(g3.sent.map(m => m.subject)).size === 60, "60 OTPs an hour from 60 different team members can go to one supervisor; the 61st is refused as limit", { okN, last, over, sent: g3.sent.length });
     const gp = load(); gp.setList(SUP); const mine = [];
@@ -173,8 +173,8 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
   /* ── fixes from the bug hunt ── */
   {
     /* the script: holders are the people certified; names are cut by whole characters and keep joiners */
-    const g = load(); g.setList(SUP); const tok = g.loginSelf(SUP).token;   // a supervisor's own sign-in: records any number of certificates
-    g.post({ action: "cert-log", token: tok, k: "rcm", name: "Ravi Kumar", pct: 90 }); g.post({ action: "cert-log", token: tok, k: "rcm", name: "Neha Shah", pct: 95 }); g.post({ action: "cert-log", token: tok, k: "rcm", name: "ravi  kumar", pct: 100 });
+    const g = load(); g.setList(SUP); const tok = g.loginSelf(SUP).token;   // a supervisor's own sign-in opens the Dashboard; each certificate is recorded with a one-assessment approval
+    g.post({ action: "cert-log", token: g.oneToken(SUP, "Ravi Kumar"), k: "rcm", name: "Ravi Kumar", pct: 90 }); g.post({ action: "cert-log", token: g.oneToken(SUP, "Neha Shah"), k: "rcm", name: "Neha Shah", pct: 95 }); g.post({ action: "cert-log", token: g.oneToken(SUP, "ravi  kumar"), k: "rcm", name: "ravi  kumar", pct: 100 });
     const dg = g.post({ action: "dash-get", token: tok });
     t.check(dg.counts.rcm.n === 3 && dg.counts.rcm.people === 2 && dg.holders.rcm === 2, "the Dashboard counts the people certified (2), not the supervisor who signed in (1)", { counts: dg.counts.rcm, holders: dg.holders.rcm });
     const g2 = load(); g2.setList(SUP);
