@@ -10,7 +10,11 @@
         so the web app cannot be used to email anyone else, and only PNG or JPG
         images (checked by their first bytes, up to 2 MB each) go through as
         attachments. The subject names only a kind of feedback the page offers;
-        any other text is mailed as "Feedback". The mail says that the sender's
+        any other text is mailed as "Feedback". A message that looks like it
+        holds patient details is refused; a "where" or "page" text that does is
+        left out and the message still goes. Feedback is open to anyone, so it is
+        the first mail to stop: none goes out once fewer than 62 of the day's
+        emails are left (60 are kept for the other mail). The mail says that the sender's
         name, email ID and text are not checked.
 
      2. Certification approval. A team member types their full name and their
@@ -20,7 +24,8 @@
         take one assessment. An OTP works once, for 10 minutes, with 5 tries. Many
         team members can ask the same supervisor at the same time: each request has
         its own OTP. Only a fingerprint of each OTP is kept, in Google's short-term
-        cache. The OTP gives the team member's browser a token for that one
+        cache (with the typed name; an OTP that is never used stays there up to
+        6 hours, but it stops working after 10 minutes). The OTP gives the team member's browser a token for that one
         assessment only (kind "one", 4 hours): it can record one certificate at or
         above the pass mark (which is when the Trainer and Manager signature pictures
         are handed out, for that certificate only), and email it a few times. It never
@@ -30,7 +35,7 @@
         no mail goes out, and its OTP can never be right: nobody can use this page to
         find out who is approved. Every accepted request counts toward the same limits
         and answers after the same short wait, mail or no mail. The OTP is only in the body of the email, never in
-        the subject. The name the person typed is shown in the mail as plain text
+        the subject. The subject shows at most 40 characters and 4 digits of the name. The name the person typed is shown in the mail as plain text
         that cannot become a link (a dot gets a space after it), and the mail says
         the name is not checked. The approval itself keeps the name as typed.
         Limits: one supervisor gets at most 60 assessment OTPs an hour and at most
@@ -70,6 +75,11 @@
         when the rows are short, as real rows are. When it is full a save is
         refused, and the page says to shorten the text.
         A supervisor can remove a row (action "dash-delete").
+        A save with text that looks like patient details (a date in numbers with
+        a 4-digit year, a DOB, an ID label with a value, or 9 or more digits in
+        a row) is refused with the answer "phi". Write dates in words.
+        The email with a supervisor's own sign-in code says in its subject and
+        above the code that it must not be shared.
         Sign out, Lock now, the lock after 10 minutes with no activity, Get a
         new OTP, and "Remove my Gurukul data from this device" all tell the
         script, and the script refuses that sign-in from then on. The script keeps a fingerprint of each signed-out
@@ -87,7 +97,7 @@
         a PDF and this script emails it to the person who is signed in (the
         address is taken from the access token, so it cannot go to anyone else).
         A one-assessment approval mails only the certificate of the person it
-        names. Nothing is stored. Each one uses one of the day's emails, so the
+        names. A PDF that can run something or has another file inside is refused. Nothing is stored. Each one uses one of the day's emails, so the
         script stops sending certificates while 30 or fewer emails are left for
         the day (counted under the same lock as the other mail): OTP sign-in
         always keeps working.
@@ -112,9 +122,9 @@
         characters and 4 digits.
         Limits: one trainer email ID gets at most 40 joining results an hour and
         at most 80 in any 6 hours. Everyone together gets at most 300 in any 10
-        minutes (a safety stop). Joining mail stops first of all mail: no
-        joining mail goes out while 40 or fewer of the day's emails are left,
-        so certificates, feedback and OTPs keep their share.
+        minutes (a safety stop). Feedback stops first of all mail, then joining
+        results: no joining mail goes out while 40 or fewer of the day's emails
+        are left, so certificates and OTPs keep their share.
         When no mail can go out (the day's emails are short, or Google refuses
         the mail), the page still gets the same answer as always, because a
         different answer would tell a stranger which email IDs are approved.
@@ -136,7 +146,7 @@
 
      6. Certificate check code. When a certificate is recorded (not a QA one),
         the script gives back a short check code, such as 4K7QD-9M2XA. It is
-        made with the script's own signing secret from the name, the
+        made with a secret key of its own (GK_CERT_SECRET) from the name, the
         certificate, the score and the date. The page prints it on the
         certificate. On the Dashboard a supervisor can type those details and
         the code, and the script says if the code is genuine. At most 60 checks
@@ -148,6 +158,50 @@
         by the person's browser and is not verified by the script. A person
         with a valid approval who changes the page can still send a pass.
         Certificates from before this version have no code and print as before.
+
+     7. Who did what. Only you, the owner, can see these two lists. They are not on
+        the Dashboard. Open the script project, then Project Settings (the gear
+        icon) and look under "Script Properties":
+          ACTIVITY_RECENT  the last 100 Dashboard sign-ins, saves and deletes,
+                           newest first: the time (UTC), the first 12 characters
+                           of the supervisor's email ID, the action and the
+                           project id. Fewer when the lines are long.
+          DASH_OLD_ROWS    the last few Dashboard rows (up to 20) as they were
+                           before someone changed or deleted them: when, who, and
+                           the old row. "by" and "at" inside the row are the
+                           person and the time of the older save.
+        If writing to one of them fails, the save or sign-in still works.
+        If a row with patient details was removed from the Dashboard, delete
+        DASH_OLD_ROWS as well.
+        APPROVAL_USED is a third list the script keeps for itself: the approvals
+        that have already recorded their certificate, at most 200, each until
+        the approval ends. Leave it alone.
+
+   Back up and restore. Everything this script remembers is in its Script
+   Properties. If the Google account or the script project is lost, they are lost.
+     To back up, about once a month and after every change to the approved list:
+       1. Open Project Settings and look under "Script Properties".
+       2. Copy the name and the value of each property into a file. The page may not
+          show all of them when there are many: check that the ones below are there.
+       3. Keep the file in a private place that only you and one trusted person can
+          open. Never put it in the Gurukul code, a chat or an email: it holds email
+          IDs, names, signatures and the two secret keys.
+     What matters most: CERT_EMAILS (the approved list), STAFF_ROSTER and the SIGN_
+     properties (names and signatures), GK_CERT_SECRET (without it no printed check
+     code can be checked again), DASH_PROJECTS (the Dashboard rows), and CERTS_...
+     with CERT_RECENT (the certificate counts). There is no need to copy TOKEN_DENY,
+     APPROVAL_USED or ACTIVITY_RECENT.
+     To restore: make a new script project with the setup steps below. Before you
+     deploy, add each property again with the same name and the same value. If the web
+     app URL is new, put it in SCRIPT_URL in index.html.
+     To put back one Dashboard row, open DASH_OLD_ROWS, find the old row, and type its
+     text into the Dashboard form again.
+     The two keys: GK_SECRET signs the sign-ins, GK_CERT_SECRET makes the certificate
+     check codes. If you think GK_SECRET has leaked, first check that GK_CERT_SECRET is
+     in the list, then delete GK_SECRET. The script makes a new one by itself,
+     everyone signs in again, and old check codes stay good. If GK_CERT_SECRET is not in the
+     list yet, sign in to the Dashboard once and look again. Never delete or change
+     GK_CERT_SECRET: check codes printed before that would no longer be found genuine.
 
    The approved list is NOT in this file, because the Gurukul code is public. It
    lives in this project's Script Properties, where only you can see it.
@@ -185,14 +239,38 @@
    person typed.
 
    Mail goes out from the account that deployed the script, named "Purview Gurukul".
-   A free Google account can send to about 100 recipients a day; a feedback message
-   goes to two people and an OTP to one.
+   A free Google account can send to about 100 recipients a day, a paid Google Workspace
+   account to about 1,500. A feedback message goes to two people and an OTP to one. Both
+   kinds of account work: on a free one at most 20 feedback messages a day go out, because
+   60 emails are kept for the other mail; on a paid one that share is hardly noticed.
    If you edit this file later, use Deploy > Manage deployments > Edit > New version,
    so the URL stays the same.
    Every time this file changes, raise SCRIPT_VERSION below. After you deploy, open
    the web app URL in a browser and check that "version" shows the new number. If it
    shows the old number, or no version at all, the old code is still live: deploy again
    as a new version.
+   Version 92.1, what changed in this script:
+     1. A stranger who sends very many requests can no longer push a waiting OTP, the
+        counts for everyone or the "used" mark of an approval out of the script's
+        short-term memory. What is left: the hourly count for one supervisor can still
+        be pushed out that way, but the 300 requests in 10 minutes for everyone and
+        the day's email allowance still hold.
+     2. Feedback stops earlier (60 emails are kept for the other mail, before: 30).
+     3. A certificate PDF that can run something or has a file inside is refused.
+     4. Two lists for the owner: ACTIVITY_RECENT and DASH_OLD_ROWS (point 7 above).
+     5. The subject of an OTP email shows at most 40 characters and 4 digits of
+        the name. The body shows all of it.
+     6. A very long made-up name in the Feedback form can no longer keep the script busy.
+     7. Feedback: "where" and "page" are checked for patient details too, and so are
+        short dates such as 3/14/62.
+     8. A Dashboard save with text that looks like patient details is refused.
+     9. The email with a supervisor's own Dashboard code says: do NOT share.
+    10. Certificate check codes have a key of their own, GK_CERT_SECRET. It starts as a
+        copy of GK_SECRET, so codes already printed stay good.
+   The script makes the new properties by itself: ACTIVITY_RECENT, DASH_OLD_ROWS,
+   APPROVAL_USED and GK_CERT_SECRET. After you deploy, sign in to the Dashboard once and
+   check that GK_CERT_SECRET is in the list. Tell the supervisors once that the
+   Dashboard code email has a new subject and must never be passed on.
    Version 90.1, what changed in this script:
      1. Joining results by email (point 5 above). New action "join-result".
         Mail goes only to an approved trainer email ID. The score is reported
@@ -220,12 +298,12 @@
    JOIN_RECENT empties the joining list on the Dashboard, and deleting
    TOKEN_DENY lets signed-out sign-ins work again until they end. */
 
-const SCRIPT_VERSION = "90.1";   // which version of this file is live: the Gurukul version it goes with, a dot, and a count of script updates since. Raise it with every change to this file. The web app URL and the Dashboard reply show it
+const SCRIPT_VERSION = "92.1";   // which version of this file is live: the Gurukul version it goes with, a dot, and a count of script updates since. Raise it with every change to this file. The web app URL and the Dashboard reply show it
 const FEEDBACK_TO = ["shreya.k@purview-healthcare.com", "sweety.t@purviewservices.com"];
 const MAX_MESSAGE = 4000;      // characters
 const BURST_LIMIT = 20;        // feedback messages from everyone together...
 const BURST_WINDOW = 600;      // ...in any 10 minutes (seconds)
-const FEEDBACK_RESERVE = 30;   // of the day's mail allowance, this much is kept back for OTPs: feedback stops first
+const FEEDBACK_RESERVE = 60;   // of the day's mail allowance, this much is kept back: anyone can send feedback, so it stops first of all mail, before joining results (40), certificates (30) and OTPs (10)
 const MAX_FILES = 3;           // screenshots per message
 const MAX_FILE_BYTES = 2 * 1024 * 1024;   // one screenshot. The page never sends more than about 1.65 MB
 const MAX_TOTAL_BYTES = 6 * 1024 * 1024;
@@ -241,7 +319,24 @@ const OTP_PER_SUPERVISOR_LONG = 80;   // ...and in any 6 hours, so one email ID 
 const OTP_LONG_WINDOW = 21600; // seconds: 6 hours, the longest the cache keeps an entry
 const OTP_BURST = 300;         // assessment OTP requests for everyone together in any 10 minutes (listed or not, so "busy" never tells who is approved). A high safety stop only: real mail is held by the per email counts and the shares kept back, and a low number would let a stranger with made-up email IDs switch OTPs off for everyone
 const OTP_BURST_SELF = 100;    // Dashboard sign-in OTP requests for everyone together in any 10 minutes, counted apart (listed or not), so assessment requests can never fill it. Also a high safety stop only
-const OTP_SELF_RESERVE = 10;   // of the day's mail allowance, this much is kept back for Dashboard sign-in OTPs: assessment OTPs stop first (feedback and certificates stop earlier still)
+const OTP_SELF_RESERVE = 10;   // of the day's mail allowance, this much is kept back for Dashboard sign-in OTPs: assessment OTPs stop first (feedback, joining results and certificates stop earlier still)
+/* Google's cache holds at most 1,000 entries. Past that it keeps only the 900 that are furthest from their end, so
+   a stranger who makes many entries pushes out the ones that end soonest. So two kinds of entry are always written
+   with the longest life there is (CACHE_LONG), and every other entry with a shorter one (CACHE_REST at most):
+     - the counters for everyone together, and the marks of mails about to go out;
+     - every OTP record, for a listed email ID or not.
+   At most about 850 entries of these kinds can be made in the 10 minutes an OTP lives (300 + 100 requests in any one
+   window, two windows can meet), fewer than the 900 that are kept, so a live OTP record is never pushed out. The time an
+   OTP or a count really ends is written inside the entry, so the longer life changes nothing else. It is done the same
+   way for every email ID, so nothing about it can tell who is approved */
+const CACHE_LONG = 21600;      // seconds: 6 hours, the longest the cache allows
+const CACHE_REST = 20400;      // 20 minutes less, so that an entry of any other kind goes first
+const CACHE_SHARED = ["burst", "otpburst", "otpburst-self", "joinburst", "certmailburst"];   // the counters for everyone together
+const USED_MAX = 200;          // approvals whose "used" mark is kept in Script Properties at one time (about 36 bytes each, well under 9 KB)
+const ACTIVITY_MAX = 100;      // lines in the list of Dashboard sign-ins, saves and deletes
+const OLD_ROWS_MAX = 20;       // Dashboard rows kept from before they were changed or deleted
+const SUBJECT_NAME_MAX = 40;   // characters of the typed name in the subject of an OTP mail (the body shows all of it)
+const SUBJECT_NAME_DIGITS = 4; // ...and digits: enough for "Asha 2", too few for a phone number
 const PENDING_SECONDS = 120;   // a mail that was let in but never sent (the script stopped half way) is forgotten after this long
 const LOCK_WAIT_MS = 10000;    // how long a request waits for the lock before it answers "send failed" (the page says: try again)
 const LOCK_AFTER_MS = 2000;    // ...and how long for the tidy-up after a mail has gone: that one is not needed, the mark ends by itself
@@ -258,7 +353,7 @@ const CERT_KEY_RE = /^(rcm|denials|final|proc:[a-z0-9-]+|qa:[a-z0-9-]+|spec:[a-z
 const CERT_PDF_MAX = 3 * 1024 * 1024;   // bytes: one certificate PDF
 const CERT_MAIL_PER_HOUR = 30; // certificate emails to one email ID per hour
 const CERT_MAIL_BURST = 40;    // ...and for everyone together in any 10 minutes
-const CERT_MAIL_RESERVE = 30;  // of the day's mail allowance, this much is kept back for OTP and feedback mail
+const CERT_MAIL_RESERVE = 30;  // of the day's mail allowance, this much is kept back for OTPs
 const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 const RECENT_MAX = 60;         // certificates kept in the "recent" list
 const RECENT_BYTES = 8 * 1024; // ...and never more than this, safely under the 9 KB a Script Property holds
@@ -286,7 +381,7 @@ const JOIN_PAPERS = {
 const JOIN_PER_TRAINER = 40;        // joining results to one trainer email ID per hour (a batch finishes together)
 const JOIN_PER_TRAINER_LONG = 80;   // ...and in any 6 hours (OTP_LONG_WINDOW)
 const JOIN_BURST = 300;             // for everyone together in any 10 minutes, listed or not. A high safety stop only, like OTP_BURST: a low number would let a stranger with made-up email IDs switch joining results off for everyone
-const JOIN_MAIL_RESERVE = 40;       // joining mails stop first: this much of the day's mail is kept for certificates, feedback and OTPs
+const JOIN_MAIL_RESERVE = 40;       // this much of the day's mail is kept for certificates and OTPs
 const JOIN_RECENT_MAX = 40;         // joining results kept for the Dashboard
 const JOIN_BY_MAX = 20;             // ...of these, for one trainer: many made-up results sent to one trainer cannot push out the results of the others
 const JOIN_NAME_MAX = 60;           // characters of the name in a joining result
@@ -341,7 +436,8 @@ function feedback_(d) {
   if (d.website) return { ok: true };                      // hidden trap field: only bots fill it
   const message = text_(d.message, MAX_MESSAGE);
   if (message.length < 3) return { ok: false, error: "empty" };
-  if (looksLikePhi_(message) || looksLikePhi_(d.name)) return { ok: false, error: "phi" };   // patient details never go to the mail
+  /* the name is tested as it will be mailed, cut to 80 characters: testing a very long text takes minutes */
+  if (feedbackPhi_(message) || feedbackPhi_(line_(d.name, 80))) return { ok: false, error: "phi" };   // patient details never go to the mail
 
   /* checked and counted together under the lock, before sending, so messages sent side by side cannot all pass.
      The lock is let go before the mail goes out */
@@ -372,10 +468,11 @@ function feedback_(d) {
   function feedbackMail_(d, message) {
     /* only a kind of feedback the page offers is named: any other text would let a stranger write the subject */
     const type = FEEDBACK_TYPES.indexOf(line_(d.type, 60)) >= 0 ? line_(d.type, 60) : "Feedback";
-    const where = line_(d.where, 200);
+    const clean = function (x) { return feedbackPhi_(x) ? "" : x; };   // "where" and "page" are filled in by the page: if they look like patient details they are left out, and the message still goes
+    const where = clean(line_(d.where, 200));
     const name = line_(d.name, 80);
     const email = line_(d.email, 121);
-    const page = line_(d.page, 300);
+    const page = clean(line_(d.page, 300));
     const replyTo = email.length <= 120 && EMAIL_RE.test(email) ? email : "";   // an over-long address is dropped, never cut into a different one
     const files = screenshots_(d.attachments);
 
@@ -414,6 +511,12 @@ const PHI_RE = [
 function looksLikePhi_(s) {
   const t = String(s == null ? "" : s);
   return PHI_RE.some(function (r) { return r.test(t); });
+}
+/* in feedback only: also a short date written month/day/year with slashes, such as 3/14/62. It is not in PHI_RE,
+   because the page uses that same list for audit reference numbers */
+const PHI_SHORT_DATE = /\b(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])\/\d{2}\b(?!\/)/;
+function feedbackPhi_(s) {
+  return looksLikePhi_(s) || PHI_SHORT_DATE.test(String(s == null ? "" : s));
 }
 
 /* up to MAX_FILES PNG or JPG images, within the size limits. Each is checked by its first bytes: the whole
@@ -516,19 +619,24 @@ function otpSend_(d) {
     if (!listed) { /* no mail */ }
     else if (self) MailApp.sendEmail({
       to: email,
-      subject: "Purview Gurukul Dashboard OTP",
-      body: "Someone asked to sign in to the Purview Gurukul Dashboard with this email ID.\n\n" +
-        "If it was you, enter this one-time password (OTP):\n\n" + code +
+      /* a supervisor often passes on OTPs to team members, so this mail must not look like one of those */
+      subject: "Do NOT share: your own Gurukul Dashboard sign-in code",
+      body: "DO NOT SHARE THIS CODE. It is your own Dashboard sign-in code.\n" +
+        "This is not a team member's OTP. If a team member asked you for a code, do not send this one: it opens all staff records.\n\n" +
+        "Someone asked to sign in to the Purview Gurukul Dashboard with this email ID. " +
+        "If it was you, type this one-time password (OTP) on the page yourself:\n\n" + code +
         "\n\nIt works once, for " + OTP_MINUTES + " minutes. If it was not you, do not enter it and do not give it to anyone.\n",
-      htmlBody: '<p>Someone asked to sign in to the Purview Gurukul Dashboard with this email ID.</p>' +
-        '<p>If it was you, enter this one-time password (OTP):</p>' +
+      htmlBody: '<p style="border:2px solid #b00020;padding:10px;color:#b00020"><b>Do NOT share this code. It is your own Dashboard sign-in code.</b><br>' +
+        'This is not a team member&#39;s OTP. If a team member asked you for a code, do not send this one: it opens all staff records.</p>' +
+        '<p>Someone asked to sign in to the Purview Gurukul Dashboard with this email ID. ' +
+        'If it was you, type this one-time password (OTP) on the page yourself:</p>' +
         '<p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:12px 0">' + code + '</p>' +
         '<p>It works once, for ' + OTP_MINUTES + ' minutes. If it was not you, do not enter it and do not give it to anyone.</p>',
       name: "Purview Gurukul"
     });
     else MailApp.sendEmail({
       to: email,
-      subject: "Purview Gurukul OTP for " + shown,
+      subject: "Purview Gurukul OTP for " + subjectName_(shown),
       body: "A person who typed the name \"" + shown + "\" asks to take one assessment on the Purview Gurukul Certification page.\n\n" +
         "If you know this person and approve, give them this one-time password (OTP):\n\n" + code +
         "\n\nIt works once, for " + OTP_MINUTES + " minutes, for one assessment. If you do not approve, do not share it.\n\n" +
@@ -554,7 +662,7 @@ function otpSend_(d) {
   }
   /* not on the list: a fingerprint of a code nobody was sent, so every try is "wrong", as for a mistyped code */
   const h = listed ? digest_(salt + code) : digest_(Utilities.getUuid() + Utilities.getUuid());
-  cache.put("otp:" + email + ":" + rid, JSON.stringify({ s: salt, h: h, t: 0, x: until, n: name, p: self ? "self" : "assess" }), OTP_MINUTES * 60);
+  cache.put("otp:" + email + ":" + rid, JSON.stringify({ s: salt, h: h, t: 0, x: until, n: name, p: self ? "self" : "assess" }), CACHE_LONG);   // it ends at "x", after OTP_MINUTES; the long life only keeps it from being pushed out
   try { locked_(function () { pendingAdd_(cache, -1, mark); }, LOCK_AFTER_MS); } catch (err) {}   // the mail has gone; the mark ends by itself if the lock is busy
   /* the same wait with or without a mail: how long the answer takes never tells who is approved */
   const pad = OTP_REPLY_MS + Math.floor(Math.random() * OTP_REPLY_JITTER) - (Date.now() - started);
@@ -582,10 +690,17 @@ function otpVerify_(d) {
     if (!rec || typeof rec !== "object" || (rec.p !== "self" && !rec.n)) { done(); return { ok: false, error: "expired" }; }
     const left = Math.floor((rec.x - Date.now()) / 1000);
     if (left <= 0) { done(); return { ok: false, error: "expired" }; }
-    if (code.length === 6 && digest_(rec.s + code) === rec.h) { done(); return null; }   // an OTP works once
+    if (code.length === 6 && digest_(rec.s + code) === rec.h) {
+      done();   // an OTP works once
+      /* only a right OTP gets here, and only an approved email ID is ever sent one, so the extra writes tell a
+         stranger nothing. None of them can stop the sign-in */
+      certSecretKeep_();
+      if (rec.p === "self" && approved_().indexOf(email) >= 0) activity_(email, "sign-in", "");
+      return null;
+    }
     rec.t = (rec.t || 0) + 1;
     if (rec.t >= OTP_TRIES) { done(); return { ok: false, error: "too-many" }; }
-    cache.put(key, JSON.stringify(rec), Math.max(1, left));
+    cache.put(key, JSON.stringify(rec), CACHE_LONG);
     return { ok: false, error: "wrong", left: OTP_TRIES - rec.t };
   });
   if (refused) return refused;
@@ -645,6 +760,19 @@ function secret_() {
   let s = props.getProperty("GK_SECRET");
   if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); props.setProperty("GK_SECRET", s); }
   return s;
+}
+/* the key of the certificate check codes, in the Script Property GK_CERT_SECRET. It starts as a copy of GK_SECRET, so
+   the codes already printed stay good. From then on GK_SECRET can be changed without spoiling a single code.
+   certSecretKeep_ makes the copy when it is missing. It is called under the lock, and a write that fails stops
+   nothing: until the copy is there GK_SECRET is used, which is the same text */
+function certSecretKeep_() {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    if (!props.getProperty("GK_CERT_SECRET")) props.setProperty("GK_CERT_SECRET", secret_());
+  } catch (err) {}
+}
+function certSecret_() {
+  return PropertiesService.getScriptProperties().getProperty("GK_CERT_SECRET") || secret_();
 }
 function sign_(body) {
   return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(body, secret_(), Utilities.Charset.UTF_8));
@@ -710,9 +838,34 @@ function sameName_(a, b) {
   const f = function (s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); };
   return !!f(a) && f(a) === f(b);
 }
+/* ── used approvals. An approval records one certificate and mails it ONE_MAILS times at most. The cache alone is not
+   safe for that mark: a stranger can push entries out of it. So the mark is also kept in the Script Property
+   APPROVAL_USED: {"<request id>": [end time in seconds, 1 if a certificate was recorded, certificate mails sent]}.
+   Only a valid approval can write here, so a stranger cannot fill it. Entries past their end go; when it is full the
+   one closest to its end goes. A write that fails stops nothing: the mark in the cache is still there.
+   Read and written under the lock ── */
+function usedMap_() {
+  let m = null;
+  try { m = JSON.parse(PropertiesService.getScriptProperties().getProperty("APPROVAL_USED") || "{}"); } catch (err) { m = null; }
+  return m && typeof m === "object" && !Array.isArray(m) ? m : {};
+}
+function usedOf_(info) {
+  const m = usedMap_(), e = Object.prototype.hasOwnProperty.call(m, info.rid) ? m[info.rid] : null;
+  return Array.isArray(e) ? { logged: e[1] === 1, mails: Number(e[2]) || 0 } : { logged: false, mails: 0 };
+}
+function usedSet_(info, use) {
+  try {
+    const old = usedMap_(), now = Date.now() / 1000, m = {};
+    Object.keys(old).forEach(function (k) { if (/^[a-f0-9]{16}$/.test(k) && k !== info.rid && Array.isArray(old[k]) && old[k][0] > now) m[k] = old[k]; });
+    const keys = Object.keys(m).sort(function (a, b) { return m[a][0] - m[b][0]; });
+    while (keys.length >= USED_MAX) delete m[keys.shift()];
+    m[info.rid] = [Math.ceil(info.until / 1000), use.logged ? 1 : 0, use.mails];
+    PropertiesService.getScriptProperties().setProperty("APPROVAL_USED", JSON.stringify(m));
+  } catch (err) {}
+}
 /* seconds a cache entry should last to cover the rest of a token's life (the cache keeps at most 6 hours) */
 function tokenLeft_(info) {
-  return Math.max(1, Math.min(21600, Math.ceil((info.until - Date.now()) / 1000)));
+  return Math.max(1, Math.min(CACHE_REST, Math.ceil((info.until - Date.now()) / 1000)));
 }
 
 /* ── dashboard ─────────────────────────────────────────────────────────────── */
@@ -746,6 +899,36 @@ function dashGet_(d) {
   groups.forEach(function (g) { holders[g] = Object.keys(seen[g]).length; });
   return { ok: true, email: email, projects: projects_(), counts: counts, holders: holders, recent: recent_(), joins: joins_(), version: SCRIPT_VERSION };
 }
+/* what happened on the Dashboard, for the owner only: the last ACTIVITY_MAX sign-ins, saves and deletes, newest first,
+   in the Script Property ACTIVITY_RECENT. Each line has the time, the first BY_MAX characters of the supervisor's email
+   ID (before the @), the action and the project id. Never sent to the page. Called under the lock. Whatever goes
+   wrong here is ignored: it never stops the person */
+function activity_(email, act, id) {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    let a = null;
+    try { a = JSON.parse(props.getProperty("ACTIVITY_RECENT") || "[]"); } catch (err) { a = null; }
+    if (!Array.isArray(a)) a = [];
+    a.unshift([new Date().toISOString().slice(0, 19).replace("T", " ") + " UTC", email.split("@")[0].slice(0, BY_MAX), act].concat(id ? [id] : []).join(", "));
+    a.length = Math.min(a.length, ACTIVITY_MAX);
+    while (a.length > 1 && utf8Bytes_(JSON.stringify(a)) > RECENT_BYTES) a.pop();
+    props.setProperty("ACTIVITY_RECENT", JSON.stringify(a));
+  } catch (err) {}
+}
+/* the last few Dashboard rows as they were before a save or a delete, newest first, in the Script Property
+   DASH_OLD_ROWS, so the owner can put one back. Never sent to the page. Called under the lock; a failure is ignored */
+function oldRow_(email, act, id, row) {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    let a = null;
+    try { a = JSON.parse(props.getProperty("DASH_OLD_ROWS") || "[]"); } catch (err) { a = null; }
+    if (!Array.isArray(a)) a = [];
+    a.unshift({ t: new Date().toISOString(), who: email.split("@")[0].slice(0, BY_MAX), did: act, id: id, row: row });
+    a.length = Math.min(a.length, OLD_ROWS_MAX);
+    while (a.length > 1 && utf8Bytes_(JSON.stringify(a)) > RECENT_BYTES) a.pop();
+    props.setProperty("DASH_OLD_ROWS", JSON.stringify(a));
+  } catch (err) {}
+}
 function dashSave_(d) {
   const info = tokenInfo_(d);
   if (!info || info.kind !== "sup") return { ok: false, error: "no-access" };
@@ -768,6 +951,8 @@ function dashSave_(d) {
     scope: scopeAll,
     by: email, at: new Date().toISOString()
   };
+  /* patient details are never stored. The page says so too, before it sends */
+  if ([row.reason, row.manager, row.tl].concat(row.scope).some(looksLikePhi_)) return { ok: false, error: "phi" };
   if (utf8Bytes_(JSON.stringify(row)) > DASH_ROW_BYTES) return { ok: false, error: "too-large" };   // each text is inside its own limit, but together they are too much for one row
   const cache = CacheService.getScriptCache();
   const lock = LockService.getScriptLock(); lock.waitLock(5000);
@@ -778,10 +963,13 @@ function dashSave_(d) {
     if (per.n >= DASH_SAVE_PER_HOUR) return { ok: false, error: "busy" };
     const all = projects_();
     if (!Object.prototype.hasOwnProperty.call(all, id) && Object.keys(all).length >= DASH_ROWS_MAX) return { ok: false, error: "too-large" };   // made-up ids cannot fill the storage
+    const was = Object.prototype.hasOwnProperty.call(all, id) ? all[id] : null;
     all[id] = row;
     try { PropertiesService.getScriptProperties().setProperty("DASH_PROJECTS", JSON.stringify(all)); }
     catch (err) { return { ok: false, error: "too-large" }; }   // the Script Property is full (about 9 KB)
     windowAdd_(cache, "dashsave:" + email, 3600, per);   // only a save that was stored counts
+    if (was) oldRow_(email, "save", id, was);
+    activity_(email, "save", id);
   } finally { lock.releaseLock(); }
   return { ok: true, id: id, row: row };
 }
@@ -800,9 +988,12 @@ function dashDelete_(d) {
     if (per.n >= DASH_SAVE_PER_HOUR) return { ok: false, error: "busy" };
     const all = projects_();
     if (!Object.prototype.hasOwnProperty.call(all, id)) return { ok: true, id: id };
+    const was = all[id];
     delete all[id];
     PropertiesService.getScriptProperties().setProperty("DASH_PROJECTS", JSON.stringify(all));
     windowAdd_(cache, "dashsave:" + email, 3600, per);
+    oldRow_(email, "delete", id, was);
+    activity_(email, "delete", id);
   } finally { lock.releaseLock(); }
   return { ok: true, id: id };
 }
@@ -836,7 +1027,8 @@ function certLog_(d) {
   const lock = LockService.getScriptLock(); lock.waitLock(5000);
   try {
     /* checked and marked under the lock, so two calls side by side cannot both pass */
-    if (info.kind === "one" && cache.get(usedKey)) return { ok: false, error: "used" };
+    const use = info.kind === "one" ? usedOf_(info) : null;
+    if (use && (use.logged || cache.get(usedKey))) return { ok: false, error: "used" };
     /* one supervisor's own sign-in records only so many an hour. A team member's approval is not counted
        here: it records one certificate and no more */
     const per = info.kind === "sup" ? window_(cache, "certlogsup:" + email, 3600) : null;
@@ -861,20 +1053,21 @@ function certLog_(d) {
     catch (err) { return { ok: false, error: "too-large" }; }
     try { props.setProperty("CERT_RECENT", JSON.stringify(r)); }
     catch (err) { if (old === null) props.deleteProperty("CERTS_" + k); else props.setProperty("CERTS_" + k, old); return { ok: false, error: "too-large" }; }
-    if (info.kind === "one") cache.put(usedKey, "1", tokenLeft_(info));
+    if (use) { use.logged = true; usedSet_(info, use); cache.put(usedKey, "1", tokenLeft_(info)); }
+    certSecretKeep_();
     if (per) windowAdd_(cache, "certlogsup:" + email, 3600, per);   // only a certificate that was recorded counts
   } finally { lock.releaseLock(); }
   if (qa) return { ok: true, sign: "", managerSign: "" };
   const who = roster_(email);
   return { ok: true, sign: signature_(who.name), managerSign: signature_(who.manager), code: certCode_(name, k, pct, day), day: day };
 }
-/* the check code of a certificate: ten characters, shown as XXXXX-XXXXX, made with the script's signing
-   secret from the name (capitals and spacing do not matter), the certificate key, the score and the date.
+/* the check code of a certificate: ten characters, shown as XXXXX-XXXXX, made with a secret
+   of its own (GK_CERT_SECRET) from the name (capitals and spacing do not matter), the certificate key, the score and the date.
    Nobody without the secret can make one. The text that is signed always holds "|", and the signed part of
    an access token never does, so a check code can never stand in for a token signature or the other way round */
 function certCode_(name, k, pct, day) {
   const msg = ["cert1", String(name).toLowerCase().replace(/\s+/g, " ").trim(), k, pct, day].join("|");
-  const b = Utilities.computeHmacSha256Signature(msg, secret_(), Utilities.Charset.UTF_8);
+  const b = Utilities.computeHmacSha256Signature(msg, certSecret_(), Utilities.Charset.UTF_8);
   let out = "";
   for (let i = 0; i < 10; i++) out += CODE_ABC.charAt(((b[i] + 256) % 256) % 32);
   return out.slice(0, 5) + "-" + out.slice(5);
@@ -922,6 +1115,7 @@ function certMail_(d) {
   try { bytes = Utilities.base64Decode(d.pdf); } catch (err) { return { ok: false, error: "bad-file" }; }
   const u = function (i) { return (bytes[i] + 256) % 256; };
   if (!bytes || bytes.length < 200 || bytes.length > CERT_PDF_MAX || u(0) !== 0x25 || u(1) !== 0x50 || u(2) !== 0x44 || u(3) !== 0x46 || u(4) !== 0x2d) return { ok: false, error: "bad-file" };
+  if (pdfActive_(bytes)) return { ok: false, error: "bad-file" };
 
   /* checked and counted together under the lock, before sending, so requests sent side by side cannot all pass */
   const cache = CacheService.getScriptCache();
@@ -934,14 +1128,16 @@ function certMail_(d) {
     try { left = MailApp.getRemainingDailyQuota(); } catch (err) {}
     if (left - pending_(cache) <= CERT_MAIL_RESERVE) return { ok: false, error: "quota" };
     /* one approval sends its certificate a few times at most: the automatic email and two resends */
-    if (ridKey && (Number(cache.get(ridKey)) || 0) >= ONE_MAILS) return { ok: false, error: "used" };
+    const use = ridKey ? usedOf_(info) : null;
+    if (use) use.mails = Math.max(use.mails, Number(cache.get(ridKey)) || 0);
+    if (use && use.mails >= ONE_MAILS) return { ok: false, error: "used" };
     const per = window_(cache, "certmail:" + email, 3600);
     if (per.n >= CERT_MAIL_PER_HOUR) return { ok: false, error: "limit" };
     const burst = window_(cache, "certmailburst", 600);
     if (burst.n >= CERT_MAIL_BURST) return { ok: false, error: "busy" };
     windowAdd_(cache, "certmail:" + email, 3600, per);
     windowAdd_(cache, "certmailburst", 600, burst);
-    if (ridKey) cache.put(ridKey, String((Number(cache.get(ridKey)) || 0) + 1), tokenLeft_(info));
+    if (use) { use.mails += 1; usedSet_(info, use); cache.put(ridKey, String(use.mails), tokenLeft_(info)); }
     mark = pendingAdd_(cache, 1);
   } finally { lock.releaseLock(); }
 
@@ -966,12 +1162,20 @@ function certMail_(d) {
     try {
       pendingAdd_(cache, -1, mark);
       windowSub_(cache, "certmail:" + email, 3600); windowSub_(cache, "certmailburst", 600);
-      if (ridKey) { const n = (Number(cache.get(ridKey)) || 0) - 1; if (n > 0) cache.put(ridKey, String(n), tokenLeft_(info)); else cache.remove(ridKey); }
+      if (ridKey) { const use = usedOf_(info), n = Math.max(use.mails, Number(cache.get(ridKey)) || 0) - 1; use.mails = Math.max(0, n); usedSet_(info, use); if (n > 0) cache.put(ridKey, String(n), tokenLeft_(info)); else cache.remove(ridKey); }
     } finally { lock.releaseLock(); }
     return { ok: false, error: "send failed" };
   }
   try { locked_(function () { pendingAdd_(cache, -1, mark); }, LOCK_AFTER_MS); } catch (err) {}   // the mail has gone; the mark ends by itself if the lock is busy
   return { ok: true, to: email };
+}
+
+/* a PDF that can run something or carries another file inside: refused. The page's own certificate is one picture on one
+   page and never holds any of these words. In a PDF a letter of such a word can also be written as "#" and two hex digits, so
+   those are read first. A word hidden inside a compressed part of the file is not seen */
+function pdfActive_(bytes) {
+  const s = Utilities.newBlob(bytes).getDataAsString("ISO-8859-1").replace(/#([0-9a-fA-F]{2})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); });
+  return /\/(?:JavaScript|OpenAction|Launch|EmbeddedFile)/.test(s);
 }
 
 /* ── 5. joining assessment results ─────────────────────────────────────────── */
@@ -1017,7 +1221,7 @@ function joinResult_(d) {
     if (six.n >= JOIN_PER_TRAINER_LONG) return { ok: false, error: "limit" };
     const burst = windowOf_(got[burstKey], 600);
     if (burst.n >= JOIN_BURST) return { ok: false, error: "busy" };
-    /* joining mail never uses the share of the day's mail kept for certificates, feedback and OTPs */
+    /* joining mail never uses the share of the day's mail kept for certificates and OTPs */
     let left = 1000;
     try { left = MailApp.getRemainingDailyQuota(); } catch (err) {}
     room = left - pendingList_(got["mailpending"]).length > JOIN_MAIL_RESERVE;
@@ -1123,8 +1327,13 @@ function windowOf_(raw, seconds) {
 }
 function windowAdd_(cache, key, seconds, w) {
   w.n += 1;
-  const left = Math.ceil((Number(w.start) + seconds * 1000 - Date.now()) / 1000);
-  cache.put(key, JSON.stringify(w), Math.max(1, left));
+  cache.put(key, JSON.stringify(w), windowLife_(key, seconds, w));
+}
+/* how long the cache keeps a counter: until its window ends, or CACHE_LONG for a counter for everyone together, so
+   that it is never pushed out (see CACHE_LONG). The window itself always ends by the "start" written inside */
+function windowLife_(key, seconds, w) {
+  if (CACHE_SHARED.indexOf(key) >= 0) return CACHE_LONG;
+  return Math.max(1, Math.min(CACHE_REST, Math.ceil((Number(w.start) + seconds * 1000 - Date.now()) / 1000)));
 }
 /* runs fn while holding the script lock and gives back what fn gives back. Only short cache reads and
    writes go in here: never a mail and never a wait. If the lock cannot be had in time (10 seconds unless
@@ -1156,7 +1365,7 @@ function pendingAdd_(cache, n, at) {
   const a = pendingList_(cache.get("mailpending")), now = Date.now();
   if (n > 0) { for (let i = 0; i < n; i++) a.push(now); }
   else for (let i = 0; i < -n; i++) { const k = a.indexOf(at); if (k < 0) break; a.splice(k, 1); }
-  if (a.length) cache.put("mailpending", JSON.stringify(a), PENDING_SECONDS); else cache.remove("mailpending");
+  if (a.length) cache.put("mailpending", JSON.stringify(a), CACHE_LONG); else cache.remove("mailpending");
   return now;
 }
 /* a person's name as it goes in the supervisor's email and on the certificate: letters (any script), digits,
@@ -1172,6 +1381,13 @@ function cleanName_(s) {
 function mailText_(s) {
   return String(s == null ? "" : s).replace(/:\/+/g, ": ").replace(/@/g, " ").replace(/\.(?=[^\s.])/g, ". ").replace(/\s+/g, " ").trim();
 }
+/* the typed name in the subject of an OTP mail: cut short and with few digits, so a stranger has no room for a
+   phone number or a long message there. The body shows the name in full */
+function subjectName_(shown) {
+  let k = 0;
+  const t = shown.replace(/\p{N}/gu, function (c) { return ++k > SUBJECT_NAME_DIGITS ? "" : c; }).replace(/\s+/g, " ").trim();
+  return Array.from(t).slice(0, SUBJECT_NAME_MAX).join("").trim();
+}
 /* text made safe inside an HTML email */
 function html_(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -1182,7 +1398,7 @@ function windowSub_(cache, key, seconds) {
   if (w.n < 1) return;
   w.n -= 1;
   if (w.n < 1) { cache.remove(key); return; }
-  cache.put(key, JSON.stringify(w), Math.max(1, Math.ceil((Number(w.start) + seconds * 1000 - Date.now()) / 1000)));
+  cache.put(key, JSON.stringify(w), windowLife_(key, seconds, w));
 }
 /* one line of plain text: no line breaks or control characters (C0, DEL, C1 such as U+0085, the Unicode
    line and paragraph separators, and the marks that change the reading direction of text, such as U+202E,

@@ -14,7 +14,7 @@ function load(opts) {
   const clock = { now: opts.start || Date.UTC(2026, 10, 25, 10, 0, 0) };
   const props = new Map(); const sent = []; const slept = []; const quota = { left: opts.quotaLeft === undefined ? 100 : opts.quotaLeft };   // the day's mail allowance still unused
   const limit = opts.propLimit === undefined ? 9 * 1024 : opts.propLimit;   // Apps Script: about 9 KB per property value
-  const cacheMap = new Map();
+  const cacheMap = new Map(), cacheCap = opts.cacheCap === undefined ? 1000 : opts.cacheCap, evicted = { times: 0, items: 0 };
   /* what the script writes with console.log, console.warn and console.error is kept here (never printed), so a test can read it */
   const logs = [];
   const rec = level => (...a) => { logs.push({ level, text: a.map(x => typeof x === "string" ? x : x instanceof Error ? String(x.stack || x) : JSON.stringify(x)).join(" ") }); };
@@ -22,7 +22,16 @@ function load(opts) {
   const lock = { held: false, taken: 0, refused: 0, heldInMail: 0, heldInSleep: 0 };   // the script lock: is it held, and was it ever held while a mail went out or the script slept
   const cache = {
     get(k) { const e = cacheMap.get(k); if (!e) return null; if (e.exp <= clock.now) { cacheMap.delete(k); return null; } return e.v; },
-    put(k, v, s) { cacheMap.set(k, { v: String(v), exp: clock.now + (s === undefined ? 600 : s) * 1000 }); },
+    /* as at Google (CacheService documentation): 21,600 seconds at most, and at most 1,000 items. When one more is written,
+       only the 900 items furthest from their end are kept. opts.cacheCap: 0 switches this off */
+    put(k, v, s) {
+      cacheMap.delete(k);
+      cacheMap.set(k, { v: String(v), exp: clock.now + Math.min(21600, s === undefined ? 600 : s) * 1000 });
+      if (cacheCap && cacheMap.size > cacheCap) {
+        cacheMap.forEach((e, x) => { if (e.exp <= clock.now) cacheMap.delete(x); });
+        if (cacheMap.size > cacheCap) { evicted.times++; Array.from(cacheMap).sort((a, b) => b[1].exp - a[1].exp).slice(Math.floor(cacheCap * 0.9)).forEach(e => { evicted.items++; cacheMap.delete(e[0]); }); }
+      }
+    },
     remove(k) { cacheMap.delete(k); },
     /* as at Google: one read for many keys; only the keys that are there come back. Goes through get, so a test that
        wraps cache.get also sees these reads */
@@ -32,12 +41,12 @@ function load(opts) {
     constructor(...a) { if (a.length) super(...a); else super(clock.now); }
     static now() { return clock.now; }
   };
-  const blob = (bytes, type, name) => ({ bytes, type, name, getDataAsString() { return toBuf(bytes).toString("utf8"); }, getContentType() { return type; }, getName() { return name; } });
+  const blob = (bytes, type, name) => ({ bytes, type, name, getDataAsString(cs) { return toBuf(bytes).toString(cs === "ISO-8859-1" ? "latin1" : "utf8"); }, getContentType() { return type; }, getName() { return name; } });
   const sandbox = {
     Date: FakeDate, JSON, Math, Number, String, Array, Object, RegExp, parseInt, isNaN, console: fakeConsole,
     PropertiesService: { getScriptProperties() { return {
       getProperty: k => props.has(k) ? props.get(k) : null,
-      setProperty(k, v) { v = String(v); if (limit && Buffer.byteLength(v) > limit) throw new Error("Exception: Property value too large: " + k); props.set(k, v); },
+      setProperty(k, v) { v = String(v); if (opts.propFails && opts.propFails(k)) throw new Error("Exception: Service error: " + k); if (limit && Buffer.byteLength(v) > limit) throw new Error("Exception: Property value too large: " + k); props.set(k, v); },
       getProperties() { const o = {}; props.forEach((v, k) => { o[k] = v; }); return o; },
       deleteProperty(k) { props.delete(k); }
     }; } },
@@ -71,7 +80,7 @@ function load(opts) {
   vm.runInContext(SRC, ctx, { filename: "gurukul-email.gs" });
   const run = code => vm.runInContext(code, ctx);
   const exp = run("({doGet,doPost,FEEDBACK_TO,approved_,tokenInfo_,token_,sign_,digest_,otpCode_,line_,text_,EMAIL_RE,RECENT_MAX,OTP_MINUTES,ACCESS_HOURS,ASSESS_HOURS,BURST_LIMIT,MAX_FILE_BYTES})");
-  const otpMails = () => sent.filter(m => /OTP/.test(m.subject));   // certificate emails may arrive in between
+  const otpMails = () => sent.filter(m => /OTP|sign-in code/.test(m.subject));   // certificate emails may arrive in between
   const lastRid = {}, key = e => String(e == null ? "" : e).trim().toLowerCase();
   const post = body => {
     if (body && typeof body === "object" && !Array.isArray(body)) {
@@ -83,7 +92,7 @@ function load(opts) {
     if (body && body.action === "otp-send" && r && r.ok && r.rid) lastRid[key(body.email)] = r.rid;
     return r;
   };
-  return { clock, props, sent, slept, cacheMap, cache, lock, quota, logs, post, get: () => JSON.parse(exp.doGet().getContent()), exp, run,
+  return { clock, props, sent, slept, cacheMap, cache, evicted, lock, quota, logs, post, get: () => JSON.parse(exp.doGet().getContent()), exp, run,
     setList(list) { props.set("CERT_EMAILS", list); },
     /* full sign-in: send the OTP, read it from the recorded mail, verify; returns the verify reply */
     login(email) { const r = post({ action: "otp-send", email }); if (!r.ok) return r; const m = otpMails()[otpMails().length - 1]; const code = /\n\n(\d{6})\n/.exec(m.body)[1]; return post({ action: "otp-verify", email, code }); },
