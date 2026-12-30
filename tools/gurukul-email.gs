@@ -97,7 +97,9 @@
         a PDF and this script emails it to the person who is signed in (the
         address is taken from the access token, so it cannot go to anyone else).
         A one-assessment approval mails only the certificate of the person it
-        names. A PDF that can run something or has another file inside is refused. Nothing is stored. Each one uses one of the day's emails, so the
+        names. A PDF that can run something, has another file inside, opens a web
+        address or sends a form is refused, as far as that can be read in the file (a part
+        that is compressed is not read). Nothing is stored. Each one uses one of the day's emails, so the
         script stops sending certificates while 30 or fewer emails are left for
         the day (counted under the same lock as the other mail): OTP sign-in
         always keeps working.
@@ -144,6 +146,19 @@
         rows drop off the Dashboard list. Other trainers are not touched. This
         is why the trainer should always see the result screen.
 
+        A second count holds the mails that really went out to one approved
+        email ID (Script Property MAIL_COUNT): the same 60 an hour and 80 in 6
+        hours for assessment OTPs, 6 an hour for the Dashboard sign-in, and 40
+        and 80 for joining results. A stranger who floods the script can push the
+        other counts out of Google's short-term memory, but not this one. Past it
+        no mail goes out and the page still gets the usual answer, so nothing
+        tells who is approved. The log then shows "gurukul event: otp-send
+        no-mail". In normal use this count is never reached first.
+        A small risk that is known and accepted: on a day when few emails are
+        left, "quota" can be answered after many requests for one approved email
+        ID, and not for one that is not approved, because only the first uses real
+        mail. It takes dozens of requests, which that supervisor sees as mails.
+
      6. Certificate check code. When a certificate is recorded (not a QA one),
         the script gives back a short check code, such as 4K7QD-9M2XA. It is
         made with a secret key of its own (GK_CERT_SECRET) from the name, the
@@ -170,12 +185,18 @@
                            before someone changed or deleted them: when, who, and
                            the old row. "by" and "at" inside the row are the
                            person and the time of the older save.
+        When a list is full, repeated entries go first: lines for the same
+        person, action and project that came again later, and rows a person
+        changed after saving them themselves. So one person saving many times does
+        not push out the work of others.
         If writing to one of them fails, the save or sign-in still works.
         If a row with patient details was removed from the Dashboard, delete
         DASH_OLD_ROWS as well.
         APPROVAL_USED is a third list the script keeps for itself: the approvals
         that have already recorded their certificate, at most 200, each until
-        the approval ends. Leave it alone.
+        the approval ends. MAIL_COUNT (end of point 5) is a fourth: how many mails
+        went to each approved email ID, under a fingerprint of the email ID.
+        Leave both alone.
 
    Back up and restore. Everything this script remembers is in its Script
    Properties. If the Google account or the script project is lost, they are lost.
@@ -190,7 +211,7 @@
      properties (names and signatures), GK_CERT_SECRET (without it no printed check
      code can be checked again), DASH_PROJECTS (the Dashboard rows), and CERTS_...
      with CERT_RECENT (the certificate counts). There is no need to copy TOKEN_DENY,
-     APPROVAL_USED or ACTIVITY_RECENT.
+     APPROVAL_USED, MAIL_COUNT or ACTIVITY_RECENT.
      To restore: make a new script project with the setup steps below. Before you
      deploy, add each property again with the same name and the same value. If the web
      app URL is new, put it in SCRIPT_URL in index.html.
@@ -252,11 +273,12 @@
    Version 92.1, what changed in this script:
      1. A stranger who sends very many requests can no longer push a waiting OTP, the
         counts for everyone or the "used" mark of an approval out of the script's
-        short-term memory. What is left: the hourly count for one supervisor can still
-        be pushed out that way, but the 300 requests in 10 minutes for everyone and
-        the day's email allowance still hold.
+        short-term memory. The counts for one supervisor (an hour, 6 hours, and the
+        Dashboard sign-in) can still be pushed out that way, so the mails that really
+        go out to one approved email ID are counted again in MAIL_COUNT (end of point 5 above).
      2. Feedback stops earlier (60 emails are kept for the other mail, before: 30).
-     3. A certificate PDF that can run something or has a file inside is refused.
+     3. A certificate PDF that can run something, has a file inside, opens a web address
+        or sends a form is refused.
      4. Two lists for the owner: ACTIVITY_RECENT and DASH_OLD_ROWS (point 7 above).
      5. The subject of an OTP email shows at most 40 characters and 4 digits of
         the name. The body shows all of it.
@@ -268,7 +290,12 @@
     10. Certificate check codes have a key of their own, GK_CERT_SECRET. It starts as a
         copy of GK_SECRET, so codes already printed stay good.
    The script makes the new properties by itself: ACTIVITY_RECENT, DASH_OLD_ROWS,
-   APPROVAL_USED and GK_CERT_SECRET. After you deploy, sign in to the Dashboard once and
+   APPROVAL_USED, MAIL_COUNT and GK_CERT_SECRET.
+   How to put it live: release the page (version 92) first, then paste and deploy this
+   script soon after, on the same day. In between, the Dashboard says that the email script
+   is not the latest version; everything still works. Then ask the supervisors to reload the
+   Gurukul page once: a page opened before the release blames the script when a Dashboard
+   text is refused for a date in numbers. After you deploy, sign in to the Dashboard once and
    check that GK_CERT_SECRET is in the list. Tell the supervisors once that the
    Dashboard code email has a new subject and must never be passed on.
    Version 90.1, what changed in this script:
@@ -332,6 +359,7 @@ const OTP_SELF_RESERVE = 10;   // of the day's mail allowance, this much is kept
 const CACHE_LONG = 21600;      // seconds: 6 hours, the longest the cache allows
 const CACHE_REST = 20400;      // 20 minutes less, so that an entry of any other kind goes first
 const CACHE_SHARED = ["burst", "otpburst", "otpburst-self", "joinburst", "certmailburst"];   // the counters for everyone together
+const MAIL_IDS_MAX = 140;      // email IDs and kinds of mail with a count in MAIL_COUNT at one time (about 55 bytes each, under 9 KB)
 const USED_MAX = 200;          // approvals whose "used" mark is kept in Script Properties at one time (about 36 bytes each, well under 9 KB)
 const ACTIVITY_MAX = 100;      // lines in the list of Dashboard sign-ins, saves and deletes
 const OLD_ROWS_MAX = 20;       // Dashboard rows kept from before they were changed or deleted
@@ -582,7 +610,8 @@ function otpSend_(d) {
   /* all limits are checked and counted together under the lock, before the mail, so requests sent side by
      side cannot all pass. Listed or not, every request is checked and counted the same way. The lock is
      let go before the mail goes out and before the padding wait */
-  let mark = 0;   // the time on this run's "about to be sent" mark
+  let mark = 0, room = true;   // mark: the time on this run's "about to be sent" mark. room: this email ID may still get a mail
+  const mailKind = self ? "self" : "assess";
   const keys = [gapKey, countKey, burstKey, "mailpending"].concat(self ? [] : [personKey, longKey]);
   const refused = locked_(function () {
     const got = cache.getAll(keys) || {};   // one read for all the counts: the lock is held as short as possible
@@ -604,11 +633,13 @@ function otpSend_(d) {
     if (person) windowAdd_(cache, personKey, 3600, person);
     windowAdd_(cache, burstKey, 600, burst);   // every accepted request counts, listed or not: "busy" never tells who is approved
     mark = pendingAdd_(cache, 1);
+    room = mailRoom_(mailKind, email, listed, count, self ? OTP_PER_HOUR : OTP_PER_SUPERVISOR, six, OTP_PER_SUPERVISOR_LONG);
     return null;
   });
   if (refused) return refused;
 
   const started = Date.now();
+  if (!room) console.log("gurukul event: otp-send no-mail");   // for the owner only
   /* the name as it is shown in the mail: plain text that a mail app cannot turn into a link. The approval
      itself keeps the name as typed */
   const shown = mailText_(name);
@@ -616,7 +647,7 @@ function otpSend_(d) {
   const rid = Utilities.getUuid().replace(/-/g, "").slice(0, 16);   // this request's own OTP
   try {
     /* the OTP is only in the body: a subject shows on a lock screen and in mail lists */
-    if (!listed) { /* no mail */ }
+    if (!listed || !room) { /* no mail */ }
     else if (self) MailApp.sendEmail({
       to: email,
       /* a supervisor often passes on OTPs to team members, so this mail must not look like one of those */
@@ -657,6 +688,7 @@ function otpSend_(d) {
       if (personKey) windowSub_(cache, personKey, 3600);
       windowSub_(cache, burstKey, 600);
       pendingAdd_(cache, -1, mark);
+      mailBack_(mailKind, email);
     });
     return { ok: false, error: "send failed" };
   }
@@ -910,8 +942,14 @@ function activity_(email, act, id) {
     try { a = JSON.parse(props.getProperty("ACTIVITY_RECENT") || "[]"); } catch (err) { a = null; }
     if (!Array.isArray(a)) a = [];
     a.unshift([new Date().toISOString().slice(0, 19).replace("T", " ") + " UTC", email.split("@")[0].slice(0, BY_MAX), act].concat(id ? [id] : []).join(", "));
-    a.length = Math.min(a.length, ACTIVITY_MAX);
-    while (a.length > 1 && utf8Bytes_(JSON.stringify(a)) > RECENT_BYTES) a.pop();
+    /* full: first the oldest line that came again later (same person, action and project), then the oldest that is
+       not a delete, then the oldest. So nobody can hide a delete by saving many times */
+    const what = function (x) { return String(x).split(", ").slice(1).join(", "); };
+    trim_(a, ACTIVITY_MAX, function () {
+      const seen = {}; let again = -1, other = -1;
+      a.forEach(function (x, i) { const w = "k" + what(x); if (seen[w]) again = i; seen[w] = 1; if (!/, delete, /.test(x)) other = i; });
+      return again >= 0 ? again : other;
+    });
     props.setProperty("ACTIVITY_RECENT", JSON.stringify(a));
   } catch (err) {}
 }
@@ -924,10 +962,20 @@ function oldRow_(email, act, id, row) {
     try { a = JSON.parse(props.getProperty("DASH_OLD_ROWS") || "[]"); } catch (err) { a = null; }
     if (!Array.isArray(a)) a = [];
     a.unshift({ t: new Date().toISOString(), who: email.split("@")[0].slice(0, BY_MAX), did: act, id: id, row: row });
-    a.length = Math.min(a.length, OLD_ROWS_MAX);
-    while (a.length > 1 && utf8Bytes_(JSON.stringify(a)) > RECENT_BYTES) a.pop();
+    /* full: first the oldest row that the same person had saved themselves, then the oldest. So nobody can push out
+       the rows of others by saving many times */
+    trim_(a, OLD_ROWS_MAX, function () {
+      let own = -1;
+      a.forEach(function (x, i) { if (x && x.row && String(x.row.by || "").split("@")[0].slice(0, BY_MAX) === x.who) own = i; });
+      return own;
+    });
     props.setProperty("DASH_OLD_ROWS", JSON.stringify(a));
   } catch (err) {}
+}
+/* makes a list shorter until it has at most `max` entries and fits one property. `pick` names the entry that goes
+   first (its place in the list), or -1 for the oldest, which is the last one */
+function trim_(a, max, pick) {
+  while (a.length > 1 && (a.length > max || utf8Bytes_(JSON.stringify(a)) > RECENT_BYTES)) { const i = pick(); a.splice(i < 0 ? a.length - 1 : i, 1); }
 }
 function dashSave_(d) {
   const info = tokenInfo_(d);
@@ -1170,12 +1218,16 @@ function certMail_(d) {
   return { ok: true, to: email };
 }
 
-/* a PDF that can run something or carries another file inside: refused. The page's own certificate is one picture on one
+/* a PDF that can run something, carries another file inside, opens a web address or sends a form: refused. The page's own certificate is one picture on one
    page and never holds any of these words. In a PDF a letter of such a word can also be written as "#" and two hex digits, so
    those are read first. A word hidden inside a compressed part of the file is not seen */
 function pdfActive_(bytes) {
   const s = Utilities.newBlob(bytes).getDataAsString("ISO-8859-1").replace(/#([0-9a-fA-F]{2})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); });
-  return /\/(?:JavaScript|OpenAction|Launch|EmbeddedFile)/.test(s);
+  if (/\/(?:JavaScript|OpenAction|Launch|EmbeddedFile)/.test(s)) return true;
+  /* these words are short enough to turn up by chance in the data of a picture, so they are looked for only outside
+     "stream ... endstream" */
+  const plain = s.split("endstream").map(function (x) { const i = x.indexOf("stream"); return i < 0 ? x : x.slice(0, i); }).join(" ");
+  return /\/(?:URI|SubmitForm|ImportData|GoToR|GoToE|RichMedia|XFA|AA)(?![A-Za-z0-9])/.test(plain);
 }
 
 /* ── 5. joining assessment results ─────────────────────────────────────────── */
@@ -1225,6 +1277,8 @@ function joinResult_(d) {
     let left = 1000;
     try { left = MailApp.getRemainingDailyQuota(); } catch (err) {}
     room = left - pendingList_(got["mailpending"]).length > JOIN_MAIL_RESERVE;
+    const own = mailRoom_("join", trainer, listed && room, per, JOIN_PER_TRAINER, six, JOIN_PER_TRAINER_LONG);
+    room = room && own;
     windowAdd_(cache, perKey, 3600, per);
     windowAdd_(cache, longKey, OTP_LONG_WINDOW, six);
     windowAdd_(cache, burstKey, 600, burst);
@@ -1334,6 +1388,53 @@ function windowAdd_(cache, key, seconds, w) {
 function windowLife_(key, seconds, w) {
   if (CACHE_SHARED.indexOf(key) >= 0) return CACHE_LONG;
   return Math.max(1, Math.min(CACHE_REST, Math.ceil((Number(w.start) + seconds * 1000 - Date.now()) / 1000)));
+}
+/* ── mails that really went out, for one approved email ID. A stranger can push the counts above out of the cache, and
+   then one known email ID would be enough to use all of the day's mail. So these mails are also counted in the Script
+   Property MAIL_COUNT: {"<fingerprint of kind and email ID>": [start of the hour, mails, start of the 6 hours, mails]}.
+   Gives back false when that email ID has had its share: then no mail goes out, and the answer, the wait and
+   the other counts stay as always, so nothing tells who is approved. The property is read and written for every
+   email ID, listed or not, but only a mail that goes out (`real`) changes it.
+   `hour` and `six` are the windows from the cache (six is null when there is none). A count here starts again only
+   when the cache has begun a new window at least that much later, so without a flood it never stops a mail that
+   the cache count lets through. If the property cannot be read or written, the mail goes, as before.
+   Called under the lock ── */
+function mailKey_(kind, email) { return digest_("mail|" + kind + "|" + email).slice(0, 12); }
+function mailMap_() {
+  let m = null;
+  try { m = JSON.parse(PropertiesService.getScriptProperties().getProperty("MAIL_COUNT") || "{}"); } catch (err) { m = null; }
+  const out = {}, now = Date.now();
+  if (m && typeof m === "object" && !Array.isArray(m)) Object.keys(m).forEach(function (k) {
+    const e = m[k];
+    if (/^[A-Za-z0-9+\/]{12}$/.test(k) && Array.isArray(e) && e.length === 4 && e.every(function (x) { return typeof x === "number"; }) && now - Math.max(e[0], e[2]) < 2 * OTP_LONG_WINDOW * 1000) out[k] = e;
+  });
+  return out;
+}
+function mailSave_(m) {
+  const keys = Object.keys(m).sort(function (a, b) { return Math.max(m[a][0], m[a][2]) - Math.max(m[b][0], m[b][2]); });
+  while (keys.length > MAIL_IDS_MAX) delete m[keys.shift()];   // full: the oldest goes
+  PropertiesService.getScriptProperties().setProperty("MAIL_COUNT", JSON.stringify(m));
+}
+function mailRoom_(kind, email, real, hour, hourMax, six, sixMax) {
+  let room = true;
+  try {
+    const m = mailMap_(), key = mailKey_(kind, email), e = m[key] || [0, 0, 0, 0];
+    if (e[1] < 1 || hour.start - e[0] >= 3600000) { e[0] = hour.start; e[1] = 0; }
+    if (six && (e[3] < 1 || six.start - e[2] >= CACHE_REST * 1000)) { e[2] = six.start; e[3] = 0; }
+    room = e[1] < hourMax && (!six || e[3] < sixMax);
+    if (real && room) { e[1] += 1; if (six) e[3] += 1; m[key] = e; }
+    mailSave_(m);
+  } catch (err) {}
+  return room;
+}
+/* a mail that was counted did not go: take it back */
+function mailBack_(kind, email) {
+  try {
+    const m = mailMap_(), e = m[mailKey_(kind, email)];
+    if (!e) return;
+    e[1] = Math.max(0, e[1] - 1); e[3] = Math.max(0, e[3] - 1);
+    mailSave_(m);
+  } catch (err) {}
 }
 /* runs fn while holding the script lock and gives back what fn gives back. Only short cache reads and
    writes go in here: never a mail and never a wait. If the lock cannot be had in time (10 seconds unless

@@ -102,18 +102,18 @@ function flood(g, seconds, rate) {
   };
   const a = trace(A), b = trace(OUT);
   t.check(same(a.out, b.out) && a.waits === b.waits && a.wait && b.wait, "an approved and an unknown email ID get the same answers and the same waits", { a: a.out, b: b.out });
-  t.check(same(a.ops, b.ops) && a.keys === b.keys && a.props.length === 0 && b.props.length === 0, "and the script does exactly the same storage work for both", { a: a.ops, b: b.ops });
+  t.check(same(a.ops, b.ops) && a.keys === b.keys && a.props.join() === "MAIL_COUNT" && b.props.join() === "MAIL_COUNT", "and the script does exactly the same storage work for both", { a: a.ops, b: b.ops });
 }
 
 /* ── 4. a full or failed property never stops an honest person ── */
 {
-  const g = fresh({ propFails: k => ["ACTIVITY_RECENT", "DASH_OLD_ROWS", "APPROVAL_USED", "GK_CERT_SECRET"].includes(k) });
+  const g = fresh({ propFails: k => ["ACTIVITY_RECENT", "DASH_OLD_ROWS", "APPROVAL_USED", "GK_CERT_SECRET", "MAIL_COUNT"].includes(k) });
   const s = g.loginSelf(A); g.clock.now += sec(61); const o = g.login(A);
   const l = log(g, o.token, { name: "Test Person" });
   t.check(s.ok === true && o.ok === true && l.ok === true && mail(g, o.token, { name: "Test Person" }).ok === true, "honest: sign-in, certificate and its mail work when none of the new properties can be written", { s, o, l });
   t.check(log(g, o.token, { name: "Test Person" }).error === "used", "and the used mark in the cache still holds");
   t.check(save(g, {}, s.token).ok === true && save(g, { reason: "SOP ready soon" }, s.token).ok === true && g.post({ action: "dash-delete", token: s.token, id: "abw" }).ok === true, "honest: Dashboard saves and deletes work too");
-  ["ACTIVITY_RECENT", "DASH_OLD_ROWS", "APPROVAL_USED"].forEach(k => {
+  ["ACTIVITY_RECENT", "DASH_OLD_ROWS", "APPROVAL_USED", "MAIL_COUNT"].forEach(k => {
     const h = fresh(); ["not json", "7", '"x"', "null", '{"a":1}', '[{"a":null}]'].forEach(bad => {
       h.props.set(k, bad); h.clock.now += sec(61); const x = h.loginSelf(A), y = h.oneToken(A, "Ravi Kumar");
       if (!x.ok || !save(h, {}, x.token).ok || !log(h, y).ok || !mail(h, y).ok) t.check(false, "honest: broken text in " + k + " stops nothing", bad);
@@ -237,6 +237,75 @@ function flood(g, seconds, rate) {
   t.check(g.props.get("GK_CERT_SECRET") === "made-up-secret-one" && check("ABCDE-12345").genuine === false, "the certificate key is never written over, and a made-up code is not genuine");
 }
 
-/* ── 12. notes ── */
+/* ── 12. one known email ID cannot be used to spend the day's mail ── */
+{
+  /* a flood of made-up requests, and in between requests to one approved email ID with a new name each time */
+  const drain = (email, hours, rate, left) => {
+    const g = fresh({ quotaLeft: left, quotaCounts: true }), at = [], answers = {}; let k = 0;
+    for (let s = 0; s < hours * 3600; s += 2) {
+      flood(g, 1, rate * 2); g.clock.now += 1000;
+      const n = g.sent.length;
+      for (const q of [{ action: "otp-send", email, name: "Person " + (++k) }, { action: "otp-send", email, purpose: "self" }, { action: "join-result", trainer: email, name: "Test Candidate", paper: "exp1-first", score: 20, n: 20 }]) { const r = g.post(q); answers[r.ok ? "ok" : r.error] = 1; }
+      for (let i = n; i < g.sent.length; i++) at.push([g.clock.now, /Dashboard/.test(g.sent[i].subject) ? "self" : /joining/.test(g.sent[i].subject) ? "join" : "assess"]);
+    }
+    const most = (kind, ms) => { const x = at.filter(e => e[1] === kind).map(e => e[0]); return Math.max(0, ...x.map((t0, i) => x.filter((t1, j) => j >= i && t1 < t0 + ms).length)); };
+    return { g, answers, most, n: at.length };
+  };
+  const d = drain(A, 2.2, 4, 1500);
+  t.check(d.g.evicted.times > 0 && d.most("assess", HOUR - 1) <= 60 && d.most("self", HOUR - 1) <= 12 && d.most("join", HOUR - 1) <= 40 && d.n <= 80 + 80 + 18, "attack: in a flood one approved email ID gets no more mail than its limits (" + d.n + " mails in 2 hours, before: about 1,500)", { n: d.n, a: d.most("assess", HOUR - 1), s: d.most("self", HOUR - 1), j: d.most("join", HOUR - 1), answers: d.answers });
+  t.check(d.g.logs.some(x => x.text === "gurukul event: otp-send no-mail") && !d.g.logs.some(x => /asha/.test(x.text)), "the owner's log says that no mail went out, without the email ID");
+  t.check(!/asha|example/.test(d.g.props.get("MAIL_COUNT")), "the count holds no email ID, only a fingerprint", d.g.props.get("MAIL_COUNT"));
+}
+{
+  /* past the count: the same answer, wait and counting as for an unknown email ID */
+  const over = email => {
+    const g = fresh(); for (let i = 0; i < 60; i++) { g.post({ action: "otp-send", email, name: "P " + i }); }
+    g.cacheMap.delete("otpcount:" + email); g.cacheMap.delete("otpday:" + email); g.clock.now += sec(601);
+    const n = g.sent.length, r = g.post({ action: "otp-send", email, name: "Late Person" });
+    return { ok: r.ok, minutes: r.minutes, rid: r.rid && r.rid.length, mails: g.sent.length - n, waits: g.slept.length, count: JSON.parse(g.cache.get("otpcount:" + email)).n, verify: g.post({ action: "otp-verify", email, rid: r.rid, code: "12345" }) };
+  };
+  const a = over(A), b = over(OUT);
+  t.check(a.ok === true && a.mails === 0 && same(a, b), "past the count no mail goes out, and the answer, the wait and the counts are those of an unknown email ID", { a, b });
+}
+{
+  /* honest: with no flood the count never stops a mail the script says it sent, over two long days of heavy use */
+  const g = fresh({ quotaLeft: 100000 }); let ok = 0, lost = 0, limit = 0, seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 6000; i++) {
+    g.clock.now += Math.floor(rnd() * (rnd() < .1 ? 300000 : 30000)); const n = g.sent.length, m = Math.floor(rnd() * 3);
+    const r = g.post(m === 0 ? { action: "otp-send", email: A, purpose: "self" } : m === 1 ? { action: "otp-send", email: A, name: "Person " + i } : { action: "join-result", trainer: A, name: "Test Candidate", paper: "exp1-first", score: 20, n: 20 });
+    if (r.ok) { ok++; if (g.sent.length !== n + 1) lost++; } else limit++;
+  }
+  t.check(ok > 500 && limit > 100 && lost === 0, "honest: with no flood every accepted request gets its mail, at every limit", { ok, lost, limit });
+}
+{
+  const o = { mailFails: true, quotaLeft: 1500 }, g = load(o); g.setList(A); for (let i = 0; i < 70; i++) g.post({ action: "otp-send", email: A, name: "P " + i });
+  o.mailFails = false; g.clock.now += sec(61);
+  t.check(g.post({ action: "otp-send", email: A, name: "Ravi Kumar" }).ok && g.sent.length === 1, "honest: a mail that failed is not counted");
+  const h = fresh(); h.setList(Array.from({ length: 300 }, (x, i) => "p" + i + "@example.com").join(","));
+  for (let i = 0; i < 300; i++) { h.post({ action: "otp-send", email: "p" + i + "@example.com", name: "Ravi Kumar" }); h.clock.now += sec(3); }
+  t.check(h.sent.length === 300 && Object.keys(prop(h, "MAIL_COUNT")).length === 140 && h.props.get("MAIL_COUNT").length < 9000, "the count is bounded: 140 entries, under 9 KB, and all 300 supervisors got their mail", h.props.get("MAIL_COUNT").length);
+}
+
+/* ── 13. one person cannot push the trace of a delete out of the owner's lists ── */
+{
+  const g = fresh(), a = sup(g, A), b = sup(g, B), names = "abcdefgh".split("").map(x => "proj-" + x);
+  names.forEach(id => save(g, { id, reason: "Made by Asha " + id }, a)); names.forEach(id => g.post({ action: "dash-delete", token: b, id }));
+  for (let i = 0; i < 260; i++) { if (i % 45 === 0) g.clock.now += HOUR; const r = save(g, { id: "fake", reason: "x".repeat(550) + i }, sup(g, B)); if (!r.ok) t.check(false, "save " + i, r); if (i % 9 === 0) g.post({ action: "dash-delete", token: sup(g, B), id: "fake" }); }
+  const old = prop(g, "DASH_OLD_ROWS"), act = prop(g, "ACTIVITY_RECENT");
+  t.check(names.every(id => old.some(x => x.id === id && x.row.by === A)), "attack: after 260 made-up saves the 8 deleted rows of the other person are still kept", old.map(x => x.id));
+  t.check(names.every(id => act.some(x => x.endsWith(", vikram, delete, " + id))) && act.length <= 100 && /, fake$/.test(act[0]), "attack: and so are the 8 delete lines, with the newest line first", act.length);
+}
+
+/* ── 14. a PDF that opens an address or sends a form ── */
+{
+  const g = fresh(), say = s => mail(g, g.oneToken(A, "Ravi Kumar"), { pdf: pdf(s) }).error;
+  const bad = ["<</Type/Catalog/AA<</O<</S/URI/URI(http://evil.example)>>>>>>", "<</S/SubmitForm>>", "<</S/GoToR>>", "<</S/ImportData>>", "<</S/U#52I>>", "stream x endstream <</AA 5 0 R>>"].map(say);
+  t.check(bad.every(x => x === "bad-file") && !g.sent.length, "attack: such a PDF is refused", bad);
+  t.check(say("<</Length 20>>\nstream\n\xff/AA(/URI /XFA\x00\nendstream\nendobj startxref 9") === undefined && say("<</AAB 1/URIs 2>>") === undefined, "honest: the same letters inside a picture are not mistaken for it");
+  const many = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.from("stream".repeat(400000))]).toString("base64"), t0 = Date.now(); mail(g, g.oneToken(A, "Ravi Kumar"), { pdf: many });
+  t.check(Date.now() - t0 < 2000, "attack: a file made to slow this test down is handled at once", Date.now() - t0);
+}
+
+/* ── 15. notes ── */
 t.check(/Version 92\.1/.test(HEAD) && !/[\u2013\u2014]/.test(HEAD) && !/one.?drive/i.test(GS), "the notes list version 92.1 and hold no long dash");
 t.done();

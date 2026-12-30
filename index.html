@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KBzWdqwkuvT7vYd9a38xLyaKA5ldN4UFqfma9y3EIbM=' 'sha256-QNYOXtwnhEGGDiHOG+I7jvkHACkjBiSsc4Y8w5MevyQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KBzWdqwkuvT7vYd9a38xLyaKA5ldN4UFqfma9y3EIbM=' 'sha256-XVbU8ouVSo6dq2aa7T2fkP5eDOHyccdEX0iYqafdQl8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- other websites cannot show Gurukul inside a frame: the page stays blank there, and tries to open on its own -->
 <style id="noFrame">html{display:none!important}</style>
@@ -1855,11 +1855,14 @@ const FB_PHI_RE=[
   /\d{9,}/
 ];
 function fbLooksLikePhi(s){ s=String(s||""); return FB_PHI_RE.some(r=>r.test(s)); }
+/* feedback only: also a short date such as 3/14/62, as the script does (PHI_SHORT_DATE) */
+const FB_PHI_MSG="This looks like it may hold patient details (a date of birth, an ID or a record number). Remove them and send again. Write dates in words, for example 15 November 2026, and put spaces between codes.";
+function fbPhi(s){ return fbLooksLikePhi(s)||/\b(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])\/\d{2}\b(?!\/)/.test(s); }
 function fbReady(withShots){
   $("#fbErr").hidden=true;
   if($("#fbMsg").value.trim().length<3){ $("#fbMsg").focus(); toast("Write a line of feedback first"); return false; }
-  if(fbLooksLikePhi($("#fbMsg").value)||fbLooksLikePhi($("#fbName").value)){ const bad=fbLooksLikePhi($("#fbMsg").value)?"#fbMsg":"#fbName";
-    $("#fbErr").textContent="This looks like it may hold patient details (a date of birth, an ID or a record number). Remove them and send again."; $("#fbErr").hidden=false; $(bad).focus(); return false; }
+  const bad=["#fbMsg","#fbName"].find(x=>fbPhi($(x).value));
+  if(bad){ $("#fbErr").textContent=FB_PHI_MSG; $("#fbErr").hidden=false; $(bad).focus(); return false; }
   if(!$("#fbPhi").checked){ $("#fbPhi").focus(); toast("Tick the box to confirm there are no patient details"); return false; }
   const em=$("#fbEmail").value.trim();
   if(em&&!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(em)){ $("#fbEmail").focus(); toast("Check the email address, or leave it empty"); return false; }
@@ -1907,7 +1910,7 @@ async function fbSendDirect(){
     $("#fbDoneTo").textContent="It went by email to "+listJoin(FEEDBACK_TO)+(shots?", with "+shots+" screenshot"+(shots>1?"s":""):"")+".";
     return;
   }
-  if(why==="phi"){ $("#fbErr").textContent="This looks like it may hold patient details (a date of birth, an ID or a record number). Remove them and send again."; $("#fbErr").hidden=false; $("#fbMsg").focus(); return; }
+  if(why==="phi"){ $("#fbErr").textContent=FB_PHI_MSG; $("#fbErr").hidden=false; $("#fbMsg").focus(); return; }
   $("#fbErr").innerHTML="<b>Not sent.</b> "+(why==="busy"?"Too many messages in the last few minutes. Try again shortly, or":why==="network"||why==="http"?"The feedback service could not be reached. Nothing is lost:":"The feedback service answered with a problem and could not send it. Nothing is lost:")+" use <b>Open in email</b> or <b>Copy instead</b> below.";
   $("#fbErr").hidden=false; $("#fbMail").hidden=false;
 }
@@ -3149,7 +3152,8 @@ const CERT_RUN_KEY="gk_cert_run", CERT_RUN_TAB_KEY="gk_cert_run_tab", CERT_RUN_B
 const CERT_TAB=Math.random().toString(36).slice(2)+Date.now().toString(36);
 let CERT_RUN_MINE="";   // the id of the saved attempt this tab has on screen
 function certRunGet(){
-  let r=null; try{ r=JSON.parse(localStorage.getItem(CERT_RUN_KEY)||"null"); }catch(e){ r=null; }
+  /* saved text is shown as HTML: a tag that could leave or change the page is shown as text (no question uses one) */
+  let r=null; try{ r=JSON.parse(localStorage.getItem(CERT_RUN_KEY)||"null",(k,v)=>typeof v==="string"?v.replace(/<(?=(?:meta|base|link|style|form|i?frame|a|area)\b)/gi,"&lt;"):v); }catch(e){ r=null; }
   if(!(isObj(r)&&typeof r.id==="string"&&r.id&&typeof r.k==="string"&&CERT_BY[r.k]&&CERT_BY[r.k].build&&typeof r.token==="string"&&r.token&&typeof r.name==="string"&&r.name
     &&Array.isArray(r.qs)&&r.qs.length&&r.qs.every(q=>isObj(q)&&typeof q.q==="string"&&Array.isArray(q.options)&&typeof q.correct==="number")
     &&Array.isArray(r.picks)&&r.picks.length<=r.qs.length&&r.picks.every((k,j)=>Number.isInteger(k)&&k>=0&&k<r.qs[j].options.length))) return null;

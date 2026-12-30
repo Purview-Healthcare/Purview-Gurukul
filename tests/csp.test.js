@@ -44,10 +44,15 @@ const t = suite("Page policy: script hashes");
     const until = Date.now() + 3600000;
     localStorage.setItem("gk_last_active", String(Date.now()));
     localStorage.setItem("gk_cert_access", JSON.stringify({ email: "sup@example.com", name: "Test Lead", trainee: "Asha Rao", manager: "Test Manager", token: "t.1", until, once: true, used: true }));
-    localStorage.setItem("gk_cert_run", JSON.stringify({ id: "r1", k: "rcm", token: "t.1", name: "Asha Rao", started: "", by: null, picks: [], qs: [{ q: "Planted <b>question</b>", pre: '<img src="nope.png" onerror="window.__x=1">', options: ["a", "b", "c", "d"], correct: 0, ex: "", cat: "x" }] }));
+    localStorage.setItem("gk_cert_run", JSON.stringify({ id: "r1", k: "rcm", token: "t.1", name: "Asha Rao", started: "", by: null, picks: [], qs: [{ q: "Planted <b>question</b>", pre: '<img src="nope.png" onerror="window.__x=1"><meta http-equiv="refresh" content="0;url=/purview-logo.png"><IFRAME srcdoc="x"></IFRAME><a href="/x">y</a>', options: ["a", "b", "c", "d"], correct: 0, ex: "", cat: "x" }] }));
   } });
   await tab(b.page, "certPanel"); await b.page.evaluate(() => certResume()); await b.page.waitForTimeout(400);
   t.check(await b.page.evaluate(() => document.body.innerText.includes("Planted question") && !window.__x), "a planted saved assessment is drawn but its code does not run");
+  t.check(await b.page.evaluate(() => { const c = document.querySelector("#certPanes"); return !c.querySelector("meta,iframe,a[href='/x']") && c.textContent.includes("<meta") && !/purview-logo/.test(location.href); }), "and it cannot open a frame or send the person to another page");
+  t.check(await b.page.evaluate(() => { const f = document.createElement("iframe"); f.src = "index.html"; document.body.appendChild(f); return new Promise(r => { document.addEventListener("securitypolicyviolation", e => r(e.violatedDirective === "frame-src")); setTimeout(() => r(false), 1500); }); }), "the policy allows no frame at all");
+  /* honest: a saved attempt of every assessment comes back unchanged */
+  const back = await b.page.evaluate(() => { const bad = []; let n = 0; Object.keys(CERT_BY).forEach(k => { if (!CERT_BY[k].build) return; const qs = CERT_BY[k].build(); if (!Array.isArray(qs) || !qs.length) return; n++; const s = JSON.stringify(qs); localStorage.setItem("gk_cert_run", JSON.stringify({ id: "r2", k, token: "t.1", name: "Asha Rao", picks: [], qs })); const r = certRunGet(); if (!r || JSON.stringify(r.qs) !== s) bad.push(k); }); localStorage.removeItem("gk_cert_run"); return { n, bad }; });
+  t.check(back.n > 5 && !back.bad.length, "honest: the saved questions of every assessment come back unchanged", back);
   await b.browser.close();
 
   /* the logo file is missing: the drawn logo is shown, as before */
