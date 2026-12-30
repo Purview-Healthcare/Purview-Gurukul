@@ -1,25 +1,7 @@
-/* Purview Gurukul: joining assessments.
-   The "Joining assessment" box at the top of the Certification tab. Everyone who joins takes one:
-   - a fresher is trained first, then takes the first assessment. Pass: the next stage of training.
-     Fail: refresher training, then the second assessment.
-   - an experienced joiner takes the first assessment on joining. Pass: project training starts.
-     Fail: refresher training, then the second assessment.
-   Open to anyone, with no OTP and no sign-in. The result is emailed to the trainer only when a trainer email ID is typed.
-   The end of this file holds small parts of other screens: removing the data on this device and the extra Dashboard blocks.
-
-   Rules for this file (the repository is public):
-   - Very simple English. No long dashes: use "to", a comma or a colon.
-   - Made-up amounts only. No staff names, no email or web addresses, no patient, claim or provider data.
-   - The six papers are fixed: every question of the paper except the ones waiting for the trainer,
-     in the order of the trainer's paper.
-   - The options keep the order of the paper (A to D) and are NOT shuffled, unlike the certificates.
-     Some options say "Both A and B" or "All of the above", and the trainer talks through the paper by letter.
-   - Left out until the trainer confirms them (two same options, or an answer mark that looks wrong):
-     second attempt, up to 1 year: questions 3, 4 and 6 of the sheet. Second attempt, more than 1 year: questions 3 and 4.
-
-   Shape: JOINING.papers[] = {id, kind, attempt, title, sections:[{name, qs:[[question, [A,B,C,D], right index]]}]}.
-   A paper with no topics has one section with the name "". A question is plain text; "\n" is a line break.
-   This file loads before the main script, so at load it only defines things. */
+/* Purview Gurukul: joining assessments, removing the data on this device, extra Dashboard blocks.
+   Rules, shape and what is left out: tools/code-notes.md. The options are NOT shuffled. Loads before the main script.
+   Left out (waiting for the trainer): second attempt, up to 1 year: questions 3, 4 and 6 of the sheet;
+   second attempt, more than 1 year: questions 3 and 4. */
 const JOINING={ver:1,pass:80,
  kinds:[
   {id:"fresher",name:"Fresher",who:"No work experience in RCM",flow:[["Training","First assessment","Pass: next stage of training"],["Fail","Refresher training","Second assessment","Pass: next stage of training"]]},
@@ -493,7 +475,7 @@ function ccCheck(){
     if(!b.isConnected) return;
     b.disabled=false; const e=j&&j.error, k=dashErr(e);
     if(e==="no-access") return dashLoad(true);
-    out.textContent=j&&j.ok===true?(j.genuine===true?"Genuine: the email script recorded this certificate. The score was sent by the person's browser and is not checked by the script.":CC_NO):/^bad-(score|date|key)$/.test(e)?CC_NO:
+    out.textContent=j&&j.ok===true?(j.genuine===true?"Genuine: the email script recorded this certificate. The score was sent by the person's browser and is not checked by the script. The trainer, manager, signatures and certificate number are not part of this check.":CC_NO):/^bad-(score|date|key)$/.test(e)?CC_NO:
       e==="limit"?"Too many checks in the last hour. Try again later.":k===1?"Could not reach the Gurukul email script. Check your connection and try again.":
       k===2?"The Gurukul email script had a problem just now. Try again in a minute.":"The Gurukul email script needs its new version to check certificates. Please tell the Gurukul admin.";
   });

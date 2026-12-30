@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KBzWdqwkuvT7vYd9a38xLyaKA5ldN4UFqfma9y3EIbM=' 'sha256-QNYOXtwnhEGGDiHOG+I7jvkHACkjBiSsc4Y8w5MevyQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- other websites cannot show Gurukul inside a frame: the page stays blank there, and tries to open on its own -->
 <style id="noFrame">html{display:none!important}</style>
@@ -1024,7 +1024,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
       <span class="navspacer"></span>
       <button class="pillbtn fbbtn" id="fbOpen" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H7l-3 3z"/><path d="M8 9h8M8 12.5h5"/></svg>Feedback</button>
       <div class="pvlock" id="pvLock">
-        <img id="pvImg" src="purview-logo.png" width="119" height="46" alt="Purview Healthcare" onerror="this.hidden=true;document.getElementById('pvFallback').hidden=false">
+        <img id="pvImg" src="purview-logo.png" width="119" height="46" alt="Purview Healthcare">
         <span id="pvFallback" class="pvfull" hidden>
           <svg class="hexmark" viewBox="0 0 706 768" width="44" height="48" aria-hidden="true">
             <defs>
@@ -1395,6 +1395,8 @@ const IC={
 };
 
 const $=s=>document.querySelector(s), $$=s=>[].slice.call(document.querySelectorAll(s));
+/* the logo picture did not load: show the drawn logo */
+{ const i=$("#pvImg"), bad=()=>{ i.hidden=true; $("#pvFallback").hidden=false; }; if(i.complete&&!i.naturalWidth) bad(); else i.addEventListener("error",bad); }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 /* Answer feedback: why the right answer is right and, after a miss, why the learner's pick is not. */
 function fbHtml(q,k,extra){
@@ -1430,9 +1432,7 @@ const qNorm=s=>String(s||"").toLowerCase().replace(/\b(co|pr|oa|pi|cr)[\s-]?(?=\
 let Q_JOINED=null;
 function qJoined(){ return Q_JOINED||(Q_JOINED=new Set(JSON.stringify([DATA,typeof BASICS_MODULES!=="undefined"?BASICS_MODULES:[],typeof SOP_CLIENTS!=="undefined"?SOP_CLIENTS:[],typeof SPEC_TRACKS!=="undefined"?SPEC_TRACKS:[],typeof BRAHMASTRA_TRACKS!=="undefined"?BRAHMASTRA_TRACKS:[]],(k,v)=>k==="mod"||k==="client"||k==="track"?undefined:v).toLowerCase().match(/\b(co|re)[a-z]+/g))); }
 function tok(s){return String(s||"").toLowerCase().replace(/[^a-z0-9\s-]/g," ").split(/\s+/).filter(w=>w&&w.length>1&&!STOP.has(w));}
-/* Plain-question helpers. New joiners ask "what is health insurance" or "who pays the doctor":
-   the course search keeps words like insurance, claim and payer (the denial search drops them
-   as noise), strips the question scaffolding, and matches aliases by phrase or by word set. */
+/* plain-question helpers */
 const STOP_B=new Set(("a an the is are was were be been being do does did doing i my me we our you your it its this that these those "+
 "of for on in to from with without at by as and or but if then than so what how why when where which who whom whose can could should "+
 "would will shall may might must have has had get got getting need needs about into up down over under again more most other some "+
@@ -1761,12 +1761,7 @@ $("#q").addEventListener("keydown",e=>{ if(e.key==="Enter") ask(); });
 /* no backend: questions are not logged */
 function logQuestion(q){}
 
-/* ── the Gurukul email script ───────────────
-   SCRIPT_URL is the web app URL (it ends in /exec) of the Google Apps Script in
-   tools/gurukul-email.gs. It does the two jobs that need email: it sends feedback
-   straight to the maintainers, and it sends and checks the one-time password that
-   opens the Certification page for approved email IDs. While SCRIPT_URL is empty,
-   feedback falls back to the user's own mail app and Certification stays locked. */
+/* the Gurukul email script: the web app URL (it ends in /exec) of tools/gurukul-email.gs */
 const SCRIPT_URL="https://script.google.com/macros/s/AKfycbwI4dQ0pgnVAzcpgaqqKfNJLCDKAt2v8bCyQjM0_S7HIvEJB681o3Z66ytPkGlX_Wgu/exec";
 /* one call to the script; never throws, and answers {ok:false,error:...} on trouble */
 async function callScript(payload,ms){
@@ -1781,11 +1776,7 @@ async function callScript(payload,ms){
   }catch(e){ return {ok:false,error:"network"}; }
 }
 
-/* ── feedback by email ───────────────────────
-   "Send feedback" posts the message to the email script, which mails it to the
-   maintainers and stores nothing. While SCRIPT_URL is empty, or if a send fails,
-   the form falls back to a pre-filled email in the user's own mail app, or to
-   copying the text. The Feedback button stays hidden while FEEDBACK_TO is empty. */
+/* feedback by email */
 const FEEDBACK_TO=["shreya.k@purview-healthcare.com","sweety.t@purviewservices.com"];
 function fbContext(){
   const panel=($(".panel.on")||{}).id, tabs={askPanel:"Ask",browsePanel:"All Denials",basicsPanel:"RCM Basics",quizPanel:"Quiz",sopPanel:"Purview SOPs",specPanel:"Specialties",braPanel:"Brahmastra",certPanel:"Certification",dashPanel:"Dashboard"};
@@ -1897,8 +1888,10 @@ function fbClose(){ if($("#fbWrap").hidden) return; $("#fbWrap").hidden=true; $(
 function lockClearScreen(){
   fbClose(); FB_EPOCH++; FB_FILES=[]; FB_N=0; fbDrawThumbs();
   $("#fbMsg").value=""; $("#fbName").value=""; $("#fbEmail").value=""; $("#fbCtx").value=""; $("#fbPhi").checked=false; fbTick(); $("#fbErr").hidden=true; $("#fbForm").hidden=false; $("#fbDone").hidden=true;
-  $$(".pname").forEach(x=>{ x.value=""; });
+  $$(".pname").forEach(x=>{ x.value=""; }); clearSheet();
 }
+/* a print in progress is finished first */
+function clearSheet(){ if(document.body.classList.contains("printing")) setTimeout(clearSheet,500); else $("#printSheet").innerHTML=""; }
 async function fbSendDirect(){
   if(!fbReady(true)) return;
   const b=$("#fbSend"); FB_BUSY=b.disabled=true; b.textContent="Sending…"; $("#fbErr").hidden=true;
@@ -1965,12 +1958,7 @@ $$(".navtab").forEach(b=>b.addEventListener("click",()=>showPanel(b.dataset.pane
 /* on narrow screens the tab strip scrolls; fade the right edge while more tabs are hidden */
 (function(){ const w=$(".tabsw"), t=$(".tabs"); function hint(){ w.classList.toggle("more",t.scrollLeft+t.clientWidth<t.scrollWidth-2); } t.addEventListener("scroll",hint,{passive:true}); addEventListener("resize",hint); hint(); })();
 
-/* ─────────────────────────  RCM BASICS COURSE  ─────────────────────────
-   Content lives in basics.js (BASICS_MODULES, BASICS_QUIZ). The course is a
-   nested outline: Day → module → lesson, every level a <details> dropdown, so a
-   lesson opens in place and closing it brings the list straight back. Each day
-   ends with a randomised quiz drawn from that day's modules. Search filters the
-   tree; the cycle map and the Ask tab open lessons in place.               */
+/* RCM Basics course */
 const B_LESSONS=[]; BASICS_MODULES.forEach(m=>m.lessons.forEach(l=>{ l.mod=m; B_LESSONS.push(l); }));
 const B_BY_ID={}; B_LESSONS.forEach(l=>{ B_BY_ID[l.id]=l; });
 if(typeof BASICS_ALIASES!=="undefined") B_LESSONS.forEach(l=>{ if(BASICS_ALIASES[l.id]) l.keywords=(l.keywords||[]).concat(BASICS_ALIASES[l.id]); });
@@ -2239,9 +2227,7 @@ function missRowHTML(p){
     (q.ex?'<span class="misswhy"><b>Why the right answer:</b> '+esc(q.ex)+'</span>':'')+
     (les?'<span class="missles"><button type="button" class="btn ghost" data-les="'+esc(les.id)+'">Open the topic: '+esc(les.title)+'</button></span>':'')+'</div>';
 }
-/* ── printable results ──────────────────────────────────────────────────────
-   No backend: the browser's print dialog (or Save as PDF) is the record. Every
-   quiz ends with the same row: a name box, Print results, Copy as text. */
+/* printable results */
 function printRow(){
   let nm=""; try{ nm=localStorage.getItem("gk_name")||""; }catch(e){}
   return '<div class="printrow"><input type="text" class="fbin pname" placeholder="Your name (goes on the printout)" value="'+esc(nm)+'" aria-label="Your name">'+
@@ -2445,9 +2431,7 @@ const S_FIND=treeSearch({pre:"s",tree:"#sopTree",byId:S_BY_ID,open:id=>openSop(i
 $("#sCollapse").addEventListener("click",()=>$$("#sopTree details").forEach(d=>d.open=false));
 $("#sopSub").textContent=S_LESSONS.length?S_LESSONS.length+" topics in "+sopClients().reduce((a,c)=>a+c.modules.length,0)+" modules for "+sopClients().map(c=>c.name).join(", ")+" — open a module, open a topic, tick it when read; a short assessment waits after each module and a practice round at the end. The certificate for each process is in the Certification tab. Names, contacts and account numbers stay in the client manuals, not on this page.":"Client playbooks and general Purview procedures.";
 buildSopTree();
-/* ── Specialties: the course engine, third instance (specialties.js, spec-vision.js, ...) ────
-   Tracks → modules → topics in #specTree, progress in its own storage key, an assessment
-   after each module and a practice round per track; the certificate is in Certification. */
+/* Specialties */
 let X_CUR=null; const X_KEY="gk_spec_read";
 function xRead(){ try{ return new Set(JSON.parse(localStorage.getItem(X_KEY)||"[]")); }catch(e){ return new Set(); } }
 function xToggleRead(id,on){ try{ const s=xRead(); if(on==null) on=!s.has(id); if(on) s.add(id); else s.delete(id); localStorage.setItem(X_KEY,JSON.stringify(Array.from(s))); }catch(e){ saveWarn(); } refreshSpecCounts(); }
@@ -2496,10 +2480,7 @@ const X_FIND=treeSearch({pre:"x",tree:"#specTree",byId:X_BY_ID,open:id=>openSpec
 $("#xCollapse").addEventListener("click",()=>$$("#specTree details").forEach(d=>d.open=false));
 $("#specSub").textContent=X_LESSONS.length?X_LESSONS.length+" topics in "+specTracks().reduce((a,c)=>a+c.modules.length,0)+" modules for "+specTracks().map(c=>c.name).join(", ")+" — the basics a biller needs to work claims in that specialty, not a clinical course. Open a module, open a topic, tick it when read; a short assessment waits after each module and a practice round at the end. The certificate for each specialty is in the Certification tab.":"No specialty tracks yet.";
 buildSpecTree();
-/* ── Brahmastra: the course engine, fourth instance (brahmastra.js) ──────────────
-   Role tracks → modules → topics in #braTree, progress in its own storage key, an
-   assessment after each module and a practice round per track. A track marked soon
-   ("Coming soon") has topics only: no quiz and no certificate. */
+/* Brahmastra */
 let Y_CUR=null; const Y_KEY="gk_bra_read";
 function yRead(){ try{ return new Set(JSON.parse(localStorage.getItem(Y_KEY)||"[]")); }catch(e){ return new Set(); } }
 function yToggleRead(id,on){ try{ const s=yRead(); if(on==null) on=!s.has(id); if(on) s.add(id); else s.delete(id); localStorage.setItem(Y_KEY,JSON.stringify(Array.from(s))); }catch(e){ saveWarn(); } refreshBraCounts(); }
@@ -2570,13 +2551,7 @@ $("#braSub").textContent=BR_LESSONS.length?"How to use Brahmastra, Purview’s A
 buildBraTree();
 /* the playbook was briefly behind a passcode; clear any key a browser kept from then */
 try{ localStorage.removeItem("gk_sop_key"); sessionStorage.removeItem("gk_sop_key"); }catch(e){}
-/* ── Certification ──────────────────────────────────────────────────────────
-   One certificate per area, each with its own assessment and printout:
-     1 RCM Basics         20 questions across every module of the course, 4 of them payment scenarios
-     2 Denial management  20 questions: library theory across every category, call vignettes, one payer call
-     3 Process training   one per client playbook (picked from a drop-down), questions spread over its modules
-     4 QA certification   one per process: at least 5 audited claims at an overall 95% or more, after that process's training
-   Pass mark 80%. No backend: records live in this browser ("gk_cert") and the signed printout is the record. */
+/* Certification */
 const CERT_PASS=80, CERT_Q=20, CERT_SCEN=4, QA_MIN_CLAIMS=5, QA_MIN_SCORE=95;
 const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
 function certLoad(){
@@ -2882,11 +2857,7 @@ function printHTML(html,page){
   const done=()=>{ document.body.classList.remove("printing"); if(pg) pg.remove(); removeEventListener("afterprint",done); document.removeEventListener("click",done); };
   addEventListener("afterprint",done); setTimeout(()=>{ window.print(); setTimeout(()=>document.addEventListener("click",done),400); },30);
 }
-/* The Purview Healthcare logo for printouts, as one SVG: the top bar's mark, with its gradient
-   renamed because the top bar is hidden while printing, and the wordmark as SVG text with a
-   gradient fill (CSS gradient text can show hairline edges in PDFs). Units are the mark's
-   (16 per top-bar pixel); the text widths are Poppins's own, held fixed so a stand-in font
-   keeps the same layout. */
+/* the logo for printouts */
 function pvLogo(){
   /* The official logo file (the same artwork as Coding Astra and Denial Guru); the drawn copy below is
      only a fallback if the image could not load. */
@@ -3114,12 +3085,7 @@ function certBuild(){
 }
 certBuild();
 if(typeof joinBuild==="function") joinBuild(); else $("#joinBox").hidden=true;   // joining.js missing (an old offline copy): the box is hidden, nothing else changes
-/* ── Certification lock: approved email IDs only, opened by a one-time password ──
-   The page asks for an email ID. The email script sends a 6-digit OTP if that ID
-   is on its approved list (kept only in the script's settings, not in this public
-   code) and checks it when it is typed in. Then Certification stays open on this
-   device for the hours the script allows (4), or until "Lock now". The access record
-   never holds signature pictures. */
+/* Certification lock */
 const CERT_ACCESS_KEY="gk_cert_access";
 let IDLE_MEM=0, IDLE_WAS=false, IDLE_UNTIL=0;   // IDLE_MEM: this tab's own last activity (for when storage is blocked); IDLE_WAS: someone was signed in at the last check, until IDLE_UNTIL
 let CERT_ACCESS_MEM=null;   // used only when storage cannot keep or give back the access record (blocked or full): it lasts for this visit
@@ -3178,14 +3144,7 @@ function certSwitchPerson(name){
 }
 /* a certification assessment is on screen and not finished */
 function certQuizBusy(){ return $$("#certPanes .carea .dq").some(q=>!q.querySelector(".result")); }
-/* ── an assessment in progress with an approval by OTP is kept on this device (gk_cert_run): its questions, the
-   answers so far, the approval it belongs to (its token), the name and when it began. After a reload or a closed
-   tab the same sign-in can resume it: the same attempt goes on, so one approval still gives one assessment.
-   gk_cert_run_tab says which tab has it open; that tab marks it every few seconds (and lets go when the page is
-   closed or reloaded), so another tab can tell it is still open there and leaves it alone: Start and Get a new OTP
-   in a second tab do not end the sign-in that the first tab is using. Lock now and the idle lock still clear every
-   tab and remove the saved attempt: on a shared computer, a lock wins. The Dashboard's Sign out is a separate
-   sign-in and leaves the assessment alone. ── */
+/* an assessment in progress is kept on this device (gk_cert_run, gk_cert_run_tab): see tools/code-notes.md */
 const CERT_RUN_KEY="gk_cert_run", CERT_RUN_TAB_KEY="gk_cert_run_tab", CERT_RUN_BEAT_MS=4000, CERT_RUN_STALE_MS=75000;   // a hidden tab's timers may run only once a minute
 const CERT_TAB=Math.random().toString(36).slice(2)+Date.now().toString(36);
 let CERT_RUN_MINE="";   // the id of the saved attempt this tab has on screen
@@ -3379,8 +3338,9 @@ function dashToken(){ const a=dashAccess(); return a&&a.token?a.token:""; }
 function dashCall(p,ms){ p.token=dashToken(); return callScript(p,ms); }
 /* Sign out, Lock now and the idle lock tell the script, which refuses that sign-in from then on. Best effort: every reply is ignored (an old script does not know it) */
 let GK_LOG=null, GK_MAIL=null;   // a certificate being recorded or emailed goes first; a busy script is asked once more
-function gkBye(d){ const a=d?null:certAccess(), t=[dashToken(),a&&a.token||""].filter(Boolean); if(!t.length||!SCRIPT_URL) return Promise.resolve();
-  const s=x=>callScript({action:"sign-out",token:x},8000);
+function gkBye(d){ const a=d?null:certAccess(), t=[dashAccess(),a].filter(x=>x&&x.token); if(!t.length||!SCRIPT_URL) return Promise.resolve();
+  /* no internet: sent again when it is back, until the sign-in would have ended. Kept in memory only */
+  const s=x=>callScript({action:"sign-out",token:x.token},8000).then(j=>{ if(j.error==="network") addEventListener("online",()=>{ if(Date.now()<x.until) s(x); },{once:true}); return j; });
   return Promise.all([GK_LOG,GK_MAIL]).then(()=>Promise.all(t.map(x=>s(x).then(j=>j&&j.error==="send failed"?new Promise(r=>setTimeout(r,1500)).then(()=>s(x)):j)))).catch(()=>{}); }
 /* forget the Dashboard sign-in on this device and everything it showed */
 function dashSignOut(quiet){
@@ -3461,6 +3421,12 @@ function dashRow(r){
   return {status:["yes","no","other"].indexOf(r.status)>=0?r.status:"",reason:dashStr(r.reason),manager:dashStr(r.manager),tl:dashStr(r.tl),
     scope:scope.map(x=>dashStr(x).trim()).filter(Boolean),by:dashStr(r.by),at:dashStr(r.at)};
 }
+/* true when the live script is older than this page needs, or sends no version */
+const SCRIPT_NEED="92.1";
+function scriptOld(v){
+  if(!/^\d+(\.\d+)*$/.test(v)) return true;
+  const a=String(v).split("."); return SCRIPT_NEED.split(".").map((n,k)=>(+a[k]||0)-n).find(Boolean)<0;
+}
 function dashClean(j){
   const projects={}, counts={}, P=isObj(j.projects)?j.projects:{}, C=isObj(j.counts)?j.counts:{};
   Object.keys(P).forEach(id=>{ projects[id]=dashRow(P[id]); });
@@ -3484,7 +3450,7 @@ async function dashLoad(force){
   $("#dashBody").classList.remove("loading");
   if(tok!==dashToken()) return;   // signed out (or in again) while this was loading: the reply is for a sign-in that has gone
   DASH.warn="";
-  if(j.ok){ Object.assign(DASH,dashClean(j)); DASH.joins=j.joins; DASH.loaded=true; DASH.error=""; DASH_STAMP=Date.now(); }
+  if(j.ok){ Object.assign(DASH,dashClean(j)); DASH.joins=j.joins; DASH.old=scriptOld(j.version); DASH.loaded=true; DASH.error=""; DASH_STAMP=Date.now(); }
   /* the script refused the sign-in (ended, or the email ID was taken off the list): it is forgotten here too */
   else if(j.error==="no-access"){ dashSignOut(true); DASH.error="token"; }
   else {
@@ -3541,7 +3507,7 @@ function dashRender(){
   if(DASH.error){ const signIn=DASH.error==="locked"||DASH.error==="token";
     lock.hidden=false; body.hidden=true; $("#dashLockMsg").textContent=DASH_MSG[DASH.error]||DASH_MSG.network; $("#dashSign").hidden=!signIn; $("#dashRetry").hidden=signIn; return; }
   lock.hidden=true; body.hidden=false;
-  $("#dashWarn").hidden=!DASH.warn; $("#dashWarn").textContent=DASH.warn||"";
+  const w=[DASH.warn,DASH.old?"The email script is not the latest version. Tell the Gurukul admin.":""].filter(Boolean).join(" "); $("#dashWarn").hidden=!w; $("#dashWarn").textContent=w;
   const a=dashAccess(); $("#dashWho").textContent=a?a.email:"";
   const items=dashItems(), names=new Set();
   // overview: material status across projects and tracks
@@ -3620,29 +3586,27 @@ addEventListener("keydown",e=>{
   if(!f.contains(a)||a===(e.shiftKey?first:last)){ e.preventDefault(); (e.shiftKey?last:first).focus(); }
 });
 new MutationObserver(()=>{ if($("#dashEdit").firstChild||!DASH_OPENER) return; const b=$$("#dashProjects .dedit-btn").find(x=>x.dataset.id===DASH_OPENER); DASH_OPENER=null; if(b) b.focus(); }).observe($("#dashEdit"),{childList:true});
+const DASH_PHI="This looks like it may hold patient details. Remove them, and write dates in words, for example 15 November 2026.";
 async function dashSave(f){
   const err=f.querySelector(".derr"), id=f.dataset.id;
   const status=(f.querySelector("input[name=dstatus]:checked")||{}).value||"", reason=f.dreason.value.trim(), manager=f.dmanager.value.trim(), tl=f.dtl.value.trim();
   const scope=f.dscope.value.split(",").map(s=>s.trim()).filter(Boolean);
   if(!status){ err.textContent="Choose Yes, No or Other."; return; }
   if(status!=="yes"&&!reason){ err.textContent=status==="no"?"Say what is pending and by when.":"Say why there is no material to update."; f.dreason.focus(); return; }
+  const bad=[status==="yes"?null:f.dreason,f.dmanager,f.dtl,f.dscope].find(x=>x&&fbLooksLikePhi(x.value)); if(bad){ err.textContent=DASH_PHI; bad.focus(); return; }
   err.textContent=""; const b=f.querySelector("button[type=submit]"); b.disabled=true; b.textContent="Saving…";
   const tok=dashToken();
   const j=await callScript({action:"dash-save",token:tok,id:id,status:status,reason:status==="yes"?"":reason,manager:manager,tl:tl,scope:scope},20000);
   b.disabled=false; b.textContent="Save";
   if(tok!==dashToken()) return;   // signed out while it was saving: nothing more is shown
-  if(!j.ok){ err.textContent=j.error==="no-access"?DASH_MSG.token:j.error==="reason-needed"?"A reason is needed for No and Other.":j.error==="too-large"?"Too much text to save; shorten the reason or scope.":(j.error==="network"||j.error==="http"||j.error==="timeout")?"Could not save. Check your connection and try again.":j.error==="not-set"?DASH_MSG["not-set"]:(j.error==="send failed"||j.error==="busy"||j.error==="bad request")?"Could not save just now: the script is busy. Try again in a minute.":"Could not save: the script refused this change. The email script may need its new version; tell the Gurukul admin.";
+  if(!j.ok){ err.textContent=j.error==="no-access"?DASH_MSG.token:j.error==="phi"?DASH_PHI:j.error==="reason-needed"?"A reason is needed for No and Other.":j.error==="too-large"?"Too much text to save; shorten the reason or scope.":(j.error==="network"||j.error==="http"||j.error==="timeout")?"Could not save. Check your connection and try again.":j.error==="not-set"?DASH_MSG["not-set"]:(j.error==="send failed"||j.error==="busy"||j.error==="bad request")?"Could not save just now: the script is busy. Try again in a minute.":"Could not save: the script refused this change. The email script may need its new version; tell the Gurukul admin.";
     if(!f.isConnected) toast(err.textContent);   // the form was closed meanwhile, so its message would never be seen
     return; }
   DASH.projects[id]=dashRow(j.row||{status:status,reason:reason,manager:manager,tl:tl,scope:scope,by:(dashAccess()||{}).email,at:new Date().toISOString()});
   if(f.isConnected) $("#dashEdit").innerHTML="";   // a form closed meanwhile (and maybe another one opened) is left alone
   dashRender(); toast("Saved");
 }
-/* a certificate was issued on this device: record it with the email script, using the Certification
-   approval's token (never the Dashboard's). The script answers with the Trainer and Manager signature
-   pictures for this certificate; they are kept with this certificate's own record (`id`), so printing,
-   the PDF and the email show them later. Best effort: it never blocks, and the returned promise always
-   resolves (a failure leaves the certificate without signature pictures). */
+/* record an issued certificate with the email script; it answers with the signature pictures. Best effort */
 function certLog(k,name,pct,id,tok){
   if(tok===undefined){ const a=certAccess(); tok=a&&a.token?a.token:""; }   // `tok`: the approval that started the assessment
   if(!tok||!SCRIPT_URL) return Promise.resolve(false);
@@ -3838,15 +3802,7 @@ $$("#browseList .accbody button").forEach(b=>b.addEventListener("click",()=>{
 $("#expandAll").addEventListener("click",()=>$$("#browseList details").forEach(d=>d.open=true));
 $("#collapseAll").addEventListener("click",()=>$$("#browseList details").forEach(d=>d.open=false));
 
-/* ─────────────────────────  QUIZ  ─────────────────────────
-   Questions are generated from DATA, so the quiz can never drift out of sync
-   with the reference content. The hard part is guaranteeing exactly one right
-   answer: any line or code that belongs to more than one scenario is excluded
-   from being either the answer or a distractor. Lines are compared by meaning
-   (gist), so "When did you receive the claim?" and "When did you receive this
-   claim?" count as the same line. Wrong options come only from denials far
-   from the one asked about (see farFrom), never from a near-twin whose lines
-   could also be right.                                                       */
+/* Quiz: made from DATA, with exactly one right answer: see tools/code-notes.md */
 
 const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const GIST_SKIP=new Set("a an the this that these those you your we our us i me my please kindly could can may would will shall did do does is are was were be been being have has had to of for on in it its get".split(" "));
@@ -3863,10 +3819,7 @@ const CODE_OWNERS=(function(){
   return m;
 })();
 const uniqLine=t=>{const s=LINE_OWNERS[gist(t)];return s&&s.size===1;};
-/* Related denials never supply each other's wrong options or "false" lines, because a line from one
-   can be right for the other: denials in the same family (every coordination-of-benefits denial
-   needs the primary insurance details), close cousins (two denials that share a call line or step
-   that at most two others also use), and the half of the library nearest in topic. */
+/* related denials never supply each other's wrong options */
 const LINE_COUSINS=(function(){
   const m={}; DATA.forEach(d=>m[d.name]=new Set());
   Object.values(LINE_OWNERS).forEach(s=>{ if(s.size>1&&s.size<=4) s.forEach(a=>s.forEach(b=>{ if(a!==b) m[a].add(b); })); });
@@ -3893,10 +3846,7 @@ function lineSim(a,b){ const A=stems4(a), B=new Set(stems4(b)), f=w=>LINE_IDF[w]
   const wa=A.reduce((t,w)=>t+f(w),0), wb=[...B].reduce((t,w)=>t+f(w),0), sh=A.filter(w=>B.has(w)).reduce((t,w)=>t+f(w),0);
   return wa&&wb?sh/Math.min(wa,wb):0; }
 const readsLikeOwn=(d,t)=>[].concat(d.questions||[],d.actions||[]).some(o=>lineSim(t,o)>=0.5);
-/* A wrong option must also be plainly about something else. It has to carry a word from its own
-   denial's name or keywords that is specific to that denial and appears nowhere in the denial being
-   asked about ("hospice", "modifier", "WC"). A general step that fits many denials ("calculate the
-   appeal deadline", "send it to the coding team") is never used as a wrong option: it may be right. */
+/* a wrong option must carry a word of its own denial */
 const ANCHOR_SKIP=new Set("claim claims denial denied deny payer payers patient patients insurance insurer service services code codes coding billing billed bill provider providers coverage covered policy policies medical plan plans primary secondary information info request requested missing invalid inconsistent not paid payment payments same other lower level fee schedule time limit date dates obtain check verify verified update submit send ask confirm call follow document documents number details correct corrected reprocess processing processed rep representative status amount balance account accounts review records record issue error used met part rate dollar measure letter 45 filing timely tfl eob eobs appeal appeals appealing deadline resubmit resubmission rebill fax mail portal website phone documentation note notes turnaround tat reference ref escalate client instruction instructions team coder than first pays still additional accept accepts access willing share correctly valid effect effective planned submitted financial line lines non".split(" "));
 const anchorToks=s=>norm(s).split(" ").filter(w=>w.length>=2&&!STEM_SKIP.has(w)&&!ANCHOR_SKIP.has(w));
 const SIG_DF={}, LINE_DF={};
@@ -3928,10 +3878,7 @@ const asWritten=(t,w)=>{ const m=String(t).match(new RegExp("(^|[^A-Za-z0-9])("+
 const art=n=>/^[aeiou]/i.test(n)?"an":"a";
 function aboutList(ws){ const by={}; ws.forEach(w=>{ const k=w.slice(0,4).toLowerCase(); if(!by[k]||w.length>by[k].length) by[k]=w; });
   const u=Object.values(by).map(w=>"“"+w+"”"); return u.length>1?u.slice(0,-1).join(", ")+" and "+u[u.length-1]:u[0]; }
-/* Housekeeping lines (documenting the call, follow-up dates, the appeal deadline, asking for the reference number)
-   belong on the list but do not resolve a denial, so they are never the answer to "which step resolves it". They also
-   fit every denial, so they are never offered as a wrong option either. A line is housekeeping when that is its main
-   instruction, after any "If ..., " clause: "request reprocessing and set follow-up" still resolves the denial. */
+/* housekeeping lines are never an answer or a wrong option */
 const HOUSEKEEPING=/^(document|note|record|obtain and document|set (the |a )?follow.?up|calculate the appeal (deadline|time limit))\b/i;
 const HOUSEKEEPING_ASK=/call ref|reference (number|#)|turnaround time|\bTAT\b/i;
 const resolvingStep=t=>!HOUSEKEEPING.test(String(t).replace(/^(if|when)\b[^,:]*[,:]\s*/i,""))&&!(/\?\s*$/.test(t)&&HOUSEKEEPING_ASK.test(t));
@@ -4339,10 +4286,7 @@ function showQuizType(t){
 }
 $$(".qtype").forEach(b=>b.addEventListener("click",()=>showQuizType(b.dataset.type)));
 
-/* ── installable app wiring ─────────────────────────────
-   Registers the offline service worker when served over https (or localhost),
-   so the site works offline; installing is left to the browser's own menu.
-   Opening the file directly from disk skips all of this harmlessly. */
+/* offline service worker (https or localhost only) */
 if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){
   /* A new version takes over in the background; tell the learner instead of reloading under them
      (a quiz may be in progress). The first install is silent. Long-open tabs check for updates too. */

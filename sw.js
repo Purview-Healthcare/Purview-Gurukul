@@ -19,6 +19,9 @@ self.addEventListener("activate", e => {
   );
 });
 
+// look only in this release's own cache: other sites on this web address share the browser's cache list
+const own = x => caches.open(VER).then(c => c.match(x));
+
 // the app page: the worker's own folder or its index.html, answered as HTML
 function isAppPage(url, r) {
   const scope = new URL(self.registration && self.registration.scope ? self.registration.scope : location.origin + "/");
@@ -43,7 +46,7 @@ self.addEventListener("fetch", e => {
         // (a README, a picture) must never become the page that opens offline
         if (r.ok && isAppPage(url, r)) { const cp = r.clone(), cp2 = r.clone(); caches.open(VER).then(c => Promise.all([c.put("./index.html", cp), c.put("./", cp2)])); }
         return r;
-      }).catch(() => caches.match("./index.html").then(hit => hit || caches.match(req)))
+      }).catch(() => own("./index.html").then(hit => hit || own(req)))
     );
     return;
   }
@@ -55,7 +58,7 @@ self.addEventListener("fetch", e => {
       fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then(r => {
         if (r.ok) { const cp = r.clone(); caches.open(VER).then(c => c.put(req, cp)); }
         return r;
-      }).catch(() => caches.match(req))
+      }).catch(() => own(req))
     );
     return;
   }
@@ -63,7 +66,7 @@ self.addEventListener("fetch", e => {
   // Same-origin assets (icons, manifest): cache first.
   if (url.origin === location.origin) {
     e.respondWith(
-      caches.match(req).then(hit => hit || fetch(req).then(r => {
+      own(req).then(hit => hit || fetch(req).then(r => {
         if (r.ok) { const cp = r.clone(); caches.open(VER).then(c => c.put(req, cp)); }
         return r;
       }))

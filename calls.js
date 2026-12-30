@@ -4,6 +4,7 @@
    four turns; a round in the Scenarios tab runs two calls. The call always
    continues as if the model answer was given, so the transcript stays coherent. */
 "use strict";
+const CALL_NOTE='<div class="callsetup"><small>All patients, IDs and claims here are invented for practice.</small></div>';
 const CALL_FAM="Payer call role play";
 const CALLS=[
 {id:"elig",title:"Eligibility and benefits before the visit",who:"Rep",
@@ -214,7 +215,7 @@ function callTurns(call){
   return call.turns.map((t,k)=>{
     const o=sOpts(t.say,t.wrong);
     let pre='<div class="call"><div class="callhead"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>'+e(call.title)+'<span class="turn">turn '+(k+1)+' of '+call.turns.length+'</span></div>';
-    if(k===0) pre+='<div class="callsetup">'+e(call.setup)+'</div>';
+    if(k===0) pre+=CALL_NOTE+'<div class="callsetup">'+e(call.setup)+'</div>';
     for(let j=0;j<k;j++) pre+='<div class="callline rep"><i>'+e(who)+'</i><span>'+e(call.turns[j].rep)+'</span></div><div class="callline you"><i>You</i><span>'+e(call.turns[j].say)+'</span></div>';
     pre+='<div class="callline rep now"><i>'+e(who)+'</i><span>'+e(t.rep)+'</span></div></div>';
     return {pre:pre,q:(k===0?"The call opens. ":"")+"What do you say?",options:o.options,correct:o.correct,ex:t.why,whyNot:zipWhy(t.wrong,t.whyNot),cat:"Payer call: "+call.title,call:call.id};
@@ -269,7 +270,7 @@ function denialCall(d){
     ex:(act.explain||"")+" The call gives you facts; the resolution step is yours."});
   return turns.map((t,k)=>{
     let pre='<div class="call"><div class="callhead"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>'+e(title)+'<span class="turn">turn '+(k+1)+' of '+turns.length+'</span></div>';
-    if(k===0) pre+='<div class="callsetup">'+e(setup)+'</div>';
+    if(k===0) pre+=CALL_NOTE+'<div class="callsetup">'+e(setup)+'</div>';
     for(let j=0;j<k;j++){ pre+='<div class="callline rep"><i>Rep</i><span>'+e(turns[j].rep)+'</span></div>'; if(turns[j].say) pre+='<div class="callline you"><i>You</i><span>'+e(turns[j].say)+'</span></div>'; }
     pre+='<div class="callline rep now"><i>Rep</i><span>'+e(t.rep)+'</span></div>'+(t.after?'<div class="callsetup">'+e(t.after)+'</div>':'')+'</div>';
     return {pre:pre,q:t.q,options:t.options,correct:t.correct,ex:t.ex,whyNot:t.whyNot,cat:"Payer call: "+d.name,call:"gen-"+d.name,d:d};

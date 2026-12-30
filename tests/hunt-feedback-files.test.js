@@ -181,7 +181,7 @@ const b64 = b => b.toString("base64");
   /* ---- no script: a copy of the page with SCRIPT_URL empty ---- */
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gk-nourl-"));
   for (const n of fs.readdirSync(ROOT)) { if (n === "index.html") continue; try { fs.symlinkSync(path.join(ROOT, n), path.join(dir, n)); } catch (e) {} }
-  fs.writeFileSync(path.join(dir, "index.html"), fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replace(/const SCRIPT_URL="[^"]*";/, 'const SCRIPT_URL="";'));
+  fs.writeFileSync(path.join(dir, "index.html"), require("../tools/csp-hash.js").refresh(fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replace(/const SCRIPT_URL="[^"]*";/, 'const SCRIPT_URL="";')));
   const { chromium } = require("playwright");
   const br = await chromium.launch(), cx = await br.newContext({ viewport: { width: 1280, height: 900 } });
   await cx.addInitScript(() => { window.__nav = []; });
