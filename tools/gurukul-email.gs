@@ -1,7 +1,8 @@
 /* Purview Gurukul: email script (Google Apps Script web app)
    ----------------------------------------------------------
    The Gurukul site is static, so it cannot send email by itself. This one small
-   web app does the two jobs that need email:
+   web app does the jobs that need email, and keeps the small records behind
+   the Dashboard:
 
      1. Feedback. Each message from the Feedback button, with up to three
         screenshots, is emailed straight to the maintainers in FEEDBACK_TO.
@@ -58,8 +59,17 @@
         wrong entry can be traced). A signed access token issued at
         that sign-in (kind "sup", 12 hours) is required for every dashboard call.
         A supervisor's own sign-in records Quality (QA) certificates only, at
-        most 30 an hour, and saves at most 60 project rows an hour (past that the
-        page says the script is busy; the count starts again within the hour).
+        most 30 an hour, and saves or removes at most 60 project rows an hour
+        (past that the page says the script is busy; the count starts again
+        within the hour). At most 40 different project rows are kept. Text that
+        is too long is refused, not cut: a reason over 600 characters, a manager
+        or team lead name over 80, more than 12 scope items, or a scope item over
+        60 characters. A supervisor can remove a row (action "dash-delete").
+        Sign out and Lock now tell the script, and the script refuses that
+        sign-in from then on. The script keeps a fingerprint of each signed-out
+        token (never the token) under TOKEN_DENY until the token would have
+        ended anyway: at most 200 at one time; when it is full the one closest
+        to its end is dropped.
         Every other certificate is recorded by the one-assessment approval of the
         person who passed. At most 200 different certificate keys are kept: 80
         for Quality (QA) keys and 120 for all the others, so made-up QA keys can
@@ -75,6 +85,46 @@
         script stops sending certificates while 30 or fewer emails are left for
         the day (counted under the same lock as the other mail): OTP sign-in
         always keeps working.
+
+     5. Joining assessment results by email. The joining assessment is open to
+        everyone, with no sign-in. A candidate may type a trainer email ID. When
+        the assessment is finished, the page sends the name, the assessment, the
+        score and the times, and this script emails them to the trainer, but
+        ONLY if that email ID is on the approved list (CERT_EMAILS, the same
+        list as the supervisors). An email ID that is not on the list gets the
+        same answer after the same short wait and counts toward the same
+        limits, but no mail goes out and nothing is stored.
+        The score is reported by the candidate's browser and is not verified:
+        the script cannot see the answers. Anyone who knows an approved trainer
+        email ID can send a made-up result. The mail says so and asks the
+        trainer to see the result screen. The script works out Passed or Not
+        passed itself (pass mark 80%) from the score and the number of
+        questions, and refuses an assessment it does not know or a score that
+        does not fit it.
+        Limits: one trainer email ID gets at most 40 joining results an hour and
+        at most 80 in any 6 hours. Everyone together gets at most 150 in any 10
+        minutes (a safety stop). Joining mail stops first of all mail: it stops
+        while 40 or fewer of the day's emails are left, so certificates,
+        feedback and OTPs keep their share.
+        The last 40 results sent to approved trainers are kept under JOIN_RECENT
+        for the Dashboard (name as typed, assessment, score, time, and the first
+        12 characters of the trainer email ID), marked there as self-reported.
+        The oldest is dropped when a new one comes in.
+
+     6. Certificate check code. When a certificate is recorded (not a QA one),
+        the script gives back a short check code, such as 4K7QD-9M2XA. It is
+        made with the script's own signing secret from the name, the
+        certificate, the score and the date. The page prints it on the
+        certificate. On the Dashboard a supervisor can type those details and
+        the code, and the script says if the code is genuine. At most 60 checks
+        an hour for one supervisor.
+        What it shows: this script recorded a certificate with that name,
+        certificate, score and date under an approval. That catches a
+        certificate that was made up in a browser without the script.
+        What it does NOT show: that the score is true. The score is still sent
+        by the person's browser and is not verified by the script. A person
+        with a valid approval who changes the page can still send a pass.
+        Certificates from before this version have no code and print as before.
 
    The approved list is NOT in this file, because the Gurukul code is public. It
    lives in this project's Script Properties, where only you can see it.
@@ -105,8 +155,9 @@
    of the project) when something goes wrong inside it, and one short line when
    a limit is hit, an OTP is cancelled after too many wrong tries, or a sign-in
    is refused. A line holds only the action and the answer, such as
-   "gurukul event: otp-verify too-many". It never holds an email ID, a name,
-   an OTP, a token or any text a person typed.
+   "gurukul event: otp-verify too-many" or "gurukul event: join-result limit".
+   It never holds an email ID, a name, an OTP, a token, a score or any text a
+   person typed.
 
    Mail goes out from the account that deployed the script, named "Purview Gurukul".
    A free Google account can send to about 100 recipients a day; a feedback message
@@ -117,14 +168,31 @@
    the web app URL in a browser and check that "version" shows the new number. If it
    shows the old number, or no version at all, the old code is still live: deploy again
    as a new version.
-   Version 88.1 changes only this script. Nobody is signed out by it and no new
-   permission is asked for.
+   Version 90.1, what changed in this script:
+     1. Joining results by email (point 5 above). New action "join-result".
+        Mail goes only to an approved trainer email ID. The score is reported
+        by the candidate's browser and is not verified.
+     2. Sign out and Lock now are told to the script, which refuses that
+        sign-in from then on (TOKEN_DENY, point 3 above). New action "sign-out".
+     3. Dashboard rows: at most 40, over-long text is refused, and a supervisor
+        can remove a row. New action "dash-delete".
+     4. Certificate check code (point 6 above). New action "cert-check", and
+        "cert-log" now answers with the code. The code shows that the script
+        recorded the certificate. The score itself is still sent by the browser
+        and is not verified.
+     5. The Feedback box in the page now asks for a tick that no patient
+        details are included. Nothing changed in the script for it: the
+        script's own test for patient details stays.
+   Nobody is signed out by this update and no new permission is asked for.
    Access tokens have the same form as in version 88 ("v2", with a kind: "one"
    for one assessment, "sup" for a supervisor's own Dashboard sign-in). This
    update does not change them or the secret that signs them, and it needs no
-   new Script Property. */
+   new Script Property set by hand: JOIN_RECENT and TOKEN_DENY are made by the
+   script itself. You can delete either of them at any time: deleting
+   JOIN_RECENT empties the joining list on the Dashboard, and deleting
+   TOKEN_DENY lets signed-out sign-ins work again until they end. */
 
-const SCRIPT_VERSION = "88.1";   // which version of this file is live: the Gurukul version it goes with, a dot, and a count of script updates since. Raise it with every change to this file. The web app URL and the Dashboard reply show it
+const SCRIPT_VERSION = "90.1";   // which version of this file is live: the Gurukul version it goes with, a dot, and a count of script updates since. Raise it with every change to this file. The web app URL and the Dashboard reply show it
 const FEEDBACK_TO = ["shreya.k@purview-healthcare.com", "sweety.t@purviewservices.com"];
 const MAX_MESSAGE = 4000;      // characters
 const BURST_LIMIT = 20;        // feedback messages from everyone together...
@@ -172,6 +240,26 @@ const DASH_SAVE_PER_HOUR = 60;      // project rows one supervisor can save per 
 const CERT_KEYS_MAX = 200;          // different certificate keys that can have a count (the page has about 30). Made-up keys can never fill the Script Properties
 const CERT_KEYS_QA_MAX = 80;        // ...of these, Quality (QA) keys, which a supervisor's sign-in makes. They have a share of their own, so they can never take the room of the other keys
 const BY_MAX = 12;                  // characters of the supervisor's email ID, before the @, kept with a recent certificate
+const DASH_ROWS_MAX = 40;           // different project rows that can be saved (the page has about 20)
+const DENY_MAX = 200;               // signed-out tokens remembered at one time (about 33 bytes each, well under 9 KB)
+const CODE_ABC = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";   // the 32 characters of a certificate check code: no I, L, O or U
+const CERT_CHECK_PER_HOUR = 60;     // certificate checks by one supervisor per hour
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;   // a date as year-month-day
+/* the joining assessments. Paper id: [number of questions, title]. Must match joining.js (a test checks it) */
+const JOIN_PAPERS = {
+  "fresher-first":  [40, "Fresher: first assessment"],
+  "fresher-second": [39, "Fresher: second assessment (after refresher training)"],
+  "exp1-first":     [20, "Experienced, up to 1 year: first assessment"],
+  "exp1p-first":    [20, "Experienced, more than 1 year: first assessment"],
+  "exp1-second":    [17, "Experienced, up to 1 year: second assessment (after refresher training)"],
+  "exp1p-second":   [20, "Experienced, more than 1 year: second assessment (after refresher training)"]
+};
+const JOIN_PER_TRAINER = 40;        // joining results to one trainer email ID per hour (a batch finishes together)
+const JOIN_PER_TRAINER_LONG = 80;   // ...and in any 6 hours (OTP_LONG_WINDOW)
+const JOIN_BURST = 150;             // for everyone together in any 10 minutes, listed or not: a safety stop only
+const JOIN_MAIL_RESERVE = 40;       // joining mails stop first: this much of the day's mail is kept for certificates, feedback and OTPs
+const JOIN_RECENT_MAX = 40;         // joining results kept for the Dashboard
+const DAY_MS = 86400000;
 /* answers that are written to the log as one line: the action and the answer, never anything a person typed */
 const LOG_EVENTS = ["too-many", "limit", "limit-person", "busy", "quota", "no-access", "used", "too-large", "bad-action"];
 
@@ -193,6 +281,10 @@ function doPost(e) {
     else if (d.action === "dash-save") { act = "dash-save"; r = dashSave_(d); }
     else if (d.action === "cert-log") { act = "cert-log"; r = certLog_(d); }
     else if (d.action === "cert-mail") { act = "cert-mail"; r = certMail_(d); }
+    else if (d.action === "join-result") { act = "join-result"; r = joinResult_(d); }
+    else if (d.action === "sign-out") { act = "sign-out"; r = signOut_(d); }
+    else if (d.action === "dash-delete") { act = "dash-delete"; r = dashDelete_(d); }
+    else if (d.action === "cert-check") { act = "cert-check"; r = certCheck_(d); }
     else if (d.action !== undefined && d.action !== "" && d.action !== "feedback") r = { ok: false, error: "bad-action" };   // a misspelled action is refused, never mailed as feedback
     else { act = "feedback"; r = feedback_(d); }
   } catch (err) {
@@ -529,13 +621,14 @@ function token_(email, until, kind, rid, trainee) {
   const body = Utilities.base64EncodeWebSafe(["v2", email, until, kind, rid || "", trainee || ""].join("|"), Utilities.Charset.UTF_8);
   return body + "." + sign_(body);
 }
-/* what a valid token holds: {email, kind, rid, trainee, until}, or null (a bad signature, an older version,
-   an expired token, or an email ID no longer on the approved list) */
+/* what a valid token holds: {email, kind, rid, trainee, until}, or null (a bad signature, a token that was
+   signed out, an older version, an expired token, or an email ID no longer on the approved list) */
 function tokenInfo_(d) {
   const t = String(d && d.token || ""), i = t.indexOf(".");
   if (i < 1) return null;
   const body = t.slice(0, i), sig = t.slice(i + 1);
   if (sign_(body) !== sig) return null;
+  if (denied_(t)) return null;   // signed out: refused from then on, on every action
   let dec;
   try { dec = Utilities.newBlob(Utilities.base64DecodeWebSafe(body)).getDataAsString(); } catch (err) { return null; }
   const f = dec.split("|");
@@ -546,6 +639,39 @@ function tokenInfo_(d) {
   if (kind === "one" && (!/^[a-f0-9]{16}$/.test(rid) || !trainee)) return null;
   if (approved_().indexOf(email) < 0) return null;
   return { email: email, kind: kind, rid: kind === "one" ? rid : "", trainee: kind === "one" ? trainee : "", until: until };
+}
+/* ── sign out. The page tells the script when a person signs out or locks, and the script refuses that token
+   from then on. What is kept is a fingerprint of the token (never the token) and the time the token would
+   have ended anyway, in the Script Property TOKEN_DENY: {"<fingerprint>": <until, ms>, ...}. A Script
+   Property and not the cache, because the cache keeps an entry 6 hours at most (a Dashboard sign-in lasts
+   12) and drops entries when strangers fill it. Only a valid token can add an entry, one for each token. ── */
+function denyKey_(t) {
+  return digest_("deny|" + t).slice(0, 16);
+}
+function denyMap_() {
+  let m = null;
+  try { m = JSON.parse(PropertiesService.getScriptProperties().getProperty("TOKEN_DENY") || "{}"); } catch (err) { m = null; }
+  return m && typeof m === "object" && !Array.isArray(m) ? m : {};
+}
+function denied_(t) {
+  const m = denyMap_(), fp = denyKey_(t);
+  return Object.prototype.hasOwnProperty.call(m, fp) && Number(m[fp]) > Date.now();
+}
+/* the answer is always {ok:true}: it tells nothing about the token. A token that is not valid (bad, ended,
+   off the list, signed out before) takes no lock and stores nothing */
+function signOut_(d) {
+  const info = tokenInfo_(d);
+  if (!info) return { ok: true };
+  const fp = denyKey_(String(d.token));
+  locked_(function () {
+    const old = denyMap_(), now = Date.now(), m = {};
+    Object.keys(old).forEach(function (k) { const u = Number(old[k]); if (/^[A-Za-z0-9+\/]{16}$/.test(k) && u > now) m[k] = u; });   // entries past their end go
+    const keys = Object.keys(m).sort(function (a, b) { return m[a] - m[b]; });
+    while (keys.length >= DENY_MAX) delete m[keys.shift()];   // full: the one closest to its end goes
+    m[fp] = info.until;
+    PropertiesService.getScriptProperties().setProperty("TOKEN_DENY", JSON.stringify(m));
+  });
+  return { ok: true };
 }
 /* a name compared as the same person whatever the capitals or spacing */
 function sameName_(a, b) {
@@ -586,22 +712,28 @@ function dashGet_(d) {
   });
   const holders = {};
   groups.forEach(function (g) { holders[g] = Object.keys(seen[g]).length; });
-  return { ok: true, email: email, projects: projects_(), counts: counts, holders: holders, recent: recent_(), version: SCRIPT_VERSION };
+  return { ok: true, email: email, projects: projects_(), counts: counts, holders: holders, recent: recent_(), joins: joins_(), version: SCRIPT_VERSION };
 }
 function dashSave_(d) {
   const info = tokenInfo_(d);
   if (!info || info.kind !== "sup") return { ok: false, error: "no-access" };
   const email = info.email;
-  const id = line_(d.id, 40).toLowerCase();
+  const id = line_(d.id, 41).toLowerCase();   // an over-long id is refused, never cut into another id
   if (!DASH_IDS.test(id)) return { ok: false, error: "bad-id" };
   if (["yes", "no", "other"].indexOf(d.status) < 0) return { ok: false, error: "bad-status" };
   const status = d.status;
+  /* text that is too long is refused, not cut: what is stored is what the supervisor typed */
+  const rawScope = Array.isArray(d.scope) ? d.scope : null;
+  if (text_(d.reason, 601).length > 600 || line_(d.manager, 81).length > 80 || line_(d.tl, 81).length > 80) return { ok: false, error: "too-large" };
+  if (rawScope ? rawScope.length > 50 : String(d.scope == null ? "" : d.scope).length > 1000) return { ok: false, error: "too-large" };
+  const scopeAll = (rawScope || String(d.scope || "").split(",")).map(function (x) { return line_(x, 61); }).filter(Boolean);
+  if (scopeAll.length > 12 || scopeAll.some(function (x) { return x.length > 60; })) return { ok: false, error: "too-large" };
   const reason = text_(d.reason, 600);
   if (status !== "yes" && !reason) return { ok: false, error: "reason-needed" };
   const row = {
     status: status, reason: status === "yes" ? "" : reason,
     manager: line_(d.manager, 80), tl: line_(d.tl, 80),
-    scope: (Array.isArray(d.scope) ? d.scope : String(d.scope || "").split(",")).map(function (x) { return line_(x, 60); }).filter(Boolean).slice(0, 12),
+    scope: scopeAll,
     by: email, at: new Date().toISOString()
   };
   const cache = CacheService.getScriptCache();
@@ -611,12 +743,35 @@ function dashSave_(d) {
        "try again in a minute" */
     const per = window_(cache, "dashsave:" + email, 3600);
     if (per.n >= DASH_SAVE_PER_HOUR) return { ok: false, error: "busy" };
-    const all = projects_(); all[id] = row;
+    const all = projects_();
+    if (!Object.prototype.hasOwnProperty.call(all, id) && Object.keys(all).length >= DASH_ROWS_MAX) return { ok: false, error: "too-large" };   // made-up ids cannot fill the storage
+    all[id] = row;
     try { PropertiesService.getScriptProperties().setProperty("DASH_PROJECTS", JSON.stringify(all)); }
     catch (err) { return { ok: false, error: "too-large" }; }   // the Script Property is full (about 9 KB)
     windowAdd_(cache, "dashsave:" + email, 3600, per);   // only a save that was stored counts
   } finally { lock.releaseLock(); }
   return { ok: true, id: id, row: row };
+}
+/* a supervisor removes the saved details of one row. An id that is not stored answers ok and writes nothing.
+   It shares the hourly count with dash-save */
+function dashDelete_(d) {
+  const info = tokenInfo_(d);
+  if (!info || info.kind !== "sup") return { ok: false, error: "no-access" };
+  const email = info.email;
+  const id = line_(d.id, 41).toLowerCase();
+  if (!DASH_IDS.test(id)) return { ok: false, error: "bad-id" };
+  const cache = CacheService.getScriptCache();
+  const lock = LockService.getScriptLock(); lock.waitLock(5000);
+  try {
+    const per = window_(cache, "dashsave:" + email, 3600);
+    if (per.n >= DASH_SAVE_PER_HOUR) return { ok: false, error: "busy" };
+    const all = projects_();
+    if (!Object.prototype.hasOwnProperty.call(all, id)) return { ok: true, id: id };
+    delete all[id];
+    PropertiesService.getScriptProperties().setProperty("DASH_PROJECTS", JSON.stringify(all));
+    windowAdd_(cache, "dashsave:" + email, 3600, per);
+  } finally { lock.releaseLock(); }
+  return { ok: true, id: id };
 }
 /* one certificate issued: count it under its key, remember who (a fingerprint, not the ID), and list it as recent.
    A one-assessment token records one certificate at or above the pass mark, for the person it names.
@@ -624,7 +779,10 @@ function dashSave_(d) {
    record QA scores. The supervisor's own sign-in records QA certificates only (that is all the page uses it
    for), and only so many an hour. Each recent entry keeps a short "by", so a wrong entry can be traced to the
    supervisor it came through. The reply carries the Trainer and Manager signature pictures, so they go out only for a
-   certificate that is issued; a QA certificate is signed by hand and gets none. */
+   certificate that is issued; a QA certificate is signed by hand and gets none.
+   The reply also carries a check code for the certificate (see certCode_) and the date it was made for.
+   The code says that this script recorded the certificate. It does not say the score is true: the score
+   is sent by the person's browser and is not verified here. A QA certificate gets no code. */
 function certLog_(d) {
   const info = tokenInfo_(d);
   if (!info) return { ok: false, error: "no-access" };
@@ -633,6 +791,10 @@ function certLog_(d) {
   if (!CERT_KEY_RE.test(k)) return { ok: false, error: "bad-key" };
   const name = line_(d.name, 80), pct = Math.max(0, Math.min(100, Math.round(Number(d.pct) || 0)));
   if (info.kind === "one" && !sameName_(name, info.trainee)) return { ok: false, error: "no-access" };
+  /* the date printed on the certificate is the day on the person's own clock. It is taken only if it is
+     within a day and a half of now; otherwise the script's own day (UTC) is used */
+  let day = line_(d.day, 10);
+  if (!DAY_RE.test(day) || !(Math.abs(Date.parse(day + "T12:00:00Z") - Date.now()) <= 36 * 3600000)) day = new Date().toISOString().slice(0, 10);
   const qa = k.indexOf("qa:") === 0;
   if (qa && info.kind !== "sup") return { ok: false, error: "no-access" };   // QA scores need the supervisor's own sign-in
   if (!qa && info.kind === "sup") return { ok: false, error: "no-access" };  // ...and that sign-in records nothing else: every other certificate needs the approval of the person who passed
@@ -671,7 +833,44 @@ function certLog_(d) {
   } finally { lock.releaseLock(); }
   if (qa) return { ok: true, sign: "", managerSign: "" };
   const who = roster_(email);
-  return { ok: true, sign: signature_(who.name), managerSign: signature_(who.manager) };
+  return { ok: true, sign: signature_(who.name), managerSign: signature_(who.manager), code: certCode_(name, k, pct, day), day: day };
+}
+/* the check code of a certificate: ten characters, shown as XXXXX-XXXXX, made with the script's signing
+   secret from the name (capitals and spacing do not matter), the certificate key, the score and the date.
+   Nobody without the secret can make one. The text that is signed always holds "|", and the signed part of
+   an access token never does, so a check code can never stand in for a token signature or the other way round */
+function certCode_(name, k, pct, day) {
+  const msg = ["cert1", String(name).toLowerCase().replace(/\s+/g, " ").trim(), k, pct, day].join("|");
+  const b = Utilities.computeHmacSha256Signature(msg, secret_(), Utilities.Charset.UTF_8);
+  let out = "";
+  for (let i = 0; i < 10; i++) out += CODE_ABC.charAt(((b[i] + 256) % 256) % 32);
+  return out.slice(0, 5) + "-" + out.slice(5);
+}
+/* a supervisor checks a certificate: the name, certificate, score, date and code as printed on it. The
+   answer is genuine or not. "Genuine" means this script recorded that certificate; the score on it was
+   sent by the person's browser and is not verified. Nothing is stored. Only so many checks an hour, so
+   codes cannot be guessed */
+function certCheck_(d) {
+  const info = tokenInfo_(d);
+  if (!info || info.kind !== "sup") return { ok: false, error: "no-access" };
+  const k = line_(d.k, 60);
+  if (!CERT_KEY_RE.test(k) || k.indexOf("qa:") === 0) return { ok: false, error: "bad-key" };
+  const pct = d.pct;
+  if (typeof pct !== "number" || !Number.isInteger(pct) || pct < 0 || pct > 100) return { ok: false, error: "bad-score" };
+  const day = typeof d.day === "string" ? d.day : "";
+  if (!DAY_RE.test(day)) return { ok: false, error: "bad-date" };
+  const cache = CacheService.getScriptCache(), perKey = "certcheck:" + info.email;
+  const refused = locked_(function () {
+    const per = window_(cache, perKey, 3600);
+    if (per.n >= CERT_CHECK_PER_HOUR) return { ok: false, error: "limit" };
+    windowAdd_(cache, perKey, 3600, per);
+    return null;
+  });
+  if (refused) return refused;
+  /* the code as typed: capitals or not, with or without the dash, O read as 0 and I or L as 1 */
+  const typed = String(d.code == null ? "" : d.code).slice(0, 40).toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1").replace(/[^0-9A-Z]/g, "").slice(0, 12);
+  const want = certCode_(line_(d.name, 80), k, pct, day).replace("-", "");
+  return { ok: true, genuine: typed.length === 10 && typed === want };
 }
 
 /* a certificate as a PDF, emailed to the person who is signed in and to nobody else: the address comes from
@@ -740,6 +939,121 @@ function certMail_(d) {
   }
   try { locked_(function () { pendingAdd_(cache, -1, mark); }, LOCK_AFTER_MS); } catch (err) {}   // the mail has gone; the mark ends by itself if the lock is busy
   return { ok: true, to: email };
+}
+
+/* ── 5. joining assessment results ─────────────────────────────────────────── */
+/* The joining assessment has no sign-in, so this action is open to anyone. It mails the result to the trainer
+   the candidate typed, but only if that email ID is on the approved list. An email ID that is not on the
+   list is checked, counted and answered exactly like one that is (same reply, same wait), but no mail goes
+   out and nothing is stored: the reply never tells who is approved.
+   The score comes from the candidate's browser and is not verified: the script cannot see the answers.
+   The mail says so. Pass or not is worked out here from the score and the number of questions. */
+function joinResult_(d) {
+  const trainer = typeof d.trainer === "string" ? line_(d.trainer, 121).toLowerCase() : "";
+  if (trainer.length > 120 || !EMAIL_RE.test(trainer)) return { ok: false, error: "bad-email" };   // an over-long address is refused, never cut into a different one
+  const name = typeof d.name === "string" ? cleanName_(d.name) : "";
+  if (!name) return { ok: false, error: "no-name" };
+  const paper = typeof d.paper === "string" ? line_(d.paper, 40) : "";
+  if (!Object.prototype.hasOwnProperty.call(JOIN_PAPERS, paper)) return { ok: false, error: "bad-paper" };
+  const n = JOIN_PAPERS[paper][0], score = d.score;
+  if (d.n !== n) return { ok: false, error: "bad-score" };   // the number of questions is the script's own
+  if (typeof score !== "number" || !Number.isInteger(score) || score < 0 || score > n) return { ok: false, error: "bad-score" };
+  /* the times and the attempt number are never a reason to refuse: an odd value is left out */
+  const sa = d.startedAt, fa = d.at;
+  const timed = typeof sa === "number" && typeof fa === "number" && isFinite(sa) && isFinite(fa) && fa - sa > 0 && fa - sa <= DAY_MS && Math.abs(fa - Date.now()) <= DAY_MS;
+  const when = function (ms) { return timed ? new Date(ms).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "not given"; };
+  const tries = typeof d.tries === "number" && Number.isInteger(d.tries) && d.tries >= 1 && d.tries <= 99 ? d.tries : 1;
+  const list = approved_();
+  if (!list.length) return { ok: false, error: "no-list" };
+  const listed = list.indexOf(trainer) >= 0;
+
+  /* text a person typed comes only after the ":" of a key name */
+  const perKey = "joinper:" + trainer, longKey = "joinday:" + trainer, burstKey = "joinburst";
+  const cache = CacheService.getScriptCache();
+  /* all limits are checked and counted together under the lock, before the mail, the same for a listed and
+     an unlisted email ID. The lock is let go before the mail goes out and before the padding wait */
+  let mark = 0;
+  const refused = locked_(function () {
+    const got = cache.getAll([perKey, longKey, burstKey, "mailpending"]) || {};
+    const per = windowOf_(got[perKey], 3600);
+    if (per.n >= JOIN_PER_TRAINER) return { ok: false, error: "limit" };
+    const six = windowOf_(got[longKey], OTP_LONG_WINDOW);
+    if (six.n >= JOIN_PER_TRAINER_LONG) return { ok: false, error: "limit" };
+    const burst = windowOf_(got[burstKey], 600);
+    if (burst.n >= JOIN_BURST) return { ok: false, error: "busy" };
+    /* joining mail never uses the share of the day's mail kept for certificates, feedback and OTPs */
+    let left = 1000;
+    try { left = MailApp.getRemainingDailyQuota(); } catch (err) {}
+    if (left - pendingList_(got["mailpending"]).length <= JOIN_MAIL_RESERVE) return { ok: false, error: "quota" };
+    windowAdd_(cache, perKey, 3600, per);
+    windowAdd_(cache, longKey, OTP_LONG_WINDOW, six);
+    windowAdd_(cache, burstKey, 600, burst);
+    mark = pendingAdd_(cache, 1);
+    return null;
+  });
+  if (refused) return refused;
+
+  const started = Date.now();
+  const shown = mailText_(name), title = JOIN_PAPERS[paper][1];
+  const passed = score * 100 >= CERT_PASS * n;
+  try {
+    /* the score and the result are only in the body: a subject shows on a lock screen and in mail lists */
+    if (listed) MailApp.sendEmail({
+      to: trainer,
+      subject: "Gurukul joining assessment: " + shown,
+      body: "A joining assessment was finished in Purview Gurukul. The person gave your email ID as their trainer.\n\n" +
+        "Name (as typed): " + shown + "\n" +
+        "Assessment: " + title + "\n" +
+        "Score: " + score + " of " + n + " (" + Math.round(score / n * 100) + "%)\n" +
+        "Result: " + (passed ? "Passed" : "Not passed") + "\n" +
+        "Pass mark: " + CERT_PASS + "%\n" +
+        "Started: " + when(sa) + "\n" +
+        "Finished: " + when(fa) + "\n" +
+        "Attempt on that device: " + tries + "\n\n" +
+        "This score is reported by the candidate's browser. It is not verified by Gurukul. Ask the candidate to show you the result screen.\n" +
+        "The name was typed by the candidate and is not checked. Gurukul never asks you to sign in anywhere or to open a link.\n",
+      name: "Purview Gurukul"
+    });
+  } catch (err) {
+    /* the mail did not go: give the counts back */
+    locked_(function () {
+      windowSub_(cache, perKey, 3600);
+      windowSub_(cache, longKey, OTP_LONG_WINDOW);
+      windowSub_(cache, burstKey, 600);
+      pendingAdd_(cache, -1, mark);
+    });
+    return { ok: false, error: "send failed" };
+  }
+  /* the mail has gone (or none was due). One short lock for both kinds of email ID: the mark is taken back,
+     and a result that was mailed is kept for the Dashboard. If the lock is busy the mark ends by itself and
+     the result is not listed: the trainer has the mail */
+  try {
+    locked_(function () {
+      pendingAdd_(cache, -1, mark);
+      if (listed) joinStore_({ t: new Date().toISOString(), p: paper, name: name, s: score, n: n, by: trainer.split("@")[0].slice(0, BY_MAX) });
+    }, LOCK_AFTER_MS);
+  } catch (err) {}
+  /* the same wait with or without a mail: how long the answer takes never tells who is approved */
+  const pad = OTP_REPLY_MS + Math.floor(Math.random() * OTP_REPLY_JITTER) - (Date.now() - started);
+  if (pad > 0) Utilities.sleep(pad);
+  return { ok: true };
+}
+/* the joining results kept for the Dashboard, in the Script Property JOIN_RECENT: {"n": how many were ever
+   kept, "list": [newest first]}. Only results that were mailed to an approved trainer get here, at most
+   JOIN_RECENT_MAX of them and never more than RECENT_BYTES: the oldest are dropped. Called under the lock */
+function joins_() {
+  let o = null;
+  try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty("JOIN_RECENT") || "null"); } catch (err) { o = null; }
+  if (!o || typeof o !== "object" || Array.isArray(o)) return { n: 0, list: [] };
+  return { n: Number(o.n) || 0, list: Array.isArray(o.list) ? o.list : [] };
+}
+function joinStore_(e) {
+  const o = joins_();
+  o.n += 1;
+  o.list.unshift(e);
+  o.list.length = Math.min(o.list.length, JOIN_RECENT_MAX);
+  while (o.list.length > 1 && utf8Bytes_(JSON.stringify(o)) > RECENT_BYTES) o.list.pop();   // drop the oldest until it fits
+  try { PropertiesService.getScriptProperties().setProperty("JOIN_RECENT", JSON.stringify(o)); } catch (err) {}
 }
 
 /* ── helpers ───────────────────────────────────────────────────────────────── */

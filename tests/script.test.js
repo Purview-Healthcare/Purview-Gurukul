@@ -335,10 +335,11 @@ const sec = n => n * 1000;
 {
   const g = fresh(); const tok = g.loginSelf(A).token;
   const save = o => g.post(Object.assign({ action: "dash-save", token: tok, id: "abw", status: "yes" }, o));
-  let r = save({ manager: "M".repeat(200), tl: "T".repeat(200), scope: ["a", "b", "c"] });
-  t.check(r.ok && r.row.manager.length === 80 && r.row.tl.length === 80, "dash-save: manager and team lead are cut to 80 characters");
-  r = save({ scope: Array.from({ length: 20 }, (_, i) => "item " + i + "x".repeat(100)) });
-  t.check(r.row.scope.length === 12 && r.row.scope.every(s => s.length <= 60), "dash-save: scope keeps at most 12 items of 60 characters", r.row.scope.length);
+  /* from script 90.1 text that is too long is refused, not cut */
+  let r = save({ manager: "M".repeat(80), tl: "T".repeat(80), scope: ["a", "b", "c"] });
+  t.check(r.ok && r.row.manager.length === 80 && r.row.tl.length === 80 && save({ manager: "M".repeat(200) }).error === "too-large" && save({ tl: "T".repeat(200) }).error === "too-large", "dash-save: manager and team lead take 80 characters; longer is refused as too-large");
+  r = save({ scope: Array.from({ length: 12 }, (_, i) => ("item " + i + "x".repeat(100)).slice(0, 60)) });
+  t.check(r.ok && r.row.scope.length === 12 && r.row.scope.every(s => s.length === 60) && save({ scope: Array.from({ length: 20 }, (_, i) => "item " + i) }).error === "too-large" && save({ scope: ["x".repeat(61)] }).error === "too-large", "dash-save: scope takes at most 12 items of 60 characters; more is refused as too-large", r.row && r.row.scope.length);
   r = save({ scope: "AR follow-up, EV , ,PCC" });
   t.check(JSON.stringify(r.row.scope) === JSON.stringify(["AR follow-up", "EV", "PCC"]), "dash-save: a comma separated scope is split and cleaned", r.row.scope);
   t.check(save({ id: "Bad Id!" }).error === "bad-id" && save({ id: "" }).error === "bad-id" && save({ id: "a/b" }).error === "bad-id" && save({ id: "../x" }).error === "bad-id", "dash-save: ids with spaces, slashes or nothing are refused");
@@ -355,8 +356,8 @@ const sec = n => n * 1000;
   t.check(r.ok && r.row.reason === "", "dash-save: a reason sent with Yes is dropped");
   r = save({ status: "maybe", reason: "who knows" });
   t.check(r.ok === false && r.error === "bad-status", "dash-save: a status that is not yes, no or other is refused", r.ok ? "saved with status '" + r.row.status + "'" : r);
-  r = save({ status: "no", reason: "r".repeat(2000) });
-  t.check(r.row.reason.length === 600, "dash-save: reason is cut to 600 characters");
+  r = save({ status: "no", reason: "r".repeat(600) });
+  t.check(r.ok && r.row.reason.length === 600 && save({ status: "no", reason: "r".repeat(2000) }).error === "too-large", "dash-save: a reason takes 600 characters; longer is refused as too-large (script 90.1)");
   r = save({ status: "no", reason: "a\r\nb" });
   t.check(r.row.reason === "a\nb", "dash-save: reason keeps its line break");
   r = save({});

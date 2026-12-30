@@ -109,8 +109,13 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
     t.check(lim.join() === "600,80,400", "the form fields have limits of 600, 80 and 400 characters", lim);
     await p.evaluate(() => { const f = document.querySelector("#dashEdit form"); f.dreason.value = "r".repeat(4500); f.dmanager.value = "m".repeat(4500); f.dscope.value = Array.from({ length: 20 }, (_, i) => "item" + i + "x".repeat(70)).join(","); document.querySelector("input[name=dstatus][value=other]").checked = true; });
     await p.click(FORM + " button[type=submit]"); await p.waitForTimeout(500);
+    /* script 90.1 refuses over-long text instead of cutting it: nothing is stored and the form says so */
+    const r1 = JSON.parse(a.g.props.get("DASH_PROJECTS")).abw, msg1 = await p.textContent(FORM + " .derr").catch(() => "");
+    t.check(r1.reason === NASTY && /Too much text to save/.test(msg1), "4500 characters in reason and manager and 20 scope items are refused by the script: the saved row is unchanged and the form says to shorten the text", [r1.reason.length, msg1]);
+    await p.evaluate(() => { const f = document.querySelector("#dashEdit form"); f.dreason.value = "r".repeat(600); f.dmanager.value = "m".repeat(80); f.dscope.value = Array.from({ length: 12 }, (_, i) => ("item" + i + "x".repeat(70)).slice(0, 60)).join(","); document.querySelector("input[name=dstatus][value=other]").checked = true; });
+    await p.click(FORM + " button[type=submit]"); await p.waitForTimeout(500);
     const r2 = JSON.parse(a.g.props.get("DASH_PROJECTS")).abw;
-    t.check(r2.reason.length === 600 && r2.manager.length === 80 && r2.scope.length === 12 && r2.scope.every(s => s.length <= 60), "4500 characters in reason and manager and 20 scope items are cut by the script to 600, 80 and 12 items of up to 60", [r2.reason.length, r2.manager.length, r2.scope.length]);
+    t.check(r2.reason.length === 600 && r2.manager.length === 80 && r2.scope.length === 12 && r2.scope.every(s => s.length === 60), "text at the limits (600, 80 and 12 items of 60) is saved whole", [r2.reason.length, r2.manager.length, r2.scope.length]);
     t.check(await p.$$eval('#dashProjects .dcard[data-id="abw"] .dscope span', e => e.length) === 12, "the card shows exactly the 12 saved scope items");
     t.check(!(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)), "a 600 character reason and 12 long scope items do not make the page scroll sideways");
     /* empty scope: what does the card say */

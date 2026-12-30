@@ -232,7 +232,8 @@ const PER_SUP = 60, SELF_RESERVE = 10, BURST = 300, SELF_BURST = 100;   // the n
   const used = Array.from(new Set(code.match(/\b[A-Z][A-Za-z]+(?:App|Service)\b/g) || [])).sort();
   t.check(used.join() === "CacheService,ContentService,LockService,MailApp,PropertiesService", "the script uses only the Google services it used before (no new permission)", used);
   const propsSet = Array.from(new Set(code.match(/setProperty\(\s*"[A-Z_]+"?/g) || [])).sort();
-  t.check(propsSet.join() === 'setProperty("CERTS_",setProperty("CERT_RECENT",setProperty("DASH_PROJECTS",setProperty("GK_SECRET"', "the limits live in the short-term cache only: no new Script Property is written", propsSet);
+  /* script 90.1 adds two bounded properties of its own: JOIN_RECENT (joining results for the Dashboard) and TOKEN_DENY (signed-out tokens) */
+  t.check(propsSet.join() === 'setProperty("CERTS_",setProperty("CERT_RECENT",setProperty("DASH_PROJECTS",setProperty("GK_SECRET",setProperty("JOIN_RECENT",setProperty("TOKEN_DENY"', "the limits live in the short-term cache only: the only Script Properties written are the known ones", propsSet);
   const g = fresh(); g.loginSelf(A); g.login(A); fb(g);
   t.check([...g.props.keys()].sort().join() === "CERT_EMAILS,GK_SECRET", "after sign-ins and feedback the Script Properties hold nothing new", [...g.props.keys()]);
 }

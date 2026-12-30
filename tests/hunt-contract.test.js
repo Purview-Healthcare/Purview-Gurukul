@@ -17,10 +17,14 @@ const uniq = a => [...new Set(a)];
   const t = suite("Page and script contract");
 
   /* ── A. both files side by side ── */
-  const pageActions = uniq([...HTML.matchAll(/callScript\(\{action:"([a-z-]+)"/g)].map(m => m[1]));
+  /* script 90.1: the page code is split, so joining.js is read too, and calls made through dashCall count. The four
+     actions that are new in script 90.1 may be ahead of the page (the owner redeploys the script by hand) */
+  const JOINJS = fs.existsSync(path.join(ROOT, "joining.js")) ? fs.readFileSync(path.join(ROOT, "joining.js"), "utf8") : "";
+  const pageActions = uniq([...(HTML + JOINJS).matchAll(/(?:callScript|dashCall)\(\{action:"([a-z-]+)"/g)].map(m => m[1]));
   const gsActions = uniq([...GS.matchAll(/d\.action === "([a-z-]+)"/g)].map(m => m[1]));
-  t.check(pageActions.length === 6 && pageActions.every(a => gsActions.includes(a)), "every action the page sends (otp-send, otp-verify, dash-get, dash-save, cert-log, cert-mail) is handled by the script", { pageActions, gsActions });
-  t.check(gsActions.every(a => pageActions.includes(a)), "the script has no action the page never uses", gsActions.filter(a => !pageActions.includes(a)));
+  const NEW_901 = ["join-result", "sign-out", "dash-delete", "cert-check"];
+  t.check(["otp-send", "otp-verify", "dash-get", "dash-save", "cert-log", "cert-mail"].every(a => pageActions.includes(a)) && pageActions.every(a => gsActions.includes(a)), "every action the page sends (otp-send, otp-verify, dash-get, dash-save, cert-log, cert-mail, and the new ones of v90) is handled by the script", { pageActions, gsActions });
+  t.check(gsActions.every(a => pageActions.includes(a) || NEW_901.includes(a)), "the script has no action the page never uses (the four new in script 90.1 may come before the page)", gsActions.filter(a => !pageActions.includes(a)));
 
   const sent = {
     "otp-send": ["email", "name"], "otp-verify": ["email", "code", "rid"], "dash-get": ["token"],
@@ -109,8 +113,8 @@ const uniq = a => [...new Set(a)];
   t.check(g3.post({ action: "dash-get", token: b.token }).error === "no-access", "a person removed from the approved list loses the Dashboard at once");
   const sv = g3.post({ action: "dash-save", token: a.token, id: "abw", status: "no", reason: "", scope: ["x"] });
   t.check(sv.error === "reason-needed" && g3.post({ action: "dash-save", token: a.token, id: "abw", status: "maybe", reason: "r" }).error === "bad-status" && g3.post({ action: "dash-save", token: a.token, id: "A B", status: "yes" }).error === "bad-id", "dash-save refuses a missing reason, an unknown status and a bad id with distinct codes");
-  const sc = g3.post({ action: "dash-save", token: a.token, id: "abw", status: "yes", scope: "a,b,c,d,e,f,g,h,i,j,k,l,m,n" });
-  t.check(sc.ok && sc.row.scope.length === 12, "dash-save keeps at most 12 scope items", sc.row && sc.row.scope.length);
+  const sc = g3.post({ action: "dash-save", token: a.token, id: "abw", status: "yes", scope: "a,b,c,d,e,f,g,h,i,j,k,l" });
+  t.check(sc.ok && sc.row.scope.length === 12 && g3.post({ action: "dash-save", token: a.token, id: "abw", status: "yes", scope: "a,b,c,d,e,f,g,h,i,j,k,l,m,n" }).error === "too-large", "dash-save keeps at most 12 scope items: more is refused as too-large (script 90.1)", sc.row && sc.row.scope.length);
   t.check(g3.post({ action: "cert-log", token: a.token, k: "qa:abw", name: "Asha", pct: 150 }).ok && JSON.parse(g3.props.get("CERT_RECENT"))[0].pct === 100, "cert-log clamps a percentage above 100 to 100");
 
   /* ── C. the real page against the real script ── */
