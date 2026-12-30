@@ -53,6 +53,10 @@ const shot = (name, w, h) => ({ name, mimeType: "image/png", buffer: makePng(w |
   await p.setInputFiles("#fbFile", [shot("one.png")]); await p.waitForTimeout(300);
   t.check(await p.$$eval("#fbThumbs .fbthumb", e => e.length) === 1 && await p.isVisible("#fbPhiRow") && !(await p.isChecked("#fbPhi")) && await offs(p) === "true,true,true", "screenshots: a PNG is added, and a new screenshot unticks the box and turns Send off again", await offs(p));
   t.check(calls().length === 0, "screenshots: nothing is sent until the box is ticked again");
+  t.check(await p.evaluate(() => ["fbSend", "fbMail", "fbCopy"].every(i => document.getElementById(i).getAttribute("aria-describedby") === "fbPhiRow")), "tick box: Send, Open in email and Copy point to the tick box sentence, so a screen reader says why they are off");
+  await p.check("#fbPhi"); await p.setInputFiles("#fbFile", [shot("two.png")]); await p.waitForTimeout(300);
+  t.check(!(await p.isChecked("#fbPhi")) && await p.textContent("#toast") === "Screenshot added. Tick the box again" && await offs(p) === "true,true,true", "tick box: a screenshot added after the tick unticks the box and says so", await p.textContent("#toast"));
+  await p.click("#fbThumbs .fbthumb:last-child button"); await p.waitForTimeout(100);
   await p.setInputFiles("#fbFile", [{ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") }]); await p.waitForTimeout(200);
   t.check(/Only images/.test(await toast()) && await p.$$eval("#fbThumbs .fbthumb", e => e.length) === 1, "screenshots: a text file is refused");
   await p.setInputFiles("#fbFile", [{ name: "doc.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") }]); await p.waitForTimeout(200);

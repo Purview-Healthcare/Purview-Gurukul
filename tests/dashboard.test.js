@@ -323,7 +323,7 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
     const dashTok = JSON.parse(await p.evaluate(() => localStorage.getItem("gk_dash_access"))).token;
     a.g.props.set("JOIN_RECENT", JSON.stringify({ n: 45, list: [
       { t: iso(now - 60000), p: "exp1-first", name: "<img src=x onerror=window.__xss=1>", s: 16, n: 20, by: "asha" },
-      { t: iso(now - 3600000), p: "fresher-first", name: "Test Candidate", s: 31, n: 40, by: "asha" },
+      { t: iso(now - 3600000), p: "fresher-first", name: "Test Candidate", s: 31, n: 40, by: "asha", m: 0 },
       { t: iso(now - 7200000), p: "exp1-first", name: "Odd Row", s: 25, n: 20, by: "asha" }, null, "text" ] }));
     const all = JSON.parse(a.g.props.get("DASH_PROJECTS")); all.oldproj = { status: "yes", reason: "", manager: "", tl: "", scope: [], by: "asha@example.com", at: iso(now - DAY) };
     a.g.props.set("DASH_PROJECTS", JSON.stringify(all));
@@ -335,6 +335,7 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
       "joining: each row has the name, the paper, the score, Passed or Not passed worked out on the page, the time, and the words self-reported", jv.rows);
     t.check(jv.img === 0 && !(await p.evaluate(() => window.__xss)) && /<img src=x/.test(jv.rows[0]), "joining: a name with HTML in it is shown as text", jv.rows[0]);
     t.check(jv.note === "These scores are self-reported: they come from the candidate's browser and are not verified. Ask the candidate to show you the result screen.", "joining: the note says the scores are not verified", jv.note);
+    t.check(/self-reported · no email/.test(jv.rows[1]) && !/no email/.test(jv.rows[0]), "joining: a result that got no mail (the script marks it) says no email; the others do not", jv.rows);
 
     /* Check a certificate, against a code the script itself made */
     const day = new Date().toISOString().slice(0, 10);
@@ -381,6 +382,7 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
     /* an entry of no project on this page */
     const other = await p.evaluate(() => ({ rows: $$("#dashOther .certrow").map(x => x.textContent), note: $("#dashOther .certnote").textContent }));
     t.check(other.rows.length === 1 && /^oldproj/.test(other.rows[0]) && other.note === "These entries belong to no project or track on this page.", "other entries: a saved id that is no project or track on this page is listed", other);
+    t.check(await p.getAttribute('#dashOther [data-del="oldproj"]', "aria-label") === "Remove oldproj", "other entries: the Remove button names the entry it removes for a screen reader");
     p.once("dialog", d => d.accept()); await p.click('#dashOther [data-del="oldproj"]'); await p.waitForTimeout(400);
     t.check(!("oldproj" in JSON.parse(a.g.props.get("DASH_PROJECTS"))) && await p.evaluate(() => $("#dashOther").innerHTML === ""), "other entries: it can be removed, and the block goes when none is left");
 

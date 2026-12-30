@@ -64,9 +64,15 @@
         within the hour). At most 40 different project rows are kept. Text that
         is too long is refused, not cut: a reason over 600 characters, a manager
         or team lead name over 80, more than 12 scope items, or a scope item over
-        60 characters. A supervisor can remove a row (action "dash-delete").
-        Sign out and Lock now tell the script, and the script refuses that
-        sign-in from then on. The script keeps a fingerprint of each signed-out
+        60 characters, or a row of more than 1400 bytes in all (a letter in
+        English is 1 byte, in Hindi 3). All rows share about 9 KB of storage,
+        so the real limit is about 6 rows of the largest size, and all 40 only
+        when the rows are short, as real rows are. When it is full a save is
+        refused, and the page says to shorten the text.
+        A supervisor can remove a row (action "dash-delete").
+        Sign out, Lock now, the lock after 10 minutes with no activity, Get a
+        new OTP, and "Remove my Gurukul data from this device" all tell the
+        script, and the script refuses that sign-in from then on. The script keeps a fingerprint of each signed-out
         token (never the token) under TOKEN_DENY until the token would have
         ended anyway: at most 200 at one time; when it is full the one closest
         to its end is dropped.
@@ -101,15 +107,32 @@
         passed itself (pass mark 80%) from the score and the number of
         questions, and refuses an assessment it does not know or a score that
         does not fit it.
+        The mail subject is always "Gurukul joining assessment result": the
+        name and the score are only in the body. The name is cut to 60
+        characters and 4 digits.
         Limits: one trainer email ID gets at most 40 joining results an hour and
-        at most 80 in any 6 hours. Everyone together gets at most 150 in any 10
-        minutes (a safety stop). Joining mail stops first of all mail: it stops
-        while 40 or fewer of the day's emails are left, so certificates,
-        feedback and OTPs keep their share.
-        The last 40 results sent to approved trainers are kept under JOIN_RECENT
+        at most 80 in any 6 hours. Everyone together gets at most 300 in any 10
+        minutes (a safety stop). Joining mail stops first of all mail: no
+        joining mail goes out while 40 or fewer of the day's emails are left,
+        so certificates, feedback and OTPs keep their share.
+        When no mail can go out (the day's emails are short, or Google refuses
+        the mail), the page still gets the same answer as always, because a
+        different answer would tell a stranger which email IDs are approved.
+        The candidate then sees "Result sent" though no mail went. The result
+        is still listed on the Dashboard, and the log shows
+        "gurukul event: join-result no-mail". The page tells every candidate to
+        show the result screen to the trainer as well.
+        The last 40 results for approved trainers are kept under JOIN_RECENT
         for the Dashboard (name as typed, assessment, score, time, and the first
-        12 characters of the trainer email ID), marked there as self-reported.
-        The oldest is dropped when a new one comes in.
+        12 characters of the trainer email ID), marked there as self-reported:
+        at most 20 for one trainer. The oldest is dropped when a new one comes
+        in.
+        What a stranger can still do, if they know an approved trainer email
+        ID: send made-up results to it. 40 of them in an hour fill that
+        trainer's limit, so the trainer gets 40 mails, misses real results by
+        mail for up to an hour (up to 6 hours after 80), and that trainer's real
+        rows drop off the Dashboard list. Other trainers are not touched. This
+        is why the trainer should always see the result screen.
 
      6. Certificate check code. When a certificate is recorded (not a QA one),
         the script gives back a short check code, such as 4K7QD-9M2XA. It is
@@ -156,6 +179,8 @@
    a limit is hit, an OTP is cancelled after too many wrong tries, or a sign-in
    is refused. A line holds only the action and the answer, such as
    "gurukul event: otp-verify too-many" or "gurukul event: join-result limit".
+   "gurukul event: join-result no-mail" means a joining result for an approved
+   trainer got no mail (the day's emails were short, or the mail failed).
    It never holds an email ID, a name, an OTP, a token, a score or any text a
    person typed.
 
@@ -172,10 +197,13 @@
      1. Joining results by email (point 5 above). New action "join-result".
         Mail goes only to an approved trainer email ID. The score is reported
         by the candidate's browser and is not verified.
-     2. Sign out and Lock now are told to the script, which refuses that
-        sign-in from then on (TOKEN_DENY, point 3 above). New action "sign-out".
-     3. Dashboard rows: at most 40, over-long text is refused, and a supervisor
-        can remove a row. New action "dash-delete".
+     2. Sign out, Lock now, the lock after 10 minutes with no activity, Get a
+        new OTP, and "Remove my Gurukul data from this device" are told to the
+        script, which refuses that sign-in from then on (TOKEN_DENY, point 3
+        above). New action "sign-out".
+     3. Dashboard rows: at most 40, over-long text is refused (also a row
+        over 1400 bytes in all), and a supervisor can remove a row. New
+        action "dash-delete".
      4. Certificate check code (point 6 above). New action "cert-check", and
         "cert-log" now answers with the code. The code shows that the script
         recorded the certificate. The score itself is still sent by the browser
@@ -241,6 +269,7 @@ const CERT_KEYS_MAX = 200;          // different certificate keys that can have 
 const CERT_KEYS_QA_MAX = 80;        // ...of these, Quality (QA) keys, which a supervisor's sign-in makes. They have a share of their own, so they can never take the room of the other keys
 const BY_MAX = 12;                  // characters of the supervisor's email ID, before the @, kept with a recent certificate
 const DASH_ROWS_MAX = 40;           // different project rows that can be saved (the page has about 20)
+const DASH_ROW_BYTES = 1400;        // one project row as it is stored. All rows share one Script Property of about 9 KB, so at least 6 rows of the largest size fit, and far more of normal size
 const DENY_MAX = 200;               // signed-out tokens remembered at one time (about 33 bytes each, well under 9 KB)
 const CODE_ABC = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";   // the 32 characters of a certificate check code: no I, L, O or U
 const CERT_CHECK_PER_HOUR = 60;     // certificate checks by one supervisor per hour
@@ -256,9 +285,12 @@ const JOIN_PAPERS = {
 };
 const JOIN_PER_TRAINER = 40;        // joining results to one trainer email ID per hour (a batch finishes together)
 const JOIN_PER_TRAINER_LONG = 80;   // ...and in any 6 hours (OTP_LONG_WINDOW)
-const JOIN_BURST = 150;             // for everyone together in any 10 minutes, listed or not: a safety stop only
+const JOIN_BURST = 300;             // for everyone together in any 10 minutes, listed or not. A high safety stop only, like OTP_BURST: a low number would let a stranger with made-up email IDs switch joining results off for everyone
 const JOIN_MAIL_RESERVE = 40;       // joining mails stop first: this much of the day's mail is kept for certificates, feedback and OTPs
 const JOIN_RECENT_MAX = 40;         // joining results kept for the Dashboard
+const JOIN_BY_MAX = 20;             // ...of these, for one trainer: many made-up results sent to one trainer cannot push out the results of the others
+const JOIN_NAME_MAX = 60;           // characters of the name in a joining result
+const JOIN_NAME_DIGITS = 4;         // digits kept in that name, so a name cannot read like a score
 const DAY_MS = 86400000;
 /* answers that are written to the log as one line: the action and the answer, never anything a person typed */
 const LOG_EVENTS = ["too-many", "limit", "limit-person", "busy", "quota", "no-access", "used", "too-large", "bad-action"];
@@ -736,6 +768,7 @@ function dashSave_(d) {
     scope: scopeAll,
     by: email, at: new Date().toISOString()
   };
+  if (utf8Bytes_(JSON.stringify(row)) > DASH_ROW_BYTES) return { ok: false, error: "too-large" };   // each text is inside its own limit, but together they are too much for one row
   const cache = CacheService.getScriptCache();
   const lock = LockService.getScriptLock(); lock.waitLock(5000);
   try {
@@ -951,7 +984,7 @@ function certMail_(d) {
 function joinResult_(d) {
   const trainer = typeof d.trainer === "string" ? line_(d.trainer, 121).toLowerCase() : "";
   if (trainer.length > 120 || !EMAIL_RE.test(trainer)) return { ok: false, error: "bad-email" };   // an over-long address is refused, never cut into a different one
-  const name = typeof d.name === "string" ? cleanName_(d.name) : "";
+  const name = typeof d.name === "string" ? joinName_(d.name) : "";
   if (!name) return { ok: false, error: "no-name" };
   const paper = typeof d.paper === "string" ? line_(d.paper, 40) : "";
   if (!Object.prototype.hasOwnProperty.call(JOIN_PAPERS, paper)) return { ok: false, error: "bad-paper" };
@@ -971,8 +1004,11 @@ function joinResult_(d) {
   const perKey = "joinper:" + trainer, longKey = "joinday:" + trainer, burstKey = "joinburst";
   const cache = CacheService.getScriptCache();
   /* all limits are checked and counted together under the lock, before the mail, the same for a listed and
-     an unlisted email ID. The lock is let go before the mail goes out and before the padding wait */
-  let mark = 0;
+     an unlisted email ID. The lock is let go before the mail goes out and before the padding wait.
+     The day's mail allowance never changes the answer: only a listed email ID uses real mail, so an answer
+     that followed the allowance would tell who is listed. When the allowance is short the request is
+     counted and answered as always, and no mail goes out */
+  let mark = 0, room = false;
   const refused = locked_(function () {
     const got = cache.getAll([perKey, longKey, burstKey, "mailpending"]) || {};
     const per = windowOf_(got[perKey], 3600);
@@ -984,53 +1020,55 @@ function joinResult_(d) {
     /* joining mail never uses the share of the day's mail kept for certificates, feedback and OTPs */
     let left = 1000;
     try { left = MailApp.getRemainingDailyQuota(); } catch (err) {}
-    if (left - pendingList_(got["mailpending"]).length <= JOIN_MAIL_RESERVE) return { ok: false, error: "quota" };
+    room = left - pendingList_(got["mailpending"]).length > JOIN_MAIL_RESERVE;
     windowAdd_(cache, perKey, 3600, per);
     windowAdd_(cache, longKey, OTP_LONG_WINDOW, six);
     windowAdd_(cache, burstKey, 600, burst);
-    mark = pendingAdd_(cache, 1);
+    if (room) mark = pendingAdd_(cache, 1);
     return null;
   });
   if (refused) return refused;
 
   const started = Date.now();
-  const shown = mailText_(name), title = JOIN_PAPERS[paper][1];
+  const title = JOIN_PAPERS[paper][1];
   const passed = score * 100 >= CERT_PASS * n;
+  let mailed = false;
   try {
-    /* the score and the result are only in the body: a subject shows on a lock screen and in mail lists */
-    if (listed) MailApp.sendEmail({
-      to: trainer,
-      subject: "Gurukul joining assessment: " + shown,
-      body: "A joining assessment was finished in Purview Gurukul. The person gave your email ID as their trainer.\n\n" +
-        "Name (as typed): " + shown + "\n" +
-        "Assessment: " + title + "\n" +
-        "Score: " + score + " of " + n + " (" + Math.round(score / n * 100) + "%)\n" +
-        "Result: " + (passed ? "Passed" : "Not passed") + "\n" +
-        "Pass mark: " + CERT_PASS + "%\n" +
-        "Started: " + when(sa) + "\n" +
-        "Finished: " + when(fa) + "\n" +
-        "Attempt on that device: " + tries + "\n\n" +
-        "This score is reported by the candidate's browser. It is not verified by Gurukul. Ask the candidate to show you the result screen.\n" +
-        "The name was typed by the candidate and is not checked. Gurukul never asks you to sign in anywhere or to open a link.\n",
-      name: "Purview Gurukul"
-    });
-  } catch (err) {
-    /* the mail did not go: give the counts back */
-    locked_(function () {
-      windowSub_(cache, perKey, 3600);
-      windowSub_(cache, longKey, OTP_LONG_WINDOW);
-      windowSub_(cache, burstKey, 600);
-      pendingAdd_(cache, -1, mark);
-    });
-    return { ok: false, error: "send failed" };
-  }
-  /* the mail has gone (or none was due). One short lock for both kinds of email ID: the mark is taken back,
-     and a result that was mailed is kept for the Dashboard. If the lock is busy the mark ends by itself and
-     the result is not listed: the trainer has the mail */
+    /* the subject is always the same text: the name, the score and the result are only in the body. A subject
+       shows on a lock screen and in mail lists, and a typed name must never read there like a result */
+    if (listed && room) {
+      MailApp.sendEmail({
+        to: trainer,
+        subject: "Gurukul joining assessment result",
+        body: "A joining assessment was finished in Purview Gurukul. The person gave your email ID as their trainer.\n\n" +
+          "Name (as typed): " + mailText_(name) + "\n" +
+          "Assessment: " + title + "\n" +
+          "Score: " + score + " of " + n + " (" + Math.round(score / n * 100) + "%)\n" +
+          "Result: " + (passed ? "Passed" : "Not passed") + "\n" +
+          "Pass mark: " + CERT_PASS + "%\n" +
+          "Started: " + when(sa) + "\n" +
+          "Finished: " + when(fa) + "\n" +
+          "Attempt on that device: " + tries + "\n\n" +
+          "This score is reported by the candidate's browser. It is not verified by Gurukul. Ask the candidate to show you the result screen.\n" +
+          "The name was typed by the candidate and is not checked. Gurukul never asks you to sign in anywhere or to open a link.\n",
+        name: "Purview Gurukul"
+      });
+      mailed = true;
+    }
+  } catch (err) {}   // the mail did not go: the answer, the wait and the counts stay as for every other request
+  /* a line for the owner only (the log is never shown to a caller): a result for an approved trainer got no mail */
+  if (listed && !mailed) console.log("gurukul event: join-result no-mail");
+  /* One short lock for both kinds of email ID: the mark is taken back, and a result for an approved trainer
+     is kept for the Dashboard, mailed or not. If the lock is busy the mark ends by itself and the result is
+     not listed */
   try {
     locked_(function () {
-      pendingAdd_(cache, -1, mark);
-      if (listed) joinStore_({ t: new Date().toISOString(), p: paper, name: name, s: score, n: n, by: trainer.split("@")[0].slice(0, BY_MAX) });
+      if (mark) pendingAdd_(cache, -1, mark);
+      if (listed) {
+        const e = { t: new Date().toISOString(), p: paper, name: name, s: score, n: n, by: trainer.split("@")[0].slice(0, BY_MAX) };
+        if (!mailed) e.m = 0;   // no mail went out for this one
+        joinStore_(e);
+      }
     }, LOCK_AFTER_MS);
   } catch (err) {}
   /* the same wait with or without a mail: how long the answer takes never tells who is approved */
@@ -1038,9 +1076,20 @@ function joinResult_(d) {
   if (pad > 0) Utilities.sleep(pad);
   return { ok: true };
 }
+/* the name in a joining result. Anyone can send one, so it is kept shorter than a certificate name: at most
+   JOIN_NAME_MAX characters and JOIN_NAME_DIGITS digits (more digits are dropped), and a text with no
+   letters, or with far more accent marks than letters, is no name */
+function joinName_(s) {
+  let k = 0;
+  const t = cleanName_(s).replace(/\p{N}/gu, function (c) { return ++k > JOIN_NAME_DIGITS ? "" : c; }).replace(/\s+/g, " ").trim();
+  const cut = Array.from(t).slice(0, JOIN_NAME_MAX).join("").trim();
+  const letters = (cut.match(/\p{L}/gu) || []).length, marks = (cut.match(/\p{M}/gu) || []).length;
+  return letters && marks <= letters * 2 ? cut : "";
+}
 /* the joining results kept for the Dashboard, in the Script Property JOIN_RECENT: {"n": how many were ever
-   kept, "list": [newest first]}. Only results that were mailed to an approved trainer get here, at most
-   JOIN_RECENT_MAX of them and never more than RECENT_BYTES: the oldest are dropped. Called under the lock */
+   kept, "list": [newest first]}. Only results for an approved trainer get here, at most JOIN_RECENT_MAX of
+   them, at most JOIN_BY_MAX for one trainer, and never more than RECENT_BYTES: the oldest are dropped.
+   Called under the lock */
 function joins_() {
   let o = null;
   try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty("JOIN_RECENT") || "null"); } catch (err) { o = null; }
@@ -1051,6 +1100,8 @@ function joinStore_(e) {
   const o = joins_();
   o.n += 1;
   o.list.unshift(e);
+  let k = 0;
+  o.list = o.list.filter(function (x) { return !(x && x.by === e.by) || ++k <= JOIN_BY_MAX; });   // this trainer's oldest go first
   o.list.length = Math.min(o.list.length, JOIN_RECENT_MAX);
   while (o.list.length > 1 && utf8Bytes_(JSON.stringify(o)) > RECENT_BYTES) o.list.pop();   // drop the oldest until it fits
   try { PropertiesService.getScriptProperties().setProperty("JOIN_RECENT", JSON.stringify(o)); } catch (err) {}

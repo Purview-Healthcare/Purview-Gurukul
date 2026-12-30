@@ -255,8 +255,8 @@ const body = (g, action, tok) => {
   const g2 = fresh(); const tok2 = g2.loginSelf(A).token;
   for (let i = 0; i < 70; i++) g2.post({ action: "cert-log", token: g2.oneToken(A, "Ravi Kumar " + i), k: "rcm", name: "Ravi Kumar " + i, pct: 85 });
   t.check(JSON.parse(g2.props.get("CERT_RECENT")).length === 60 && JSON.parse(g2.props.get("CERTS_rcm")).n === 70, "E: with ordinary names, 70 certificates are all counted and the recent list keeps 60");
-  const big = g2.post({ action: "dash-save", token: tok2, id: "abw", status: "no", reason: "r".repeat(600), scope: Array(12).fill("s".repeat(60)), manager: "m".repeat(80), tl: "t".repeat(80) });
-  t.check(big.ok === true, "E: the largest allowed Dashboard row can be saved");
+  const big = g2.post({ action: "dash-save", token: tok2, id: "abw", status: "no", reason: "r".repeat(600), scope: Array(12).fill("s".repeat(30)), manager: "m".repeat(80), tl: "t".repeat(80) });
+  t.check(big.ok === true, "E: a Dashboard row with the longest reason and names and 12 scope items can be saved (a row is held to 1400 bytes in all)");
 }
 
 /* ── F. the page: what it shows after a refusal, and the 12 hours ── */

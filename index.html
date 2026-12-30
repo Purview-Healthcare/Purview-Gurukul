@@ -1256,7 +1256,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
     <div class="certproc" id="certBraRow" hidden><div class="braguide" id="certBraGuide"></div><label>Which certificate do you want to start?</label><span>Pick one: AR user, AR supervisor, Posting user, Posting supervisor, Submission user, Submission supervisor, EV user or EV supervisor. AR, Posting and Submission backups take both: the user certificate first, then the supervisor one.</span><div class="bratiles" id="certBra"></div><p class="muted" id="certBraPick">Pick a certificate above to see its test.</p></div>
     <div class="certproc" id="certSpecRow" hidden><label for="certSpec">Specialty</label><select id="certSpec"></select><span>Each specialty track has its own assessment, built from its modules.</span></div>
     <div id="certPanes"></div>
-    <p class="certnote">Records live on this device only; there is no backend. The signed printout is the record of certification, so keep it with the trainee’s file.</p>
+    <p class="certnote">Your certificates are kept on this device. The Gurukul email script keeps a short record of each certificate (name, certificate, score, date). The signed printout is the record of certification, so keep it with the trainee’s file.</p>
     </div>
   </div>
 </div>
@@ -1332,9 +1332,9 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
     <label class="fbphi" id="fbPhiRow"><input type="checkbox" id="fbPhi"><span>I have not included patient details (names, dates of birth, member IDs, claim numbers) in the text or the screenshot.</span></label>
     <div class="fberr" id="fbErr" role="alert" hidden></div>
     <div class="fbrow">
-      <button class="btn" id="fbSend" hidden>Send feedback</button>
-      <button class="btn" id="fbMail">Open in email</button>
-      <button class="btn ghost" id="fbCopy">Copy instead</button>
+      <button class="btn" id="fbSend" aria-describedby="fbPhiRow" hidden>Send feedback</button>
+      <button class="btn" id="fbMail" aria-describedby="fbPhiRow">Open in email</button>
+      <button class="btn ghost" id="fbCopy" aria-describedby="fbPhiRow">Copy instead</button>
       <span class="fbto" id="fbTo"></span>
     </div>
     </div>
@@ -1842,7 +1842,7 @@ async function fbAddFiles(list){
     FB_PENDING++; FB_N=Math.max(FB_PENDING>1?FB_N:0,...FB_FILES.map(x=>+(/^screenshot-(\d+)\./.exec(x.name)||[0,0])[1]))+1;
     try{ const x=await fbShrink(f,FB_N); if(ep!==FB_EPOCH){ FB_PENDING--; return; } const b=x.name.replace(/\.(png|jpg)$/,""), ext=x.name.slice(b.length);   // the same file name twice gets "-2", "-3"
       for(let i=2;FB_FILES.some(y=>y.name.toLowerCase()===x.name.toLowerCase());i++) x.name=b+"-"+i+ext;
-      FB_FILES.push(x); $("#fbPhi").checked=false; fbTick(); }catch(e){ toast("That image could not be read. Use PNG or JPG"); }
+      FB_FILES.push(x); if($("#fbPhi").checked){ $("#fbPhi").checked=false; toast("Screenshot added. Tick the box again"); } fbTick(); }catch(e){ toast("That image could not be read. Use PNG or JPG"); }
     FB_PENDING--;
   }
   fbDrawThumbs();
@@ -2862,7 +2862,7 @@ function certStart(d,p){
     /* with the token of the approval that started this quiz (another person may have been approved meanwhile),
        and only while a sign-in is still open on this device */
     if(issue&&saved){ const logged=typeof certLog==="function"?certLog(d.k,nm,pct,r.train[d.k].id,certAccess()?acc.token||"":""):null;
-      if(here) Promise.resolve(logged).then(()=>certMail(d,p,true,acc)); }
+      if(here) GK_MAIL=Promise.resolve(logged).then(()=>certMail(d,p,true,acc)); }
     /* kept aside only until the next lock (Lock now, the idle lock, Get a new OTP): certDropOthers then removes it.
        The certificate was counted on the Dashboard (cert-log above), but it cannot be printed or emailed here */
     if(!here){ toast((issue?"Cleared: "+nm+"’s certificate is counted":"Saved for "+nm)+nosave+". Someone else is approved on this device now, so it cannot be printed here. It is removed from this device at the next lock."); certRefresh(); return; }
@@ -3260,7 +3260,7 @@ function certUseApproval(a){ a.used=true; try{ localStorage.setItem(CERT_ACCESS_
 function certNewOtp(){ if(certQuizBusy()){ toast("Finish or close the assessment in progress first"); return; }
   /* an assessment of this sign-in is still going on (in another tab, or saved to resume): its sign-in is kept */
   const run=certRun(); if(run){ toast(run.elsewhere?"This assessment is open in another tab. Finish it there.":"Finish the "+certRunLabel(run)+" first. Press Resume assessment."); certLockRefresh(); return; }
-  const a=certAccess()||{}; certLockNow(true); if(dashAccess()) dashSignOut(true); $("#clName").value=a.trainee||""; $("#clEmail").value=a.email||""; showPanel("certPanel"); clStep(1); toast("Ask your supervisor for a new OTP"); }
+  const a=certAccess()||{}; gkBye(); certLockNow(true); if(dashAccess()) dashSignOut(true); $("#clName").value=a.trainee||""; $("#clEmail").value=a.email||""; showPanel("certPanel"); clStep(1); toast("Ask your supervisor for a new OTP"); }
 let CL_EMAIL="", CL_NAME="", CL_RID="", CL_TIMER=null, CL_BUSY=false;   // CL_BUSY: an OTP send or verify call is in flight
 const CL_MSG={
   "not-set":"The OTP email service is not set up yet, so an OTP cannot be sent. Please contact the Gurukul admin.",
@@ -3378,9 +3378,10 @@ function dashAccess(){
 function dashToken(){ const a=dashAccess(); return a&&a.token?a.token:""; }
 function dashCall(p,ms){ p.token=dashToken(); return callScript(p,ms); }
 /* Sign out, Lock now and the idle lock tell the script, which refuses that sign-in from then on. Best effort: every reply is ignored (an old script does not know it) */
-let GK_LOG=null;
+let GK_LOG=null, GK_MAIL=null;   // a certificate being recorded or emailed goes first; a busy script is asked once more
 function gkBye(d){ const a=d?null:certAccess(), t=[dashToken(),a&&a.token||""].filter(Boolean); if(!t.length||!SCRIPT_URL) return Promise.resolve();
-  return Promise.resolve(GK_LOG).then(()=>Promise.all(t.map(x=>callScript({action:"sign-out",token:x},8000)))).catch(()=>{}); }
+  const s=x=>callScript({action:"sign-out",token:x},8000);
+  return Promise.all([GK_LOG,GK_MAIL]).then(()=>Promise.all(t.map(x=>s(x).then(j=>j&&j.error==="send failed"?new Promise(r=>setTimeout(r,1500)).then(()=>s(x)):j)))).catch(()=>{}); }
 /* forget the Dashboard sign-in on this device and everything it showed */
 function dashSignOut(quiet){
   IDLE_WAS=false;   // signed out here on purpose: the idle check does not clear this screen again
@@ -3597,7 +3598,7 @@ function dashEdit(id){
     '<div class="full"><label>Reason <span class="dmeta">(required for No and Other)</span></label><textarea class="fbin" name="dreason" aria-label="Reason" maxlength="600" placeholder="No: what is pending and by when, for example “SOP under revision, expected 15 November”. Other: why there is no material to update, for example “tracked live on calls”.">'+esc(r.reason||"")+'</textarea></div>'+
     '<div><label>Manager</label><input class="fbin" name="dmanager" aria-label="Manager" list="dashNames" maxlength="80" value="'+esc(r.manager||"")+'" placeholder="Name"></div>'+
     '<div><label>Team lead</label><input class="fbin" name="dtl" aria-label="Team lead" list="dashNames" maxlength="80" value="'+esc(r.tl||"")+'" placeholder="Name"></div>'+
-    '<div class="full"><label>Scope of work <span class="dmeta">(comma separated)</span></label><input class="fbin" name="dscope" aria-label="Scope of work" maxlength="400" value="'+esc(scope.join(", "))+'" placeholder="For example: AR follow-up, Eligibility verification (EV), Patient care coordination (PCC)"></div>'+
+    '<div class="full"><label>Scope of work <span class="dmeta">(comma separated, up to 12 items)</span></label><input class="fbin" name="dscope" aria-label="Scope of work" maxlength="400" value="'+esc(scope.join(", "))+'" placeholder="For example: AR follow-up, Eligibility verification (EV), Patient care coordination (PCC)"></div>'+
     '<div class="drowb"><span class="derr" aria-live="polite"></span>'+(window.dashRemove&&(r.at||r.status)?'<button type="button" class="btn ghost" id="dashDel">Remove saved details</button>':'')+'<button type="button" class="btn ghost dcancel">Cancel</button><button type="submit" class="btn">Save</button></div></form></div>';
   const f=$("#dashEdit form");
   if($("#dashDel")) $("#dashDel").addEventListener("click",()=>dashRemove(id));

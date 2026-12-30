@@ -385,7 +385,7 @@ const store = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
     await tab(page, "certPanel");
     await page.click('#joinKinds [data-jk="exp1"]'); await page.click('#joinAtt [data-ja="first"]');
     const box = await page.evaluate(() => { const i = $("#joinTrainer"), l = $('label[for="joinTrainer"]'); return { label: l && l.textContent, type: i.type, max: i.maxLength, req: i.required, note: i.nextElementSibling.textContent, foot: $("#joinBody").lastElementChild.textContent }; });
-    t.check(box.label === "Trainer email ID (optional)" && box.type === "email" && box.max === 120 && !box.req && box.note === "If you type it, your score is sent to your trainer by email when you finish. Leave it empty to keep the result on this device only.",
+    t.check(box.label === "Trainer email ID (optional)" && box.type === "email" && box.max === 120 && !box.req && box.note === "If you type it, your score is sent by email when you finish. Still show the result screen to your trainer. Leave it empty to keep the result on this device only.",
       "the start screen has an optional Trainer email ID box that says what it does", box);
     t.check(/It is sent to your trainer only if you type a trainer email ID\./.test(box.foot) && !/on this device only/.test(box.foot), "the note under the box says when the result is sent", box.foot);
     for (const bad of ["not an email", "a@b", "two@example.com, three@example.com", "x@" + "y".repeat(120) + ".com"]) {

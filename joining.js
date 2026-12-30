@@ -325,7 +325,7 @@ function joinDraw(){
       '<p class="certnote">Take the second assessment only after refresher training, when your trainer tells you.</p>'+
       '<label class="fbl" for="joinName">Step 3: your full name (it goes on your result)</label><div class="certrow"><input class="fbin" id="joinName" maxlength="80" autocomplete="off" placeholder="Full name"><button class="btn" id="joinStart">Start the assessment</button></div>'+
       '<label class="fbl" for="joinTrainer">Trainer email ID (optional)</label><input class="fbin" id="joinTrainer" type="email" maxlength="120" autocomplete="off" placeholder="Trainer email ID">'+
-      '<p class="certnote">If you type it, your score is sent to your trainer by email when you finish. Leave it empty to keep the result on this device only.</p>'+
+      '<p class="certnote">If you type it, your score is sent by email when you finish. Still show the result screen to your trainer. Leave it empty to keep the result on this device only.</p>'+
       '<div class="fberr" id="joinErr" role="alert" hidden></div>';
   }
   h+='</div><p class="certnote">Open to everyone, no OTP. Your result is shown on this screen and kept on this device, with any earlier results. It is sent to your trainer only if you type a trainer email ID. Show the result screen to your trainer.</p>';
@@ -477,13 +477,13 @@ function dashExtra(){
   const J=DASH.joins; let h="";
   if(isObj(J)&&Array.isArray(J.list)){
     const rows=J.list.slice(0,40).filter(x=>isObj(x)&&joinInt(x.n,1,999)&&joinInt(x.s,0,x.n)).map(x=>{ const p=joinPaper(dashStr(x.p)), at=Date.parse(dashStr(x.t));
-      return '<li><span class="dav sm">'+esc(dashInitials(dashStr(x.name)))+'</span><div><b>'+esc(dashStr(x.name))+'</b><span class="dmeta">'+esc(p?p.title:dashStr(x.p))+' · self-reported</span></div><span class="dpct">'+x.s+' / '+x.n+' ('+Math.round(x.s/x.n*100)+'%) · '+(joinPassed(x.s,x.n)?'Passed':'Not passed')+'</span><span class="dmeta">'+(isNaN(at)?'':esc(joinWhen(at)))+'</span></li>'; });
+      return '<li><span class="dav sm">'+esc(dashInitials(dashStr(x.name)))+'</span><div><b>'+esc(dashStr(x.name))+'</b><span class="dmeta">'+esc(p?p.title:dashStr(x.p))+' · self-reported'+(x.m===0?' · no email':'')+'</span></div><span class="dpct">'+x.s+' / '+x.n+' ('+Math.round(x.s/x.n*100)+'%) · '+(joinPassed(x.s,x.n)?'Passed':'Not passed')+'</span><span class="dmeta">'+(isNaN(at)?'':esc(joinWhen(at)))+'</span></li>'; });
     h='<div class="bhead"><h3>Joining assessments</h3><span id="dashJoinN">'+(Number(J.n)||0)+' received</span></div><div class="dpanel"><ul class="drecent" id="dashJoins">'+(rows.join("")||'<li class="dmeta">No joining assessment results have been received yet.</li>')+
       '</ul></div><p class="certnote">These scores are self-reported: they come from the candidate\'s browser and are not verified. Ask the candidate to show you the result screen.</p>';
   }
   $("#dashJoinBox").innerHTML=h;
   const known=dashItems().map(x=>x.id), odd=Object.keys(DASH.projects).filter(id=>known.indexOf(id)<0);
-  $("#dashOther").innerHTML=odd.length?'<div class="bhead"><h3>Other saved entries</h3></div><div class="dpanel">'+odd.map(id=>'<div class="certrow"><span>'+esc(id)+'</span><button class="linkbtn" data-del="'+esc(id)+'">Remove</button></div>').join("")+'<p class="certnote">These entries belong to no project or track on this page.</p></div>':"";
+  $("#dashOther").innerHTML=odd.length?'<div class="bhead"><h3>Other saved entries</h3></div><div class="dpanel">'+odd.map(id=>'<div class="certrow"><span>'+esc(id)+'</span><button class="linkbtn" data-del="'+esc(id)+'" aria-label="Remove '+esc(id)+'">Remove</button></div>').join("")+'<p class="certnote">These entries belong to no project or track on this page.</p></div>':"";
 }
 function ccCheck(){
   const out=$("#ccOut"), b=$("#ccGo"), v=["Name","Key","Pct","Day","Code"].map(x=>$("#cc"+x).value.trim());

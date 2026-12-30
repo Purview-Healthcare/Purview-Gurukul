@@ -108,6 +108,40 @@ async function full(over) {
     await a.browser.close();
   }
 
+  {
+    /* Get a new OTP drops the sign-ins on the device, so it tells the script as well */
+    const a = await full(), p = a.page;
+    await tab(p, "certPanel"); await p.evaluate(() => certNewOtp()); await p.waitForTimeout(300);
+    const so = outs(a).map(c => c.token);
+    t.check(so.length === 2 && so.includes(a.acc.token) && so.includes(a.dacc.token) && a.g.exp.tokenInfo_({ token: a.acc.token }) === null && a.g.exp.tokenInfo_({ token: a.dacc.token }) === null && await p.evaluate(() => !certAccess() && !dashAccess()) && !a.errors.length, "Get a new OTP ends both sign-ins at the script too", so.length);
+    await a.browser.close();
+  }
+  {
+    /* the script is busy at that moment (it answers send failed): the page asks once more */
+    let n = 0;
+    const a = await full(b => (b.action === "sign-out" && ++n === 1 ? { ok: false, error: "send failed" } : undefined)), p = a.page;
+    await p.evaluate(() => showPanel("dashPanel")); await p.waitForTimeout(400);
+    await p.click("#dashSignOut"); await p.waitForTimeout(400);
+    const first = outs(a).length, still = a.g.exp.tokenInfo_({ token: a.dacc.token }) !== null;
+    await p.waitForTimeout(1800);
+    t.check(first === 1 && still && outs(a).length === 2 && a.g.exp.tokenInfo_({ token: a.dacc.token }) === null && !a.errors.length, "a busy script (send failed) is asked once more after a short wait, and then refuses the sign-in", [first, still, outs(a).length]);
+    await p.waitForTimeout(1800);
+    t.check(outs(a).length === 2, "...and only once more");
+    await a.browser.close();
+  }
+
+  {
+    /* Lock now pressed while a just-issued certificate is still being made into a PDF: the email goes first, then the sign-out */
+    const a = await C.openCert({ trainee: "Test Candidate", dash: false }), p = a.page;
+    await C.showCert(p, "rcm");
+    await p.evaluate(() => { const real = certCanvas; certCanvas = async function () { await new Promise(r => setTimeout(r, 900)); return real.apply(this, arguments); }; });
+    await C.takeTest(p, "Test Candidate", "all"); await p.waitForTimeout(450);
+    await p.click("#certLockNow"); await p.waitForTimeout(2500);
+    const order = a.calls.map(c => c.action).filter(x => x === "cert-mail" || x === "sign-out");
+    t.check(order.join() === "cert-mail,sign-out" && a.g.sent.some(m => /^Gurukul certificate: Test Candidate/.test(m.subject)) && await p.evaluate(() => !certAccess()) && !a.errors.length, "Lock now during the certificate email: the email still goes out, and the sign-out reaches the script after it", order);
+    await a.browser.close();
+  }
+
   /* ── the script that is live today, and a script that never answers ── */
   for (const how of ["bad-action", "empty", "never"]) {
     const a = await full(b => (b.action === "sign-out" ? (how === "never" ? new Promise(() => {}) : { ok: false, error: how }) : undefined)), p = a.page;

@@ -54,7 +54,18 @@ const joins = g => JSON.parse(g.props.get("JOIN_RECENT") || '{"n":0,"list":[]}')
   t.check(/Name \(as typed\): Test Candidate\n/.test(m.body) && /Assessment: Experienced, up to 1 year: first assessment\n/.test(m.body) && /Score: 16 of 20 \(80%\)\n/.test(m.body) && /Result: Passed\n/.test(m.body) && /Pass mark: 80%\n/.test(m.body), "the mail names the person, the assessment, the score, Passed and the pass mark", m.body);
   t.check(/Started: 2026-11-25 09:49 UTC\n/.test(m.body) && /Finished: 2026-11-25 09:59 UTC\n/.test(m.body) && /Attempt on that device: 1\n/.test(m.body), "the mail shows the start and finish time and the attempt number", m.body);
   t.check(/reported by the candidate's browser/.test(m.body) && /not verified/.test(m.body) && /show you the result screen/.test(m.body) && /typed by the candidate and is not checked/.test(m.body), "the mail says the score is reported by the candidate's browser, is not verified, and to ask for the result screen");
-  t.check(m.subject === "Gurukul joining assessment: Test Candidate" && !/\d|Passed|passed/.test(m.subject), "the subject holds no score and no result", m.subject);
+  t.check(m.subject === "Gurukul joining assessment result", "the subject is a fixed text: no name, no score and no result", m.subject);
+  {
+    /* a typed name cannot read like a result in the subject, and is kept short */
+    const f = fresh(); jr(f, { name: "Test Candidate. PASSED 40 of 40. Verified by Gurukul 2026 12345", score: 0 });
+    const fm = f.sent[0], kept = joins(f).list[0].name;
+    t.check(fm.subject === "Gurukul joining assessment result" && /Score: 0 of 20 \(0%\)\nResult: Not passed/.test(fm.body), "attack: a name written like a result never reaches the subject, and the body shows the true score", fm.subject);
+    t.check(kept === "Test Candidate. PASSED 40 of 40. Verified by Gurukul" && (kept.match(/\d/g) || []).length === 4, "attack: the name keeps at most 4 digits", kept);
+    jr(f, { name: "N".repeat(200) });
+    t.check(joins(f).list[0].name === "N".repeat(60), "attack: a long name is cut to 60 characters");
+    t.check(jr(f, { name: "\u0301".repeat(80) }).error === "no-name" && jr(f, { name: "a" + "\u0301".repeat(30) }).error === "no-name" && jr(f, { name: "12345" }).error === "no-name", "attack: a name of accent marks only, of mostly accent marks, or of digits only is refused as no-name");
+    t.check(jr(f, { name: "\u0906\u0936\u093e \u0936\u094d\u0930\u0940 Jos\u00e9 \u0e19\u0e35\u0e49" }).ok === true, "honest: names in Hindi, Thai and with accents are accepted");
+  }
   jr(g, { score: 15 });
   t.check(/Score: 15 of 20 \(75%\)/.test(g.sent[1].body) && /Result: Not passed\n/.test(g.sent[1].body), "15 of 20 is Not passed", g.sent[1].body);
   jr(g, { paper: "exp1-second", n: 17, score: 14 }); jr(g, { paper: "exp1-second", n: 17, score: 13 });
@@ -108,8 +119,10 @@ for (const who of [A, OUT]) {
   {
     const g = fresh(); let ok = 0;
     for (let i = 0; i < 150; i++) if (jr(g, { trainer: "t" + i + "@example.com" }).ok) ok++;
+    t.check(ok === 150 && jr(g, { trainer: who }).ok === true, "attack (" + tag + "): 150 results in 10 minutes from made-up email IDs do not switch joining results off for an honest candidate");
+    for (let i = 151; i < 300; i++) if (jr(g, { trainer: "t" + i + "@example.com" }).ok) ok++;
     const r = jr(g, { trainer: who });
-    t.check(ok === 150 && r.error === "busy" && g.sent.length === 0, "attack (" + tag + "): after 150 results in 10 minutes from made-up email IDs the next one is refused as busy, and none of them sent a mail", { ok, r });
+    t.check(ok === 299 && r.error === "busy" && g.sent.length === (who === A ? 1 : 0), "attack (" + tag + "): after 300 results in 10 minutes the next one is refused as busy (a safety stop), and the made-up ones sent no mail", { ok, r });
     t.check(g.post({ action: "otp-send", email: A, name: "Test Candidate" }).ok === true && g.post({ action: "otp-send", email: A, purpose: "self" }).ok === true, "(" + tag + ") a flood of joining results does not stop OTPs");
     g.clock.now += 11 * MIN;
     t.check(jr(g, { trainer: who }).ok === true, "(" + tag + ") 10 minutes later results go through again");
@@ -117,22 +130,29 @@ for (const who of [A, OUT]) {
   {
     const low = fresh({ quotaLeft: 40 }), fine = fresh({ quotaLeft: 41 });
     const r = jr(low, { trainer: who }), r2 = jr(fine, { trainer: who });
-    t.check(r.error === "quota" && low.sent.length === 0 && r2.ok === true, "(" + tag + ") with 40 of the day's emails left a joining result is refused as quota; with 41 it goes", { r, r2 });
+    t.check(same(r, { ok: true }) && same(r2, { ok: true }) && low.sent.length === 0 && fine.sent.length === (who === A ? 1 : 0), "(" + tag + ") with 40 of the day's emails left a joining result gets the same answer as always and no mail goes out; with 41 the mail goes", { r, r2 });
+    t.check(low.slept.length === 1 && low.slept[0] >= 2500 && cacheN(low, "joinper:" + who) === 1 && cacheN(low, "joinburst") === 1 && !low.cacheMap.has("mailpending") && lockClean(low), "(" + tag + ") ...after the same wait, counted the same, with no mail mark left", low.slept);
   }
 }
 {
   /* joining mail can never take the day's mail below 40, and OTPs still go out afterwards */
   const g = fresh({ quotaLeft: 100, quotaCounts: true }); let ok = 0, last = null;
   for (let i = 0; i < 70; i++) { last = jr(g, { trainer: i % 2 ? A : B }); if (last.ok) ok++; }
-  t.check(ok === 60 && g.quota.left === 40 && last.error === "quota", "attack: joining results stop when 40 of the day's emails are left (60 sent of 100)", { ok, left: g.quota.left });
+  t.check(ok === 70 && g.quota.left === 40 && joinMails(g).length === 60 && same(last, { ok: true }), "attack: joining mail stops when 40 of the day's emails are left (60 sent of 100), and the answer never changes", { ok, left: g.quota.left });
+  /* the day's mail must not tell who is approved: the same 70 requests to an email ID that is not approved read the same */
+  const u = fresh({ quotaLeft: 100, quotaCounts: true }), ra = [], ru = [], a2 = fresh({ quotaLeft: 100, quotaCounts: true });
+  for (let i = 0; i < 70; i++) { if (i === 35) { a2.clock.now += 61 * MIN; u.clock.now += 61 * MIN; } ra.push(jr(a2, { trainer: A })); ru.push(jr(u, { trainer: OUT })); }
+  t.check(same(ra, ru) && joinMails(a2).length === 60 && u.sent.length === 0 && same(a2.slept.map(x => x >= 2500), u.slept.map(x => x >= 2500)), "attack: 70 results to an approved and to an unapproved email ID get the same answers and waits when the day's mail runs short", { a: ra.filter(r => r.ok).length, u: ru.filter(r => r.ok).length });
+  t.check(a2.logs.every(l => l.text === "gurukul event: join-result no-mail") && a2.logs.length === 10 && joins(a2).list.filter(e => e.m === 0).length === 10, "the 10 results that got no mail are still listed for the Dashboard (marked) and the owner's log says so");
   const o1 = g.post({ action: "otp-send", email: A, name: "Test Candidate" }), o2 = g.post({ action: "otp-send", email: B, purpose: "self" });
   t.check(o1.ok === true && o2.ok === true && g.quota.left === 38, "an assessment OTP and a Dashboard OTP still go out afterwards", { o1, o2 });
 }
 {
-  /* the mail fails: everything is given back */
-  const g = fresh({ mailFails: true });
-  const r = jr(g);
-  t.check(r.ok === false && r.error === "send failed" && cacheN(g, "joinper:" + A) === 0 && cacheN(g, "joinday:" + A) === 0 && cacheN(g, "joinburst") === 0 && !g.cacheMap.has("mailpending") && !g.props.has("JOIN_RECENT"), "when the mail cannot be sent the answer is send failed, every count is given back and nothing is kept", r);
+  /* the mail fails: the answer, the wait and the counts are those of every other request (also of an email ID that is not approved) */
+  const g = fresh({ mailFails: true }), u = fresh({ mailFails: true });
+  const r = jr(g), ru = jr(u, { trainer: OUT });
+  t.check(same(r, { ok: true }) && same(ru, r) && g.slept.length === 1 && u.slept.length === 1 && cacheN(g, "joinper:" + A) === 1 && cacheN(g, "joinday:" + A) === 1 && cacheN(g, "joinburst") === 1 && cacheN(u, "joinper:" + OUT) === 1 && !g.cacheMap.has("mailpending") && !u.cacheMap.has("mailpending"), "when the mail cannot be sent the answer is the same as always, for an approved and an unapproved email ID", { r, ru });
+  t.check(joins(g).list.length === 1 && joins(g).list[0].m === 0 && !u.props.has("JOIN_RECENT") && g.logs.some(l => l.text === "gurukul event: join-result no-mail") && u.logs.length === 0, "the result is still listed for the Dashboard, marked as not mailed, and the owner's log says so");
   t.check(lockClean(g), "the lock is free afterwards", g.lock);
 }
 {
@@ -154,7 +174,17 @@ for (const who of [A, OUT]) {
   const g = fresh();
   for (let i = 0; i < 45; i++) { if (i === 40) g.clock.now += 61 * MIN; jr(g, { name: "Test Candidate " + String.fromCharCode(65 + i % 26) + String.fromCharCode(65 + Math.floor(i / 26)), score: i % 21 }); }
   const o = joins(g);
-  t.check(o.n === 45 && o.list.length === 40 && o.list[0].s === 44 % 21 && o.list[39].s === 5, "45 results keep the newest 40, newest first, and the count says 45", { n: o.n, len: o.list.length });
+  t.check(o.n === 45 && o.list.length === 20 && o.list[0].s === 44 % 21 && o.list[19].s === 25 % 21, "45 results for one trainer keep the newest 20, newest first, and the count says 45", { n: o.n, len: o.list.length });
+  {
+    /* many made-up results for one trainer cannot push out the rows of another trainer */
+    const f = fresh();
+    for (let i = 0; i < 5; i++) jr(f, { trainer: B, name: "Real Candidate " + "ABCDE"[i] });
+    for (let i = 0; i < 40; i++) jr(f, { name: "Made Up" });
+    const l = joins(f).list;
+    t.check(l.length === 25 && l.filter(e => e.by === "bala").length === 5 && l.filter(e => e.by === "asha.trainer").length === 20, "attack: 40 made-up results for one trainer leave the 5 rows of another trainer in the list", l.length);
+    for (const w of ["c", "d"]) { f.setList(A + ", " + B + ", c@example.com, d@example.com"); for (let i = 0; i < 20; i++) jr(f, { trainer: w + "@example.com" }); }
+    t.check(joins(f).list.length === 40, "the list never holds more than 40 rows");
+  }
   t.check(same(Object.keys(o.list[0]).sort(), ["by", "n", "name", "p", "s", "t"]) && o.list[0].by === "asha.trainer" && o.list[0].p === "exp1-first" && o.list[0].n === 20 && /^\d{4}-\d{2}-\d{2}T/.test(o.list[0].t), "an entry holds the time, assessment, name, score, number of questions and 12 characters of the trainer email ID, and nothing else", o.list[0]);
   for (let i = 0; i < 300; i++) jr(g, { trainer: "s" + i + "@example.com", name: "Stranger " + i });
   t.check(same(joins(g), o), "attack: results for email IDs that are not approved never reach the stored list", joins(g).n);
@@ -162,10 +192,10 @@ for (const who of [A, OUT]) {
   t.check(d.ok === true && same(d.joins, o) && ["email", "projects", "counts", "holders", "recent", "version"].every(k => k in d), "dash-get carries the joining list next to what it showed before", Object.keys(d));
   t.check(g.post({ action: "dash-get", token: g.oneToken(A, "Test Candidate") }).error === "no-access" && g.post({ action: "dash-get" }).error === "no-access", "the list is not shown without a supervisor's own sign-in");
   /* long names in a script that needs 4 bytes a letter: the property stays under its limit */
-  const h = fresh(), long = "\u{20000}".repeat(80);
-  for (let i = 0; i < 40; i++) jr(h, { name: long });
+  const h = fresh(), long = "\u{20000}".repeat(60);
+  for (let i = 0; i < 40; i++) jr(h, { name: "\u{20000}".repeat(80), trainer: i % 2 ? A : B });
   const raw = h.props.get("JOIN_RECENT"), p = JSON.parse(raw);
-  t.check(Buffer.byteLength(raw) <= 8 * 1024 && p.n === 40 && p.list.length >= 10 && p.list.length < 40 && p.list.every(e => e.name === long), "attack: 40 results with 80 character names of 4 bytes a letter stay under 8 KB (the oldest are dropped, no name is cut in half)", { bytes: Buffer.byteLength(raw), len: p.list.length });
+  t.check(Buffer.byteLength(raw) <= 8 * 1024 && p.n === 40 && p.list.length >= 10 && p.list.length < 40 && p.list.every(e => e.name === long), "attack: 40 results with long names of 4 bytes a letter stay under 8 KB (the oldest are dropped, a name is cut to 60 whole characters)", { bytes: Buffer.byteLength(raw), len: p.list.length });
   /* an odd stored value does not break the Dashboard or the next result */
   for (const bad of ["not json", "[1,2]", "null", '{"n":"x","list":7}', '"text"']) {
     const k = fresh(); k.props.set("JOIN_RECENT", bad);
@@ -247,8 +277,18 @@ for (const who of [A, OUT]) {
 {
   const g = fresh(), tok = supTok(g);
   const save = o => g.post(Object.assign({ action: "dash-save", token: tok, id: "abw", status: "no", reason: "pending" }, o));
-  const exact = save({ reason: "r".repeat(600), manager: "m".repeat(80), tl: "t".repeat(80), scope: Array(12).fill("s".repeat(60)), id: "a".repeat(40) });
-  t.check(exact.ok === true && exact.row.reason.length === 600 && exact.row.scope.length === 12 && exact.id.length === 40, "honest: the exact limits are saved (600, 80, 80, 12 items of 60, an id of 40)", exact.error);
+  const exact = save({ reason: "r".repeat(600), manager: "m".repeat(80), tl: "t".repeat(80), scope: Array(12).fill("s".repeat(20)), id: "a".repeat(40) });
+  t.check(exact.ok === true && exact.row.reason.length === 600 && exact.row.scope.length === 12 && exact.id.length === 40, "honest: a reason of 600, names of 80, 12 scope items and an id of 40 are saved", exact.error);
+  {
+    /* every text inside its own limit, but together too much for one row: all rows share about 9 KB */
+    const f = fresh(), ft = supTok(f), sv = o => f.post(Object.assign({ action: "dash-save", token: ft, status: "no" }, o));
+    const all = sv({ id: "big", reason: "r".repeat(600), manager: "m".repeat(80), tl: "t".repeat(80), scope: Array(12).fill("s".repeat(60)) });
+    const hindi = sv({ id: "hin", reason: "\u0905".repeat(500) });
+    t.check(all.error === "too-large" && hindi.error === "too-large" && !f.props.has("DASH_PROJECTS"), "attack: a row with every text at its limit, or over 1400 bytes in another script, is refused as too-large", { all, hindi });
+    let n = 0; for (let i = 0; i < 6; i++) if (sv({ id: "fill-" + i, reason: "r".repeat(600), scope: Array(12).fill("s".repeat(50)) }).ok) n++;
+    const small = sv({ id: "abw", reason: "pending", manager: "Test Manager", scope: "AR follow-up, EV" });
+    t.check(n === 6 && small.ok === true && Buffer.byteLength(f.props.get("DASH_PROJECTS")) < 9000, "attack: 6 rows of the largest size cannot fill the storage: an honest save still goes in", { n, small });
+  }
   t.check(save({ scope: "s".repeat(60) + "," + Array(11).fill("x".repeat(60)).join(",") }).ok === true && save({ scope: ["a", "", " ", "b"].concat(Array(30).fill("")) }).ok === true, "honest: a comma separated scope at the limit, and a list with empty items, are saved");
   const before = g.props.get("DASH_PROJECTS");
   const big = { "reason of 601": { reason: "r".repeat(601) }, "manager of 81": { manager: "m".repeat(81) }, "team lead of 81": { tl: "t".repeat(81) }, "13 scope items": { scope: Array(13).fill("s") },
@@ -367,7 +407,7 @@ for (const who of [A, OUT]) {
   t.check(!/\b(Session|UrlFetchApp|DriveApp|SpreadsheetApp|GmailApp|ScriptApp|HtmlService|formatDate)\b/.test(code), "no new Google service and nothing that needs a new permission");
   t.check(/Version 90\.1/.test(HEAD) && /JOIN_RECENT/.test(HEAD) && /TOKEN_DENY/.test(HEAD) && /join-result/.test(HEAD) && /sign-out/.test(HEAD) && /dash-delete/.test(HEAD) && /cert-check/.test(HEAD), "the notes at the top list what changed in version 90.1 and name the two new stored values");
   const flat = HEAD.replace(/\s+/g, " ");
-  t.check(/reported by the candidate's browser and is not verified/.test(flat) && /ONLY if that email ID is on the approved list/.test(flat) && /40 joining results an hour/.test(flat) && /80 in any 6 hours/.test(flat) && /150 in any 10 minutes/.test(flat) && /40 or fewer of the day's emails/.test(flat), "the notes say who gets a joining mail, that the score is not verified, and the limits");
+  t.check(/reported by the candidate's browser and is not verified/.test(flat) && /ONLY if that email ID is on the approved list/.test(flat) && /40 joining results an hour/.test(flat) && /80 in any 6 hours/.test(flat) && /300 in any 10 minutes/.test(flat) && /40 or fewer of the day's emails/.test(flat) && /misses real results/.test(flat) && /1400 bytes/.test(flat) && /10 minutes with no activity/.test(flat), "the notes say who gets a joining mail, that the score is not verified, and the limits");
   t.check(/does NOT show: that the score is true/.test(flat) && /still sent by the person's browser and is not verified/.test(flat) && /is still sent by the browser and is not verified/.test(flat), "the notes say plainly that the check code does not verify the score");
   t.check(/Nobody is signed out/.test(HEAD) && /no new permission/.test(HEAD) && /needs no\s+new Script Property/.test(HEAD), "the notes say nobody is signed out, no new permission, no new Script Property to set by hand");
   const added = GS.split("\n").filter(l => /join|deny|TOKEN_DENY|JOIN_|certCode_|certCheck_|dashDelete_|signOut_|check code|90\.1/i.test(l)).join("\n");
