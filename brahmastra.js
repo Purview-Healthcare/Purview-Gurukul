@@ -1,29 +1,8 @@
 /* Purview Gurukul: the Brahmastra module (Purview's AR work tool).
 
-   HOW TO UPDATE THIS FILE WHEN BRAHMASTRA CHANGES
-   1. Every Brahmastra fact and every Brahmastra question lives in this file, or in brahmastra-sup.js (the lessons and questions of
-      AR supervisors, account leaders and AR backups), brahmastra-posting.js (Posting users),
-      brahmastra-postsup.js (Posting supervisors and team leads), brahmastra-submission.js (Submission users) and
-      brahmastra-subsup.js (Submission supervisors and team leads), brahmastra-ev.js (EV verifiers) and brahmastra-evsup.js (EV supervisors and team leads). Longer notes: tools/brahmastra-notes.md. index.html only draws it. Do not copy facts into index.html.
-   2. Change BRAHMASTRA_VERSION: the new server and page versions and the date you read the docs and made the
-      update (the label also names the date of the docs). The module page shows it.
-   3. Add one line at the TOP of BRAHMASTRA_UPDATES: date (YYYY-MM-DD), title, a short summary and
-      the ids of the lessons you changed. Put the same date in the "upd" of each changed lesson.
-   4. Change the lesson text, then the questions that test it. Every question names its lesson in
-      "l" and its module in "t", and has 1 right answer, 3 wrong answers and a why-not for each.
-      Every AR, supervisor and posting question also names the skill it tests in "comp" (an id of BRAHMASTRA_COMPETENCIES). A new screen or rule
-      in Brahmastra: add or change its skill there (with the lessons that teach it), then at least 1 question (2 for a
-      must-know skill, critical:true).
-   5. A track marked soon:true ("Coming soon") has lessons but no questions and no certificate.
-      To open it: write at least 5 questions per module, then remove soon:true. Then add its id to
-      CERT_KEY_RE in tools/gurukul-email.gs and redeploy the script FIRST, before the release: a pass under a key the live
-      script does not know uses the trainee's one approval, but is not counted and its email is refused.
-   6. Rules for this file (the repo is public): very simple English, no em dashes, no staff
-      names, no email addresses, no web addresses or server names, no client contacts, no PHI.
-   7. Run: node tests/run.js brahmastra content. Then bump VER in sw.js for the release.
-   8. Claim scenarios (the section at the end of this file) are made from the SAAG matrix in
-      brahmastra-saag.js. When Brahmastra changes lib/saag.js, copy it there (its top comment says how),
-      then check the stories, the outcomes (OUT) and the next-step cases (NEXT) still match. */
+   HOW TO UPDATE THIS FILE WHEN BRAHMASTRA CHANGES: follow the 8 steps in tools/brahmastra-notes.md ("How to update").
+   They start with BRAHMASTRA_VERSION and BRAHMASTRA_UPDATES. Very simple English, no em dashes, no staff names, no email
+   or web addresses, no client contacts, no PHI, made-up data only. */
 "use strict";
 const BRAHMASTRA_VERSION={server:"2.306.0",page:"2.353.0",date:"2026-12-31",
   label:"Brahmastra 2.306.0 (page 2.353.0), docs and owner notes of 31 December 2026, read on 31 December 2026"};

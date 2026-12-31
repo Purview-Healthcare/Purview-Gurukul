@@ -3,6 +3,36 @@
 These notes were the top comments of the Brahmastra files. They live here so the files a learner downloads stay small
 (tests/speed.test.js has a limit). Each file keeps a short top comment. How to update: the top comment of brahmastra.js.
 
+## How to update
+
+("This file" is brahmastra.js, where these steps used to be.)
+
+1. Every Brahmastra fact and every Brahmastra question lives in this file, or in brahmastra-sup.js (the lessons and questions of
+   AR supervisors, account leaders and AR backups), brahmastra-posting.js (Posting users),
+   brahmastra-postsup.js (Posting supervisors and team leads), brahmastra-submission.js (Submission users) and
+   brahmastra-subsup.js (Submission supervisors and team leads), brahmastra-ev.js (EV verifiers) and brahmastra-evsup.js (EV supervisors and team leads). Longer notes: tools/brahmastra-notes.md. index.html only draws it. Do not copy facts into index.html.
+2. Change BRAHMASTRA_VERSION: the new server and page versions and the date you read the docs and made the
+   update (the label also names the date of the docs). The module page shows it.
+3. Add one line at the TOP of BRAHMASTRA_UPDATES: date (YYYY-MM-DD), title, a short summary and
+   the ids of the lessons you changed. Put the same date in the "upd" of each changed lesson.
+4. Change the lesson text, then the questions that test it. Every question names its lesson in
+   "l" and its module in "t", and has 1 right answer, 3 wrong answers and a why-not for each.
+   Every AR, supervisor and posting question also names the skill it tests in "comp" (an id of BRAHMASTRA_COMPETENCIES). A new screen or rule
+   in Brahmastra: add or change its skill there (with the lessons that teach it), then at least 1 question (2 for a
+   must-know skill, critical:true).
+5. A track marked soon:true ("Coming soon") has lessons but no questions and no certificate.
+   To open it: write at least 5 questions per module, then remove soon:true. Then add its id to
+   CERT_KEY_RE in tools/gurukul-email.gs (bra:(?:ar|sup|posting|postsup|submission|subsup|ev|evsup) today) and redeploy the script, or its
+   certificates are not counted or emailed. Redeploy the script FIRST, before the sw.js VER bump or the release that
+   makes the track live: a pass under a key the live script does not know uses the trainee's one approval, but is
+   not counted on the Dashboard and its email is refused.
+6. Rules for this file (the repo is public): very simple English, no em dashes, no staff
+   names, no email addresses, no web addresses or server names, no client contacts, no PHI.
+7. Run: node tests/run.js brahmastra content. Then bump VER in sw.js for the release.
+8. Claim scenarios (the section at the end of this file) are made from the SAAG matrix in
+   brahmastra-saag.js. When Brahmastra changes lib/saag.js, copy it there (its top comment says how),
+   then check the stories, the outcomes (OUT) and the next-step cases (NEXT) still match.
+
 ## brahmastra-ev.js
 
 Purview Gurukul: Brahmastra, the "EV verifiers" track (id ev, certificate key bra:ev).
