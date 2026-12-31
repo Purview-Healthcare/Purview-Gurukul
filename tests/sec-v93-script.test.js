@@ -228,6 +228,22 @@ const names = l => l.map(x => x && x.name).join();
   /* storage that cannot be read during the clean-up must not cost the person the OTP that was just used */
   const h = fresh(); h.run("var was = recentAll_; recentAll_ = function () { throw new Error('Service error'); }");
   t.check(h.loginSelf(A).kind === "sup" && log(h, h.oneToken(A, WHO), "rcm").error !== undefined, "a storage error in the clean-up does not stop the sign-in");
+  /* one storage read that fails, at every place in turn: no good entry, count or total is ever lost */
+  const LISTS = /^(CERT_RECENT|JOIN_RECENT|CERTS_rcm|CERTS_qa:ar)$/;
+  for (const [what, act] of [["a Dashboard read", b => b.post({ action: "dash-get", token: tok(b, "sup") })], ["a Dashboard sign-in", b => b.loginSelf(A)], ["a QA certificate", b => log(b, tok(b, "qa"), "qa:ar")], ["a certificate", b => log(b, b.oneToken(A, WHO), "rcm")], ["a joining result", b => result(b)]]) {
+    const lost = []; let reads = 0;
+    for (let nth = 1; nth <= 40; nth++) {
+      const b = fresh(), good = [iso(b, 1), iso(b, 2), iso(b, 3)]; seed(b, good.concat(iso(b, 500)), good.concat(iso(b, 200)), 9);
+      ["rcm", "qa:ar"].forEach(k => b.props.set("CERTS_" + k, JSON.stringify({ n: 7, people: { abcdefabcdefabcd: "2026-01-02" } })));
+      const get = b.props.get; let n = 0;
+      b.props.get = function (k) { if (LISTS.test(k) && ++n === nth) throw new Error("Service error"); return get.call(this, k); };
+      act(b); b.props.get = get; if (n < nth) break;
+      reads = nth;
+      const c = names(prop(b, "CERT_RECENT")), j = prop(b, "JOIN_RECENT");
+      if (!/C0,C1,C2/.test(c) || !/J0,J1,J2/.test(names(j.list)) || j.n < 9 || prop(b, "CERTS_rcm").n < 7 || prop(b, "CERTS_qa:ar").n < 7) lost.push([nth, c, names(j.list), j.n]);
+    }
+    t.check(!lost.length && (reads > 0 || what === "a Dashboard read"), "one failed storage read during " + what + " loses nothing (" + reads + " places tried)", lost);
+  }
   for (const bad of ["{}", "null", "garbage", "7", '"x"', '{"list":7}', "[null]"]) {
     const b = fresh(); b.props.set("CERT_RECENT", bad); b.props.set("JOIN_RECENT", bad); const r = b.post({ action: "dash-get", token: tok(b, "sup") });
     t.check(r.ok && Array.isArray(r.recent) && Array.isArray(r.joins.list) && b.props.get("CERT_RECENT") === bad, "a broken list (" + bad + ") does not break the Dashboard and is not touched by a read");

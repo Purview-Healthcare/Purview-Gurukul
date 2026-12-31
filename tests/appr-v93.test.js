@@ -44,7 +44,12 @@ const qaOpen = async (a, to) => { const p = a.page; await p.fill("#qsEmail", to 
     const run = JSON.parse(await store(p, "gk_join_run"));
     t.check(await opts(p) === 4 && run.trainer === EMAIL && run.ap && run.name === "Test Candidate" && (await p.evaluate(() => sessionStorage.getItem("gk_join_otp"))) === null, "join: the right OTP opens the questions, and the request is forgotten");
     t.check(g.post({ action: "dash-get", token: run.ap }).error === "no-access" && g.post({ action: "cert-log", token: run.ap, k: "rcm", name: "Test Candidate", pct: 90 }).error === "no-access" && await p.evaluate(() => certAccess()) === null, "join: the approval opens no certificate and no Dashboard");
-    await reload(p); await p.click("#joinResumeGo"); await p.waitForTimeout(100);
+    await reload(p);
+    const err = () => txt(p, "#joinResumeErr");
+    await p.click("#joinResumeGo"); t.check(/^Type your full name first/.test(await err()) && !(await opts(p)), "resume: with no name it does not open", await err());
+    await p.fill("#joinResumeName", "Bala Iyer"); t.check(!(await err()), "resume: typing takes the message away"); await p.click("#joinResumeGo");
+    t.check(/^This attempt was started under another name\./.test(await err()) && !(await opts(p)) && !/Test Candidate/.test(await p.evaluate(() => $("#joinBox").textContent)), "resume: another person cannot go on, and sees no name", await err());
+    await p.fill("#joinResumeName", " test  candidate "); await p.click("#joinResumeGo"); await p.waitForTimeout(100);
     t.check(await opts(p) === 4, "join: a reload in the middle can go on with no new OTP");
     await finish(p, 18);
     const jr = a.calls.filter(x => x.action === "join-result");
@@ -65,7 +70,7 @@ const qaOpen = async (a, to) => { const p = a.page; await p.fill("#qsEmail", to 
   {
     const S = server(), a = await openApp({ script: S.handler }), p = a.page;
     await p.evaluate(e => localStorage.setItem("gk_join_run", JSON.stringify({ id: "abc123def456", ver: 1, paper: "exp1-first", name: "Test Candidate", startedAt: Date.now() - 60000, picks: [1, 1], tab: "old", trainer: e })), EMAIL);
-    await reload(p); await p.click("#joinResumeGo"); await p.waitForTimeout(100); await finish(p, 20);
+    await reload(p); await p.fill("#joinResumeName", "Test Candidate"); await p.click("#joinResumeGo"); await p.waitForTimeout(100); await finish(p, 20);
     const c = a.calls[0];
     t.check(a.calls.length === 1 && c.action === "join-result" && !("approval" in c) && /Result sent/.test(await txt(p, "#joinSent")) && /OTP approval: none came/.test(S.g.sent[0].body) && !a.errors.length, "an attempt begun before the update is finished and sent, with no approval", c);
     await a.browser.close();
@@ -91,16 +96,37 @@ const qaOpen = async (a, to) => { const p = a.page; await p.fill("#qsEmail", to 
     t.check(!(await p.$("#joinResult")) && !a.errors.length, "Show it checks the name again", a.errors);
     await a.browser.close();
   }
+  /* ── a name the page filled in shows no result; a lock clears the joining box; back to the OTP that was sent ── */
+  {
+    const S = server(), a = await openApp({ script: S.handler }), p = a.page, g = S.g, kept = () => p.evaluate(() => $("#joinKept").textContent), hid = x => /under another name/.test(x) && !/Asha|\d+ \/ 20/.test(x);
+    await tab(p, "certPanel"); await ready(p, "Asha Rao"); await send(p); await start(p, g.codeOf()); await finish(p, 13); await p.click("#joinClose");
+    await ready(p); t.check(!(await p.isVisible("#joinHave")), "no I have the OTP link when no OTP waits");
+    await p.fill("#joinName", "Asha Rao"); await p.click("#joinLastShow"); await p.click("#joinClose");
+    t.check(hid(await kept()) && await p.inputValue("#joinName") === "" && await p.inputValue("#joinTrainer") === "", "after Show it and Close the name is forgotten and the result is hidden", await kept());
+    g.clock.now += 61000; await ready(p, "Asha Rao"); await send(p); const w = await kept(); await reload(p);
+    t.check(hid(w) && hid(await kept()) && await p.isVisible("#joinCode"), "with an OTP waiting, also after a reload, the results stay hidden until the name is typed", w);
+    const code = g.codeOf(), mails = g.sent.length; g.clock.now += 61000; await p.click("#joinChange"); t.check(hid(await kept()), "Change fills the name in and shows no result");
+    await p.click("#joinHave"); t.check(await p.isVisible("#joinCode") && g.sent.length === mails && await p.evaluate(() => document.activeElement.id) === "joinCode", "Change, then I have the OTP: back to the OTP box, with no second mail");
+    await p.evaluate(() => { certLockNow(true); lockClearScreen(); });
+    t.check(!(await everywhere(p, EMAIL)).length && !/Asha/.test(await p.evaluate(() => $("#joinBox").textContent)) && await p.evaluate(() => JOIN_NAME + JOIN_TRAINER + sessionStorage.getItem("gk_join_otp")) === "null", "a lock takes the waiting name, the trainer and the OTP request away", await everywhere(p, EMAIL));
+    await ready(p); await p.fill("#joinName", "Asha Rao"); await p.click("#joinLastShow"); await p.evaluate(() => lockClearScreen());
+    t.check(!(await p.$("#joinResult")) && hid(await kept()), "a lock closes an open result");
+    await ready(p, "Asha Rao"); await send(p); await start(p, g.codeOf()); await p.evaluate(() => { certLockNow(true); lockClearScreen(); });
+    t.check(await opts(p) === 4, "a lock leaves an attempt in progress on the screen"); await finish(p, 20);
+    t.check(a.calls.filter(c => c.action === "join-result").length === 2 && /Result sent/.test(await txt(p, "#joinSent")) && !a.errors.length && code, "and it can be finished and sent; no page error", a.errors);
+    await a.browser.close();
+  }
   /* ── A and B. the QA sign-in and the QA words ── */
   {
     const a = await openCert({ dash: false }), p = a.page, g = a.g;
     await qaPane(p);
     t.check(await p.isVisible("#qaSign") && /It does not open the Dashboard/.test(await txt(p, "#qsOn")) && /QA sign-in above/.test(await txt(p, pane + " .qasup")) && await qaAdd(p, "S-1") === 0, "qa: with no supervisor the QA sign-in is shown and no row can be added");
-    const w = await p.evaluate(() => { const x = document.querySelector(".certpane:not([hidden])"), r = x.querySelector(".qaref"); return [x.querySelector("th").textContent, r.placeholder, r.title, r.getAttribute("aria-label"), [...x.querySelectorAll("p")].map(e => e.textContent).join()]; });
+    const w = await p.evaluate(() => { const x = document.querySelector(".certpane:not([hidden])"), r = x.querySelector(".qaref"); return [x.querySelector("th").textContent, x.querySelector(".qalog > .fbl").textContent, r.getAttribute("aria-label"), [...x.querySelectorAll("p")].map(e => e.textContent).join()]; });
     t.check(w.every(x => x.includes(REF)) && !/claim reference/i.test(HTML + JOIN), "qa: the column, the box and the help ask for your own audit sheet number, not the claim number", w);
     await p.evaluate(() => certShow("rcm")); t.check(!(await p.isVisible("#qaSign")), "qa: the sign-in card is only on the QA tile"); await p.evaluate(() => certShow("qa"));
     await p.fill("#qsEmail", "bad"); await p.click("#qsSend"); t.check(!!(await txt(p, "#qsErr")) && !a.calls.length, "qa: a text that is no email ID is not sent");
     await qaOpen(a);
+    t.check(await p.evaluate(() => document.activeElement.classList.contains("qaref") && document.activeElement.placeholder === "Audit sheet number"), "qa: after the code the focus is in the audit sheet box, with a short hint that fits a phone");
     const s = a.calls[0], tok = await p.evaluate(() => (QA_ACCESS || {}).token);
     t.check(s.purpose === "qa" && s.name === "" && tok && /^Open for asha@example\.com until \d\d:\d\d, for QA scores and Quality certificates only/.test(await txt(p, "#qsOn")) && !(await p.isVisible("#qsForm")) && !(await txt(p, pane + " .qasup")), "qa: the code opens QA and the card says until when", await txt(p, "#qsOn"));
     t.check(!(await everywhere(p, tok)).length && await p.evaluate(() => dashAccess()) === null, "qa: the sign-in is in no storage, and it is not a Dashboard sign-in");
@@ -120,6 +146,14 @@ const qaOpen = async (a, to) => { const p = a.page; await p.fill("#qsEmail", to 
     await p.click("#certLockNow"); await p.waitForTimeout(300);
     t.check(await p.evaluate(() => QA_ACCESS === null && QS === null && $("#qsEmail").value === "") && a.calls.some(c => c.action === "sign-out" && c.token === tok) && g.post({ action: "cert-log", token: tok, k: "qa:abw", name: "Asha Rao", pct: 98 }).error === "no-access" && /supervisor is signed out/.test(await p.textContent("#toast")), "qa: Lock now ends it on the page and at the script");
     t.check(!a.errors.length, "qa: no page error", a.errors);
+    await a.browser.close();
+  }
+  {
+    const a = await openCert({ dash: false }), p = a.page; await qaPane(p);
+    const end = await p.evaluate(() => { const x = certAccess(); x.until = Date.now() + 3000; localStorage.setItem("gk_cert_access", JSON.stringify(x)); return x.until; });
+    await qaOpen(a);
+    t.check(await p.evaluate(() => (QA_ACCESS || {}).until) === end, "qa: it never lasts longer than the approval it was opened under");
+    await p.waitForTimeout(3300); t.check(!/^Open for/.test(await p.textContent("#qsOn")) && await p.evaluate(() => qaSup()) === null && !a.errors.length, "qa: when it ends the card stops saying Open", await p.textContent("#qsOn"));
     await a.browser.close();
   }
   for (const how of ["idle", "tab", "new", "late", "reload"]) {
@@ -156,6 +190,8 @@ const qaOpen = async (a, to) => { const p = a.page; await p.fill("#qsEmail", to 
     await start(p, g.codeOf());
     const run = JSON.parse(await store(p, "gk_join_run"));
     t.check(await opts(p) === 4 && !run.ap && (await store(p, "gk_cert_access")) === null && await p.evaluate(() => certAccess()) === null && !(await everywhere(p, "v2|")).length, "script " + ver + ": the approval only starts the attempt; it is kept nowhere and opens no certificate");
+    const out = a.calls.filter(c => c.action === "sign-out");
+    t.check(out.length === 1 && !!out[0].token && (ver === "88.1" || g.post({ action: "cert-log", token: out[0].token, k: "rcm", name: "Test Candidate", pct: 100 }).error === "no-access"), "script " + ver + ": the page ends that approval at the script" + (ver === "88.1" ? " (this script has no sign-out)" : ", so a copied one records no certificate"), out);
     await finish(p, 20);
     const jr = a.calls.filter(c => c.action === "join-result")[0], line = await txt(p, "#joinSent");
     t.check(jr && !("approval" in jr) && (ver === "88.1" ? /could not be sent\. Show this screen/.test(line) : /Result sent/.test(line)), "script " + ver + ": the result " + (ver === "88.1" ? "cannot be sent, and the page says to show the screen" : "goes to the trainer"), line);
@@ -204,6 +240,7 @@ const qaOpen = async (a, to) => { const p = a.page; await p.fill("#qsEmail", to 
     const num = k => Number(new RegExp("const " + k + " = (\\d+);").exec(GS)[1]);
     t.check(v.text.includes("Only the newest " + num("RECENT_MAX") + ", for up to 1 year") && num("CERT_KEEP_DAYS") === 365 && v.text.includes("Only the newest " + num("JOIN_RECENT_MAX") + ", for up to " + num("JOIN_KEEP_DAYS") + " days") && num("CACHE_LONG") === 21600 && /up to about 6 hours/.test(v.text), "privacy: the list sizes and the times are those of the script");
     t.check(/Why\./.test(v.text) && /On this device\./.test(v.text) && /Who can see it\./.test(v.text) && /correction or a deletion, or to make a complaint, use the Feedback button/.test(v.text) && !/[\u2013\u2014@]|onedrive|https?:|\blaw\b|legal|guarantee/i.test(v.text), "privacy: what, why, where, how long, who, and use the Feedback button; no address and no legal promise");
+    t.check(/supervisor or trainer email IDs you type/.test(v.text) && /certificates and QA records stay only for the last person\./.test(v.text) && !/They stay in this browser until/.test(v.text), "privacy: it names the email IDs kept on the device and what a lock removes");
     t.check(!a.errors.length, "privacy: no page error", a.errors); await a.browser.close();
   }
   /* ── words ── */

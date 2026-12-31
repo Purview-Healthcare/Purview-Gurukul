@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KBzWdqwkuvT7vYd9a38xLyaKA5ldN4UFqfma9y3EIbM=' 'sha256-xSbb0FCKmfvrOOv3iSSnhpqNs8r8N8wnULNmWY8v5hE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KBzWdqwkuvT7vYd9a38xLyaKA5ldN4UFqfma9y3EIbM=' 'sha256-J6zEH60YxviTadR/sUfX81tCbgDLwvBQLti5egCMqKg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- other websites cannot show Gurukul inside a frame: the page stays blank there, and tries to open on its own -->
 <style id="noFrame">html{display:none!important}</style>
@@ -1357,7 +1357,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <dialog class="fbcard" id="privBox" aria-labelledby="privTitle"><div class="fbhead"><h2 id="privTitle">Privacy: what Gurukul keeps</h2><button class="fbx" id="privClose" aria-label="Close">&times;</button></div>
 <p><b>Why.</b> To train people, to approve and record certificates and joining results, and to answer feedback.</p>
-<p><b>On this device.</b> Names you type, reading ticks, assessment results, certificates with their signature pictures, QA records and joining results. They stay in this browser until someone removes them. The Certification page has the button “Remove my Gurukul data from this device”. Anyone who uses this browser may see them.</p>
+<p><b>On this device.</b> Names and supervisor or trainer email IDs you type, reading ticks, assessment results, certificates with their signature pictures, QA records and joining results. Most of it stays in this browser until someone removes it. When Certification locks, certificates and QA records stay only for the last person. The Certification page has the button “Remove my Gurukul data from this device”. Anyone who uses this browser may see them.</p>
 <p><b>In the company’s Google account that runs the email script.</b></p>
 <ul><li>Certificates: name, certificate, score, date and the first part of the supervisor’s email ID. Only the newest 60, for up to 1 year.</li>
 <li>Joining results: name, assessment, score, time and the first part of the trainer’s email ID. Only the newest 40, for up to 90 days.</li>
@@ -1908,7 +1908,7 @@ function fbClose(){ if($("#fbWrap").hidden) return; $("#fbWrap").hidden=true; $(
 function lockClearScreen(){
   fbClose(); FB_EPOCH++; FB_FILES=[]; FB_N=0; fbDrawThumbs();
   $("#fbMsg").value=""; $("#fbName").value=""; $("#fbEmail").value=""; $("#fbCtx").value=""; $("#fbPhi").checked=false; fbTick(); $("#fbErr").hidden=true; $("#fbForm").hidden=false; $("#fbDone").hidden=true;
-  $$(".pname").forEach(x=>{ x.value=""; }); clearSheet();
+  $$(".pname").forEach(x=>{ x.value=""; }); clearSheet(); if(typeof joinLock==="function") joinLock();
 }
 /* a print in progress is finished first */
 function clearSheet(){ if(document.body.classList.contains("printing")) setTimeout(clearSheet,500); else $("#printSheet").innerHTML=""; }
@@ -2617,14 +2617,16 @@ async function qaSend(){
   QS={email:email,rid:j.rid,cert:c.token}; $("#qsStep2").hidden=false; $("#qsCode").value=""; $("#qsCode").focus();
   $("#qsSent").innerHTML="If <b>"+esc(email)+"</b> is on the approved list, a QA code has been sent there. The supervisor types it here. It works for "+(j.minutes||10)+" minutes.";
 }
+/* a sign-in that is not wanted is ended at the script */
+function gkOff(j){ if(j.token) callScript({action:"sign-out",token:j.token},8000); }
 async function qaVerify(){
   const v=QS, code=$("#qsCode").value.replace(/\D/g,""); if(!v) return;
   if(code.length!==6) return qsErr("Enter the 6-digit code from the email.");
   const j=await otpCall({action:"otp-verify",email:v.email,code:code,rid:v.rid},$("#qsVerify"),qsErr,DS_MSG); if(!j||!j.ok) return;
   if(j.kind!=="qa"){ qsErr(QA_OLD_MSG); return; }
-  if((certAccess()||{}).token!==v.cert){ callScript({action:"sign-out",token:j.token},8000); return; }   // locked meanwhile
-  qaClear(); QA_ACCESS={email:j.email,token:j.token,until:Date.now()+(j.hours||2)*3600000,cert:v.cert};
-  idleMark(); certRefresh(); toast("QA sign-in is open");
+  if((certAccess()||{}).token!==v.cert){ gkOff(j); return; }   // locked meanwhile
+  qaClear(); const end=Math.min(Date.now()+(j.hours||2)*3600000,certAccess().until); QA_ACCESS={email:j.email,token:j.token,until:end,cert:v.cert};   // never longer than the approval it was opened under
+  setTimeout(certRefresh,end-Date.now()+50); idleMark(); certRefresh(); toast("QA sign-in is open"); const r=$("#certPanes .certpane:not([hidden]) .qaref"); if(r) r.focus();
 }
 /* a QA reference: the supervisor's own audit sheet number. Text that looks like patient details (the same test as Feedback)
    or is longer than 30 characters is refused */
@@ -2775,7 +2777,7 @@ function certPaneHTML(d){
     '<p>Work at least <b>'+QA_MIN_CLAIMS+' claims</b> in production on '+esc(d.client.name)+'. The QA reviewer audits them, and your supervisor, signed in for QA on this computer, records each score here. For each one, type your own audit sheet number, not the claim number. The certificate is issued when at least '+QA_MIN_CLAIMS+' claims are audited, the overall QA score is <b>'+QA_MIN_SCORE+'% or more</b>, and the '+esc(d.client.name)+' process training is cleared.</p>'+
     '<ul class="certreq"></ul><p class="qasup" hidden>'+esc(QA_SUP_MSG)+'</p><div class="qalog"><div class="qahead"><b>QA record</b><span class="qasum"></span></div>'+
     '<table class="qatable"><thead><tr><th>Your own audit sheet number, not the claim number</th><th>Date audited</th><th>QA score</th><th></th></tr></thead><tbody></tbody></table>'+
-    '<div class="certrow"><input class="fbin qaref" placeholder="Your own audit sheet number, not the claim number" aria-label="Your own audit sheet number, not the claim number" title="Your own audit sheet number, not the claim number"><input class="fbin qadate" type="date" aria-label="Date audited" max="'+localDay()+'"><input class="fbin qascore" type="number" min="0" max="100" step="0.5" placeholder="Score %" aria-label="QA score"><button class="btn ghost qaadd">Add claim</button></div>'+
+    '<span class="fbl">Your own audit sheet number, not the claim number</span><div class="certrow"><input class="fbin qaref" placeholder="Audit sheet number" aria-label="Your own audit sheet number, not the claim number"><input class="fbin qadate" type="date" aria-label="Date audited" max="'+localDay()+'"><input class="fbin qascore" type="number" min="0" max="100" step="0.5" placeholder="Score %" aria-label="QA score"><button class="btn ghost qaadd">Add claim</button></div>'+
     '<div class="certrow"><input class="fbin qarev" placeholder="QA reviewer name" aria-label="QA reviewer name"><button class="btn ghost qalogprint">'+IC.print+'Print QA record</button><button class="btn ghost cprint" hidden>'+IC.print+'Print certificate</button><button class="btn ghost cdown" hidden>Download certificate</button><button class="btn ghost cmail" hidden>Email certificate</button></div><p class="cnote" role="status" hidden></p></div></div>';
   const has=d.client?procQCount(d.client)>0:d.track?specQCount(d.track)>0:d.bra?braQCount(d.bra)>0:true;
   const fin=d.bra?'<p class="brafirst" hidden></p><p class="braver2" hidden></p>':"";

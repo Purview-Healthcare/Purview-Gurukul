@@ -193,7 +193,7 @@ const JOIN_RUN_KEY="gk_join_run", JOIN_LAST_KEY="gk_join_last", JOIN_LOG_KEY="gk
 const JOIN_MAIL_RE=/^[^\s\x40<>,;]+\x40[^\s\x40<>,;]+\.[^\s\x40<>,;]+$/;
 const JOIN_SENT_TEXT=["Sending the result to your trainer…","Result sent to your trainer.","Result could not be sent. Show this screen to your trainer."];
 const JOIN_TAB=Math.random().toString(36).slice(2)+Date.now().toString(36);
-let JOIN_KIND="", JOIN_ATT="", JOIN_ID="", JOIN_NOSAVE="", JOIN_NAME="", JOIN_REC=null, JOIN_TRAINER="", JOIN_SENT=null, JOIN_OTP=null, JOIN_EDIT=false, JOIN_KEPT="";   // JOIN_SENT: {at, s: 0 sending, 1 sent, 2 not sent}
+let JOIN_KIND="", JOIN_ATT="", JOIN_ID="", JOIN_NOSAVE="", JOIN_NAME="", JOIN_ME="", JOIN_REC=null, JOIN_TRAINER="", JOIN_SENT=null, JOIN_OTP=null, JOIN_EDIT=false, JOIN_KEPT="";   // JOIN_SENT: {at, s: 0 sending, 1 sent, 2 not sent}
 
 function joinPaper(id){ return JOINING.papers.find(p=>p.id===id)||null; }
 function joinCount(p){ return p.sections.reduce((a,s)=>a+s.qs.length,0); }
@@ -238,7 +238,7 @@ function joinLastGet(){
     return o.n===n&&joinInt(o.score,0,n)&&Array.isArray(o.missed)&&o.missed.length===n-o.score&&o.missed.every((i,j)=>joinInt(i,0,n-1)&&(!j||i>o.missed[j-1]));
   });
 }
-/* every finished result on this device, oldest first, the newest JOIN_LOG_MAX: a fail before a pass stays visible. [{paper,name,score,n,at}] */
+/* every finished result, oldest first: [{paper,name,score,n,at}] */
 function joinLogGet(){
   let raw=null, o=null;
   try{ raw=localStorage.getItem(JOIN_LOG_KEY); }catch(e){ return []; }
@@ -257,9 +257,7 @@ function joinLogAdd(o){
   try{ localStorage.setItem(JOIN_LOG_KEY,JSON.stringify({ver:JOINING.ver,list:list})); }catch(e){}
 }
 function joinLogLine(x){ return x.score+' / '+x.n+' ('+Math.round(x.score/x.n*100)+'%), '+(joinPassed(x.score,x.n)?'Passed':'Not passed')+', '+joinWhen(x.at); }
-/* the earlier results of the same paper on this device, before this result */
 function joinEarlier(rec){ return joinLogGet().filter(x=>x.paper===rec.paper&&x.at<rec.at); }
-/* another person's name and score are never shown: only that there was an attempt, and when */
 function joinSame(a,b){ return !!a&&certKeyName(a)===certKeyName(b); }
 function joinOther(x){ return "an attempt under another name, "+joinWhen(x.at); }
 function joinTriesText(rec){
@@ -272,7 +270,7 @@ function joinRunSave(id,picks){
   const r=joinRunGet(); if(!r||r.id!==id||r.tab!==JOIN_TAB) return;
   r.picks=picks; joinRunPut(r);
 }
-/* a stored result made ready to show: percent and pass are worked out again, never taken from storage */
+/* a stored result made ready to show: percent and pass are worked out again */
 function joinRec(o){
   const p=joinPaper(o.paper);
   return {ver:o.ver,paper:p.id,kind:p.kind,attempt:p.attempt,title:p.title,name:o.name,score:o.score,n:o.n,pct:Math.round(o.score/o.n*100),
@@ -283,30 +281,30 @@ function joinRec(o){
 function joinBuild(){
   const box=$("#joinBox"); if(!box) return;
   box.addEventListener("click",joinClick);
-  box.addEventListener("input",e=>{ const i=e.target.id; if(i==="joinName"){ JOIN_NAME=e.target.value; const h=joinKept(); if(h!==JOIN_KEPT) $("#joinKept").innerHTML=JOIN_KEPT=h; } else if(i==="joinTrainer") JOIN_TRAINER=e.target.value; else if(i!=="joinCode") return; $("#joinErr").hidden=true; });
-  box.addEventListener("keydown",e=>{ if(e.key==="Enter"&&/^join(Name|Trainer|Code)$/.test(e.target.id)){ e.preventDefault(); e.target.id==="joinCode"?joinStart():joinSend(); } });
+  box.addEventListener("input",e=>{ const i=e.target.id; if(i==="joinName"){ JOIN_NAME=JOIN_ME=e.target.value; const h=joinKept(); if(h!==JOIN_KEPT) $("#joinKept").innerHTML=JOIN_KEPT=h; } else if(i==="joinTrainer") JOIN_TRAINER=e.target.value; else if(i==="joinResumeName") return $("#joinResumeErr").hidden=true; else if(i!=="joinCode") return; $("#joinErr").hidden=true; });
+  box.addEventListener("keydown",e=>{ const i=e.target.id; if(e.key==="Enter"&&/^join(Name|Trainer|Code|ResumeName)$/.test(i)){ e.preventDefault(); i==="joinCode"?joinStart():i==="joinResumeName"?joinResume():joinSend(); } });
   JOIN_OTP=clPendingGet(JOIN_OTP_KEY); const v=joinOtp(); if(v) joinPick(v);
   joinDraw();
   const cb=$("#certBody");
   if(cb&&!$("#gkWipe")){ cb.parentNode.insertAdjacentHTML("beforeend",'<p class="certnote" id="gkWipeRow">On a shared computer, use this when you finish: <button class="linkbtn" id="gkWipe">Remove my Gurukul data from this device</button></p>'); $("#gkWipe").addEventListener("click",()=>gkWipe()); }
 }
-/* results kept on this device. Someone else's show only the time; your own show when your name is typed in Step 3 */
+/* your own results show only when you type your name in Step 3 (JOIN_ME), not for a name this page filled in */
 function joinKept(){
-  const raw=joinLastGet(), last=raw?joinRec(raw):null, log=joinLogGet(), me=certCleanName(JOIN_NAME), own=x=>joinSame(me,x.name); let h="";
+  const raw=joinLastGet(), last=raw?joinRec(raw):null, log=joinLogGet(), me=certCleanName(JOIN_ME), own=x=>joinSame(me,x.name); let h="";
   if(last) h+=own(last)?'<div class="certaccess'+(last.passed?'':' used')+'" id="joinLast"><span>Last result on this device: <b>'+esc(last.name)+'</b>, '+esc(last.title)+', '+last.score+' / '+last.n+' ('+last.pct+'%), '+(last.passed?'Passed':'Not passed')+', '+esc(joinWhen(last.at))+'.</span><button class="linkbtn" id="joinLastShow">Show it</button><button class="linkbtn" id="joinLastClear">Remove it</button></div>'
-    :'<div class="certaccess" id="joinLast"><span>Last result on this device: '+esc(joinOther(last))+'. Is it yours? Type the same full name in Step 3 to see it.</span><button class="linkbtn" id="joinLastClear">Remove it</button></div>';
+    :'<div class="certaccess" id="joinLast"><span>Last result on this device: '+esc(joinOther(last))+'. Is it yours? Choose who you are in Step 1, then type the same full name in Step 3 to see it.</span><button class="linkbtn" id="joinLastClear">Remove it</button></div>';
   if(log.length>1||(log.length&&!last)) h+='<details class="certnote" id="joinLog"><summary>All results on this device ('+log.length+')</summary>'+log.slice().reverse().map(x=>'<div>'+(own(x)?esc(x.name)+', '+esc(joinPaper(x.paper).title)+', '+esc(joinLogLine(x)):esc(capFirst(joinOther(x))))+'</div>').join("")+'<button class="linkbtn" id="joinLogClear">Remove all results from this device</button></details>';
   return h;
 }
 /* the OTP request that waits for its code: {email,name,paper,rid,until}. Kept for this browser tab only */
 function joinOtp(){ const v=JOIN_OTP; return v&&v.until>Date.now()&&joinPaper(v.paper)?v:null; }
-function joinOtpSet(v){ JOIN_OTP=v; JOIN_EDIT=false; clPendingSet(v,JOIN_OTP_KEY); }
+function joinOtpSet(v){ JOIN_OTP=v; JOIN_EDIT=false; JOIN_ME=""; clPendingSet(v,JOIN_OTP_KEY); }
 function joinDraw(){
-  const run=joinRunGet(), kind=joinKind(JOIN_KIND), v=JOIN_EDIT?null:joinOtp();
-  const paperOf=a=>JOINING.papers.find(p=>p.kind===JOIN_KIND&&p.attempt===a);
+  const run=joinRunGet(), kind=joinKind(JOIN_KIND), paperOf=a=>JOINING.papers.find(p=>p.kind===JOIN_KIND&&p.attempt===a);
+  const w=joinOtp(), v=w&&w.paper===(paperOf(JOIN_ATT)||{}).id?w:null;
   let h='<p>Everyone who joins takes a joining assessment. It shows your level, so your training can be planned. Pass mark: '+JOINING.pass+'%. One question at a time. You see your result at the end.</p>';
   if(run){ const p=joinPaper(run.paper);
-    h+='<div class="certaccess" id="joinResume"><span>'+esc(p.title)+' is not finished ('+run.picks.length+' of '+joinCount(p)+' answered). Only the person who started it goes on.</span><button class="btn" id="joinResumeGo">Resume</button><button class="linkbtn" id="joinDiscard">Discard it</button></div>'; }
+    h+='<div class="certaccess" id="joinResume"><span>'+esc(p.title)+' is not finished ('+run.picks.length+' of '+joinCount(p)+' answered). Only the person who started it goes on.</span><label class="fbl" for="joinResumeName">Is it yours? Type the same full name</label><input class="fbin" id="joinResumeName" maxlength="80" autocomplete="off" placeholder="Full name"><button class="btn" id="joinResumeGo">Resume</button><button class="linkbtn" id="joinDiscard">Discard it</button><div class="fberr" id="joinResumeErr" role="alert" hidden></div></div>'; }
   h+='<div id="joinKept">'+(JOIN_KEPT=joinKept())+'</div>';
   h+='<span class="fbl">Step 1: who are you?</span><div class="certtiles six" id="joinKinds">'+JOINING.kinds.map(k=>'<button class="certtile'+(k.id===JOIN_KIND?' on':'')+'" data-jk="'+k.id+'" aria-pressed="'+(k.id===JOIN_KIND)+'"><span class="ctk">'+esc(k.who)+'</span><b>'+esc(k.name)+'</b></button>').join("")+'</div>';
   h+='<div id="joinPick"'+(kind?'':' hidden')+'>';
@@ -317,12 +315,12 @@ function joinDraw(){
       '<span class="fbl">Step 2: which assessment?</span><div class="certrow" id="joinAtt">'+
       [["first","First assessment"],["second","Second assessment, after refresher training"]].map(a=>'<button class="btn'+(JOIN_ATT===a[0]?'':' ghost')+'" data-ja="'+a[0]+'" aria-pressed="'+(JOIN_ATT===a[0])+'">'+a[1]+' ('+joinCount(paperOf(a[0]))+' questions)</button>').join("")+'</div>'+
       '<p class="certnote">Take the second assessment only after refresher training, when your trainer tells you.</p>'+
-      (v&&v.paper===(paperOf(JOIN_ATT)||{}).id?
+      (v&&!JOIN_EDIT?
       '<p class="clsent" id="joinWait">If <b>'+esc(v.email)+'</b> is an approved trainer, an OTP for <b>'+esc(v.name)+'</b> has been sent there. Ask your trainer for it. It works until '+new Date(v.until).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+', for one attempt at this assessment.</p>'+
       '<label class="fbl" for="joinCode">Step 5: type the OTP</label><div class="clrow"><input class="fbin" id="joinCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit OTP"><button class="btn" id="joinStart">Start the assessment</button></div><p class="cllinks"><button class="linkbtn" id="joinChange">Change name or email ID, or send a new OTP</button></p>':
       '<label class="fbl" for="joinName">Step 3: your full name (it goes on your result)</label><input class="fbin" id="joinName" maxlength="80" autocomplete="off" placeholder="Full name">'+
       '<label class="fbl" for="joinTrainer">Step 4: your trainer\'s email ID</label><div class="clrow"><input class="fbin" id="joinTrainer" type="email" maxlength="120" autocomplete="off" placeholder="Trainer email ID"><button class="btn" id="joinSend">Send OTP</button></div>'+
-      '<p class="certnote">The OTP goes to your trainer, not to you. Ask your trainer for it. One OTP starts one attempt.</p>')+
+      '<p class="certnote">The OTP goes to your trainer, not to you. Ask your trainer for it. One OTP starts one attempt.'+(v?' <button class="linkbtn" id="joinHave">I have the OTP</button>':'')+'</p>')+
       '<div class="fberr" id="joinErr" role="alert" hidden></div>';
   }
   h+='</div><p class="certnote">You need an OTP from your trainer to start. Your result is sent to that trainer by email when you finish, and it is kept on this device. Show the result screen to your trainer too. <button class="linkbtn" data-priv>Privacy</button></p>';
@@ -339,9 +337,10 @@ function joinClick(e){
   else if(id==="joinStart") joinStart();
   else if(id==="joinSend") joinSend();
   else if(id==="joinChange"){ JOIN_EDIT=true; joinDraw(); $("#joinName").focus(); }
+  else if(id==="joinHave"){ JOIN_EDIT=false; joinDraw(); const c=$("#joinCode"); if(c) c.focus(); }
   else if(id==="joinResumeGo") joinResume();
   else if(id==="joinDiscard"){ if(confirm("Discard this unfinished assessment? The answers given so far are removed.")){ joinDrop(JOIN_RUN_KEY); joinDraw(); } }
-  else if(id==="joinLastShow"){ const o=joinLastGet(); if(o&&joinSame(certCleanName(JOIN_NAME),o.name)) joinShow(joinRec(o),null); else joinDraw(); }
+  else if(id==="joinLastShow"){ const o=joinLastGet(); if(o&&joinSame(certCleanName(JOIN_ME),o.name)) joinShow(joinRec(o),null); else joinDraw(); }
   else if(id==="joinLastClear"){ joinDrop(JOIN_LAST_KEY); joinDraw(); }
   else if(id==="joinLogClear"){ if(confirm("Remove all joining assessment results from this device? Do this only if your trainer has seen them.")){ joinDrop(JOIN_LOG_KEY); joinDrop(JOIN_LAST_KEY); joinDraw(); } }
   else if(id==="joinPrint"){ if(JOIN_REC) joinPrint(JOIN_REC); }
@@ -350,10 +349,12 @@ function joinClick(e){
   else if(id==="joinAgain"){ const r=JOIN_REC; if(!r) return; if(joinRunGet()) return toast("Another assessment is not finished on this device"); joinBack(); joinPick({paper:r.paper,name:r.name,email:r.trainer}); JOIN_EDIT=true; joinDraw(); joinErr("A new attempt needs a new OTP from your trainer. Press Send OTP."); }
 }
 function joinBack(keep){
-  JOIN_ID=""; JOIN_REC=null;
+  JOIN_ID=JOIN_NAME=JOIN_ME=JOIN_TRAINER=""; JOIN_REC=null;
   if(keep!==true) $("#joinArea").innerHTML=""; else { const w=$("#joinWho"); if(w) w.remove(); }
   joinDraw();
 }
+/* a lock or a sign-out: see tools/code-notes.md */
+function joinLock(){ joinOtpSet(null); if(JOIN_ID) JOIN_NAME=JOIN_TRAINER=""; else joinBack(); }
 const joinSay=m=>joinErr(m.replace(/supervisor/g,"trainer"));
 async function joinSend(){
   const p=JOINING.papers.find(x=>x.kind===JOIN_KIND&&x.attempt===JOIN_ATT);
@@ -362,10 +363,10 @@ async function joinSend(){
   if(!name){ joinErr("Type your full name first. It goes on your result."); $("#joinName").focus(); return; }
   if(to.length>120||!JOIN_MAIL_RE.test(to)){ joinErr("Type your trainer's full email ID."); tb.focus(); return; }
   if(joinRunGet()) return joinErr("An assessment is not finished on this device. Resume it or discard it first.");
-  if(typeof otpCall!=="function") return joinErr("Gurukul was just updated. Reload this page in a few minutes.");   // a new joining.js with an old copy of the page
+  if(typeof otpCall!=="function") return joinErr("Gurukul was just updated. Reload this page in a few minutes.");
   const old=joinOtp(), j=await otpCall({action:"otp-send",purpose:"join",email:to,name:name,paper:p.id},$("#joinSend"),joinSay,Object.assign({},CL_MSG,{"no-name":"Type your full name first. It goes on your result."})); if(!j) return;
   if(j.ok) joinOtpSet({email:to,name:name,paper:p.id,rid:j.rid,until:Date.now()+(j.minutes||10)*60000});
-  else if(j.error==="wait"&&old&&old.email===to&&old.paper===p.id&&joinSame(old.name,name)) JOIN_EDIT=false;   // the OTP sent a moment ago still works
+  else if(j.error==="wait"&&old&&old.email===to&&old.paper===p.id&&joinSame(old.name,name)) JOIN_EDIT=false;
   else return;
   joinPick({paper:p.id,name:name,email:to}); joinDraw(); const c=$("#joinCode"); if(c) c.focus();
 }
@@ -377,16 +378,18 @@ async function joinStart(){
   const j=await otpCall({action:"otp-verify",email:v.email,code:code,rid:v.rid},$("#joinStart"),joinSay); if(!j) return;
   if(!j.ok){ if(/^(expired|too-many)$/.test(j.error)){ const m=$("#joinErr").textContent; joinOtpSet(null); joinDraw(); joinErr(m); } return; }
   joinOtpSet(null);
-  /* an older script answers with an ordinary one-assessment approval ("one"): it only starts this attempt and is dropped here */
+  /* the ordinary approval of an older script only starts this attempt: it is ended at the script and dropped */
+  if(j.kind!=="join") gkOff(j);
   joinBegin(joinPaper(v.paper),certCleanName(j.trainee)||v.name,v.email,j.kind==="join"?j.approval:"");
 }
-/* to: the trainer email ID; ap: the approval that lets the result be sent once. Both are kept only with the attempt in progress */
 function joinBegin(p,name,to,ap){
   const run={id:Math.random().toString(36).slice(2,10)+Date.now().toString(36),ver:JOINING.ver,paper:p.id,name:name,startedAt:Date.now(),picks:[],tab:JOIN_TAB,trainer:to||"",ap:ap||undefined};
   JOIN_NAME=JOIN_TRAINER=""; joinRunPut(run); joinRun(run);
 }
 function joinResume(){
-  const run=joinRunGet(); if(!run) return joinDraw();
+  const run=joinRunGet(), i=$("#joinResumeName"), e=$("#joinResumeErr"); if(!run||!i) return joinDraw();
+  const me=certCleanName(i.value);
+  if(!joinSame(me,run.name)){ e.textContent=me?"This attempt was started under another name. Type the name just as it was typed at the start.":"Type your full name first."; e.hidden=false; i.focus(); return; }
   run.tab=JOIN_TAB; joinRunPut(run); joinRun(run);
 }
 function joinRun(run){
@@ -402,7 +405,7 @@ function joinRun(run){
 }
 function joinFinish(run,picks){
   const missed=[]; picks.forEach((x,i)=>{ if(x.pick!==x.q.correct) missed.push(i); });
-  const lg=joinLogGet(), at=Math.max(Date.now(),lg.length?lg[lg.length-1].at+1:0);   // never the same time as an earlier result
+  const lg=joinLogGet(), at=Math.max(Date.now(),lg.length?lg[lg.length-1].at+1:0);
   const o={ver:JOINING.ver,paper:run.paper,name:run.name,score:picks.length-missed.length,n:picks.length,missed:missed,startedAt:run.startedAt,at:at};
   joinDrop(JOIN_RUN_KEY);
   try{ localStorage.setItem(JOIN_LAST_KEY,JSON.stringify(o)); }catch(e){}
@@ -413,7 +416,7 @@ function joinFinish(run,picks){
   try{ joinReport(rec,rec.trainer,run.ap); }catch(e){}
   return rec;
 }
-/* picks: the answers of the attempt just finished, or null when a kept result is opened again (then only the right answers are shown) */
+/* picks: the answers just given, or null for a kept result */
 function joinResultHTML(rec,picks){
   const p=joinPaper(rec.paper), qs=picks?null:joinQs(p);
   const tries=joinTriesText(rec), sn=JOIN_SENT&&JOIN_SENT.at===rec.at?JOIN_SENT:null;
@@ -423,7 +426,7 @@ function joinResultHTML(rec,picks){
     '<p id="joinMeta">Name: <b>'+esc(rec.name)+'</b> · '+esc(rec.title)+' · Finished: '+esc(joinWhen(rec.at))+'</p>'+
     (tries?'<p class="certnote" id="joinTries">'+esc(tries)+'</p>':'')+
     (rec.secs.length?'<div class="areas" id="joinSecs"><h4>Score by section</h4>'+rec.secs.map(s=>{ const ap=Math.round(s[1]/s[2]*100); return '<div class="arearow'+(joinPassed(s[1],s[2])?'':' weak')+'"><span>'+esc(s[0])+'</span><b>'+s[1]+' / '+s[2]+' · '+ap+'%</b><span class="abar"><i style="width:'+ap+'%"></i></span></div>'; }).join("")+'</div>':'')+
-    '<p class="certnote" id="joinShow"><b>Show this screen to your trainer.</b> You can also print it or copy it. To see it here again, type the same full name in the joining box.</p>'+
+    '<p class="certnote" id="joinShow"><b>Show this screen to your trainer.</b> You can also print it or copy it. To see it here again, choose who you are in Step 1, then type the same full name in Step 3.</p>'+
     '<p class="certnote" id="joinSent" role="status"'+(sn?'>'+JOIN_SENT_TEXT[sn.s]:' hidden>')+'</p>'+
     (miss.length?'<div class="misslist"><h4>Questions to review ('+miss.length+')</h4>'+miss.map(missRowHTML).join("")+'</div>':'')+
     '<div class="certrow"><button class="btn ghost" id="joinPrint">'+IC.print+'Print or save as PDF</button><button class="btn ghost" id="joinCopy">'+IC.copy+'Copy result as text</button><button class="btn ghost" id="joinAgain">Take this assessment again</button><button class="btn" id="joinClose">Close</button></div></div>';
@@ -451,7 +454,6 @@ function joinText(rec){
   if(rec.missed.length){ L.push("","Questions to review ("+rec.missed.length+"):"); rec.missed.forEach(i=>L.push((i+1)+". "+stripHtml(qs[i].q.replace(/<br>/g," "))+" Right answer: "+qs[i].options[qs[i].correct])); }
   return L.join("\n");
 }
-/* the score comes from this browser and is not verified. An attempt begun before the OTP rule may have no trainer: then nothing is sent */
 function joinReport(rec,to,ap){
   if(!JOIN_SEND||!to||typeof callScript!=="function") return Promise.resolve(null);
   const st=JOIN_SENT={at:rec.at,s:0};

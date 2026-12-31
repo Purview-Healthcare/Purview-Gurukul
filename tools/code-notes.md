@@ -310,7 +310,14 @@ The "Joining assessment" box at the top of the Certification tab. Everyone who j
 An attempt starts with an OTP from the trainer (since v93): the candidate types a full name and the trainer's email ID, the
 trainer gets the OTP by email, and one OTP starts one attempt. The approval that comes back can only send that one result
 (script 93.1). The result then goes to that trainer by itself. A script older than 93.1 sends its ordinary assessment OTP:
-the page only starts the attempt with it and drops the approval, so it can never open a certificate.
+the page only starts the attempt with it, ends it at the script (sign-out) and drops it, so it can never open a certificate.
+Script 88.1 has no sign-out: there a copied approval stays good for 4 hours, until the owner puts in the new script.
+Resume asks for the same full name, so the next person at the computer cannot go on with someone else's attempt. No new OTP is needed.
+An attempt in progress also keeps the trainer's email ID ("trainer"), so that its result goes there. One begun long ago may have
+none: then nothing is sent. The score comes from the candidate's browser and is not verified.
+gk_join_log keeps the newest 10 finished results, so a fail before a pass stays visible; two results never have the same time.
+A new joining.js with an old copy of the page has no otpCall: it asks to reload in a few minutes.
+A lock or a sign-out (joinLock) clears the typed name, the trainer, a waiting OTP and an open result, never an attempt in progress.
 The lock is in the page. The questions are in this public file, so a determined person can still read them.
 The request that waits for its OTP is in sessionStorage gk_join_otp (this tab only). An attempt in progress (gk_join_run) keeps the
 approval in "ap" until it ends. An attempt begun before v93 has no "ap" and can still be finished.

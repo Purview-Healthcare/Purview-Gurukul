@@ -301,6 +301,7 @@
         line that says if the person started with an OTP from the trainer.
      3. Old entries go: joining results after 90 days, entries of the recent
         certificates list after 1 year (points 3 and 5 above). Certificate counts stay.
+        If Google cannot read the storage for a moment, nothing is written over it.
    No new permission and no new Script Property. Nobody is signed out. The two keys and
    the form of the access tokens stay as they were.
    How to put it live: deploy this script first, then release page version 93 on the same
@@ -991,15 +992,19 @@ function tokenLeft_(info) {
 function projects_() {
   try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("DASH_PROJECTS") || "{}") || {}; } catch (err) { return {}; }
 }
-function certsFor_(k) {
-  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("CERTS_" + k) || "null") || { n: 0, people: {} }; } catch (err) { return { n: 0, people: {} }; }
+/* the counts and the two lists are made from the text that was read (`raw`). The read itself is done by the caller and is
+   never hidden: a read that fails stops the write after it, so an empty list can never take the place of a good one */
+function certsFor_(raw) {
+  let c = null;
+  try { c = JSON.parse(raw || "null"); } catch (err) { c = null; }
+  return c || { n: 0, people: {} };
 }
-function recentAll_() {
+function recentAll_(raw) {
   let a = null;
-  try { a = JSON.parse(PropertiesService.getScriptProperties().getProperty("CERT_RECENT") || "[]"); } catch (err) { a = null; }
+  try { a = JSON.parse(raw || "[]"); } catch (err) { a = null; }
   return Array.isArray(a) ? a : [];
 }
-function recent_() { return fresh_(recentAll_(), CERT_KEEP_DAYS); }
+function recent_(raw) { return fresh_(recentAll_(raw), CERT_KEEP_DAYS); }
 /* ── how long things are kept. fresh_ leaves out the entries older than `days`. Only a date written exactly as this
    script writes it, not before KEEP_FROM, counts: an entry with a missing, odd or future date is always kept. So what
    is read is never too old, and purge_ takes the old entries out of storage. Every new entry does the same, because
@@ -1011,23 +1016,29 @@ function fresh_(list, days) {
     return isNaN(at) || new Date(at).toISOString() !== t || at < KEEP_FROM || at >= end;
   });
 }
-function oldEntries_() {
-  try { return [recentAll_().length > recent_().length, joinsAll_().list.length > joins_().list.length]; }
-  catch (err) { return [false, false]; }   // storage could not be read: nothing is removed now
+/* is there anything too old in the two texts? */
+function hasOld_(certs, joins) {
+  return recentAll_(certs).length > recent_(certs).length || joinsAll_(joins).list.length > joins_(joins).list.length;
 }
-/* called under the lock. A read or a write that fails stops nothing: the next read tries again */
+/* called under the lock. Each list is read once, and only that same copy, made shorter, is written back. A read or a
+   write that fails removes nothing and stops nothing: the next time tries again */
 function purge_() {
-  const old = oldEntries_();
-  try { if (old[0]) PropertiesService.getScriptProperties().setProperty("CERT_RECENT", JSON.stringify(recent_())); } catch (err) {}
-  try { if (old[1]) PropertiesService.getScriptProperties().setProperty("JOIN_RECENT", JSON.stringify(joins_())); } catch (err) {}
+  try {
+    const props = PropertiesService.getScriptProperties(), raw = props.getProperty("CERT_RECENT"), list = recent_(raw);
+    if (list.length < recentAll_(raw).length) props.setProperty("CERT_RECENT", JSON.stringify(list));
+  } catch (err) {}
+  try {
+    const props = PropertiesService.getScriptProperties(), raw = props.getProperty("JOIN_RECENT"), o = joins_(raw);
+    if (o.list.length < joinsAll_(raw).list.length) props.setProperty("JOIN_RECENT", JSON.stringify(o));
+  } catch (err) {}
 }
 function dashGet_(d) {
   const info = tokenInfo_(d);
   if (!info || info.kind !== "sup") return { ok: false, error: "no-access" };   // a one-assessment approval never opens the Dashboard
   const email = info.email;
-  /* a read takes the lock only when there is something too old in storage. A busy lock: the next read does it */
-  if (oldEntries_().some(Boolean)) { try { locked_(purge_, LOCK_AFTER_MS); } catch (err) {} }
   const props = PropertiesService.getScriptProperties(), all = props.getProperties(), counts = {};
+  /* a read takes the lock only when there is something too old in storage. A busy lock: the next read does it */
+  if (hasOld_(all.CERT_RECENT, all.JOIN_RECENT)) { try { locked_(purge_, LOCK_AFTER_MS); } catch (err) {} }
   /* distinct people: the union of fingerprints over all keys, and over each step's keys, so a person
      holding several certificates counts once */
   const groups = ["all", "rcm", "denials", "final", "proc", "qa", "spec", "bra"], seen = {};
@@ -1042,7 +1053,7 @@ function dashGet_(d) {
   });
   const holders = {};
   groups.forEach(function (g) { holders[g] = Object.keys(seen[g]).length; });
-  return { ok: true, email: email, projects: projects_(), counts: counts, holders: holders, recent: recent_(), joins: joins_(), version: SCRIPT_VERSION };
+  return { ok: true, email: email, projects: projects_(), counts: counts, holders: holders, recent: recent_(all.CERT_RECENT), joins: joins_(all.JOIN_RECENT), version: SCRIPT_VERSION };
 }
 /* what happened on the Dashboard, for the owner only: the last ACTIVITY_MAX sign-ins, saves and deletes, newest first,
    in the Script Property ACTIVITY_RECENT. Each line has the time, the first BY_MAX characters of the supervisor's email
@@ -1197,20 +1208,20 @@ function certLog_(d) {
     if (per && per.n >= CERT_LOG_SUP_PER_HOUR) return { ok: false, error: "limit" };
     const props = PropertiesService.getScriptProperties();
     /* a key with no count yet is taken only while there is room: made-up keys cannot fill the storage */
-    if (props.getProperty("CERTS_" + k) === null) {
+    const old = props.getProperty("CERTS_" + k), list = props.getProperty("CERT_RECENT");   // a read that fails ends the call here: nothing is written
+    if (old === null) {
       /* QA keys (made by a supervisor's sign-in) and all other keys have a share each: neither can use up the other's */
       const have = Object.keys(props.getProperties()).filter(function (x) { return x.indexOf("CERTS_") === 0; });
       const haveQa = have.filter(function (x) { return x.indexOf("CERTS_qa:") === 0; }).length;
       if (qa ? haveQa >= CERT_KEYS_QA_MAX : have.length - haveQa >= CERT_KEYS_MAX - CERT_KEYS_QA_MAX) return { ok: false, error: "too-large" };
     }
-    const c = certsFor_(k); c.n = (Number(c.n) || 0) + 1; c.people = c.people || {}; c.people[digest_(name ? email + "|" + name.toLowerCase().replace(/\s+/g, " ").trim() : email).slice(0, 16)] = new Date().toISOString().slice(0, 10);
+    const c = certsFor_(old); c.n = (Number(c.n) || 0) + 1; c.people = c.people || {}; c.people[digest_(name ? email + "|" + name.toLowerCase().replace(/\s+/g, " ").trim() : email).slice(0, 16)] = new Date().toISOString().slice(0, 10);
     // past about 250 holders of one key the fingerprints no longer fit: the oldest are dropped, the count is kept
     const fps = Object.keys(c.people).sort(function (a, b) { return String(c.people[a]).localeCompare(String(c.people[b])); });
     while (fps.length > 1 && utf8Bytes_(JSON.stringify(c)) > RECENT_BYTES) delete c.people[fps.shift()];
-    const r = recent_(); r.unshift({ t: new Date().toISOString(), k: k, name: name, pct: pct, by: email.split("@")[0].slice(0, BY_MAX) }); r.length = Math.min(r.length, RECENT_MAX);
+    const r = recent_(list); r.unshift({ t: new Date().toISOString(), k: k, name: name, pct: pct, by: email.split("@")[0].slice(0, BY_MAX) }); r.length = Math.min(r.length, RECENT_MAX);
     while (r.length > 1 && utf8Bytes_(JSON.stringify(r)) > RECENT_BYTES) r.pop();   // drop the oldest until it fits
     // the count first, then the recent list; if the recent list is refused the count is put back, so a refused call changes nothing
-    const old = props.getProperty("CERTS_" + k);
     try { props.setProperty("CERTS_" + k, JSON.stringify(c)); }
     catch (err) { return { ok: false, error: "too-large" }; }
     try { props.setProperty("CERT_RECENT", JSON.stringify(r)); }
@@ -1477,15 +1488,15 @@ function joinName_(s) {
    kept, "list": [newest first]}. Only results for an approved trainer get here, at most JOIN_RECENT_MAX of
    them, at most JOIN_BY_MAX for one trainer, and never more than RECENT_BYTES: the oldest are dropped.
    Called under the lock */
-function joins_() { const o = joinsAll_(); o.list = fresh_(o.list, JOIN_KEEP_DAYS); return o; }
-function joinsAll_() {
+function joins_(raw) { const o = joinsAll_(raw); o.list = fresh_(o.list, JOIN_KEEP_DAYS); return o; }
+function joinsAll_(raw) {
   let o = null;
-  try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty("JOIN_RECENT") || "null"); } catch (err) { o = null; }
+  try { o = JSON.parse(raw || "null"); } catch (err) { o = null; }
   if (!o || typeof o !== "object" || Array.isArray(o)) return { n: 0, list: [] };
   return { n: Number(o.n) || 0, list: Array.isArray(o.list) ? o.list : [] };
 }
 function joinStore_(e) {
-  const o = joins_();
+  const o = joins_(PropertiesService.getScriptProperties().getProperty("JOIN_RECENT"));   // a read that fails leaves the list as it is (joinResult_ goes on)
   o.n += 1;
   o.list.unshift(e);
   let k = 0;
