@@ -77,7 +77,8 @@ function load(opts) {
     }
   };
   const ctx = vm.createContext(sandbox);
-  vm.runInContext(SRC, ctx, { filename: "gurukul-email.gs" });
+  vm.runInContext(opts.src || SRC, ctx,   /* opts.src: the text of another version of the script, for tests of old and new together */
+    { filename: "gurukul-email.gs" });
   const run = code => vm.runInContext(code, ctx);
   const exp = run("({doGet,doPost,FEEDBACK_TO,approved_,tokenInfo_,token_,sign_,digest_,otpCode_,line_,text_,EMAIL_RE,RECENT_MAX,OTP_MINUTES,ACCESS_HOURS,ASSESS_HOURS,BURST_LIMIT,MAX_FILE_BYTES})");
   const otpMails = () => sent.filter(m => /OTP|sign-in code/.test(m.subject));   // certificate emails may arrive in between
@@ -98,6 +99,10 @@ function load(opts) {
     login(email) { const r = post({ action: "otp-send", email }); if (!r.ok) return r; const m = otpMails()[otpMails().length - 1]; const code = /\n\n(\d{6})\n/.exec(m.body)[1]; return post({ action: "otp-verify", email, code }); },
     /* a supervisor's own sign-in (purpose "self"): the token opens the Dashboard */
     loginSelf(email) { const r = post({ action: "otp-send", email, purpose: "self" }); if (!r.ok) return r; const m = otpMails()[otpMails().length - 1]; const code = /\n\n(\d{6})\n/.exec(m.body)[1]; return post({ action: "otp-verify", email, code }); },
+    /* a supervisor's QA sign-in (purpose "qa"), as the page sends it */
+    loginQa(email) { const r = post({ action: "otp-send", email, purpose: "qa", name: "" }); if (!r.ok) return r; const m = otpMails()[otpMails().length - 1]; const code = /\n\n(\d{6})\n/.exec(m.body)[1]; return post({ action: "otp-verify", email, code }); },
+    /* a joining OTP (purpose "join"): the reply holds "approval", good for one joining result */
+    loginJoin(email, name, paper) { const r = post({ action: "otp-send", email, purpose: "join", name, paper }); if (!r.ok) return r; const m = otpMails()[otpMails().length - 1]; const code = /\n\n(\d{6})\n/.exec(m.body)[1]; return post({ action: "otp-verify", email, code }); },
     /* a one-assessment approval for `trainee`, signed by the script itself as otp-verify does, without the
        mail and the waits: for tests that record many certificates */
     oneToken(email, trainee, hours) { return exp.token_(key(email), clock.now + (hours || 4) * 3600000, "one", crypto.randomBytes(8).toString("hex"), trainee); },

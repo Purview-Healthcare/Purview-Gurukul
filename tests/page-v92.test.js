@@ -29,7 +29,7 @@ const dash = v => Object.assign({ ok: true, projects: {}, counts: {}, recent: []
   }
   /* ── the print area is emptied by a lock, after a print in progress ── */
   {
-    const a = await openApp({ script: () => dash("92.1"), init: signedIn }), p = a.page;
+    const a = await openApp({ script: () => dash("93.1"), init: signedIn }), p = a.page;
     const sheet = () => p.evaluate(() => $("#printSheet").textContent);
     await p.evaluate(() => { printHTML("<p>Asha Rao sheet</p>"); }); await p.waitForTimeout(100);
     await p.evaluate(() => { dashSignOut(true); lockClearScreen(); }); await p.waitForTimeout(700);
@@ -50,12 +50,12 @@ const dash = v => Object.assign({ ok: true, projects: {}, counts: {}, recent: []
     const a = await openApp({ script: b => b.action === "dash-get" ? (down ? "abort" : dash(v)) : { ok: true }, init: signedIn }), p = a.page;
     const line = async x => { v = x; await p.evaluate(() => dashLoad(true)); return p.evaluate(() => $("#dashWarn").hidden ? "" : $("#dashWarn").textContent); };
     await tab(p, "dashPanel");
-    for (const x of [undefined, null, "", "abc", "90.1", "91", "92", "92.0", "9.21", "88.10"]) t.check(await line(x) === OLD, "version: " + JSON.stringify(x) + " shows the line", x);
-    for (const x of ["92.1", "92.1.0", "92.2", "92.10", "93", "100.0"]) t.check(await line(x) === "", "version: " + JSON.stringify(x) + " shows nothing");
+    for (const x of [undefined, null, "", "abc", "90.1", "91", "92", "92.1", "93.0", "9.21", "88.10"]) t.check(await line(x) === OLD, "version: " + JSON.stringify(x) + " shows the line", x);
+    for (const x of ["93.1", "93.1.0", "93.2", "93.10", "94", "100.0"]) t.check(await line(x) === "", "version: " + JSON.stringify(x) + " shows nothing");
     await line("90.1"); down = true; const both = await line("90.1");
     t.check(/^Could not refresh\./.test(both) && both.endsWith(OLD) && await p.isVisible("#dashBody"), "version: a failed Refresh keeps the data and both notes", both);
     const need = await p.evaluate(() => SCRIPT_NEED), gs = /const SCRIPT_VERSION = "([\d.]+)"/.exec(fs.readFileSync(path.join(ROOT, "tools/gurukul-email.gs"), "utf8"))[1];
-    t.check(need === "92.1" && await p.evaluate(x => !scriptOld(x), gs), "version: the script file in this repository is new enough for the page", { need, gs });
+    t.check(need === "93.1" && await p.evaluate(x => !scriptOld(x), gs), "version: the script file in this repository is new enough for the page", { need, gs });
     await p.click("#dashSignOut"); await p.waitForTimeout(100);
     t.check(!(await p.isVisible("#dashWarn")) && !a.errors.length, "version: a signed-out person never sees the line", a.errors);
     await a.browser.close();
@@ -63,7 +63,7 @@ const dash = v => Object.assign({ ok: true, projects: {}, counts: {}, recent: []
   /* ── sign-out with no internet is sent again when it is back ── */
   {
     let down = true;
-    const a = await openApp({ script: b => down ? "abort" : b.action === "sign-out" ? { ok: true } : dash("92.1"), init: signedIn }), p = a.page;
+    const a = await openApp({ script: b => down ? "abort" : b.action === "sign-out" ? { ok: true } : dash("93.1"), init: signedIn }), p = a.page;
     const outs = () => a.calls.filter(c => c.action === "sign-out"), online = async () => { await p.evaluate(() => dispatchEvent(new Event("online"))); await p.waitForTimeout(250); };
     await tab(p, "dashPanel"); await p.evaluate(() => $("#dashSignOut").click()); await p.waitForTimeout(250);
     t.check(outs().length === 1 && /Signed out/.test(await p.textContent("#toast")), "sign-out: with no internet the person is signed out here, after one try");
@@ -79,7 +79,7 @@ const dash = v => Object.assign({ ok: true, projects: {}, counts: {}, recent: []
   /* ── patient details in project text ── */
   {
     let reply = { ok: false, error: "phi" };
-    const a = await openApp({ script: b => b.action === "dash-get" ? dash("92.1") : reply, init: signedIn }), p = a.page, saves = () => a.calls.filter(c => c.action === "dash-save").length;
+    const a = await openApp({ script: b => b.action === "dash-get" ? dash("93.1") : reply, init: signedIn }), p = a.page, saves = () => a.calls.filter(c => c.action === "dash-save").length;
     const MSG = "This looks like it may hold patient details. Remove them, and write dates in words, for example 15 November 2026.";
     await tab(p, "dashPanel"); await p.waitForTimeout(200); await p.click(".dedit-btn");
     const f = n => '#dashEdit [name="' + n + '"]', err = () => p.textContent("#dashEdit .derr"), save = async () => { await p.click("#dashEdit button[type=submit]"); await p.waitForTimeout(200); };

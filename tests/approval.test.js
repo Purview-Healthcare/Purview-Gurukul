@@ -132,7 +132,7 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
   /* ── a quiz in progress, two approvals on one computer, and records kept per person ── */
   {
     const a = await C.openCert({ signedIn: false }); a.g.setList(SUP + "," + SUP2); a.g.props.set("STAFF_ROSTER", JSON.stringify(ROSTER)); const p = a.page;
-    const approve = async name => { await p.evaluate(() => showPanel("certPanel")); a.g.clock.now += 61000; await p.fill("#clName", name); await p.fill("#clEmail", SUP); await p.click("#clSend"); await p.waitForTimeout(250); await p.fill("#clCode", codeFor(a.g, name)); await p.click("#clVerify"); await p.waitForTimeout(300); };
+    const approve = async name => { await p.evaluate(() => showPanel("certPanel")); await p.waitForTimeout(100); a.g.clock.now += 61000; await p.fill("#clName", name); await p.fill("#clEmail", SUP); await p.click("#clSend"); await p.waitForTimeout(250); await p.fill("#clCode", codeFor(a.g, name)); await p.click("#clVerify"); await p.waitForTimeout(300); };
     const answer = (n, right) => p.evaluate(([n, right]) => { const area = document.querySelector(".certpane:not([hidden]) .carea"), qs = window.__qs; for (let i = 0; i < n; i++) { area.querySelectorAll(".opt")[right ? qs[i].correct : (qs[i].correct + 1) % 4].click(); area.querySelector(".dqnext").click(); } }, [n, right]);
     await approve("Ravi Kumar");
     await C.showCert(p, "rcm"); await p.click(".certpane:not([hidden]) .cstart"); await answer(5, true);
@@ -183,7 +183,7 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
     t.check(!/[\ud800-\udbff](?![\udc00-\udfff])/.test(out[0]) && Array.from(out[0]).length === 80 && !/ $/.test(out[1]) && out[2] === zw, "names are cut by whole characters, never end in a space, and keep the joiners some scripts need", out.map(x => x.length));
 
     const a = await C.openCert({ signedIn: false }); a.g.setList(SUP + "," + SUP2); a.g.props.set("STAFF_ROSTER", JSON.stringify(ROSTER)); const p = a.page;
-    const approve = async name => { await p.evaluate(() => showPanel("certPanel")); a.g.clock.now += 61000; await p.fill("#clName", name); await p.fill("#clEmail", SUP); await p.click("#clSend"); await p.waitForTimeout(250); await p.fill("#clCode", codeFor(a.g, name)); await p.click("#clVerify"); await p.waitForTimeout(300); };
+    const approve = async name => { await p.evaluate(() => showPanel("certPanel")); await p.waitForTimeout(100); a.g.clock.now += 61000; await p.fill("#clName", name); await p.fill("#clEmail", SUP); await p.click("#clSend"); await p.waitForTimeout(250); await p.fill("#clCode", codeFor(a.g, name)); await p.click("#clVerify"); await p.waitForTimeout(300); };
     const answerAll = () => p.evaluate(() => { const area = document.querySelector(".certpane:not([hidden]) .carea"), qs = window.__qs; for (let i = 0; i < qs.length; i++) { area.querySelectorAll(".opt")[qs[i].correct].click(); area.querySelector(".dqnext").click(); } });
     /* a reload after Send OTP keeps the OTP box, and the OTP still works */
     await p.evaluate(() => showPanel("certPanel")); await p.fill("#clName", "Ravi Kumar"); await p.fill("#clEmail", SUP); await p.click("#clSend"); await p.waitForTimeout(250);
@@ -229,7 +229,7 @@ const codeFor = (g, name) => { name = name.trim().replace(/\s+/g, " "); const m 
   {
     const a = await C.openCert({ signedIn: false }); a.g.setList(SUP + "," + SUP2); a.g.props.set("STAFF_ROSTER", JSON.stringify(ROSTER)); const p = a.page;
     const hook = pg => pg.evaluate(() => { const orig = mountQuiz; window.__qs = null; mountQuiz = function (area, makeQs, ...rest) { return orig(area, () => { const qs = makeQs(); window.__qs = qs; return qs; }, ...rest); }; });
-    const approve = async name => { await p.evaluate(() => showPanel("certPanel")); a.g.clock.now += 61000; await p.fill("#clName", name); await p.fill("#clEmail", SUP); await p.click("#clSend"); await p.waitForTimeout(250); await p.fill("#clCode", codeFor(a.g, name)); await p.click("#clVerify"); await p.waitForTimeout(300); };
+    const approve = async name => { await p.evaluate(() => showPanel("certPanel")); await p.waitForTimeout(100); a.g.clock.now += 61000; await p.fill("#clName", name); await p.fill("#clEmail", SUP); await p.click("#clSend"); await p.waitForTimeout(250); await p.fill("#clCode", codeFor(a.g, name)); await p.click("#clVerify"); await p.waitForTimeout(300); };
     /* answer `n` questions of the open assessment, all right */
     const answer = (pg, n) => pg.evaluate(n => { const area = document.querySelector(".certpane:not([hidden]) .carea"), qs = window.__qs;
       for (let k = 0; k < n; k++) { const m = area.querySelector(".qmeta span"); if (!m) break; const i = +/\d+/.exec(m.textContent)[0] - 1; area.querySelectorAll(".opt")[qs[i].correct].click(); const nx = area.querySelector(".dqnext"); if (!nx) break; nx.click(); } }, n);
