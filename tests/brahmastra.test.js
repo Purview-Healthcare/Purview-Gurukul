@@ -919,7 +919,7 @@ const ssText = L => Object.keys(L).filter(id => /^bra-ss-/.test(id)).map(id => L
       "on Need to submit and Need to Post the bucket decides: Purview goes to our desk, Client goes to no desk (worker.js validateWork, saag.js by client actions)");
     t.check(/no recheck/i.test(L["bra-sub-recheck"]) && /No recheck any more/.test(L["bra-ss-handoffs"]) && Q("submission", /no recheck/i).length >= 1 && Q("subsup", /There is no recheck any more/).length >= 1 && !r274.Q.some(q => /(recheck|follow-up) (opens|comes) (for Submission )?(in |after )?48/i.test(q.correct)),
       "no Submission follow-up: nothing opens at Submission after Completed (server 2.305.0)");
-    t.check(/Two insurances or two DOS on one number are separate claims/.test(L["bra-sub-ledger"] + L["bra-sub-board"]) && /One claim number with two insurances or two DOS is two claims/.test(L["bra-upload"]) && Q("subsup", /lists claim 88213 twice/).length === 1,
+    t.check(/When Brahmastra has two claims on one number/.test(L["bra-sub-ledger"] + L["bra-sub-board"]) && /One claim number with two insurances or two DOS is two claims/.test(L["bra-upload"]) && Q("subsup", /lists claim 88213 twice/).length === 1,
       "one claim number with two insurances or two dates of service is separate claims (server 2.302.0), in the upload and ledger lessons");
     t.check(!/Completed (and|or) Rejected|Completed \(and Rejected\)/.test(L["bra-sub-complete"] + all) && !/Only numbers you type yourself go above/.test(L["bra-allocate"] + all), "the bulk bar has no Rejected choice, and urgent claims may go above the day's limit too"); }
   { const L = r274.L, Q = (c, re) => r274.Q.filter(q => q.c === c && re.test(q.q + " " + q.correct));
