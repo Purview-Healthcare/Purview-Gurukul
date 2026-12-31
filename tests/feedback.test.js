@@ -138,9 +138,9 @@ const shot = (name, w, h) => ({ name, mimeType: "image/png", buffer: makePng(w |
   await q.click("#fbOpen");
   const warn = await q.evaluate(() => { const w = document.getElementById("fbWarn"), m = document.getElementById("fbMsg"); return { text: w.textContent, before: !!(w.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING), shown: !!w.offsetParent }; });
   t.check(warn.shown && warn.before && /Never type or paste patient names, dates of birth, member IDs, claim numbers or screenshots with patient details/.test(warn.text), "phi: a plain warning above the message box says never to type or paste patient details", warn);
-  const PHI_MSG = "This looks like it may hold patient details (a date of birth, an ID or a record number). Remove them and send again.";
+  const PHI_MSG = "This looks like it may hold patient details (a date of birth, an ID or a record number). Remove them and send again. Write dates in words, for example 15 November 2026, and put spaces between codes.";
   const errShownInDialog = () => q.evaluate(() => { const e = document.getElementById("fbErr"); if (e.hidden || !e.offsetParent || !document.querySelector("#fbWrap .fbcard").contains(e)) return ""; const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e.contains(top) ? e.textContent : "covered"; });
-  for (const m of ["Patient DOB 03/14/1962 shows wrong", "Member ID: W123456789 was denied", "SSN 123-45-6789", "MRN 445566 needs a fix", "the date 1962-03-14 on the claim", "claim 123456789"]) {
+  for (const m of ["Patient DOB 03/14/1962 shows wrong", "Member ID: W123456789 was denied", "SSN 123-45-6789", "MRN 445566 needs a fix", "the date 1962-03-14 on the claim", "claim 123456789", "Since 5/10/26 the quiz is slow"]) {
     await q.fill("#fbMsg", m); await q.check("#fbPhi"); await q.click("#fbSend"); await q.waitForTimeout(150);
     const shown = await errShownInDialog();
     t.check(shown === PHI_MSG && qcalls().length === 0, "phi: refused on the page with the message shown inside the dialog: " + m, shown);
@@ -148,6 +148,8 @@ const shot = (name, w, h) => ({ name, mimeType: "image/png", buffer: makePng(w |
   t.check(await q.evaluate(() => document.activeElement && document.activeElement.id) === "fbMsg", "phi: focus goes back to the message box");
   const pr = await q.evaluate(() => ({ bad: ["Subscriber ID: ABCDE12345 is wrong", "member ID ending 4521"].filter(m => !fbLooksLikePhi(m)), good: ["The DOB is 2 days off in question 4", "Check member ID 3 ways"].filter(fbLooksLikePhi) }));
   t.check(!pr.bad.length && !pr.good.length, "phi: a labelled ID with letters, or after 'ending', is refused; a small number after a label is not", pr);
+  const twin = (/const PHI_SHORT_DATE = (\/.*\/);/.exec(require("fs").readFileSync(require("path").join(__dirname, "..", "tools", "gurukul-email.gs"), "utf8")) || [])[1];
+  t.check(await q.evaluate(re => !!re && fbPhi.toString().includes(re) && ["Modifiers 25/59/76", "Open 24/7/365", "Score was 36/40", "Due 10 November 2026"].every(m => !fbPhi(m)) && !fbLooksLikePhi("5/10/26"), twin), "phi: the page tests short dates in feedback with the same rule as the script, and lets modifier lists and scores through");
   t.check(/dates written in words/.test(await q.getAttribute("#fbMsg", "placeholder")), "phi: the message box asks for dates in words when quoting a content line");
   await q.evaluate(() => { location.hash = ""; }); const href0 = await q.evaluate(() => location.href);
   await q.check("#fbPhi"); await q.click("#fbCopy"); await q.waitForTimeout(150);

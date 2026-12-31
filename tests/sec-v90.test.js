@@ -350,7 +350,7 @@ for (const who of [A, OUT]) {
   /* who may check, and what is refused */
   t.check(chk({ token: g.oneToken(A, "Test Candidate") }).error === "no-access" && chk({ token: "" }).error === "no-access" && chk({ token: g.exp.token_(OUT, g.clock.now + HOUR, "sup", "", "") }).error === "no-access", "attack: a check needs a supervisor's own sign-in: an approval for one assessment cannot test codes");
   t.check(chk({ k: "qa:abw" }).error === "bad-key" && chk({ k: "nope" }).error === "bad-key" && ["90", 101, -1, 89.5, null, NaN].every(p => chk({ pct: p }).error === "bad-score") && ["25/11/2026", "2026-11-25T10:00", "", null, 20261125, ["2026-11-25"]].every(d => chk({ day: d }).error === "bad-date"), "a QA key is bad-key, a score that is not a whole number from 0 to 100 is bad-score, a date not written year-month-day is bad-date");
-  t.check(!g.props.has("CERT_CHECK") && [...g.props.keys()].sort().join() === "CERTS_rcm,CERT_EMAILS,CERT_RECENT,GK_SECRET", "a check stores nothing", [...g.props.keys()]);
+  t.check(!g.props.has("CERT_CHECK") && [...g.props.keys()].sort().join() === "APPROVAL_USED,CERTS_rcm,CERT_EMAILS,CERT_RECENT,GK_CERT_SECRET,GK_SECRET", "a check stores nothing (the other properties are from the certificate itself)", [...g.props.keys()]);
   /* the date: the person's own day if it is near, else the script's day */
   const near = log("Near Day", { day: "2026-11-26" }), far = log("Far Day", { day: "2026-11-20" }), odd = log("Odd Day", { day: "25/11/2026" }), none = log("No Day", { day: undefined }), fut = log("Future Day", { day: "2027-01-01" }), nan = log("Nan Day", { day: "2026-13-45" });
   t.check(near.day === "2026-11-26" && far.day === TODAY && odd.day === TODAY && none.day === TODAY && fut.day === TODAY && nan.day === TODAY, "the date sent by the page is used only within a day and a half; otherwise (or when it is missing or odd) the script's own day is used", [near.day, far.day, odd.day, none.day, fut.day, nan.day]);
@@ -392,7 +392,7 @@ for (const who of [A, OUT]) {
 /* ── 10. the old actions answer as before, and the release notes ── */
 {
   const g = fresh();
-  t.check(g.get().version === "90.1" && g.post({ action: "dash-get", token: supTok(g) }).version === "90.1", "the script says it is version 90.1, on its URL and in dash-get", g.get());
+  t.check(g.get().version === "92.1" && g.post({ action: "dash-get", token: supTok(g) }).version === "92.1", "the script says it is version 92.1, on its URL and in dash-get", g.get());
   t.check(same(Object.keys(g.get()).sort(), ["dash", "feedback", "ok", "otp", "service", "version"]), "the script URL shows nothing new");
   t.check(g.post({ action: "join-results" }).error === "bad-action" && g.post({ action: "signout" }).error === "bad-action" && g.sent.length === 0, "a misspelled new action is refused as bad-action and mails nothing");
   /* a join-result or sign-out request never becomes feedback, even with a message field */

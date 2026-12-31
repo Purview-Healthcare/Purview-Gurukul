@@ -188,7 +188,7 @@ const body = (g, action, tok) => {
   t.check(logA().ok === true, "C: the one-assessment token still works one millisecond before 4 hours");
   /* a sign-in for oneself needs no trainee name, and its OTP mail says so */
   const gs = fresh(); const ss = gs.post({ action: "otp-send", email: A, purpose: "self" });
-  t.check(ss.ok && gs.sent[0].subject === "Purview Gurukul Dashboard OTP" && !/Test Person/.test(gs.sent[0].body), "C: a Dashboard sign-in OTP needs no trainee name, its mail names no one, and the code is not in the subject", gs.sent[0] && gs.sent[0].subject);
+  t.check(ss.ok && gs.sent[0].subject === "Do NOT share: your own Gurukul Dashboard sign-in code" && !/Test Person/.test(gs.sent[0].body), "C: a Dashboard sign-in OTP needs no trainee name, its mail names no one, and the code is not in the subject", gs.sent[0] && gs.sent[0].subject);
   t.check(gs.post({ action: "otp-send", email: A, purpose: "assess", name: "" }).error === "no-name", "C: an assessment OTP still needs the trainee's name");
   /* OTP limits do not block a sign-in after a failed mail */
   const gf = load({ mailFails: true }); gf.setList(A);

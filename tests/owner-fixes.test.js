@@ -64,7 +64,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
     g.post({ action: "otp-send", email: A, name: "Ravi Kumar" }); const m1 = g.sent[0], c1 = g.codeOf();
     g.post({ action: "otp-send", email: A, purpose: "self" }); const m2 = g.sent[1], c2 = g.codeOf();
     t.check(m1.subject === "Purview Gurukul OTP for Ravi Kumar" && !/\d/.test(m1.subject) && m1.body.indexOf(c1) > 0 && m1.htmlBody.indexOf(c1) > 0, "N5: the assessment OTP is in the body, never in the subject", m1.subject);
-    t.check(m2.subject === "Purview Gurukul Dashboard OTP" && !/\d/.test(m2.subject) && m2.body.indexOf(c2) > 0, "N5: the Dashboard OTP is in the body, never in the subject", m2.subject);
+    t.check(m2.subject === "Do NOT share: your own Gurukul Dashboard sign-in code" && !/\d/.test(m2.subject) && m2.body.indexOf(c2) > 0, "N5: the Dashboard OTP is in the body, never in the subject", m2.subject);
   }
   /* N6: at most 60 assessment OTP emails per supervisor per hour and 80 in 6 hours, 6 per team member per supervisor per hour,
      6 Dashboard sign-in OTPs per email ID per hour, a high safety stop per 10 minutes overall, and the wait stays */
@@ -181,6 +181,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
     t.check(dir("font-src").join() === "'self' https://fonts.gstatic.com".replace(" ", ",") && dir("style-src").includes("https://fonts.googleapis.com"), "N12: Google Fonts are allowed for styles and fonts", { font: dir("font-src"), style: dir("style-src") });
     t.check(!/\*/.test(csp) && !/unsafe-eval/.test(csp), "N12: no wildcard hosts and no eval", csp);
     t.check(html.indexOf("Content-Security-Policy") < html.indexOf("<link") && html.indexOf('id="noFrame"') < html.indexOf("<link"), "N12: the policy and the frame guard come before anything is loaded");
+    t.check(!dir("script-src").includes("'unsafe-inline'"), "N12: scripts run only by their hash (tests/csp.test.js checks the hashes)", dir("script-src"));
     /* the app shown inside another website's frame stays blank */
     const srv = await serveApp();
     const { chromium } = require("playwright"); const br = await chromium.launch(); const ctx = await br.newContext();

@@ -1,7 +1,7 @@
 /* Purview Gurukul offline service worker.
    Bump VER on any release to invalidate old caches. */
 const PRE = "purview-gurukul-";
-const VER = PRE + "v91";
+const VER = PRE + "v92";
 const RT  = VER + "-rt";
 const APP = ["./", "./index.html", "./basics.js", "./scenarios.js", "./calls.js", "./sources.js", "./sops.js", "./sops-abw.js", "./sops-hagion.js", "./sops-titan.js", "./sops-vec.js", "./specialties.js", "./spec-vision.js", "./spec-dental.js", "./spec-bh.js", "./brahmastra-saag.js", "./brahmastra.js", "./brahmastra-sup.js", "./brahmastra-posting.js", "./brahmastra-postsup.js", "./brahmastra-submission.js", "./brahmastra-subsup.js", "./brahmastra-ev.js", "./brahmastra-evsup.js", "./joining.js", "./manifest.webmanifest", "./purview-logo.png",
              "./icon-192.png?v=2", "./icon-512.png?v=2", "./icon-maskable-512.png?v=2",
@@ -18,6 +18,9 @@ self.addEventListener("activate", e => {
       .then(() => self.clients.claim())
   );
 });
+
+// look only in this release's own cache: other sites on this web address share the browser's cache list
+const own = x => caches.open(VER).then(c => c.match(x));
 
 // the app page: the worker's own folder or its index.html, answered as HTML
 function isAppPage(url, r) {
@@ -43,7 +46,7 @@ self.addEventListener("fetch", e => {
         // (a README, a picture) must never become the page that opens offline
         if (r.ok && isAppPage(url, r)) { const cp = r.clone(), cp2 = r.clone(); caches.open(VER).then(c => Promise.all([c.put("./index.html", cp), c.put("./", cp2)])); }
         return r;
-      }).catch(() => caches.match("./index.html").then(hit => hit || caches.match(req)))
+      }).catch(() => own("./index.html").then(hit => hit || own(req)))
     );
     return;
   }
@@ -55,7 +58,7 @@ self.addEventListener("fetch", e => {
       fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then(r => {
         if (r.ok) { const cp = r.clone(); caches.open(VER).then(c => c.put(req, cp)); }
         return r;
-      }).catch(() => caches.match(req))
+      }).catch(() => own(req))
     );
     return;
   }
@@ -63,7 +66,7 @@ self.addEventListener("fetch", e => {
   // Same-origin assets (icons, manifest): cache first.
   if (url.origin === location.origin) {
     e.respondWith(
-      caches.match(req).then(hit => hit || fetch(req).then(r => {
+      own(req).then(hit => hit || fetch(req).then(r => {
         if (r.ok) { const cp = r.clone(); caches.open(VER).then(c => c.put(req, cp)); }
         return r;
       }))

@@ -83,7 +83,7 @@ function serveApp() {
     if (!f.startsWith(ROOT + path.sep) || path.relative(ROOT, f).split(path.sep).some(s => s.startsWith(".")) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end(); return; }
     r.writeHead(200, { "Content-Type": types[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
   });
-  return new Promise(res => srv.listen(0, "127.0.0.1", () => res({ url: "http://127.0.0.1:" + srv.address().port + "/index.html", close: () => new Promise(r => srv.close(r)) })));
+  return new Promise(res => srv.listen(0, "127.0.0.1", () => res({ url: "http://127.0.0.1:" + srv.address().port + "/index.html", close: () => new Promise(r => { srv.close(r); srv.closeAllConnections(); }) })));
 }
 
 module.exports = { ROOT, PAGE, suite, openApp, mockScript, tab, serveApp };

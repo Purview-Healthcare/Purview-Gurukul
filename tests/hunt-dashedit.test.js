@@ -119,7 +119,8 @@ const saves = a => a.calls.filter(c => c.action === "dash-save");
     t.check(await p.$$eval('#dashProjects .dcard[data-id="abw"] .dscope span', e => e.length) === 12, "the card shows exactly the 12 saved scope items");
     t.check(!(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)), "a 600 character reason and 12 long scope items do not make the page scroll sideways");
     /* empty scope: what does the card say */
-    await p.click('.dedit-btn[data-id="abw"]'); await p.fill("[name=dscope]", ""); await p.click(FORM + " button[type=submit]"); await p.waitForTimeout(500);
+    await p.click('.dedit-btn[data-id="abw"]'); await p.waitForTimeout(100); await p.fill("[name=dscope]", "");   // the form moves the focus to its first box 30 ms after it opens: a robot that empties a box before that loses its key press
+    await p.click(FORM + " button[type=submit]"); await p.waitForTimeout(500);
     const sc = JSON.parse(a.g.props.get("DASH_PROJECTS")).abw.scope;
     const shown = await p.$$eval('#dashProjects .dcard[data-id="abw"] .dscope span', e => e.map(x => x.textContent));
     // A6-22: a scope saved empty shows as empty, not as the built-in default list

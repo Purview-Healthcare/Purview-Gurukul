@@ -340,7 +340,7 @@ const nums = (a, sel) => a.page.$$eval(sel, els => els.map(e => e.textContent.tr
     /* Check a certificate, against a code the script itself made */
     const day = new Date().toISOString().slice(0, 10);
     const made = a.g.post({ action: "cert-log", token: a.g.oneToken(C.EMAIL, "Test Candidate"), k: "rcm", name: "Test Candidate", pct: 90, day: day });
-    const OUT = { yes: "Genuine: the email script recorded this certificate. The score was sent by the person's browser and is not checked by the script.",
+    const OUT = { yes: "Genuine: the email script recorded this certificate. The score was sent by the person's browser and is not checked by the script. The trainer, manager, signatures and certificate number are not part of this check.",
       no: "Not genuine, or a detail is typed differently from the certificate. Check the name, certificate, score, date and code.", limit: "Too many checks in the last hour. Try again later.",
       old: "The Gurukul email script needs its new version to check certificates. Please tell the Gurukul admin.", net: "Could not reach the Gurukul email script. Check your connection and try again.", retry: "The Gurukul email script had a problem just now. Try again in a minute." };
     const check = async (name, pct, code, d) => { await p.fill("#ccName", name); await p.selectOption("#ccKey", "rcm"); await p.fill("#ccPct", String(pct)); await p.fill("#ccDay", d || made.day); await p.fill("#ccCode", code); await p.click("#ccGo"); await p.waitForTimeout(300); return p.textContent("#ccOut"); };

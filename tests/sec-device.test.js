@@ -28,9 +28,12 @@ async function full(over) {
     gk_join_log: JSON.stringify({ ver: 1, list: [{ paper: "exp1-first", name: "Test Candidate", score: 20, n: 20, at: now - 300000 }] }),
     gk_basics_read: "[1,2]", gk_sop_read: "{}", gk_spec_read: "{}", gk_bra_read: "{}", gk_cl_pending: JSON.stringify({ email: "asha@example.com", name: "Test Candidate" })
   };
-  const init = new Function(`try{ if(location.protocol!=="about:"&&window.name!=="t_seeded"){ window.name="t_seeded"; sessionStorage.setItem("gk_cert_run_tab","t1"); sessionStorage.setItem("other_app","stays"); localStorage.setItem("other_app","stays");
+  /* any removal of a key that is not Gurukul's is reported on the console, also after a reload */
+  const init = new Function(`try{ const SP=Storage.prototype, rm=SP.removeItem, cl=SP.clear; SP.removeItem=function(k){ if(String(k).indexOf("gk_")!==0) console.log("FOREIGN "+k); return rm.call(this,k); }; SP.clear=function(){ console.log("FOREIGN clear"); return cl.call(this); }; }catch(e){}
+    try{ if(location.protocol!=="about:"&&window.name!=="t_seeded"){ window.name="t_seeded"; sessionStorage.setItem("gk_cert_run_tab","t1"); sessionStorage.setItem("other_app","stays"); localStorage.setItem("other_app","stays");
     ${Object.keys(seed).map(k => `localStorage.setItem(${JSON.stringify(k)},${JSON.stringify(seed[k])});`).join("")} } }catch(e){}`);
   const a = await openApp({ script: S.handler, init });
+  a.foreign = []; a.page.on("console", m => { if (/^FOREIGN /.test(m.text())) a.foreign.push(m.text()); });
   a.g = S.g; a.acc = acc; a.dacc = dacc; a.page.setDefaultTimeout(6000);
   return a;
 }
@@ -63,15 +66,15 @@ async function full(over) {
     p.once("dialog", d => d.accept());
     const loaded = p.waitForEvent("load");
     await p.click("#gkWipe"); await p.waitForTimeout(150);
-    const mid = await gkKeys(p), toast = await p.textContent("#toast");
+    const mid = await gkKeys(p), midOther = await p.evaluate(() => localStorage.getItem("other_app") + sessionStorage.getItem("other_app")), toast = await p.textContent("#toast");
     await loaded;
     const so = outs(a).map(c => c.token);   // read right at the load: the calls were made before it
     await p.waitForTimeout(300); await tab(p, "certPanel");
-    const after = await gkKeys(p), st = await p.evaluate(() => ({ locked: !$("#certLock").hidden && $("#certBody").hidden, name: $("#certName").value, last: !!$("#joinLast"), other: localStorage.getItem("other_app") + sessionStorage.getItem("other_app"), cert: localStorage.getItem("gk_cert") }));
+    const after = await gkKeys(p), st = await p.evaluate(() => ({ locked: !$("#certLock").hidden && $("#certBody").hidden, name: $("#certName").value, last: !!$("#joinLast"), other: localStorage.getItem("other_app"), cert: localStorage.getItem("gk_cert") }));
     t.check(!mid.local.length && !mid.session.length && /Gurukul data was removed from this device/.test(toast), "OK removes every gk_ key from both stores at once, and says so", [mid, toast]);
     t.check(so.length === 2 && so.includes(a.acc.token) && so.includes(a.dacc.token), "before the page loads again the script is told to end both sign-ins", so.length);
     t.check(a.g.post({ action: "dash-get", token: a.dacc.token }).error === "no-access" && a.g.post({ action: "cert-log", token: a.acc.token, k: "rcm", name: "Test Candidate", pct: 90 }).error === "no-access", "the script refuses both sign-ins from then on");
-    t.check(!after.local.length && !after.session.length && st.locked && st.name === "" && !st.last && st.cert === null && st.other === "staysstays", "the page comes back locked, with no certificate, no joining result and no sign-in; keys of other apps are left alone", [after, st]);
+    t.check(!after.local.length && !after.session.length && st.locked && st.name === "" && !st.last && st.cert === null && midOther === "staysstays" && st.other === "stays" && !a.foreign.length, "the page comes back locked, with no certificate, no joining result and no sign-in; keys of other apps are left alone", [after, st, midOther, a.foreign]);   // the other app's sessionStorage key is read before the reload: under load Chromium sometimes comes back from a reload with an empty sessionStorage, though nothing removed it
     await p.evaluate(() => showPanel("dashPanel")); await p.waitForTimeout(200);
     t.check(await p.isVisible("#dashLock") && !a.errors.length, "the Dashboard is signed out too, and there is no page error", a.errors);
     await a.browser.close();

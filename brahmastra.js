@@ -71,11 +71,7 @@ const BRAHMASTRA_CERT_GUIDE=[
  {who:"EV verifiers (Eligibility Verification)",take:["ev"],note:"You verify the dental appointments on the EV sheets with your EMP ID, fix your data issues and answer claims sent to EV."},
  {who:"EV supervisors and backups, EV team leads and SMEs, and leads over AR and EV",take:["evsup"],also:["ev"],note:"So you know the verifier's day. You run the EV page, the client's folders and sheets, the 5% QA sample, targets, the EV stack and feedback."}
 ];
-/* What a certified user can do in Brahmastra, skill by skill. The AR user certificate is built so that passing it means
-   the person can use Brahmastra in full: every skill below is taught in its lessons (l) and asked by questions that name it
-   in "comp". critical:true = a must-know skill: it has at least 2 questions, and a test prefers it. The result page lists
-   the skills of the questions a person missed (BRAHMASTRA_SKILLS_HTML). The supervisor certificate works the same way: its
-   skills (SUP-...) cover the team lead's, account leader's and AR backup's day, and every supervisor question names one. */
+/* the skills a certified user has; every question names one in "comp": see tools/code-notes.md */
 /* one skill: [id, area, must know (1) or not (0), lessons, what the person can do] */
 const BRAHMASTRA_COMPETENCIES=[
  ["AR-ACC-01","Account and settings",1,["bra-signin"],"Sign in the first time: find your name, type the 6-digit code from your official email (or a code from your team lead), then choose a password. Later sign in with name and password, Email code, or Email and password."],

@@ -28,14 +28,14 @@ const sec = n => n * 1000;
   g.clock.now = t0 + sec(560); t.check(fb(g).error === "busy", "busy at 560 s after 20 spread-out hits");
   g.clock.now = t0 + sec(601); t.check(fb(g).ok === true, "the window does not slide: free again at 601 s although hits came until 551 s");
 }
-/* the cache entry never outlives or undercuts the window */
+/* script 92.1: the entry stays 6 hours in the cache, so it cannot be pushed out; the window itself ends by the start time kept inside it */
 {
   const g = fresh(); const t0 = g.clock.now; fb(g);
   const e = g.cacheMap.get("burst"); const life = e.exp - t0;
-  t.check(life >= sec(600) && life <= sec(601), "the burst cache entry lasts the window (600 to 601 s)", life);
+  const start = JSON.parse(e.v).start; t.check(life === sec(21600) && start === t0, "the burst cache entry is kept 6 hours and holds the start of its window", life);
   g.clock.now = t0 + sec(300); fb(g);
   const e2 = g.cacheMap.get("burst");
-  t.check(e2.exp === e.exp, "a later hit does not push the cache expiry out", { first: e.exp - t0, second: e2.exp - t0 });
+  t.check(JSON.parse(e2.v).start === start && JSON.parse(e2.v).n === 2, "a later hit does not move the window", { first: e.exp - t0, second: e2.exp - t0 });
   t.check(JSON.parse(e2.v).n === 2 && JSON.parse(e2.v).start === t0, "the stored window keeps its first start and counts 2", e2.v);
 }
 /* feedback: mail failure is not counted */
