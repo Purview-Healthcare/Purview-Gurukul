@@ -27,7 +27,7 @@ BRAHMASTRA_COMPETENCIES, BRAHMASTRA_TRACKS (before any Coming soon track) and BR
 Who: the EV supervisor of a client (Supervisor (accountable) on the client card, and the backups Supervisor 2 and 3),
 EV team leads and SMEs, a team lead over AR and EV, and the managers Consulted on an EV client. The verifier's own day is
 the track "ev" in brahmastra-ev.js (take EV user first).
-Every fact was checked against Brahmastra 2.274.0 (page 2.320.0) on 30 December 2026: docs/rules/01, 02, 03, 04, 05, 06, 07 and 11,
+Every fact was checked against Brahmastra 2.306.0 (page 2.353.0) on 31 December 2026: docs/rules/01, 02, 03, 04, 05, 06, 07 and 11,
 app/app.jsx (navFor, evTab, evOnlyUi, EvView, EvWhen, EvNeeds, EvSyncLine, EvProd, EvBreakdown, EvQa, DentalEvBoard, EvRows,
 EvMiss, EvPending, EvFiles, FilesView, EvClaimChecks, EvDoneModal, ClientDaySummary, useScopePick, StackAssocRow,
 StackPersonModal, msForget) and worker.js (evLeads, evCanEdit, evMine, EV_ALLOWED, EV_LEAD_ALLOWED, evClaimSql, tatDepts,
@@ -89,7 +89,7 @@ Purview Gurukul: Brahmastra, the "Submission users" track (id submission, certif
 It lives in its own file only because brahmastra.js is near the 600 KB limit a single file may have (tests/speed.test.js).
 It loads right after brahmastra-postsup.js and adds to the same lists: BRAHMASTRA_STEPS, BRAHMASTRA_STEP_CAN,
 BRAHMASTRA_COMPETENCIES, BRAHMASTRA_TRACKS (before the Coming soon tracks) and BRAHMASTRA_QUIZ.
-Who: Submission people, Rejections people, Submission backups 1 and 2, and the Submission follow-up (recheck) person.
+Who: Submission people, Rejections people, and Submission backups 1 and 2 (the recheck was removed on 31 December 2026).
 The Submission team lead's own work is the track "subsup" in brahmastra-subsup.js, which loads right after this file.
 Update it the same way as brahmastra.js (its top comment): change the lessons, then the questions that test them,
 then the skills. Same rules: very simple English, no em dashes, no staff names, no email or web addresses, no
@@ -104,8 +104,8 @@ BRAHMASTRA_COMPETENCIES, BRAHMASTRA_TRACKS (before any Coming soon track) and BR
 Who: Submission team leads, the Submission supervisor named on a client card, and Submission backups 1 and 2
 (who take Submission user first). The submitter's own day is the track "submission" in brahmastra-submission.js.
 Every fact was checked against Brahmastra 2.232.0 (page 2.268.0); the day, ledger, rows and reports lessons and their
-questions again against 2.244.0 (page 2.290.0) on 28 December 2026, and the whole track against 2.274.0 (page 2.320.0) on
-30 December 2026: docs/rules/02, 03, 04, 07, docs/handoff.md,
+questions again against 2.244.0 (page 2.290.0) on 28 December 2026, and the whole track against 2.306.0 (page 2.353.0) on
+31 December 2026: docs/rules/02, 03, 04, 07, docs/handoff.md,
 app/app.jsx (navFor, DeskAttention, DeskDashboard, LedgerBoard, SubAudit, the Live page, Reports) and worker.js
 (ledgerSupervisorOk, ledgerWorkOk, ledger.decide, ledger.assign, ledgerSharePlan, handoffs.assign, tat.hold,
 live.setOut, deskShare, people.coach, SQA_PARAMS, sqaScore, sqaAuditor, sqa.*, sqaPip, pipOk, SSTACK_RULES,
@@ -119,8 +119,8 @@ Its end holds the Submission claim scenarios of both Submission certificates (6 
 
 A claim with a made-up claim number, DOS, billed amount and batch number. The submitter says what they pick and
 what happens next: a Rejections hand-off, a Need to Resubmit hand-off, what goes back to AR by itself, the desk
-choices when they cannot submit yet, the recheck and the Submission ledger Next step and its checks. The Submission
-lead holds a late claim, decides Kept open rows, gives rows back, shares to-work rows, reads a rejected recheck, scores an
+choices when they cannot submit yet, what happens after Completed and the Submission ledger Next step and its checks. The Submission
+lead holds a late claim, decides Kept open rows, gives rows back, shares to-work rows, knows how a claim rejected later comes back, scores an
 audit, answers a rebuttal and works out the stack's Quality points.
 BRAHMASTRA_SCEN.make("submission" or "subsup", n) gives them; share: 6 of every 30. Every fact here is in the lessons
 they link to (bra-sub-handoff, -complete, -choices, -recheck, -ledger, -board; bra-ss-handoffs, -ledger, -rows, -audit, -answers, -reports).
