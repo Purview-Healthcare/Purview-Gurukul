@@ -40,7 +40,7 @@ const uniq = a => [...new Set(a)];
   });
   /* the Dashboard's own sign-in asks for an OTP for oneself (purpose self); Certification keeps the default (assess) */
   const selfLine = (HTML.match(/callScript\(\{action:"otp-send"[^\n]*purpose:"self"[^\n]*/) || [""])[0];
-  t.check(/\bemail\s*:/.test(selfLine) && !/\bname\s*:/.test(selfLine) && /d\.purpose === "self"/.test(fnBody(GS, "otpSend_")), "the Dashboard sign-in sends otp-send with purpose self and no name, and the script reads the purpose", selfLine.slice(0, 120));
+  t.check(/\bemail\s*:/.test(selfLine) && !/\bname\s*:/.test(selfLine) && /\["self", "qa", "join"\]\.indexOf\(d\.purpose\)/.test(fnBody(GS, "otpSend_")), "the Dashboard sign-in sends otp-send with purpose self and no name, and the script reads the purpose", selfLine.slice(0, 120));
   t.check(/dashToken\(\)\{ const a=dashAccess\(\)/.test(HTML) && !/function dashToken\(\)\{[^}]*certAccess/.test(HTML), "the Dashboard token comes only from the Dashboard's own sign-in, never from Certification");
   const fbFields = (HTML.match(/function fbData\(\)\{ return \{([^}]*)\}/) || ["", ""])[1].split(",").map(x => x.split(":")[0].trim());
   const fbBody = fnBody(GS, "feedback_");

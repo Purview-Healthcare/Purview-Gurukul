@@ -392,7 +392,7 @@ for (const who of [A, OUT]) {
 /* ── 10. the old actions answer as before, and the release notes ── */
 {
   const g = fresh();
-  t.check(g.get().version === "92.1" && g.post({ action: "dash-get", token: supTok(g) }).version === "92.1", "the script says it is version 92.1, on its URL and in dash-get", g.get());
+  t.check(g.get().version === "93.1" && g.post({ action: "dash-get", token: supTok(g) }).version === "93.1", "the script says it is version 93.1, on its URL and in dash-get", g.get());
   t.check(same(Object.keys(g.get()).sort(), ["dash", "feedback", "ok", "otp", "service", "version"]), "the script URL shows nothing new");
   t.check(g.post({ action: "join-results" }).error === "bad-action" && g.post({ action: "signout" }).error === "bad-action" && g.sent.length === 0, "a misspelled new action is refused as bad-action and mails nothing");
   /* a join-result or sign-out request never becomes feedback, even with a message field */

@@ -30,7 +30,7 @@
         above the pass mark (which is when the Trainer and Manager signature pictures
         are handed out, for that certificate only), and email it a few times. It never
         opens the Dashboard, and it cannot record or email a Quality (QA) certificate:
-        QA scores need the supervisor's own sign-in (kind "sup").
+        QA scores need the supervisor's own sign-in (point 3).
         An email ID that is not on the list gets the same answer as one that is, but
         no mail goes out, and its OTP can never be right: nobody can use this page to
         find out who is approved. Every accepted request counts toward the same limits
@@ -45,6 +45,8 @@
         lock, so requests sent at the same moment cannot slip past. When very many
         people press Send OTP in the same second, a few may be told the service
         did not answer: nothing is counted for them and a second try works.
+        The OTP for a joining assessment (point 5) has the same limits and shares
+        these counts: a stranger gets no extra mails by asking for both kinds.
         Assessment OTPs stop while 10 or fewer of the day's emails are left: that
         share is kept for the supervisors' own Dashboard sign-in.
 
@@ -63,8 +65,18 @@
         before the @, of the email ID of the supervisor it came through, so a
         wrong entry can be traced). A signed access token issued at
         that sign-in (kind "sup", 12 hours) is required for every dashboard call.
-        A supervisor's own sign-in records Quality (QA) certificates only, at
-        most 30 an hour, and saves or removes at most 60 project rows an hour
+        QA sign-in. To add Quality (QA) scores on a team member's computer, the
+        supervisor uses a smaller sign-in of its own (kind "qa", 2 hours). It can
+        record and email QA certificates and nothing else: the Dashboard, its rows
+        and the certificate check refuse it. Its OTP email says so. It shares the
+        6 an hour and the 100 in 10 minutes of the Dashboard sign-in.
+        How long the list is kept: an entry of CERT_RECENT older than 1 year is not
+        shown, and is removed at the next certificate or joining result, or at the
+        next Dashboard sign-in or Dashboard load. The counts and fingerprints under
+        CERTS_ stay, so the totals do not fall. An entry with a missing or odd date
+        is never removed for its age.
+        A supervisor's own sign-in (Dashboard or QA) records Quality (QA) certificates
+        only, at most 30 an hour together, and the Dashboard sign-in saves or removes at most 60 project rows an hour
         (past that the page says the script is busy; the count starts again
         within the hour). At most 40 different project rows are kept. Text that
         is too long is refused, not cut: a reason over 600 characters, a manager
@@ -104,9 +116,17 @@
         the day (counted under the same lock as the other mail): OTP sign-in
         always keeps working.
 
-     5. Joining assessment results by email. The joining assessment is open to
-        everyone, with no sign-in. A candidate may type a trainer email ID. When
-        the assessment is finished, the page sends the name, the assessment, the
+     5. Joining assessments. A joining assessment starts with an OTP from the
+        trainer. The candidate types their name and the trainer's email ID, and the
+        trainer gets an email that says who wants to start which assessment. The OTP
+        gives the candidate's browser an approval that can send one result: for that
+        name, that assessment and that trainer, for 4 hours. It cannot record or
+        email a certificate and does not open the Dashboard.
+        The lock is in the page. The questions are in the public code, so a
+        determined person can still read them or start without an OTP. A result that
+        comes without an approval is still taken, because older pages send none, and
+        so is one whose approval has ended; the mail says so.
+        When the assessment is finished, the page sends the name, the assessment, the
         score and the times, and this script emails them to the trainer, but
         ONLY if that email ID is on the approved list (CERT_EMAILS, the same
         list as the supervisors). An email ID that is not on the list gets the
@@ -138,7 +158,8 @@
         for the Dashboard (name as typed, assessment, score, time, and the first
         12 characters of the trainer email ID), marked there as self-reported:
         at most 20 for one trainer. The oldest is dropped when a new one comes
-        in.
+        in. A result older than 90 days is not shown, and is removed at the same
+        times as the old entries of CERT_RECENT (point 3).
         What a stranger can still do, if they know an approved trainer email
         ID: send made-up results to it. 40 of them in an hour fill that
         trainer's limit, so the trainer gets 40 mails, misses real results by
@@ -148,8 +169,8 @@
 
         A second count holds the mails that really went out to one approved
         email ID (Script Property MAIL_COUNT): the same 60 an hour and 80 in 6
-        hours for assessment OTPs, 6 an hour for the Dashboard sign-in, and 40
-        and 80 for joining results. A stranger who floods the script can push the
+        hours for assessment and joining OTPs together, 6 an hour for the Dashboard
+        and QA sign-ins together, and 40 and 80 for joining results. A stranger who floods the script can push the
         other counts out of Google's short-term memory, but not this one. Past it
         no mail goes out and the page still gets the usual answer, so nothing
         tells who is approved. The log then shows "gurukul event: otp-send
@@ -177,8 +198,8 @@
      7. Who did what. Only you, the owner, can see these two lists. They are not on
         the Dashboard. Open the script project, then Project Settings (the gear
         icon) and look under "Script Properties":
-          ACTIVITY_RECENT  the last 100 Dashboard sign-ins, saves and deletes,
-                           newest first: the time (UTC), the first 12 characters
+          ACTIVITY_RECENT  the last 100 Dashboard sign-ins, saves and deletes, and
+                           QA sign-ins ("qa-sign-in"), newest first: the time (UTC), the first 12 characters
                            of the supervisor's email ID, the action and the
                            project id. Fewer when the lines are long.
           DASH_OLD_ROWS    the last few Dashboard rows (up to 20) as they were
@@ -193,7 +214,7 @@
         If a row with patient details was removed from the Dashboard, delete
         DASH_OLD_ROWS as well.
         APPROVAL_USED is a third list the script keeps for itself: the approvals
-        that have already recorded their certificate, at most 200, each until
+        that have already recorded their certificate or sent their joining result, at most 200, each until
         the approval ends. MAIL_COUNT (end of point 5) is a fourth: how many mails
         went to each approved email ID, under a fingerprint of the email ID.
         Leave both alone.
@@ -204,7 +225,10 @@
        1. Open Project Settings and look under "Script Properties".
        2. Copy the name and the value of each property into a file. The page may not
           show all of them when there are many: check that the ones below are there.
-       3. Keep the file in a private place that only you and one trusted person can
+       3. Keep only the newest backup. An old backup still holds entries that were
+          removed for their age. If you restore one, they are removed again at the next
+          Dashboard sign-in.
+       4. Keep the file in a private place that only you and one trusted person can
           open. Never put it in the Gurukul code, a chat or an email: it holds email
           IDs, names, signatures and the two secret keys.
      What matters most: CERT_EMAILS (the approved list), STAFF_ROSTER and the SIGN_
@@ -270,6 +294,21 @@
    the web app URL in a browser and check that "version" shows the new number. If it
    shows the old number, or no version at all, the old code is still live: deploy again
    as a new version.
+   Version 93.1, what changed in this script:
+     1. QA sign-in: a new purpose, "qa" (point 3 above). A supervisor no longer needs
+        the full Dashboard sign-in on a team member's computer.
+     2. Joining OTP: a new purpose, "join" (point 5 above). The result email has a new
+        line that says if the person started with an OTP from the trainer.
+     3. Old entries go: joining results after 90 days, entries of the recent
+        certificates list after 1 year (points 3 and 5 above). Certificate counts stay.
+   No new permission and no new Script Property. Nobody is signed out. The two keys and
+   the form of the access tokens stay as they were.
+   How to put it live: deploy this script first, then release page version 93 on the same
+   day. Pages of version 90 to 92 work with it. Until this script is live, the deletion
+   dates in the privacy note of the page are not true. The first Dashboard sign-in after
+   that removes what is already too old. Tell the supervisors that there are two new
+   emails: the QA sign-in code (never share it) and the joining OTP (give it to the
+   candidate only if you know them).
    Version 92.1, what changed in this script:
      1. A stranger who sends very many requests can no longer push a waiting OTP, the
         counts for everyone or the "used" mark of an approval out of the script's
@@ -325,7 +364,7 @@
    JOIN_RECENT empties the joining list on the Dashboard, and deleting
    TOKEN_DENY lets signed-out sign-ins work again until they end. */
 
-const SCRIPT_VERSION = "92.1";   // which version of this file is live: the Gurukul version it goes with, a dot, and a count of script updates since. Raise it with every change to this file. The web app URL and the Dashboard reply show it
+const SCRIPT_VERSION = "93.1";   // which version of this file is live: the Gurukul version it goes with, a dot, and a count of script updates since. Raise it with every change to this file. The web app URL and the Dashboard reply show it
 const FEEDBACK_TO = ["shreya.k@purview-healthcare.com", "sweety.t@purviewservices.com"];
 const MAX_MESSAGE = 4000;      // characters
 const BURST_LIMIT = 20;        // feedback messages from everyone together...
@@ -372,6 +411,7 @@ const OTP_REPLY_MS = 2500;     // every accepted OTP request answers after at le
 const OTP_REPLY_JITTER = 500;  // ...up to this much more, at random
 const ACCESS_HOURS = 12;       // how long a supervisor's own Dashboard sign-in lasts
 const ASSESS_HOURS = 4;        // how long a team member's one-assessment approval lasts
+const QA_HOURS = 2;            // how long a QA sign-in lasts: it records and mails Quality (QA) certificates and nothing else
 const ONE_MAILS = 3;           // certificate emails for one approval (the automatic one and two resends)
 const CERT_PASS = 80;          // percent: the pass mark of an assessment (the page uses the same)
 
@@ -415,6 +455,10 @@ const JOIN_BY_MAX = 20;             // ...of these, for one trainer: many made-u
 const JOIN_NAME_MAX = 60;           // characters of the name in a joining result
 const JOIN_NAME_DIGITS = 4;         // digits kept in that name, so a name cannot read like a score
 const DAY_MS = 86400000;
+const APPROVAL_MAX = 1200;          // characters of a joining approval. A real one is shorter; a longer text is not read
+const JOIN_KEEP_DAYS = 90;          // a joining result older than this is not shown and is removed
+const CERT_KEEP_DAYS = 365;         // ...and an entry of the recent certificates list. The counts and fingerprints (CERTS_) stay
+const KEEP_FROM = Date.UTC(2026, 0, 1);   // Gurukul is younger than this: an entry with an earlier date has a wrong date, and is never removed for its age
 /* answers that are written to the log as one line: the action and the answer, never anything a person typed */
 const LOG_EVENTS = ["too-many", "limit", "limit-person", "busy", "quota", "no-access", "used", "too-large", "bad-action"];
 
@@ -585,11 +629,16 @@ function otpSend_(d) {
      but no mail goes out and its OTP can never be right: the reply never tells who is approved */
   const listed = list.indexOf(email) >= 0;
 
-  /* "assess" (the default): a team member asks for one assessment. "self": the supervisor signs in to the Dashboard */
-  const self = d.purpose === "self";
+  /* "assess" (the default): a team member asks for one assessment. "self": the supervisor signs in to the Dashboard.
+     "qa": the supervisor signs in for QA certificates only. It has the same limits and counts as "self".
+     "join": a candidate asks for one joining assessment. It has the same limits and counts as "assess" */
+  const purpose = ["self", "qa", "join"].indexOf(d.purpose) >= 0 ? d.purpose : "assess";
+  const self = purpose === "self" || purpose === "qa";
   /* every assessment request names the team member it is for: the supervisor sees who asks, and the approval is for that person */
   const name = self ? "" : cleanName_(d.name);
-  if (!self && !name) return { ok: false, error: "no-name" };
+  if (!self && (!name || purpose === "join" && !joinName_(name))) return { ok: false, error: "no-name" };
+  const paper = purpose === "join" && typeof d.paper === "string" ? line_(d.paper, 40) : "";
+  if (purpose === "join" && !Object.prototype.hasOwnProperty.call(JOIN_PAPERS, paper)) return { ok: false, error: "bad-paper" };
   /* the wait between two requests is per person asking, so team members can ask the same supervisor side by side.
      A sign-in for oneself has key names of its own ("otpgap-self:", "otpcount-self:"): the text a person types
      comes only after the ":" of a key name, so no made-up email ID or name can reach the Dashboard sign-in's keys */
@@ -648,6 +697,27 @@ function otpSend_(d) {
   try {
     /* the OTP is only in the body: a subject shows on a lock screen and in mail lists */
     if (!listed || !room) { /* no mail */ }
+    else if (purpose === "qa") MailApp.sendEmail({
+      to: email,
+      subject: "Do NOT share: your own Gurukul QA sign-in code",
+      body: "DO NOT SHARE THIS CODE. It is only for you, the supervisor. Type it yourself.\n\n" +
+        "Someone asked to open QA sign-in in Purview Gurukul with this email ID. " +
+        "If it was you, type this one-time password (OTP) on the Certification page, on the team member's computer:\n\n" + code +
+        "\n\nWhat it allows: for " + QA_HOURS + " hours, on that computer, to record Quality (QA) certificates and to email them to you. It does not open the Dashboard or any staff records. " +
+        "Press Lock now when the scores are in.\n\n" +
+        "The code works once, for " + OTP_MINUTES + " minutes. If it was not you, do not give it to anyone.\n",
+      name: "Purview Gurukul"
+    });
+    else if (purpose === "join") MailApp.sendEmail({
+      to: email,
+      subject: "Purview Gurukul joining OTP for " + subjectName_(shown),
+      body: "A person who typed the name \"" + shown + "\" asks to start this joining assessment in Purview Gurukul:\n" + JOIN_PAPERS[paper][1] + "\n\n" +
+        "If you know this person and approve, give them this one-time password (OTP):\n\n" + code +
+        "\n\nIt works once, for " + OTP_MINUTES + " minutes, for one attempt at this assessment. It does not open certificates or the Dashboard. " +
+        "When they finish, the page sends you the result by email. Always look at the result screen as well. If you do not approve, do not share it.\n\n" +
+        "The name was typed by the person who asks and is not checked. Gurukul never asks you to sign in anywhere or to open a link.\n",
+      name: "Purview Gurukul"
+    });
     else if (self) MailApp.sendEmail({
       to: email,
       /* a supervisor often passes on OTPs to team members, so this mail must not look like one of those */
@@ -694,7 +764,7 @@ function otpSend_(d) {
   }
   /* not on the list: a fingerprint of a code nobody was sent, so every try is "wrong", as for a mistyped code */
   const h = listed ? digest_(salt + code) : digest_(Utilities.getUuid() + Utilities.getUuid());
-  cache.put("otp:" + email + ":" + rid, JSON.stringify({ s: salt, h: h, t: 0, x: until, n: name, p: self ? "self" : "assess" }), CACHE_LONG);   // it ends at "x", after OTP_MINUTES; the long life only keeps it from being pushed out
+  cache.put("otp:" + email + ":" + rid, JSON.stringify(Object.assign({ s: salt, h: h, t: 0, x: until, n: name, p: purpose }, paper ? { k: paper } : {})), CACHE_LONG);   // it ends at "x", after OTP_MINUTES; the long life only keeps it from being pushed out
   try { locked_(function () { pendingAdd_(cache, -1, mark); }, LOCK_AFTER_MS); } catch (err) {}   // the mail has gone; the mark ends by itself if the lock is busy
   /* the same wait with or without a mail: how long the answer takes never tells who is approved */
   const pad = OTP_REPLY_MS + Math.floor(Math.random() * OTP_REPLY_JITTER) - (Date.now() - started);
@@ -719,7 +789,7 @@ function otpVerify_(d) {
     const raw = cache.get(key);
     if (!raw) return { ok: false, error: "expired" };
     try { rec = JSON.parse(raw); } catch (err) { rec = null; }
-    if (!rec || typeof rec !== "object" || (rec.p !== "self" && !rec.n)) { done(); return { ok: false, error: "expired" }; }
+    if (!rec || typeof rec !== "object" || (rec.p !== "self" && rec.p !== "qa" && !rec.n) || (rec.p === "join" && !Object.prototype.hasOwnProperty.call(JOIN_PAPERS, String(rec.k)))) { done(); return { ok: false, error: "expired" }; }
     const left = Math.floor((rec.x - Date.now()) / 1000);
     if (left <= 0) { done(); return { ok: false, error: "expired" }; }
     if (code.length === 6 && digest_(rec.s + code) === rec.h) {
@@ -727,7 +797,8 @@ function otpVerify_(d) {
       /* only a right OTP gets here, and only an approved email ID is ever sent one, so the extra writes tell a
          stranger nothing. None of them can stop the sign-in */
       certSecretKeep_();
-      if (rec.p === "self" && approved_().indexOf(email) >= 0) activity_(email, "sign-in", "");
+      if ((rec.p === "self" || rec.p === "qa") && approved_().indexOf(email) >= 0) activity_(email, rec.p === "qa" ? "qa-sign-in" : "sign-in", "");
+      if (rec.p === "self") purge_();
       return null;
     }
     rec.t = (rec.t || 0) + 1;
@@ -743,6 +814,15 @@ function otpVerify_(d) {
   if (self) {
     const until = Date.now() + ACCESS_HOURS * 3600000;
     return { ok: true, kind: "sup", email: email, hours: ACCESS_HOURS, token: token_(email, until, "sup", "", ""), name: who.name };
+  }
+  if (rec.p === "qa") {
+    const until = Date.now() + QA_HOURS * 3600000;
+    return { ok: true, kind: "qa", email: email, hours: QA_HOURS, token: token_(email, until, "qa", "", ""), name: who.name };
+  }
+  /* a joining approval comes back as "approval", not "token": no page can take it for a sign-in */
+  if (rec.p === "join") {
+    const until = Date.now() + ASSESS_HOURS * 3600000, trainee = cleanName_(rec.n);
+    return { ok: true, kind: "join", email: email, hours: ASSESS_HOURS, approval: token_(email, until, "join:" + rec.k, rid, trainee), trainee: trainee };
   }
   const trainee = cleanName_(rec.n), until = Date.now() + ASSESS_HOURS * 3600000;
   return { ok: true, kind: "one", email: email, hours: ASSESS_HOURS, token: token_(email, until, "one", rid, trainee), name: who.name, manager: who.manager, trainee: trainee };
@@ -785,7 +865,10 @@ function signature_(name) {
 
 /* ── access tokens: v2|email|until|kind|rid|trainee, signed with a secret that lives only in Script Properties.
    kind "one": one assessment for the team member named in it (from that request's OTP, whose id is rid).
-   kind "sup": the supervisor signed in for themselves (Dashboard). Tokens without "v2" are from an older
+   kind "sup": the supervisor signed in for themselves (Dashboard).
+   kind "qa": the supervisor signed in for Quality (QA) certificates only: cert-log and cert-mail with a qa: key.
+   kind "join:<paper id>": one joining result, for the person and the assessment named in it, sent to that trainer.
+   Every action checks the kind, so a token is refused everywhere else. Tokens without "v2" are from an older
    version and are refused. ── */
 function secret_() {
   const props = PropertiesService.getScriptProperties();
@@ -827,10 +910,13 @@ function tokenInfo_(d) {
   if (f.length !== 6 || f[0] !== "v2") return null;
   const email = f[1].toLowerCase(), until = Number(f[2]), kind = f[3], rid = f[4], trainee = f[5];
   if (!EMAIL_RE.test(email) || !(until > Date.now())) return null;
-  if (kind !== "one" && kind !== "sup") return null;
-  if (kind === "one" && (!/^[a-f0-9]{16}$/.test(rid) || !trainee)) return null;
+  const paper = kind.indexOf("join:") === 0 ? kind.slice(5) : "", named = kind === "one" || !!paper;
+  if (paper ? !Object.prototype.hasOwnProperty.call(JOIN_PAPERS, paper) : ["one", "sup", "qa"].indexOf(kind) < 0) return null;
+  if (named && (!/^[a-f0-9]{16}$/.test(rid) || !trainee)) return null;
   if (approved_().indexOf(email) < 0) return null;
-  return { email: email, kind: kind, rid: kind === "one" ? rid : "", trainee: kind === "one" ? trainee : "", until: until };
+  const out = { email: email, kind: paper ? "join" : kind, rid: named ? rid : "", trainee: named ? trainee : "", until: until };
+  if (paper) out.paper = paper;
+  return out;
 }
 /* ── sign out. The page tells the script when a person signs out or locks, and the script refuses that token
    from then on. What is kept is a fingerprint of the token (never the token) and the time the token would
@@ -873,6 +959,7 @@ function sameName_(a, b) {
 /* ── used approvals. An approval records one certificate and mails it ONE_MAILS times at most. The cache alone is not
    safe for that mark: a stranger can push entries out of it. So the mark is also kept in the Script Property
    APPROVAL_USED: {"<request id>": [end time in seconds, 1 if a certificate was recorded, certificate mails sent]}.
+   A joining approval has a line here too: the 1 then means that its result was sent.
    Only a valid approval can write here, so a stranger cannot fill it. Entries past their end go; when it is full the
    one closest to its end goes. A write that fails stops nothing: the mark in the cache is still there.
    Read and written under the lock ── */
@@ -907,13 +994,39 @@ function projects_() {
 function certsFor_(k) {
   try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("CERTS_" + k) || "null") || { n: 0, people: {} }; } catch (err) { return { n: 0, people: {} }; }
 }
-function recent_() {
-  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("CERT_RECENT") || "[]") || []; } catch (err) { return []; }
+function recentAll_() {
+  let a = null;
+  try { a = JSON.parse(PropertiesService.getScriptProperties().getProperty("CERT_RECENT") || "[]"); } catch (err) { a = null; }
+  return Array.isArray(a) ? a : [];
+}
+function recent_() { return fresh_(recentAll_(), CERT_KEEP_DAYS); }
+/* ── how long things are kept. fresh_ leaves out the entries older than `days`. Only a date written exactly as this
+   script writes it, not before KEEP_FROM, counts: an entry with a missing, odd or future date is always kept. So what
+   is read is never too old, and purge_ takes the old entries out of storage. Every new entry does the same, because
+   it is added to the list that recent_ or joins_ gives back ── */
+function fresh_(list, days) {
+  const end = Date.now() - days * DAY_MS;
+  return list.filter(function (x) {
+    const t = x && typeof x.t === "string" ? x.t : "", at = Date.parse(t);
+    return isNaN(at) || new Date(at).toISOString() !== t || at < KEEP_FROM || at >= end;
+  });
+}
+function oldEntries_() {
+  try { return [recentAll_().length > recent_().length, joinsAll_().list.length > joins_().list.length]; }
+  catch (err) { return [false, false]; }   // storage could not be read: nothing is removed now
+}
+/* called under the lock. A read or a write that fails stops nothing: the next read tries again */
+function purge_() {
+  const old = oldEntries_();
+  try { if (old[0]) PropertiesService.getScriptProperties().setProperty("CERT_RECENT", JSON.stringify(recent_())); } catch (err) {}
+  try { if (old[1]) PropertiesService.getScriptProperties().setProperty("JOIN_RECENT", JSON.stringify(joins_())); } catch (err) {}
 }
 function dashGet_(d) {
   const info = tokenInfo_(d);
   if (!info || info.kind !== "sup") return { ok: false, error: "no-access" };   // a one-assessment approval never opens the Dashboard
   const email = info.email;
+  /* a read takes the lock only when there is something too old in storage. A busy lock: the next read does it */
+  if (oldEntries_().some(Boolean)) { try { locked_(purge_, LOCK_AFTER_MS); } catch (err) {} }
   const props = PropertiesService.getScriptProperties(), all = props.getProperties(), counts = {};
   /* distinct people: the union of fingerprints over all keys, and over each step's keys, so a person
      holding several certificates counts once */
@@ -1047,7 +1160,7 @@ function dashDelete_(d) {
 }
 /* one certificate issued: count it under its key, remember who (a fingerprint, not the ID), and list it as recent.
    A one-assessment token records one certificate at or above the pass mark, for the person it names.
-   A Quality (QA) certificate needs the supervisor's own sign-in (kind "sup"): a trainee's approval cannot
+   A Quality (QA) certificate needs the supervisor's own sign-in (kind "sup" or "qa"): a trainee's approval cannot
    record QA scores. The supervisor's own sign-in records QA certificates only (that is all the page uses it
    for), and only so many an hour. Each recent entry keeps a short "by", so a wrong entry can be traced to the
    supervisor it came through. The reply carries the Trainer and Manager signature pictures, so they go out only for a
@@ -1057,7 +1170,8 @@ function dashDelete_(d) {
    is sent by the person's browser and is not verified here. A QA certificate gets no code. */
 function certLog_(d) {
   const info = tokenInfo_(d);
-  if (!info) return { ok: false, error: "no-access" };
+  if (!info || info.kind === "join") return { ok: false, error: "no-access" };   // a joining approval records nothing here
+  const own = info.kind !== "one";   // the supervisor's own sign-in: "sup" (Dashboard) or "qa" (QA only)
   const email = info.email;
   const k = line_(d.k, 60);
   if (!CERT_KEY_RE.test(k)) return { ok: false, error: "bad-key" };
@@ -1068,8 +1182,8 @@ function certLog_(d) {
   let day = line_(d.day, 10);
   if (!DAY_RE.test(day) || !(Math.abs(Date.parse(day + "T12:00:00Z") - Date.now()) <= 36 * 3600000)) day = new Date().toISOString().slice(0, 10);
   const qa = k.indexOf("qa:") === 0;
-  if (qa && info.kind !== "sup") return { ok: false, error: "no-access" };   // QA scores need the supervisor's own sign-in
-  if (!qa && info.kind === "sup") return { ok: false, error: "no-access" };  // ...and that sign-in records nothing else: every other certificate needs the approval of the person who passed
+  if (qa && !own) return { ok: false, error: "no-access" };   // QA scores need the supervisor's own sign-in
+  if (!qa && own) return { ok: false, error: "no-access" };  // ...and that sign-in records nothing else: every other certificate needs the approval of the person who passed
   if (info.kind === "one" && pct < CERT_PASS) return { ok: false, error: "low" };
   const cache = CacheService.getScriptCache(), usedKey = "certlogrid:" + info.rid;
   const lock = LockService.getScriptLock(); lock.waitLock(5000);
@@ -1079,7 +1193,7 @@ function certLog_(d) {
     if (use && (use.logged || cache.get(usedKey))) return { ok: false, error: "used" };
     /* one supervisor's own sign-in records only so many an hour. A team member's approval is not counted
        here: it records one certificate and no more */
-    const per = info.kind === "sup" ? window_(cache, "certlogsup:" + email, 3600) : null;
+    const per = own ? window_(cache, "certlogsup:" + email, 3600) : null;
     if (per && per.n >= CERT_LOG_SUP_PER_HOUR) return { ok: false, error: "limit" };
     const props = PropertiesService.getScriptProperties();
     /* a key with no count yet is taken only while there is room: made-up keys cannot fill the storage */
@@ -1103,6 +1217,7 @@ function certLog_(d) {
     catch (err) { if (old === null) props.deleteProperty("CERTS_" + k); else props.setProperty("CERTS_" + k, old); return { ok: false, error: "too-large" }; }
     if (use) { use.logged = true; usedSet_(info, use); cache.put(usedKey, "1", tokenLeft_(info)); }
     certSecretKeep_();
+    purge_();
     if (per) windowAdd_(cache, "certlogsup:" + email, 3600, per);   // only a certificate that was recorded counts
   } finally { lock.releaseLock(); }
   if (qa) return { ok: true, sign: "", managerSign: "" };
@@ -1151,10 +1266,11 @@ function certCheck_(d) {
    the access token, never from the request. Nothing is stored. */
 function certMail_(d) {
   const info = tokenInfo_(d);
-  if (!info) return { ok: false, error: "no-access" };
+  if (!info || info.kind === "join") return { ok: false, error: "no-access" };   // a joining approval mails no certificate
   const email = info.email, ridKey = info.kind === "one" ? "certmailrid:" + info.rid : "";
   if (!CERT_KEY_RE.test(line_(d.k, 60))) return { ok: false, error: "bad-key" };
-  if (line_(d.k, 60).indexOf("qa:") === 0 && info.kind !== "sup") return { ok: false, error: "no-access" };   // a QA certificate goes out under the supervisor's own sign-in
+  const qa = line_(d.k, 60).indexOf("qa:") === 0;
+  if (qa ? info.kind === "one" : info.kind === "qa") return { ok: false, error: "no-access" };   // a QA sign-in mails QA certificates only, and a QA certificate goes out under the supervisor's own sign-in
   /* a one-assessment approval mails only the certificate of the person it names, as cert-log does. The name is
      compared before it is cut, so a long name is never cut into a different one */
   if (info.kind === "one" && !sameName_(line_(d.name, 400), info.trainee)) return { ok: false, error: "no-access" };
@@ -1231,8 +1347,9 @@ function pdfActive_(bytes) {
 }
 
 /* ── 5. joining assessment results ─────────────────────────────────────────── */
-/* The joining assessment has no sign-in, so this action is open to anyone. It mails the result to the trainer
-   the candidate typed, but only if that email ID is on the approved list. An email ID that is not on the
+/* A joining assessment starts with an OTP from the trainer, and its result comes with the approval from that OTP.
+   A result without one is still taken (older pages send none), so this action is open to anyone; the mail says if there
+   was an approval. It mails the result to the trainer that was typed, but only if that email ID is on the approved list. An email ID that is not on the
    list is checked, counted and answered exactly like one that is (same reply, same wait), but no mail goes
    out and nothing is stored: the reply never tells who is approved.
    The score comes from the candidate's browser and is not verified: the script cannot see the answers.
@@ -1255,6 +1372,13 @@ function joinResult_(d) {
   const list = approved_();
   if (!list.length) return { ok: false, error: "no-list" };
   const listed = list.indexOf(trainer) >= 0;
+  /* the approval that came from the trainer's OTP. It is good for one result: this trainer, this name and this
+     assessment. A request with none (an older page, an attempt begun before the update), or with one that has ended,
+     is taken as before, so no honest result is lost; the mail then says that there was no OTP approval */
+  const tok = typeof d.approval === "string" && d.approval && d.approval.length <= APPROVAL_MAX ? tokenInfo_({ token: d.approval }) : null;
+  const ap = tok && tok.kind === "join" ? tok : null;
+  if (ap && (ap.email !== trainer || ap.paper !== paper || !sameName_(joinName_(ap.trainee), name))) return { ok: false, error: "no-access" };
+  const usedKey = ap ? "joinrid:" + ap.rid : "";
 
   /* text a person typed comes only after the ":" of a key name */
   const perKey = "joinper:" + trainer, longKey = "joinday:" + trainer, burstKey = "joinburst";
@@ -1266,6 +1390,8 @@ function joinResult_(d) {
      counted and answered as always, and no mail goes out */
   let mark = 0, room = false;
   const refused = locked_(function () {
+    const use = ap ? usedOf_(ap) : null;
+    if (use && (use.logged || cache.get(usedKey))) return { ok: false, error: "used" };
     const got = cache.getAll([perKey, longKey, burstKey, "mailpending"]) || {};
     const per = windowOf_(got[perKey], 3600);
     if (per.n >= JOIN_PER_TRAINER) return { ok: false, error: "limit" };
@@ -1283,6 +1409,7 @@ function joinResult_(d) {
     windowAdd_(cache, longKey, OTP_LONG_WINDOW, six);
     windowAdd_(cache, burstKey, 600, burst);
     if (room) mark = pendingAdd_(cache, 1);
+    if (use) { use.logged = true; usedSet_(ap, use); cache.put(usedKey, "1", tokenLeft_(ap)); }
     return null;
   });
   if (refused) return refused;
@@ -1306,7 +1433,8 @@ function joinResult_(d) {
           "Pass mark: " + CERT_PASS + "%\n" +
           "Started: " + when(sa) + "\n" +
           "Finished: " + when(fa) + "\n" +
-          "Attempt on that device: " + tries + "\n\n" +
+          "Attempt on that device: " + tries + "\n" +
+          "OTP approval: " + (ap ? "yes, this person started with an OTP from you" : "none came with this result. It can be from an older page, an attempt begun before the update or one that took very long, or it can be made up. Check with the person") + "\n\n" +
           "This score is reported by the candidate's browser. It is not verified by Gurukul. Ask the candidate to show you the result screen.\n" +
           "The name was typed by the candidate and is not checked. Gurukul never asks you to sign in anywhere or to open a link.\n",
         name: "Purview Gurukul"
@@ -1326,6 +1454,7 @@ function joinResult_(d) {
         const e = { t: new Date().toISOString(), p: paper, name: name, s: score, n: n, by: trainer.split("@")[0].slice(0, BY_MAX) };
         if (!mailed) e.m = 0;   // no mail went out for this one
         joinStore_(e);
+        purge_();
       }
     }, LOCK_AFTER_MS);
   } catch (err) {}
@@ -1348,7 +1477,8 @@ function joinName_(s) {
    kept, "list": [newest first]}. Only results for an approved trainer get here, at most JOIN_RECENT_MAX of
    them, at most JOIN_BY_MAX for one trainer, and never more than RECENT_BYTES: the oldest are dropped.
    Called under the lock */
-function joins_() {
+function joins_() { const o = joinsAll_(); o.list = fresh_(o.list, JOIN_KEEP_DAYS); return o; }
+function joinsAll_() {
   let o = null;
   try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty("JOIN_RECENT") || "null"); } catch (err) { o = null; }
   if (!o || typeof o !== "object" || Array.isArray(o)) return { n: 0, list: [] };
