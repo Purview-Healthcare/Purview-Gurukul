@@ -153,7 +153,8 @@ function flood(g, seconds, rate) {
   t.check(say("<< /Type /Catalog /Pages 2 0 R >> << /Type /XObject /Subtype /Image /Filter /DCTDecode >>").ok === true && g.sent.length === 1, "honest: a PDF built like the app's own certificate goes out");
   const page = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8"), at = page.indexOf("function certPdf("), fn = page.slice(at, page.indexOf("\n}", at) + 2);
   t.check(at > 0 && !/JavaScript|OpenAction|Launch|EmbeddedFile|ObjStm/.test(fn), "the page's own PDF builder never writes any of these words");
-  const big = Buffer.concat([Buffer.from("%PDF-1.4\n"), require("crypto").randomBytes(2.5 * 1024 * 1024)]).toString("base64"), t0 = Date.now();
+  /* inside "stream ... endstream", as the page writes its picture, with the short words put in on purpose */
+  const big = Buffer.concat([Buffer.from("%PDF-1.4\n4 0 obj\n<< /Length 2621460 >>\nstream\n"), require("crypto").randomBytes(2.5 * 1024 * 1024), Buffer.from("/AA /URI /XFA\nendstream\nendobj\n")]).toString("base64"), t0 = Date.now();
   g.clock.now += HOUR; const r = mail(g, g.oneToken(A, "Ravi Kumar"), { pdf: big });
   t.check(r.ok === true && Date.now() - t0 < 3000, "honest: a large picture in the file is not mistaken for one of them, and the test is quick", { r, ms: Date.now() - t0 });
 }
