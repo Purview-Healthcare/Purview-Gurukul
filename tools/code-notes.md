@@ -147,6 +147,156 @@ Registers the offline service worker when served over https (or localhost),
 so the site works offline; installing is left to the browser's own menu.
 Opening the file directly from disk skips all of this harmlessly.
 
+## Shorter comments (v93)
+
+These comments were shortened in index.html in v93 to make room. Each is here in full, under the code line it stood above.
+
+### saagHtml
+
+SAAG helper: suggests Status / Sub Status for the denial, then gives the Bucket for the chosen Action.
+Combinations come from the "Finalized SAAG" sheet. SAAG_MAP (denial -> sub status) is the only hand-made part.
+
+### FB_PHI_RE
+
+patient details must not go to the feedback mail: a numeric date with a 4 digit year, a DOB, MRN, SSN,
+member ID or subscriber ID label followed by a value (4 or more characters with a digit in it), an SSN pattern, or a run of 9 or more digits.
+A CPT code (92015), a denial code (CO-16), a written-out date (10 November 2026) or a ZIP code still go.
+The same test runs in the Apps Script (looksLikePhi_)
+
+### bOwnAlias
+
+on the RCM Basics tab (ownFirst), a plain-language phrase written for a topic (BASICS_ALIASES) asks for that topic:
+it comes first, then the rest by score; the Ask tab keeps the plain score order
+
+### mountQuiz
+
+opts.noStop: no Close quiz button while the quiz runs (a certification assessment: one approval is one assessment);
+opts.quiet: no right or wrong and no running score until the end, and the pick can be changed until Next (joining assessments);
+opts.result(picks,score,n): HTML that replaces the standard result; opts.wire(area,picks,score,n): wires that HTML
+
+### mountQuiz: opts.resume, onPick, owns
+
+opts.resume: the picks of an attempt saved earlier (same questions), to go on from the next question;
+opts.onPick(picks): called after each answer; opts.owns(): false once another tab has taken this attempt over
+
+### missRowHTML
+
+one missed question in the review after a quiz: the question, the right answer, the trainee's answer, why the
+right one is right and why the picked one is wrong, and (for a Brahmastra question) a button to open its topic.
+It is drawn after the result is saved, so it changes nothing in the score, the lock or the approval.
+
+### openAny
+
+Purview SOP playbooks: the course engine, second instance 
+Clients to modules to topics in #sopTree, progress in its own storage key, a
+short assessment after each module and a practice round per client.
+
+### UPD_NEW_DAYS
+
+Client updates: each playbook can carry updates:[{date:"YYYY-MM-DD",by,title,summary,lessons:[ids]}]; a topic it
+touches carries upd:"YYYY-MM-DD". Shown as a "What changed" panel, an Updated badge for 30 days, and a banner in the topic.
+
+### certPrintBy
+
+the Trainer and Manager lines of a printout. Names: the ones saved with the certificate, else the supervisor
+signed in now. Signature pictures come only from the certificate's own record: the email script hands them
+out once, when the certificate is issued (cert-log), and they are kept with that certificate only.
+
+### braPaneNotes
+
+a Brahmastra pane: the certificate to take first (a reminder only, never a gate; AR, Posting and Submission backups
+must take both, as BRAHMASTRA_CERT_GUIDE says, so the line names them) and a note when Brahmastra
+has changed since the certificate was issued
+
+### certStart: by, started
+
+the supervisor whose sign-in opened Certification, and the day this attempt began: taken again for every
+new set of questions, because "New set of questions" starts an attempt without coming back here
+
+### certStart: a certificate kept aside
+
+kept aside only until the next lock (Lock now, the idle lock, Get a new OTP): certDropOthers then removes it.
+The certificate was counted on the Dashboard (cert-log above), but it cannot be printed or emailed here
+
+### certPlain
+
+the certificate as a PDF file: drawn on a canvas to the same plan as the printout (A4 landscape,
+150 dots per inch), then wrapped as a one-page PDF. No library and nothing leaves the device.
+
+### certMail
+
+email the certificate to the supervisor whose sign-in opened Certification (the script sends only to that email ID).
+`auto`: sent by itself when a certificate is issued; with no sign-in or no script it then stays quiet.
+`from`: the approval that started the assessment; its token is used while someone is still signed in.
+
+### certMail: certMailBusy
+
+a send under way belongs to the sign-in that began it (p.certMailBusy holds its token): for that sign-in a
+newly issued certificate goes right after it; another sign-in is not held up by it
+
+### certSwitchPerson
+
+one computer, several team members: the certificate records on this device are kept per person. When an
+approval names someone else, the previous person's records are put aside and this person's own come back.
+Records put aside last only until the next lock (see certDropOthers).
+
+### CERT_RUN_LOST
+
+this tab may go on with the attempt: the saved attempt is still this one, this tab was the last to take it, and no
+other tab has it open. Once a tab has lost an attempt it never owns it again (a page back from the back/forward
+cache, or a tab that was frozen), unless it takes it again with Resume assessment.
+
+### certRun
+
+the saved attempt of the sign-in open now, with .mine (on screen in this tab) and .elsewhere (open in another
+tab); null when there is none. One left by a sign-in that has ended, and not open anywhere, is removed.
+
+### certDropOthers
+
+a shared computer keeps only the certificate records of the person who was signed in last (so theirs come back
+when they are approved again): records kept aside for anyone else (an earlier person, or a quiz that finished
+after someone else was approved) are deleted at every lock, and do not come back
+
+### DASH
+
+Dashboard: material status, owners and scope per project and track, and certificate counts.
+Nothing here is stored in this public page: the rows and counts live in the Gurukul email
+script (Script Properties), reached with the access token issued at OTP time.
+
+### DASH_ACCESS_KEY
+
+the Dashboard's own sign-in: a supervisor's email ID and an OTP sent to that email ID (purpose "self").
+It is kept apart from Certification: a team member's one-assessment approval never opens the Dashboard.
+
+### IDLE_LOCK_MS
+
+shared computers: after IDLE_LOCK_MS with no activity, Certification locks and the Dashboard signs out.
+The last-active time is kept in localStorage, so activity in any tab counts, and a reload after a long
+break locks before anything is shown. Nothing happens while nobody is signed in.
+
+### idleCheck
+
+lock if someone is (or was, in another tab) signed in and the last activity is too old; true when it locked.
+When nobody is signed in any more but someone was at the last check, before their sign-in would have ended
+(Lock now or Sign out in another tab), this tab is cleared too, without a message, so nothing of that person
+stays on screen. A sign-in that simply ended leaves an assessment on screen to be finished.
+
+### topicOf
+
+How a "why not" names what a borrowed line is about: the anchor plus the neighbouring words of the other denial's
+name ("liability carrier", "place of service"), else the keyword of that denial that shares most with the line
+("three year rule E/M" reads better than "three").
+
+### The QA sign-in (v93)
+
+QA scores and the Quality certificate need the supervisor on this device: a Dashboard sign-in (kind "sup"), or the
+QA sign-in (kind "qa", about 2 hours, good only for cert-log and cert-mail of qa: keys). QA_ACCESS is kept in the page's
+memory only and counts only while the Certification sign-in it was opened under is still there. Lock now, the idle lock,
+Get a new OTP and Remove my data clear it and sign it out at the script. A team member's one-assessment approval alone
+cannot add, change or remove QA rows or issue the certificate. A script older than 93.1 answers no-name to purpose "qa":
+the page then asks for the Dashboard sign-in, as before.
+The old code for a Quality certificate that could not be counted (nolog) is unchanged: the next print, download or email tries again.
+
 # joining.js
 
 ## Joining assessments
@@ -157,8 +307,17 @@ The "Joining assessment" box at the top of the Certification tab. Everyone who j
   Fail: refresher training, then the second assessment.
 - an experienced joiner takes the first assessment on joining. Pass: project training starts.
   Fail: refresher training, then the second assessment.
-Open to anyone, with no OTP and no sign-in. The result is emailed to the trainer only when a trainer email ID is typed.
-The end of this file holds small parts of other screens: removing the data on this device and the extra Dashboard blocks.
+An attempt starts with an OTP from the trainer (since v93): the candidate types a full name and the trainer's email ID, the
+trainer gets the OTP by email, and one OTP starts one attempt. The approval that comes back can only send that one result
+(script 93.1). The result then goes to that trainer by itself. A script older than 93.1 sends its ordinary assessment OTP:
+the page only starts the attempt with it and drops the approval, so it can never open a certificate.
+The lock is in the page. The questions are in this public file, so a determined person can still read them.
+The request that waits for its OTP is in sessionStorage gk_join_otp (this tab only). An attempt in progress (gk_join_run) keeps the
+approval in "ap" until it ends. An attempt begun before v93 has no "ap" and can still be finished.
+Another person's name and score are never shown: only that there was an attempt under another name, and when.
+RULE: no top-level const or let in index.html may have the name of one in the last released joining.js. For some minutes
+after a release a browser can hold one new and one old file, and a clash would stop the whole page (tests/appr-v93.test.js).
+The end of this file draws the extra Dashboard blocks. Their actions and "Remove my data" are in index.html.
 
 Rules for this file (the repository is public):
 - Very simple English. No long dashes: use "to", a comma or a colon.

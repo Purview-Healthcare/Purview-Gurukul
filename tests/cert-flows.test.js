@@ -214,7 +214,7 @@ const dayMonthYear = d => d.toLocaleDateString("en-GB", { day: "numeric", month:
     t.check(/Not started/.test(await stat()) && /After process training|Not started/.test(await p.textContent("#certTiles .certtile[data-t=qa] .cts")), "QA: before the process training it shows not started");
     const add = async (ref, score, date) => { await p.fill(pane + " .qaref", ref); await p.evaluate(s => { document.querySelector(".certpane:not([hidden]) .qascore").value = s; }, score); if (date) await p.fill(pane + " .qadate", date); await p.click(pane + " .qaadd"); await p.waitForTimeout(60); };
     const rows = () => p.evaluate(() => (certLoad().qa.abw || { rows: [] }).rows.length);
-    await add("", "90"); t.check(await rows() === 0 && /claim reference/.test(await p.textContent("#toast")), "QA: an empty claim reference is refused");
+    await add("", "90"); t.check(await rows() === 0 && /your own audit sheet number, not the claim number/.test(await p.textContent("#toast")), "QA: an empty audit sheet number is refused");
     await add("CLM-1", ""); t.check(await rows() === 0 && /between 0 and 100/.test(await p.textContent("#toast")), "QA: an empty score is refused");
     await add("CLM-1", "-1"); t.check(await rows() === 0, "QA: a negative score is refused");
     await add("CLM-1", "100.5"); t.check(await rows() === 0, "QA: a score over 100 is refused");

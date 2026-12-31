@@ -20,7 +20,7 @@ const uniq = a => [...new Set(a)];
   /* script 90.1: the page code is split, so joining.js is read too, and calls made through dashCall count. The four
      actions that are new in script 90.1 may be ahead of the page (the owner redeploys the script by hand) */
   const JOINJS = fs.existsSync(path.join(ROOT, "joining.js")) ? fs.readFileSync(path.join(ROOT, "joining.js"), "utf8") : "";
-  const pageActions = uniq([...(HTML + JOINJS).matchAll(/(?:callScript|dashCall)\(\{action:"([a-z-]+)"/g)].map(m => m[1]));
+  const pageActions = uniq([...(HTML + JOINJS).matchAll(/(?:callScript|dashCall|otpCall)\(\{action:"([a-z-]+)"/g)].map(m => m[1]));
   const gsActions = uniq([...GS.matchAll(/d\.action === "([a-z-]+)"/g)].map(m => m[1]));
   const NEW_901 = ["join-result", "sign-out", "dash-delete", "cert-check"];
   t.check(["otp-send", "otp-verify", "dash-get", "dash-save", "cert-log", "cert-mail"].every(a => pageActions.includes(a)) && pageActions.every(a => gsActions.includes(a)), "every action the page sends (otp-send, otp-verify, dash-get, dash-save, cert-log, cert-mail, and the new ones of v90) is handled by the script", { pageActions, gsActions });

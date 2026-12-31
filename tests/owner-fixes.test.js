@@ -102,7 +102,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
     const pane = ".certpane:not([hidden])";
     const a = await C.openCert({ dash: false }), p = a.page;   // a trainee's one-assessment approval only
     await p.evaluate(() => { const c = certLoad(); c.name = "Asha Rao"; c.train["proc:abw"] = { name: "Asha Rao", date: certDate(), score: 20, n: 20, pct: 100, id: "GK-P-ABW-T1" }; certSave(c); CERT_PROC = "abw"; showPanel("certPanel"); certShow("qa"); });
-    t.check(await p.isVisible(pane + " .qasup") && /Ask your supervisor to sign in to the Dashboard/.test(await p.textContent(pane + " .qasup")), "N7: with a trainee approval only, the QA pane says the supervisor must sign in", await p.textContent(pane + " .qasup"));
+    t.check(await p.isVisible(pane + " .qasup") && /Ask your supervisor to use the QA sign-in above/.test(await p.textContent(pane + " .qasup")), "N7: with a trainee approval only, the QA pane says the supervisor must sign in", await p.textContent(pane + " .qasup"));
     await p.fill(pane + " .qaref", "CLM-1001"); await p.fill(pane + " .qascore", "98"); await p.click(pane + " .qaadd"); await p.waitForTimeout(100);
     const noAdd = await p.evaluate(() => ({ rows: (certLoad().qa.abw || { rows: [] }).rows.length, note: document.querySelector(".certpane:not([hidden]) .cnote").textContent }));
     t.check(noAdd.rows === 0 && /Only your supervisor can add QA scores/.test(noAdd.note), "N7: a trainee approval alone cannot add a QA row, and a plain message asks for the supervisor", noAdd);

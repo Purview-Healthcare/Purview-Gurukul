@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KBzWdqwkuvT7vYd9a38xLyaKA5ldN4UFqfma9y3EIbM=' 'sha256-XVbU8ouVSo6dq2aa7T2fkP5eDOHyccdEX0iYqafdQl8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KBzWdqwkuvT7vYd9a38xLyaKA5ldN4UFqfma9y3EIbM=' 'sha256-xSbb0FCKmfvrOOv3iSSnhpqNs8r8N8wnULNmWY8v5hE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- other websites cannot show Gurukul inside a frame: the page stays blank there, and tries to open on its own -->
 <style id="noFrame">html{display:none!important}</style>
@@ -740,6 +740,7 @@ details.day.bra>summary{background:linear-gradient(110deg,#1f3b57,#2f5f86)}
 .sopbody ul{margin:0;padding-left:20px;color:var(--ink-2);font-size:14.5px;line-height:1.6}
 .fbwrap{position:fixed;inset:0;z-index:1500;background:rgba(11,27,38,.45);display:flex;align-items:flex-end;justify-content:center;padding:14px}
 .fbwrap[hidden]{display:none}
+#privBox{border:0;font-size:14px;line-height:1.5}#privBox::backdrop{background:rgba(11,27,38,.45)}#privBox ul{margin:0;padding-left:20px}#qaSign{margin-bottom:14px}#qaSign[hidden]{display:none}
 .fbcard{background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);width:100%;max-width:560px;padding:20px 22px 18px;max-height:92vh;overflow:auto;animation:rise .25s ease}
 .fbhead{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .fbhead h2{font-size:19px;font-weight:800;margin:0;letter-spacing:-.3px}
@@ -1216,8 +1217,8 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
   </div>
 
   <div id="certPanel" class="panel">
-    <div class="band"><h2>Certification</h2><p>Five steps, in this order: RCM Basics, Denial management, Process training, QA certification, then the final readiness test. Each training step has its own assessment; clear it at 80% or more. Process training has a separate assessment for each process: choose the process from the drop-down. QA certification comes after that process’s training: at least 5 claims audited with an overall QA score of 95% or more. Specialty training is an add-on for the teams that work a specialty (vision care first): its own assessment, chosen from the drop-down, best taken before the process training of a client in that specialty. The final readiness test comes last: one assessment across RCM Basics and AR and denial management, with a verdict by area. Brahmastra is another add-on for the teams that use it: one assessment per role, chosen from the Brahmastra tile. Print each certificate and get it signed. New joiner? Take your joining assessment in the first box below. No OTP is needed.</p></div>
-    <details class="certcard joinbox" id="joinBox" open><summary><b>Joining assessment</b><span>For new joiners. No OTP needed.</span></summary><div id="joinBody"></div><div id="joinArea"></div></details>
+    <div class="band"><h2>Certification</h2><p>Five steps, in this order: RCM Basics, Denial management, Process training, QA certification, then the final readiness test. Each training step has its own assessment; clear it at 80% or more. Process training has a separate assessment for each process: choose the process from the drop-down. QA certification comes after that process’s training: at least 5 claims audited with an overall QA score of 95% or more. Specialty training is an add-on for the teams that work a specialty (vision care first): its own assessment, chosen from the drop-down, best taken before the process training of a client in that specialty. The final readiness test comes last: one assessment across RCM Basics and AR and denial management, with a verdict by area. Brahmastra is another add-on for the teams that use it: one assessment per role, chosen from the Brahmastra tile. Print each certificate and get it signed. New joiner? Take your joining assessment in the first box below. Your trainer gives you an OTP to start it.</p></div>
+    <details class="certcard joinbox" id="joinBox" open><summary><b>Joining assessment</b><span>For new joiners. Your trainer gives you an OTP.</span></summary><div id="joinBody"></div><div id="joinArea"></div></details>
     <div class="certlock" id="certLock" hidden>
       <div class="clhead"><span class="clic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><h3>Certification is locked</h3></div>
       <div class="clguide">
@@ -1229,7 +1230,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
           <li>Type the OTP and click <b>Verify and open</b>. The OTP works for 10 minutes.</li>
           <li><b>One OTP = one assessment.</b> For a retake or the next assessment, ask for a new OTP.</li>
           <li>Pass mark is <b>80%</b>. When you pass, your certificate is emailed to your supervisor, and you can print or download it.</li>
-          <li><b>QA scores</b> and the <b>Quality certificate</b> need your supervisor to sign in to the Dashboard on this computer.</li>
+          <li><b>QA scores</b> and the <b>Quality certificate</b> need your supervisor’s QA sign-in on this computer.</li>
           <li>Many team members can take assessments at the same time, each on their own computer.</li>
         </ol>
       </div>
@@ -1246,7 +1247,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
         <p class="cllinks"><button class="linkbtn" id="clResend">Send OTP again</button> · <button class="linkbtn" id="clChange">Change name or email ID</button></p>
       </div>
       <div class="fberr" id="clErr" role="alert" hidden></div>
-      <p class="clnote">Only approved supervisor email IDs can approve. If the OTP does not arrive within a minute, the supervisor can check the spam or junk folder.</p>
+      <p class="clnote">Only approved supervisor email IDs can approve. If the OTP does not arrive within a minute, the supervisor can check the spam or junk folder. <button class="linkbtn" data-priv>Privacy</button></p>
     </div>
     <div id="certBody">
     <div class="certaccess" id="certAccess" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg><span id="certAccessText">Open for <b id="certAccessWho"></b> on this device until <b id="certAccessUntil"></b>.</span><button class="linkbtn" id="certResume" hidden>Resume assessment</button><button class="linkbtn" id="certNewOtp" hidden>Get a new OTP</button><button class="linkbtn" id="certLockNow">Lock now</button></div>
@@ -1255,8 +1256,14 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
     <div class="certproc" id="certProcRow" hidden><label for="certProc">Process</label><select id="certProc"></select><span>Each process has its own assessment, built from its playbook.</span></div>
     <div class="certproc" id="certBraRow" hidden><div class="braguide" id="certBraGuide"></div><label>Which certificate do you want to start?</label><span>Pick one: AR user, AR supervisor, Posting user, Posting supervisor, Submission user, Submission supervisor, EV user or EV supervisor. AR, Posting and Submission backups take both: the user certificate first, then the supervisor one.</span><div class="bratiles" id="certBra"></div><p class="muted" id="certBraPick">Pick a certificate above to see its test.</p></div>
     <div class="certproc" id="certSpecRow" hidden><label for="certSpec">Specialty</label><select id="certSpec"></select><span>Each specialty track has its own assessment, built from its modules.</span></div>
+    <div class="certcard" id="qaSign" hidden><b>QA sign-in for the supervisor</b><p class="certnote" id="qsOn"></p>
+      <div id="qsForm"><label class="fbl" for="qsEmail">Supervisor’s own email ID</label>
+      <div class="clrow"><input type="email" id="qsEmail" class="fbin" autocomplete="off" maxlength="120"><button class="btn" id="qsSend">Send QA code</button></div>
+      <div id="qsStep2" hidden><p class="clsent" id="qsSent"></p><label class="fbl" for="qsCode">Enter the code</label>
+      <div class="clrow"><input type="text" id="qsCode" class="fbin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"><button class="btn" id="qsVerify">Verify</button></div></div>
+      <div class="fberr" id="qsErr" role="alert" hidden></div></div></div>
     <div id="certPanes"></div>
-    <p class="certnote">Your certificates are kept on this device. The Gurukul email script keeps a short record of each certificate (name, certificate, score, date). The signed printout is the record of certification, so keep it with the trainee’s file.</p>
+    <p class="certnote">Your certificates are kept on this device. The Gurukul email script keeps a short record of each certificate (name, certificate, score, date). The signed printout is the record of certification, so keep it with the trainee’s file. <button class="linkbtn" data-priv>Privacy</button></p>
     </div>
   </div>
 </div>
@@ -1301,7 +1308,7 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
   <div class="fbcard" role="dialog" aria-modal="true" aria-labelledby="fbTitle">
     <div class="fbhead"><h2 id="fbTitle">Send feedback</h2><button class="fbx" id="fbClose" aria-label="Close">&times;</button></div>
     <div id="fbForm">
-    <p class="fbsub">Found a mistake, a confusing topic, or something missing? It goes by email to the team that maintains Gurukul.</p>
+    <p class="fbsub">Found a mistake, a confusing topic, or something missing? It goes by email to the team that maintains Gurukul. <button class="linkbtn" data-priv>Privacy</button></p>
     <span class="fbl" id="fbTypesLbl">What is it about?</span>
     <div class="chips fbtypes" id="fbTypes" role="group" aria-labelledby="fbTypesLbl">
       <button class="chip on" aria-pressed="true" data-t="Content correction">Content correction</button>
@@ -1348,6 +1355,20 @@ textarea.fbin{resize:vertical;min-height:110px;line-height:1.5}
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+<dialog class="fbcard" id="privBox" aria-labelledby="privTitle"><div class="fbhead"><h2 id="privTitle">Privacy: what Gurukul keeps</h2><button class="fbx" id="privClose" aria-label="Close">&times;</button></div>
+<p><b>Why.</b> To train people, to approve and record certificates and joining results, and to answer feedback.</p>
+<p><b>On this device.</b> Names you type, reading ticks, assessment results, certificates with their signature pictures, QA records and joining results. They stay in this browser until someone removes them. The Certification page has the button “Remove my Gurukul data from this device”. Anyone who uses this browser may see them.</p>
+<p><b>In the company’s Google account that runs the email script.</b></p>
+<ul><li>Certificates: name, certificate, score, date and the first part of the supervisor’s email ID. Only the newest 60, for up to 1 year.</li>
+<li>Joining results: name, assessment, score, time and the first part of the trainer’s email ID. Only the newest 40, for up to 90 days.</li>
+<li>Older entries are not shown. They are removed when the next one is saved or when a supervisor opens the Dashboard.</li>
+<li>The number of certificates, and a code made from each holder’s name and the supervisor’s email ID, stay with no end date, so the totals stay right.</li>
+<li>OTP requests: the typed name and email ID, for up to about 6 hours.</li>
+<li>Supervisors: email IDs, names and signature pictures, their sign-ins and what they save on the Dashboard, such as manager and team lead names. No fixed end date.</li>
+<li>A private backup copy may keep any of this for longer.</li></ul>
+<p><b>In emails.</b> An OTP email shows your name to your supervisor or trainer. Certificates go to the supervisor and joining results to the trainer. Feedback, with your name and email ID if you type them and your screenshots, goes to the team that looks after Gurukul. Emails stay in those mailboxes, and in the sent mail of the Google account, until someone deletes them.</p>
+<p><b>Who can see it.</b> Approved supervisors on the Dashboard, the people who look after the Google account, and the people who get the emails.</p>
+<p><b>To ask for a correction or a deletion, or to make a complaint, use the Feedback button.</b> Type your name and email ID there, so the team can find your record and reply.</p></dialog>
 <div class="updbar" id="updbar" role="status" hidden><span>Gurukul has been updated. Reload to get the latest version.</span><button type="button" id="updReload">Reload</button></div>
 <div id="printSheet" aria-hidden="true"></div>
 
@@ -1596,8 +1617,7 @@ function bestLines(d,terms,intent){
 const SAAG={"ac":["Added in Auth invalid Carelon Spreadsheet","Added in HB PB spreadsheet","Added toCountycare  MCO Review File","Adjustment / Write-off","ADNREVIEW","Appeal Sent","Approval to Bill Patient","Balance > $2500.00","BCBS Auth Remediation project","Billed Patient","CIP","Claim Voided","Correction, Resubmission & Reprocessing","CountyCare Duplicate SpreadSheet","CREDENTIAL","DRPBILLING","EOB not Available/Requested EOB","INFORM","Moved To Closed/Non Workable","Multiple touches Need review","Need Adjustment/Write Off Approval","Need Assistance","Need Authorization/Referral","Need Medical Records","Need to Add NPI","Need to Appeal","Need to Appeal Mail","Need to contact Patient","Need to Post/Posting Correction","Need to Refile","Need to Submit Paper Claim","Need to update Payer Information","Not Ready to Send EOB","OTHERADJST","Paper Appeal","PLSAPPEAL","PTRESP","Raised Ticket/ Request","Recon/Appeal In Process","Reissue check","REPROCESS","Requested Retro Auth","Required portal Login","Send Check Tracker","Sent to Coding Review","Sent to WQ","Task in Barti","Tax Issue","Unable to Swap Amount From Credit Balance","Web Portal Request"],"mx":["Pending-Purview internal review","Processing-Closed","Pending-Client Assistance","Pending-Collectible Insurance","Pending-Collectible Patient","Payment-Cash In Bank"],"m":{"Claim Paid":{"Already Posted":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":1,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Applied to Ded/Copay/Coins":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":[3,4],"29":3,"30":2,"31":2,"32":2,"34":0,"36":4,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Applied to Levy":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Check not Issue more then 30 days":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":5,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Check Send to wrong Address":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":5,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Claim Applied Towards Offset(EOB Available)":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":5,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Claim Applied Towards Offset(Not Avalable)":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":5,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Claim Paid To Patient":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":4,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Claim Processed Incorrectly":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":5,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Created In Error":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":1,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"EOB Available":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":5,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"EOB Not Available":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Incorrect Feeslip":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Incorrect Posting":{"0":0,"1":0,"2":0,"3":1,"4":2,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":5,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Only Refraction":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":1,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"paid more then 30 days check not cashed":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":5,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Patient Balance":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":4,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Pending IOF":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Recently processed":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":5,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Remaining is contractual Adjustment":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":1,"29":3,"30":2,"31":2,"32":2,"33":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Set to Pay":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":5,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Under review":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Recoupment":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"17":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":2,"28":0,"29":0,"30":2,"31":2,"32":2,"34":2,"37":2,"38":3,"39":5,"41":3,"43":5,"44":2,"45":2,"46":2,"47":2,"48":2,"49":2}},"Claim Not On File":{"Claim available in Clearing House":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"CPT Missing - Exam":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"CPT Missing - Exam & Material":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"CPT Missing - Material":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Exam":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Exam & Material":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Need to add Insurance in PMS":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Need to Bill Vision":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Patient not Eligible for Exam":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Patient not Eligible for Exam & Materials":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Patient not Eligible for Material":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Recentally Billed":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2}},"Unable to Get Status":{"CLAIM INQUIRY SENT":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Labour Fund":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"NO STATUS AVAILABLE/LEFT VOICEMAIL":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Patient Not found":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":2,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Required portal Login":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"17":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":2,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"TPA":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"PTAN Issue":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":2,"28":0,"29":0,"30":2,"31":2,"32":2,"34":2,"37":2,"38":3,"39":5,"41":3,"43":5,"44":2,"45":2,"46":2,"47":2,"48":2,"49":2}},"Claim Denied":{"Claim Processed Incorrectly":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"17":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"COB Issue":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"36":4,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Code Inclusive/ Bundle":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"17":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Covered By Another payer":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"CPT Missing/Invalid":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"15":3,"16":3,"17":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"33":2,"34":0,"37":2,"38":0,"39":5,"40":3,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Deemed Experimental/Medical Necessity":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Denied For Incorrect POS":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"17":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Duplicate Claim":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"EVV Verification":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Incorrect DOS":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Incorrect Mem ID/DOB/Demo/Eligibility":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"17":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Incorrect Payer ID/Address":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Information Requested From Patient":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Invalid DX Code":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"15":3,"16":3,"17":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"35":3,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Invalid Modifier":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"15":3,"16":3,"17":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"35":3,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Level Of Care":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"40":3,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Manufacturing Invoice Requested":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Max Benefit Reached/Unit Issue":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"15":3,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"33":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Medical Records":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"17":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Medicare Part B deductible not covered":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Missing Billing Info":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Need Primary EOB":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"15":3,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Need to add Insurance in PMS":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Need to Bill Vision":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Non Covered Service as per Patient's Plan":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Non Covered Service as per Provider Contarct":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Policy Inactive on DOS":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Patient not Eligible for Exam":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Patient not Eligible for Exam & Materials":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Patient not Eligible for Material":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Pending for Additional Info":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"10":3,"11":1,"12":3,"13":0,"14":2,"16":3,"17":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"33":2,"34":0,"35":3,"36":4,"37":2,"38":0,"39":5,"40":3,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"POTF available":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"15":3,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"33":2,"34":0,"37":2,"38":0,"39":5,"40":3,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Provider Details Missing":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Provider not Credential/OON":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"17":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Refused to provide EOB":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Requested PA - Fax/Email":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Taxonomy/NPI/Tax ID/CLIA/NDC invalid/Mediciad id /ETIN missing":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"15":3,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"TFL Exceeded/ POTFL Available":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"15":3,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"33":2,"34":0,"37":2,"38":0,"39":5,"40":3,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"TFL Exceeded/No POTFL":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"15":3,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"33":2,"34":0,"37":2,"38":0,"39":5,"40":3,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"UCHP Plan":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"W-9 Form Requested":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Denied for Auth- referral":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"15":3,"16":3,"17":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":2,"28":0,"29":0,"30":2,"31":2,"32":2,"34":2,"35":3,"37":2,"38":3,"39":5,"41":3,"43":5,"44":2,"45":2,"46":2,"47":2,"48":2,"49":2},"PTAN Issue":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":2,"28":0,"29":0,"30":2,"31":2,"32":2,"34":2,"37":2,"38":3,"39":5,"41":3,"43":5,"44":2,"45":2,"46":2,"47":2,"48":2,"49":2},"Denied for W9 Form":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":2,"28":0,"29":0,"30":2,"31":2,"32":2,"34":2,"37":2,"38":3,"39":5,"41":3,"43":5,"44":2,"45":2,"46":2,"47":2,"48":2,"49":2},"CPT/DX Inconsistanat with Age":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":2,"28":0,"29":0,"30":2,"31":2,"32":2,"33":2,"34":2,"37":2,"38":3,"39":5,"41":3,"43":5,"44":2,"45":2,"46":2,"47":2,"48":2,"49":2},"Capitation Plan":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":2,"28":0,"29":0,"30":2,"31":2,"32":2,"34":2,"37":2,"38":3,"39":5,"41":3,"43":5,"44":2,"45":2,"46":2,"47":2,"48":2,"49":2},"Denied as hospice enrollment":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"17":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":2,"28":0,"29":0,"30":2,"31":2,"32":2,"34":2,"37":2,"38":3,"39":5,"41":3,"43":5,"44":2,"45":2,"46":2,"47":2,"48":2,"49":2},"Skilled Nursing Facility":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"17":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":2,"28":0,"29":0,"30":2,"31":2,"32":2,"34":2,"37":2,"38":3,"39":5,"41":3,"43":5,"44":2,"45":2,"46":2,"47":2,"48":2,"49":2},"Small balance WO":{"3":1,"33":2},"Correction on Claim":{"15":3},"Adjustment Approval":{"17":3,"33":2}},"Partially Paid":{"CPT Missing - Exam":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"CPT Missing - Exam & Material":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"CPT Missing - Material":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"CPT Missing/Invalid":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Recently paid":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Refused to provide EOB":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Under Paid":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":2,"28":0,"29":0,"30":2,"31":2,"32":2,"34":2,"37":2,"38":3,"39":5,"41":3,"43":5,"44":2,"45":2,"46":2,"47":2,"48":2,"49":2}},"Claim In Process":{"Need to allow some time":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2}},"Claim Hold":{"Never Filed":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Deemed Experimental/Medical Necessity":{"15":3},"Invalid DX Code":{"15":3,"17":3},"Invalid Modifier":{"15":3},"POTF available":{"15":3},"Correction on Claim":{"15":3},"Pending for Additional Info":{"15":3,"35":3,"36":4},"CPT Missing/Invalid":{"15":3,"17":3},"Denied for Auth- referral":{"15":3,"17":3},"Denied For Incorrect POS":{"17":3},"Incorrect Mem ID/DOB/Demo/Eligibility":{"17":3,"33":2},"Provider not Credential/OON":{"17":3},"Taxonomy/NPI/Tax ID/CLIA/NDC invalid/Mediciad id /ETIN missing":{"17":3},"TFL Exceeded/ POTFL Available":{"17":3},"TFL Exceeded/No POTFL":{"17":3},"Contractual Adjustment":{"33":2},"Provider Details Missing":{"35":3},"Copay/Co-Ins/Ded/NCS":{"36":4},"Web Access Needed":{"42":2}},"Claim Rejected":{"Other rejection Reason":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Claim Processed Incorrectly":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"COB Issue":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Code Inclusive/ Bundle":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Covered By Another payer":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"CPT Missing/Invalid":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Deemed Experimental/Medical Necessity":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Denied For Incorrect POS":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Duplicate Claim":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"EVV Verification":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Incorrect DOS":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Incorrect Mem ID/DOB/Demo":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Incorrect Payer ID/Address":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Information Requested From Patient":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Invalid DX Code":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Invalid Modifier":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Level Of Care":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Manufacturing Invoice Requested":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Max Benefit Reached":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Medical Records":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Medicare Part B deductible not covered":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Missing Billing Info":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Need Primary EOB":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Need to add Insurance in PMS":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Need to Bill Vision":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Non Covered Service as per Patient's Plan":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Non Covered Service as per Provider Contarct":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Policy Inactive on DOS":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Patient not Eligible for Exam":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Patient not Eligible for Exam & Materials":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Patient not Eligible for Material":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Pending for Additional Info":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"POTF available":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Provider Details Missing":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Provider not Credential/OON":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Refused to provide EOB":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Requested PA - Fax/Email":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"Taxonomy/NPI/Tax ID/CLIA/NDC invalid/Mediciad id /ETIN missing":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"TFL Exceeded/ POTFL Available":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"TFL Exceeded/No POTFL":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"UCHP Plan":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2},"W-9 Form Requested":{"0":0,"1":0,"2":0,"3":1,"5":3,"6":2,"7":0,"8":0,"9":4,"11":1,"12":3,"13":0,"14":2,"16":3,"18":1,"19":0,"20":2,"21":2,"22":2,"23":2,"24":2,"25":2,"26":2,"27":0,"28":3,"29":3,"30":2,"31":2,"32":2,"34":0,"37":2,"38":0,"39":5,"41":3,"43":5,"44":2,"45":1,"46":2,"47":2,"48":2,"49":2}}}};
 const SAAG_MAP={"Already paid to another provider":[["Claim Denied","Duplicate Claim"],["Claim Denied","Claim Processed Incorrectly"]],"Authorization absent or missing":[["Claim Denied","Denied for Auth- referral"],["Claim Denied","Requested PA - Fax/Email"]],"Bundled / Inclusive":[["Claim Denied","Code Inclusive/ Bundle"]],"Capitation / managed care":[["Claim Denied","Capitation Plan"]],"Charge exceeds fee schedule":[["Claim Paid","Remaining is contractual Adjustment"],["Partially Paid","Under Paid"]],"Claim applied towards deductible":[["Claim Paid","Applied to Ded/Copay/Coins"],["Claim Paid","Patient Balance"]],"Claim in process":[["Claim In Process","Need to allow some time"]],"Claim is approved to pay":[["Claim Paid","Set to Pay"],["Claim Paid","Recently processed"]],"Claim paid":[["Claim Paid","EOB Available"],["Claim Paid","EOB Not Available"],["Claim Paid","Already Posted"],["Claim Paid","Check not Issue more then 30 days"],["Claim Paid","paid more then 30 days check not cashed"],["Claim Paid","Check Send to wrong Address"]],"Claim paid and applied towards offset":[["Claim Paid","Claim Applied Towards Offset(EOB Available)"],["Claim Paid","Claim Applied Towards Offset(Not Avalable)"],["Claim Paid","Recoupment"]],"Claim paid to patient":[["Claim Paid","Claim Paid To Patient"]],"Coverage terminated":[["Claim Denied","Policy Inactive on DOS"]],"CPT reached maximum allowance / frequency":[["Claim Denied","Max Benefit Reached/Unit Issue"]],"Date of death precedes date of service":[["Claim Denied","Incorrect Mem ID/DOB/Demo/Eligibility"],["Claim Denied","Incorrect DOS"]],"Diagnosis inconsistent with patient age":[["Claim Denied","CPT/DX Inconsistanat with Age"],["Claim Denied","Invalid DX Code"]],"Diagnosis inconsistent with patient gender":[["Claim Denied","Invalid DX Code"],["Claim Denied","Incorrect Mem ID/DOB/Demo/Eligibility"]],"Diagnosis invalid for date of service":[["Claim Denied","Invalid DX Code"]],"Duplicate claim":[["Claim Denied","Duplicate Claim"]],"Experimental or investigational":[["Claim Denied","Deemed Experimental/Medical Necessity"]],"Globally inclusive to surgery":[["Claim Denied","Code Inclusive/ Bundle"]],"Information requested from patient":[["Claim Denied","Information Requested From Patient"]],"Information requested from provider":[["Claim Denied","Pending for Additional Info"],["Claim Denied","Medical Records"]],"Invalid modifier on date of service":[["Claim Denied","Invalid Modifier"]],"Invalid or missing CLIA number":[["Claim Denied","Taxonomy/NPI/Tax ID/CLIA/NDC invalid/Mediciad id /ETIN missing"]],"Invalid or missing NDC code":[["Claim Denied","Taxonomy/NPI/Tax ID/CLIA/NDC invalid/Mediciad id /ETIN missing"]],"Invalid place of service":[["Claim Denied","Denied For Incorrect POS"]],"Level of service not supported":[["Claim Denied","Level Of Care"],["Claim Denied","Medical Records"]],"Liability carrier":[["Claim Denied","Covered By Another payer"],["Claim Denied","COB Issue"]],"Maximum benefit exhausted":[["Claim Denied","Max Benefit Reached/Unit Issue"]],"Medically not necessary":[["Claim Denied","Deemed Experimental/Medical Necessity"],["Claim Denied","Medical Records"]],"New vs established patient criteria":[["Claim Denied","CPT Missing/Invalid"],["Claim Denied","Correction on Claim"]],"No claim on file":[["Claim Not On File","Recentally Billed"],["Claim Not On File","Claim available in Clearing House"]],"No-fault carrier / auto":[["Claim Denied","Covered By Another payer"],["Claim Denied","COB Issue"]],"Non-covered charges":[["Claim Denied","Non Covered Service as per Patient's Plan"],["Claim Denied","Non Covered Service as per Provider Contarct"]],"Non-covered — provider out of network":[["Claim Denied","Provider not Credential/OON"],["Claim Denied","Non Covered Service as per Provider Contarct"]],"Not covered by this payer / wrong contractor":[["Claim Denied","Covered By Another payer"],["Claim Denied","Incorrect Payer ID/Address"]],"Other payer is primary":[["Claim Denied","COB Issue"],["Claim Denied","Covered By Another payer"]],"Patient cannot be identified":[["Claim Denied","Incorrect Mem ID/DOB/Demo/Eligibility"]],"Patient enrolled in hospice":[["Claim Denied","Denied as hospice enrollment"]],"Pre-existing condition":[["Claim Denied","Non Covered Service as per Patient's Plan"]],"Primary EOB required":[["Claim Denied","Need Primary EOB"]],"Primary paid more than secondary allowed":[["Claim Paid","Remaining is contractual Adjustment"],["Claim Denied","COB Issue"]],"Prior processing information incorrect":[["Claim Denied","Correction on Claim"],["Claim Denied","Missing Billing Info"]],"Procedure code invalid on date of service":[["Claim Denied","CPT Missing/Invalid"]],"Procedure code not paid separately":[["Claim Denied","Code Inclusive/ Bundle"]],"Procedure combination not compatible (NCCI)":[["Claim Denied","Code Inclusive/ Bundle"],["Claim Denied","Invalid Modifier"]],"Procedure inconsistent with modifier":[["Claim Denied","Invalid Modifier"]],"Procedure inconsistent with patient age":[["Claim Denied","CPT/DX Inconsistanat with Age"]],"Procedure inconsistent with patient gender":[["Claim Denied","CPT Missing/Invalid"],["Claim Denied","Incorrect Mem ID/DOB/Demo/Eligibility"]],"Procedure inconsistent with provider type / taxonomy":[["Claim Denied","Taxonomy/NPI/Tax ID/CLIA/NDC invalid/Mediciad id /ETIN missing"],["Claim Denied","Provider Details Missing"]],"Provider not certified or eligible":[["Claim Denied","Provider not Credential/OON"],["Claim Denied","PTAN Issue"]],"Referral absent or missing":[["Claim Denied","Denied for Auth- referral"]],"Referring provider not eligible":[["Claim Denied","Provider Details Missing"],["Claim Denied","Provider not Credential/OON"]],"Revenue code and procedure code mismatch":[["Claim Denied","Correction on Claim"],["Claim Denied","CPT Missing/Invalid"]],"Routine services not covered":[["Claim Denied","Non Covered Service as per Patient's Plan"]],"Secondary payment cannot be considered without primary":[["Claim Denied","Need Primary EOB"],["Claim Denied","COB Issue"]],"Timely filing expired":[["Claim Denied","TFL Exceeded/ POTFL Available"],["Claim Denied","TFL Exceeded/No POTFL"],["Claim Denied","POTF available"]],"Workers Compensation":[["Claim Denied","Covered By Another payer"],["Claim Denied","COB Issue"]],"Manufacturer invoice requested":[["Claim Denied","Manufacturing Invoice Requested"]],"Medicare Part B deductible not covered by secondary":[["Claim Denied","Medicare Part B deductible not covered"]],"UCHP plan (University of Chicago Health Plan)":[["Claim Denied","UCHP Plan"]],"W-9 form requested":[["Claim Denied","W-9 Form Requested"],["Claim Denied","Denied for W9 Form"]],"Patient in a Skilled Nursing Facility stay":[["Claim Denied","Skilled Nursing Facility"]],"Payer refused to share claim details":[["Claim Denied","Refused to provide EOB"],["Partially Paid","Refused to provide EOB"]],"Vision benefit not eligible: exam or materials":[["Claim Denied","Patient not Eligible for Exam"],["Claim Denied","Patient not Eligible for Exam & Materials"],["Claim Denied","Patient not Eligible for Material"]],"EVV visit not verified or not matched":[["Claim Denied","EVV Verification"]]};
 
-/* SAAG helper: suggests Status / Sub Status for the denial, then gives the Bucket for the chosen Action.
-   Combinations come from the "Finalized SAAG" sheet. SAAG_MAP (denial -> sub status) is the only hand-made part. */
+/* SAAG helper: see tools/code-notes.md */
 function saagHtml(d){
   const sug=SAAG_MAP[d.name]; if(!sug||!sug.length) return "";
   return '<div class="sec"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg><h3>SAAG to use</h3></div>'+
@@ -1843,10 +1863,7 @@ function fbDrawThumbs(){
   $("#fbThumbs").innerHTML=FB_FILES.map((f,i)=>'<div class="fbthumb"><img src="'+f.data+'" alt="Screenshot '+(i+1)+'"><span>'+f.w+'×'+f.h+' · '+fbKB(f.bytes)+'</span><button type="button" data-i="'+i+'" aria-label="Remove screenshot '+(i+1)+'" title="Remove">×</button></div>').join("");
 }
 function fbClearFiles(){ FB_FILES=[]; fbDrawThumbs(); }
-/* patient details must not go to the feedback mail: a numeric date with a 4 digit year, a DOB, MRN, SSN,
-   member ID or subscriber ID label followed by a value (4 or more characters with a digit in it), an SSN pattern, or a run of 9 or more digits.
-   A CPT code (92015), a denial code (CO-16), a written-out date (10 November 2026) or a ZIP code still go.
-   The same test runs in the Apps Script (looksLikePhi_) */
+/* patient details never go to the feedback mail. The same test runs in the script (looksLikePhi_). See tools/code-notes.md */
 const FB_PHI_RE=[
   /\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}\b/,
   /\b\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}\b/,
@@ -1919,7 +1936,8 @@ $("#fbOpen").addEventListener("click",fbOpen);
 $("#fbClose").addEventListener("click",fbClose);
 $("#fbWrap").addEventListener("click",e=>{ if(e.target===$("#fbWrap")) fbClose(); });
 /* the open feedback dialog: Escape closes it, Tab and Shift+Tab stay inside it, and focus goes back to what opened it */
-addEventListener("keydown",e=>{ if($("#fbWrap").hidden) return; if(e.key==="Escape"){ fbClose(); return; } if(e.key!=="Tab") return;
+document.addEventListener("click",e=>{ if(e.target.closest("[data-priv]")) $("#privBox").showModal(); else if(e.target.id==="privBox"||e.target.id==="privClose") $("#privBox").close(); });
+addEventListener("keydown",e=>{ if($("#fbWrap").hidden||$("#privBox").open) return; if(e.key==="Escape"){ fbClose(); return; } if(e.key!=="Tab") return;
   const c=$("#fbWrap .fbcard"), els=[...c.querySelectorAll("button,input,textarea,a[href]")].filter(x=>!x.disabled&&x.offsetParent&&x.tabIndex>=0), a=document.activeElement, first=els[0], last=els[els.length-1];
   if(first&&(!c.contains(a)||a===(e.shiftKey?first:last))){ e.preventDefault(); (e.shiftKey?last:first).focus(); } });
 $$("#fbTypes .chip").forEach(b=>b.addEventListener("click",()=>{ $$("#fbTypes .chip").forEach(x=>{ const on=x===b; x.classList.toggle("on",on); x.setAttribute("aria-pressed",on?"true":"false"); }); }));
@@ -2032,8 +2050,7 @@ function bScore(l,q){
   sc*=(0.5+0.5*(matched/terms.length));
   return {s:sc,term:hitTerm};
 }
-/* on the RCM Basics tab (ownFirst), a plain-language phrase written for a topic (BASICS_ALIASES) asks for that topic:
-   it comes first, then the rest by score; the Ask tab keeps the plain score order */
+/* ownFirst: see tools/code-notes.md */
 function bOwnAlias(l,q){ const A=typeof BASICS_ALIASES!=="undefined"&&BASICS_ALIASES[l.id]; if(!A) return false;
   const ql=qNorm(q.trim().slice(0,500)).trim(), a=nz(ql), b=nz(coreOf(ql)); return !!a&&A.some(k=>{ const n=nz(qNorm(k)); return n===a||n===b; }); }
 function bSearch(q,ownFirst){ const r=B_LESSONS.map(l=>Object.assign({l:l},bScore(l,q))).filter(x=>x.s>2.5).sort((a,b)=>b.s-a.s);
@@ -2161,16 +2178,13 @@ $("#basicsSub").textContent=B_LESSONS.length+" topics in "+BASICS_MODULES.length
 /* ── day quizzes: random draw from that day's modules, new set every time ── */
 function dayPool(day){ const shorts=BASICS_MODULES.filter(m=>m.day===day).map(m=>m.short); return RCM_BANK.filter(x=>shorts.indexOf(x.t)>=0); }
 function dayQuizSize(day){ const n=BASICS_MODULES.filter(m=>m.day===day).reduce((a,m)=>a+m.lessons.length,0); return Math.min(20,Math.max(10,Math.round(n*1.1))); }
-/* opts.noStop: no Close quiz button while the quiz runs (a certification assessment: one approval is one assessment);
-   opts.quiet: no right or wrong and no running score until the end, and the pick can be changed until Next (joining assessments);
-   opts.result(picks,score,n): HTML that replaces the standard result; opts.wire(area,picks,score,n): wires that HTML */
+/* opts: noStop (no Close button), quiet (no right or wrong until the end), result and wire (own result screen). See tools/code-notes.md */
 function mountQuiz(area,makeQs,onClose,label,onDone,extra,opts){
   opts=opts||{};
   const qs=makeQs();
   if(!qs.length){ area.innerHTML='<div class="none">Not enough material here to build a quiz.</div>'; return; }
   let i=0, score=0, answered=false, chosen=-1; const missed=[], picks=[];
-  /* opts.resume: the picks of an attempt saved earlier (same questions), to go on from the next question;
-     opts.onPick(picks): called after each answer; opts.owns(): false once another tab has taken this attempt over */
+  /* opts.resume, onPick, owns: an attempt saved earlier goes on; see tools/code-notes.md */
   (opts.resume||[]).slice(0,qs.length).forEach((k,j)=>{ picks.push({q:qs[j],pick:k}); if(k===qs[j].correct) score++; else missed.push(qs[j]); i++; });
   function gone(){ area.innerHTML='<p class="none">This assessment is now open in another tab. Go on there.</p>'; if(onClose) onClose(); }
   function render(){
@@ -2219,9 +2233,7 @@ function mountQuiz(area,makeQs,onClose,label,onDone,extra,opts){
   }
   render(); area.scrollIntoView({behavior:"smooth",block:"start"});
 }
-/* one missed question in the review after a quiz: the question, the right answer, the trainee's answer, why the
-   right one is right and why the picked one is wrong, and (for a Brahmastra question) a button to open its topic.
-   It is drawn after the result is saved, so it changes nothing in the score, the lock or the approval. */
+/* one missed question in the review after a quiz */
 function missRowHTML(p){
   const q=p.q, pk=q.options[p.pick], why=q.whyNot&&pk!=null?q.whyNot[pk]:"", les=q.l&&BR_BY_ID[q.l]?BR_BY_ID[q.l]:null;
   return '<div class="missrow">'+q.q+'<b class="ans">'+esc(q.options[q.correct])+'</b>'+
@@ -2340,9 +2352,7 @@ function renderSops(){
 }
 renderSops();
 
-/* ── Purview SOP playbooks: the course engine, second instance ─────────────
-   Clients → modules → topics in #sopTree, progress in its own storage key, a
-   short assessment after each module and a practice round per client. */
+/* ── Purview SOP playbooks: see tools/code-notes.md ── */
 function openAny(id){ if(S_BY_ID[id]) openSop(id); else if(X_BY_ID[id]) openSpec(id); else if(BR_BY_ID[id]) openBra(id); else openLesson(id); }
 let S_CUR=null; const S_KEY="gk_sop_read";
 function sRead(){ try{ return new Set(JSON.parse(localStorage.getItem(S_KEY)||"[]")); }catch(e){ return new Set(); } }
@@ -2368,8 +2378,7 @@ function openSop(id){
   ensureBody(d); d.open=true; S_CUR=id; refreshSopCounts();
   setTimeout(()=>d.querySelector("summary").scrollIntoView({behavior:"smooth",block:"start"}),30);
 }
-/* Client updates: each playbook can carry updates:[{date:"YYYY-MM-DD",by,title,summary,lessons:[ids]}]; a topic it
-   touches carries upd:"YYYY-MM-DD". Shown as a "What changed" panel, an Updated badge for 30 days, and a banner in the topic. */
+/* client updates in a playbook: see tools/code-notes.md */
 const UPD_NEW_DAYS=30;
 function updWhen(d){ try{ return new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}); }catch(e){ return d; } }
 function updIsNew(d){ if(!d) return false; const age=Date.now()-Date.parse(d+"T12:00:00"); return age>=-86400000&&age<UPD_NEW_DAYS*86400000; }   // a day of slack for time zones; a future date is not new yet
@@ -2586,20 +2595,44 @@ function localDay(){ const d=new Date(); return d.getFullYear()+"-"+String(d.get
 function qaPct(avg){ return (Math.floor(avg*10+1e-9)/10).toFixed(1)+"%"; }
 /* the 95% line, with the same float tolerance as qaPct, so an average shown as 95.0% always meets it */
 function qaMet(avg){ return avg*10+1e-9>=QA_MIN_SCORE*10; }
-/* QA scores and the Quality certificate need the supervisor's own Dashboard sign-in on this device (its "sup"
-   token): a team member's one-assessment approval alone cannot add, change or remove QA rows or issue it */
-const QA_SUP_MSG="Only your supervisor can add QA scores or issue the Quality certificate. Ask your supervisor to sign in to the Dashboard on this device first. When the scores are in, press Lock now: it signs the supervisor out too.";
-function qaSup(){ try{ return dashAccess(); }catch(e){ return null; } }   // null also while the page is still loading
-function qaNeedSup(p){ if(qaSup()) return false; certNote(p,QA_SUP_MSG); toast(QA_SUP_MSG); return true; }
-/* a claim reference: the claim number only. Text that looks like patient details (the same test as Feedback)
+/* QA rows and the Quality certificate need the supervisor on this device: a Dashboard sign-in or the QA sign-in */
+const QA_SUP_MSG="Only your supervisor can add QA scores or issue the Quality certificate. Ask your supervisor to use the QA sign-in above. When the scores are in, press Lock now: it signs the supervisor out too.";
+/* the QA sign-in: good only for QA certificates, about 2 hours. In this page's memory only, and only while the Certification sign-in it was opened under is there */
+let QA_ACCESS=null, QS=null;
+function qaSup(){ try{ const d=dashAccess(); if(d) return d; const c=certAccess(), q=QA_ACCESS; return q&&c&&c.token===q.cert&&q.until>Date.now()?q:null; }catch(e){ return null; } }   // null also while the page is still loading
+function qaNeedSup(p){ if(qaSup()) return false; qaDraw(); certNote(p,QA_SUP_MSG); toast(QA_SUP_MSG); return true; }
+const QA_OLD_MSG="The QA sign-in is not ready yet: the Gurukul email script needs its new version. For now, ask your supervisor to sign in to the Dashboard on this device. When the scores are in, press Lock now: it signs the supervisor out too.";
+function qsErr(m){ const e=$("#qsErr"); e.textContent=m||""; e.hidden=!m; }
+function qaDraw(){
+  const s=qaSup(), q=s&&s===QA_ACCESS; $("#qaSign").hidden=CERT_TILE!=="qa"||!!s&&!q; $("#qsForm").hidden=!!q;
+  $("#qsOn").textContent=q?"Open for "+s.email+" until "+new Date(s.until).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+", for QA scores and Quality certificates only. Press Lock now when the scores are in.":"It allows QA scores and Quality certificates only, for about 2 hours. It does not open the Dashboard.";
+}
+function qaClear(){ QA_ACCESS=QS=null; $("#qsEmail").value=$("#qsCode").value=""; $("#qsStep2").hidden=true; qsErr(""); }
+async function qaSend(){
+  const email=$("#qsEmail").value.trim().toLowerCase(), c=certAccess();
+  if(!c) return certLockRefresh();
+  if(!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(email)){ qsErr(DS_MSG["bad-email"]); return; }
+  const j=await otpCall({action:"otp-send",email:email,name:"",purpose:"qa"},$("#qsSend"),qsErr,Object.assign({},DS_MSG,{"no-name":QA_OLD_MSG}));
+  if(!j||!j.ok||(certAccess()||{}).token!==c.token) return;
+  QS={email:email,rid:j.rid,cert:c.token}; $("#qsStep2").hidden=false; $("#qsCode").value=""; $("#qsCode").focus();
+  $("#qsSent").innerHTML="If <b>"+esc(email)+"</b> is on the approved list, a QA code has been sent there. The supervisor types it here. It works for "+(j.minutes||10)+" minutes.";
+}
+async function qaVerify(){
+  const v=QS, code=$("#qsCode").value.replace(/\D/g,""); if(!v) return;
+  if(code.length!==6) return qsErr("Enter the 6-digit code from the email.");
+  const j=await otpCall({action:"otp-verify",email:v.email,code:code,rid:v.rid},$("#qsVerify"),qsErr,DS_MSG); if(!j||!j.ok) return;
+  if(j.kind!=="qa"){ qsErr(QA_OLD_MSG); return; }
+  if((certAccess()||{}).token!==v.cert){ callScript({action:"sign-out",token:j.token},8000); return; }   // locked meanwhile
+  qaClear(); QA_ACCESS={email:j.email,token:j.token,until:Date.now()+(j.hours||2)*3600000,cert:v.cert};
+  idleMark(); certRefresh(); toast("QA sign-in is open");
+}
+/* a QA reference: the supervisor's own audit sheet number. Text that looks like patient details (the same test as Feedback)
    or is longer than 30 characters is refused */
 const QA_REF_MAX=30;
 function qaRefBad(ref){ return ref.length>QA_REF_MAX||fbLooksLikePhi(ref); }
 /* the trainer (the supervisor who approved) and that person's manager, as the email script gave them at sign-in */
 function certBy(){ const a=(typeof certAccess==="function"&&certAccess())||{}; return {trainer:typeof a.name==="string"?a.name:"",manager:typeof a.manager==="string"?a.manager:"",tsign:"",msign:""}; }
-/* the Trainer and Manager lines of a printout. Names: the ones saved with the certificate, else the supervisor
-   signed in now. Signature pictures come only from the certificate's own record: the email script hands them
-   out once, when the certificate is issued (cert-log), and they are kept with that certificate only. */
+/* the Trainer and Manager lines of a printout: see tools/code-notes.md */
 function certPrintBy(t){
   if(!(typeof t.trainer==="string"&&t.trainer)){ const a=certBy(); return {trainer:a.trainer,manager:a.manager,tsign:"",msign:""}; }
   return {trainer:t.trainer,manager:typeof t.manager==="string"?t.manager:"",tsign:certSign(t.tsign),msign:certSign(t.msign)};
@@ -2728,9 +2761,7 @@ function certStatus(c,d){
   return {ok:false,cls:"",long:"Not started",short:"Not started"};
 }
 function certReqHTML(reqs){ return reqs.map(r=>'<li class="'+(r[1]?"ok":"")+'">'+(r[1]?IC.check:'<span style="width:15px;display:inline-block"></span>')+esc(r[0])+'</li>').join(""); }
-/* a Brahmastra pane: the certificate to take first (a reminder only, never a gate; AR, Posting and Submission backups
-   must take both, as BRAHMASTRA_CERT_GUIDE says, so the line names them) and a note when Brahmastra
-   has changed since the certificate was issued */
+/* a Brahmastra pane: see tools/code-notes.md */
 function braPaneNotes(p,d,c,st){
   const f=p.querySelector(".brafirst"), v=p.querySelector(".braver2"), fd=d.bra.first?CERT_BY["bra:"+d.bra.first]:null;
   if(f){ if(fd&&!st.ok){ const fs=certStatus(c,fd), bk={sup:"AR backups",postsup:"Posting backups must",subsup:"Submission backups"}[d.bra.id]; f.hidden=false; f.innerHTML='Recommended first: <b>'+esc(fd.title)+'</b> (your status: '+esc(fs.long)+').'+(bk?' '+bk+' take both.':''); } else f.hidden=true; }
@@ -2741,10 +2772,10 @@ function braPaneNotes(p,d,c,st){
 function certPaneHTML(d){
   const head='<div class="certh"><h3>'+esc(d.title)+'</h3><span class="certstat"></span></div>';
   if(d.kind==="qa") return '<div class="certcard certpane" data-k="'+esc(d.k)+'" hidden>'+head+
-    '<p>Work at least <b>'+QA_MIN_CLAIMS+' claims</b> in production on '+esc(d.client.name)+'. The QA reviewer audits them, and your supervisor, signed in to the Dashboard on this computer, records each score here. The certificate is issued when at least '+QA_MIN_CLAIMS+' claims are audited, the overall QA score is <b>'+QA_MIN_SCORE+'% or more</b>, and the '+esc(d.client.name)+' process training is cleared.</p>'+
+    '<p>Work at least <b>'+QA_MIN_CLAIMS+' claims</b> in production on '+esc(d.client.name)+'. The QA reviewer audits them, and your supervisor, signed in for QA on this computer, records each score here. For each one, type your own audit sheet number, not the claim number. The certificate is issued when at least '+QA_MIN_CLAIMS+' claims are audited, the overall QA score is <b>'+QA_MIN_SCORE+'% or more</b>, and the '+esc(d.client.name)+' process training is cleared.</p>'+
     '<ul class="certreq"></ul><p class="qasup" hidden>'+esc(QA_SUP_MSG)+'</p><div class="qalog"><div class="qahead"><b>QA record</b><span class="qasum"></span></div>'+
-    '<table class="qatable"><thead><tr><th>Claim reference</th><th>Date audited</th><th>QA score</th><th></th></tr></thead><tbody></tbody></table>'+
-    '<div class="certrow"><input class="fbin qaref" placeholder="Claim reference (no patient details)" aria-label="Claim reference"><input class="fbin qadate" type="date" aria-label="Date audited" max="'+localDay()+'"><input class="fbin qascore" type="number" min="0" max="100" step="0.5" placeholder="Score %" aria-label="QA score"><button class="btn ghost qaadd">Add claim</button></div>'+
+    '<table class="qatable"><thead><tr><th>Your own audit sheet number, not the claim number</th><th>Date audited</th><th>QA score</th><th></th></tr></thead><tbody></tbody></table>'+
+    '<div class="certrow"><input class="fbin qaref" placeholder="Your own audit sheet number, not the claim number" aria-label="Your own audit sheet number, not the claim number" title="Your own audit sheet number, not the claim number"><input class="fbin qadate" type="date" aria-label="Date audited" max="'+localDay()+'"><input class="fbin qascore" type="number" min="0" max="100" step="0.5" placeholder="Score %" aria-label="QA score"><button class="btn ghost qaadd">Add claim</button></div>'+
     '<div class="certrow"><input class="fbin qarev" placeholder="QA reviewer name" aria-label="QA reviewer name"><button class="btn ghost qalogprint">'+IC.print+'Print QA record</button><button class="btn ghost cprint" hidden>'+IC.print+'Print certificate</button><button class="btn ghost cdown" hidden>Download certificate</button><button class="btn ghost cmail" hidden>Email certificate</button></div><p class="cnote" role="status" hidden></p></div></div>';
   const has=d.client?procQCount(d.client)>0:d.track?specQCount(d.track)>0:d.bra?braQCount(d.bra)>0:true;
   const fin=d.bra?'<p class="brafirst" hidden></p><p class="braver2" hidden></p>':"";
@@ -2753,7 +2784,7 @@ function certPaneHTML(d){
     '<ul class="certreq"></ul><div class="certrow"><button class="btn cstart"'+(has?'':' disabled')+'>Start the assessment</button><button class="btn ghost cprint" hidden>'+IC.print+'Print certificate</button><button class="btn ghost cdown" hidden>Download certificate</button><button class="btn ghost cmail" hidden>Email certificate</button></div><p class="cnote" role="status" hidden></p><div class="carea"></div></div>';
 }
 function certRefresh(){
-  const c=certLoad(), name=$("#certName").value.trim();
+  qaDraw(); const c=certLoad(), name=$("#certName").value.trim();
   $$("#certTiles .certtile").forEach(b=>{
     const d=CERT_BY[certKey(b.dataset.t)], st=d?certStatus(c,d):{cls:"",short:"No process yet"}, el=b.querySelector(".cts");
     el.className="cts "+st.cls; el.innerHTML=(st.cls==="ok"?IC.check:"")+esc((d&&d.client?d.client.short+" · ":d&&d.track?d.track.short+" · ":d&&d.bra?d.bra.short+" · ":"")+st.short);
@@ -2810,8 +2841,7 @@ function certStart(d,p){
   if(acc.once&&!run) certUseApproval(acc);
   if(!run){ const c0=certLoad(); c0.name=name; if(!certSave(c0)) toast("Your name could not be saved on this device: storage is full or blocked"); }
   const btn=p.querySelector(".cstart"); btn.hidden=true;
-  /* the supervisor whose sign-in opened Certification, and the day this attempt began: taken again for every
-     new set of questions, because "New set of questions" starts an attempt without coming back here */
+  /* the supervisor and the day are taken again for every new set of questions */
   let by=run&&run.by?run.by:certBy(), started=run?run.started:certDate(), id="", resume=run;
   /* with an approval by OTP the attempt is kept on this device as it goes (see certRun) */
   const build=()=>{
@@ -2841,8 +2871,7 @@ function certStart(d,p){
        and only while a sign-in is still open on this device */
     if(issue&&saved){ const logged=typeof certLog==="function"?certLog(d.k,nm,pct,r.train[d.k].id,certAccess()?acc.token||"":""):null;
       if(here) GK_MAIL=Promise.resolve(logged).then(()=>certMail(d,p,true,acc)); }
-    /* kept aside only until the next lock (Lock now, the idle lock, Get a new OTP): certDropOthers then removes it.
-       The certificate was counted on the Dashboard (cert-log above), but it cannot be printed or emailed here */
+    /* kept aside only until the next lock; counted on the Dashboard, but not printed or emailed here */
     if(!here){ toast((issue?"Cleared: "+nm+"’s certificate is counted":"Saved for "+nm)+nosave+". Someone else is approved on this device now, so it cannot be printed here. It is removed from this device at the next lock."); certRefresh(); return; }
     if(issue&&!saved) toast("Cleared, but the certificate could not be saved on this device: storage is full or blocked");
     else if(pct>=CERT_PASS&&weak.length) toast((d.bra?"Not yet: ":"Not ready: ")+listJoin(weak.map(a=>a.area))+(weak.length===1?" is":" are")+" below "+d.weakPct+"%"+(prev?". Your certificate from "+prev.date+" stands":". Revise it and try again")+nosave);
@@ -2898,21 +2927,19 @@ function certSpec(d,p,mailing){
     body:'<p>has completed <b>'+esc(s.n)+' audited production claims</b> for the <b>'+esc(d.client.name)+'</b> process with an overall QA score of <b>'+qaPct(s.avg)+'</b>, meeting the standard of at least '+QA_MIN_CLAIMS+' claims at '+QA_MIN_SCORE+'% or more, after clearing the '+esc(d.client.name)+' process training on '+esc(t.date)+'.</p>'+(reviewer?'<p>QA reviewer: <b>'+esc(reviewer)+'</b></p>':''),
     idline:'Certificate no. '+esc(q.id)+' · issued '+esc(q.issued),signs:["QA reviewer signature","Team lead signature",{l:"Date",v:certDate()}],foot:"Issued from Purview Gurukul. Valid with the signatures above.",id:q.id};
 }
-/* count a Quality certificate on the Dashboard (cert-log with the supervisor's token). Until the script says yes
-   the record keeps "nolog", and the next print, download or email tries again; one try at a time per certificate */
+/* count a Quality certificate on the Dashboard; "nolog" stays until the script says yes, and the next print tries again */
 const QA_LOGGING={};
 function qaLog(d,pid,name,avg,id){
   if(typeof certLog!=="function"||QA_LOGGING[id]) return Promise.resolve(false);
   QA_LOGGING[id]=true;
-  return Promise.resolve(certLog(d.k,name,Math.round(avg),"",dashToken())).then(ok=>{
+  return Promise.resolve(certLog(d.k,name,Math.round(avg),"",(qaSup()||{}).token||"")).then(ok=>{
     if(ok){ const c=certLoad(), q=c.qa[pid]; if(isObj(q)&&q.id===id&&q.nolog){ delete q.nolog; certSave(c); } }
     return ok;
   },()=>false).finally(()=>{ delete QA_LOGGING[id]; });
 }
 function certPrint(d,p){ const s=certSpec(d,p); if(s) printHTML(certSheet(s.kind,s.area,s.name,s.body,s.idline,s.signs,s.foot),CERT_PAGE); }
 
-/* ── the certificate as a PDF file: drawn on a canvas to the same plan as the printout (A4 landscape,
-   150 dots per inch), then wrapped as a one-page PDF. No library and nothing leaves the device. ── */
+/* ── the certificate as a one-page PDF, drawn on a canvas; nothing leaves the device ── */
 function certPlain(html){ const e=document.createElement("div"); e.innerHTML=html; return e.textContent; }
 function certImg(src){ return new Promise(r=>{ if(!src){ r(null); return; } const i=new Image(), t=setTimeout(()=>r(null),2500);   // a stalled picture is left out, not waited for
   i.onload=()=>{ clearTimeout(t); r(i.naturalWidth?i:null); }; i.onerror=()=>{ clearTimeout(t); r(null); }; i.src=src; }); }
@@ -3008,16 +3035,13 @@ const CERT_MAIL_MSG={
   "network":"Could not reach the email service, so the certificate was not emailed. Check your connection, then use Email certificate.",
   "other":"The certificate could not be emailed. Use Email certificate to try again, or Download certificate."
 };
-/* email the certificate to the supervisor whose sign-in opened Certification (the script sends only to that email ID).
-   `auto`: sent by itself when a certificate is issued; with no sign-in or no script it then stays quiet.
-   `from`: the approval that started the assessment; its token is used while someone is still signed in. */
+/* email the certificate to the supervisor (auto: sent by itself; from: the approval that began the assessment). See tools/code-notes.md */
 async function certMail(d,p,auto,from){
   /* a Quality certificate goes out under the supervisor's own Dashboard sign-in, never a team member's approval */
   const qa=d.kind==="qa", now=certAccess(), a=qa?(now?qaSup():null):now&&from&&from.token?from:now, tok=a&&a.token?a.token:"", b=p.querySelector(".cmail");
   if(!SCRIPT_URL){ if(!auto) certNote(p,CERT_MAIL_MSG["no-access"]); return; }
   if(!tok){ if(qa&&now) qaNeedSup(p); else certNote(p,CERT_MAIL_MSG["no-access"]); return; }
-  /* a send under way belongs to the sign-in that began it (p.certMailBusy holds its token): for that sign-in a
-     newly issued certificate goes right after it; another sign-in is not held up by it */
+  /* a send under way belongs to the sign-in that began it */
   if(p.certMailBusy===tok){ if(auto) p.certMailAgain=true; return; }
   const focused=document.activeElement===b;
   p.certMailBusy=tok; p.certMailAgain=false; b.disabled=true; certNote(p,"Emailing the certificate to "+a.email+"…");
@@ -3034,18 +3058,18 @@ function qaPrintLog(d,p){
   if(!certAccess()) return;
   const c=certLoad(), s=qaStats(c,d.client.id), name=$("#certName").value.trim()||(c.train["proc:"+d.client.id]||{}).name||"", reviewer=p.querySelector(".qarev").value.trim()||s.q.reviewer||"";
   printHTML('<div class="qasheet"><div class="phead"><span><b>Purview Gurukul</b> · QA record for quality certification</span><span>'+esc(certDate())+'</span></div><h1>QA record'+(name?': '+esc(name):'')+'</h1><p class="pmeta">'+esc(d.client.name)+' process · '+s.n+' claims audited · overall '+(s.n?qaPct(s.avg):'–')+' · standard: at least '+QA_MIN_CLAIMS+' claims at '+QA_MIN_SCORE+'% or more'+(reviewer?' · QA reviewer: '+esc(reviewer):'')+'</p>'+
-    '<table><thead><tr><th>#</th><th>Claim reference</th><th>Date audited</th><th>QA score</th></tr></thead><tbody>'+s.rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.ref)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.score)+'%</td></tr>').join("")+'</tbody></table>'+
+    '<table><thead><tr><th>#</th><th>Audit sheet number (your own, not the claim number)</th><th>Date audited</th><th>QA score</th></tr></thead><tbody>'+s.rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.ref)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.score)+'%</td></tr>').join("")+'</tbody></table>'+
     '<div class="certsign"><div><span class="sgv"></span>QA reviewer signature</div><div><span class="sgv"></span>Trainee signature</div><div><span class="sgv">'+esc(certDate())+'</span>Date</div></div></div>');
 }
 function qaAdd(d,p){
   if(qaNeedSup(p)) return;
   const ref=p.querySelector(".qaref").value.trim(), date=p.querySelector(".qadate").value, score=parseFloat(p.querySelector(".qascore").value);
-  if(!ref){ p.querySelector(".qaref").focus(); toast("Enter the claim reference"); return; }
-  if(qaRefBad(ref)){ p.querySelector(".qaref").focus(); const m=ref.length>QA_REF_MAX?"The claim reference is too long. Use only the claim number, "+QA_REF_MAX+" characters or fewer.":"This looks like patient details. Use only the claim number: no names, dates of birth or ID numbers."; certNote(p,m); toast(m); return; }
+  if(!ref){ p.querySelector(".qaref").focus(); toast("Enter your own audit sheet number, not the claim number"); return; }
+  if(qaRefBad(ref)){ p.querySelector(".qaref").focus(); const m=ref.length>QA_REF_MAX?"This is too long. Use your own audit sheet number, not the claim number, "+QA_REF_MAX+" characters or fewer.":"This looks like patient details. Use your own audit sheet number, not the claim number: no names, dates of birth or ID numbers."; certNote(p,m); toast(m); return; }
   if(date&&date>localDay()){ p.querySelector(".qadate").focus(); toast("The date audited cannot be in the future"); return; }
   if(!(score>=0&&score<=100)){ p.querySelector(".qascore").focus(); toast("Enter a QA score between 0 and 100"); return; }
   const c=certLoad(), pid=d.client.id; c.qa[pid]=c.qa[pid]||{}; c.qa[pid].rows=c.qa[pid].rows||[];
-  if(c.qa[pid].rows.some(r=>String(r.ref).trim().toLowerCase()===ref.toLowerCase())){ p.querySelector(".qaref").focus(); toast("This claim reference is already in the QA record"); return; }
+  if(c.qa[pid].rows.some(r=>String(r.ref).trim().toLowerCase()===ref.toLowerCase())){ p.querySelector(".qaref").focus(); toast("This audit sheet number is already in the QA record"); return; }
   c.qa[pid].rows.push({ref:ref,date:date||localDay(),score:score});
   c.qa[pid].reviewer=p.querySelector(".qarev").value.trim()||c.qa[pid].reviewer||"";
   if(!certSave(c)){ toast("This claim could not be saved on this device: storage is full or blocked"); return; }
@@ -3127,9 +3151,7 @@ function certCleanName(s){
 }
 /* the same person whatever the capitals or spacing */
 function certKeyName(s){ return String(s||"").trim().replace(/\s+/g," ").toLowerCase(); }
-/* one computer, several team members: the certificate records on this device are kept per person. When an
-   approval names someone else, the previous person's records are put aside and this person's own come back.
-   Records put aside last only until the next lock (see certDropOthers). */
+/* records are kept per person on one computer: see tools/code-notes.md */
 function certSwitchPerson(name){
   const k=certKeyName, c=certLoad();
   const owner=c.name||(Object.values(c.train).find(r=>r&&r.name)||{}).name||"";
@@ -3163,9 +3185,7 @@ function certRunGet(){
 function certRunTab(){ let t=null; try{ t=JSON.parse(localStorage.getItem(CERT_RUN_TAB_KEY)||"null"); }catch(e){ t=null; } return isObj(t)&&typeof t.id==="string"?t:null; }
 /* another tab has this attempt open now */
 function certRunElsewhere(id){ const t=certRunTab(); return !!(t&&t.id===id&&t.tab&&t.tab!==CERT_TAB&&Math.abs(Date.now()-(Number(t.beat)||0))<CERT_RUN_STALE_MS); }
-/* this tab may go on with the attempt: the saved attempt is still this one, this tab was the last to take it, and no
-   other tab has it open. Once a tab has lost an attempt it never owns it again (a page back from the back/forward
-   cache, or a tab that was frozen), unless it takes it again with Resume assessment. */
+/* this tab may go on with the attempt: see tools/code-notes.md */
 const CERT_RUN_LOST=new Set();
 let CERT_RUN_NOSAVE="";   // an attempt that storage could not keep: no other tab can resume it, so this tab goes on
 function certRunOwned(id){
@@ -3196,8 +3216,7 @@ function certRunClear(id){
   const r=certRunGet(); if(id&&r&&r.id!==id) return;
   try{ localStorage.removeItem(CERT_RUN_KEY); localStorage.removeItem(CERT_RUN_TAB_KEY); }catch(e){}
 }
-/* the saved attempt of the sign-in open now, with .mine (on screen in this tab) and .elsewhere (open in another
-   tab); null when there is none. One left by a sign-in that has ended, and not open anywhere, is removed. */
+/* the saved attempt of the sign-in open now (.mine: in this tab, .elsewhere: in another tab), or null */
 function certRun(){
   const r=certRunGet(); if(!r) return null;
   const a=certAccess(), mine=r.id===CERT_RUN_MINE&&certQuizBusy(), elsewhere=!mine&&certRunElsewhere(r.id);
@@ -3248,6 +3267,15 @@ function clCountdown(sec){
   const tick=()=>{ if(s<=0){ clearInterval(CL_TIMER); b.disabled=false; b.textContent="Send OTP again"; return; } b.disabled=true; b.textContent="Send OTP again in "+s+" s"; s--; };
   tick(); CL_TIMER=setInterval(tick,1000);
 }
+function otpMsg(j,M){ return j.error==="wrong"?"That OTP is wrong or has expired. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":M[j.error]||M.http; }
+/* one OTP call for the QA sign-in and the joining assessment. `say` shows a message. null: another one is still out */
+let OTP_BUSY=false;
+async function otpCall(p,b,say,M){
+  if(OTP_BUSY) return null;
+  const t=b.textContent; OTP_BUSY=b.disabled=true; b.textContent="Please wait…"; say("");
+  const j=await callScript(p,20000); OTP_BUSY=b.disabled=false; b.textContent=t;
+  if(!j.ok) say(otpMsg(j,M||CL_MSG)); return j;
+}
 async function clSendOtp(again){
   if(CL_BUSY) return;
   const email=(again?CL_EMAIL:$("#clEmail").value).trim().toLowerCase(), name=again?CL_NAME:certCleanName($("#clName").value);
@@ -3272,8 +3300,8 @@ async function clSendOtp(again){
 /* the request this page sent (supervisor, name, request id), kept for this browser tab only, so a reload or
    "Change name or email ID" does not lose an OTP the supervisor already has */
 const CL_PENDING_KEY="gk_cl_pending";
-function clPendingSet(v){ try{ if(v) sessionStorage.setItem(CL_PENDING_KEY,JSON.stringify(v)); else sessionStorage.removeItem(CL_PENDING_KEY); }catch(e){} }
-function clPendingGet(){ let v=null; try{ v=JSON.parse(sessionStorage.getItem(CL_PENDING_KEY)||"null"); }catch(e){ v=null; }
+function clPendingSet(v,k){ k=k||CL_PENDING_KEY; try{ if(v) sessionStorage.setItem(k,JSON.stringify(v)); else sessionStorage.removeItem(k); }catch(e){} }
+function clPendingGet(k){ let v=null; try{ v=JSON.parse(sessionStorage.getItem(k||CL_PENDING_KEY)||"null"); }catch(e){ v=null; }
   return v&&typeof v.email==="string"&&typeof v.name==="string"&&typeof v.rid==="string"&&/^[a-f0-9]{16}$/.test(v.rid)&&v.until>Date.now()?v:null; }
 function clResume(v){
   CL_EMAIL=v.email; CL_NAME=v.name; CL_RID=v.rid; $("#clName").value=v.name; $("#clEmail").value=v.email;
@@ -3300,23 +3328,19 @@ async function clVerifyOtp(){
     certLockRefresh(); certRefresh(); toast("Approved: you can take one assessment");
     return;
   }
-  clErr(j.error==="wrong"?"That OTP is wrong or has expired. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(CL_MSG[j.error]||CL_MSG.http));
+  clErr(otpMsg(j,CL_MSG));
   if(j.error==="expired"||j.error==="too-many") $("#clCode").value="";
 }
-/* a shared computer keeps only the certificate records of the person who was signed in last (so theirs come back
-   when they are approved again): records kept aside for anyone else (an earlier person, or a quiz that finished
-   after someone else was approved) are deleted at every lock, and do not come back */
+/* only the records of the last person stay after a lock: see tools/code-notes.md */
 function certDropOthers(){ try{ const raw=localStorage.getItem("gk_cert"); if(!raw||raw.indexOf('"others"')<0) return; const c=certLoad(); if(!("others" in c)) return; delete c.others; certSave(c); }catch(e){} }
-function certLockNow(quiet){ IDLE_WAS=false; certRunClear(); certDropOthers(); try{ localStorage.removeItem(CERT_ACCESS_KEY); localStorage.removeItem("gk_name"); }catch(e){} clPendingSet(null); CERT_ACCESS_MEM=null; CL_EMAIL=""; CL_NAME=""; CL_RID=""; $("#clEmail").value=""; $("#clName").value=""; $("#clCode").value=""; $("#clSent").innerHTML=""; $("#certName").value=""; $("#certName").readOnly=false; clearInterval(CL_TIMER);
+function certLockNow(quiet){ IDLE_WAS=false; qaClear(); certRunClear(); certDropOthers(); try{ localStorage.removeItem(CERT_ACCESS_KEY); localStorage.removeItem("gk_name"); }catch(e){} clPendingSet(null); CERT_ACCESS_MEM=null; CL_EMAIL=""; CL_NAME=""; CL_RID=""; $("#clEmail").value=""; $("#clName").value=""; $("#clCode").value=""; $("#clSent").innerHTML=""; $("#certName").value=""; $("#certName").readOnly=false; clearInterval(CL_TIMER);
   $$("#certPanes .carea").forEach(a=>{ a.innerHTML=""; }); $$("#certPanes .cnote").forEach(n=>{ n.textContent=""; n.hidden=true; }); $$("#certPanes .cstart").forEach(b=>{ b.hidden=false; });
   $$("#certPanes .certpane").forEach(p=>{ p.certMailBusy=""; p.certMailAgain=false; p.querySelector(".cmail").disabled=false; });
   $$("#certPanes .qaref, #certPanes .qadate, #certPanes .qascore, #certPanes .qarev").forEach(x=>{ x.value=""; }); clStep(1); certLockRefresh(); if(quiet!==true) toast("Certification is locked on this device"); }
 $("#clSend").addEventListener("click",()=>clSendOtp(false));
 $("#clEmail").addEventListener("keydown",e=>{ if(e.key==="Enter") clSendOtp(false); });
 $("#clVerify").addEventListener("click",clVerifyOtp);
-/* ── Dashboard: material status, owners and scope per project and track, and certificate counts.
-   Nothing here is stored in this public page: the rows and counts live in the Gurukul email
-   script (Script Properties), reached with the access token issued at OTP time. ── */
+/* ── Dashboard: nothing is stored in this public page. See tools/code-notes.md ── */
 const DASH={projects:{},counts:{},recent:[],holders:null,loaded:false,error:"",warn:""};
 const DASH_STEPS=[["rcm","RCM Basics"],["denials","Denial management"],["final","Final readiness test"]];
 function dashItems(){
@@ -3326,8 +3350,7 @@ function dashItems(){
   if(braLive().length) out.push({id:"brahmastra",name:"Brahmastra",short:"Brahmastra",type:"Tool training",scope:braTracks().map(t=>t.name+(t.soon?" (coming soon)":"")),keys:braLive().map(t=>["bra:"+t.id,"Brahmastra "+t.short])});
   return out;
 }
-/* the Dashboard's own sign-in: a supervisor's email ID and an OTP sent to that email ID (purpose "self").
-   It is kept apart from Certification: a team member's one-assessment approval never opens the Dashboard. */
+/* the Dashboard's own sign-in (purpose "self"), kept apart from Certification */
 const DASH_ACCESS_KEY="gk_dash_access";
 let DASH_ACCESS_MEM=null;   // used only when storage cannot keep the sign-in (blocked or full): it lasts for this visit
 function dashAccess(){
@@ -3342,7 +3365,7 @@ function dashToken(){ const a=dashAccess(); return a&&a.token?a.token:""; }
 function dashCall(p,ms){ p.token=dashToken(); return callScript(p,ms); }
 /* Sign out, Lock now and the idle lock tell the script, which refuses that sign-in from then on. Best effort: every reply is ignored (an old script does not know it) */
 let GK_LOG=null, GK_MAIL=null;   // a certificate being recorded or emailed goes first; a busy script is asked once more
-function gkBye(d){ const a=d?null:certAccess(), t=[dashAccess(),a].filter(x=>x&&x.token); if(!t.length||!SCRIPT_URL) return Promise.resolve();
+function gkBye(d){ const a=d?null:certAccess(), t=[dashAccess(),a,d?null:QA_ACCESS].filter(x=>x&&x.token); if(!t.length||!SCRIPT_URL) return Promise.resolve();
   /* no internet: sent again when it is back, until the sign-in would have ended. Kept in memory only */
   const s=x=>callScript({action:"sign-out",token:x.token},8000).then(j=>{ if(j.error==="network") addEventListener("online",()=>{ if(Date.now()<x.until) s(x); },{once:true}); return j; });
   return Promise.all([GK_LOG,GK_MAIL]).then(()=>Promise.all(t.map(x=>s(x).then(j=>j&&j.error==="send failed"?new Promise(r=>setTimeout(r,1500)).then(()=>s(x)):j)))).catch(()=>{}); }
@@ -3393,7 +3416,7 @@ async function dsVerifyOtp(){
   const b=$("#dsVerify"); b.disabled=true; b.textContent="Checking…"; dsErr("");
   DS_BUSY=true; const j=await callScript({action:"otp-verify",email:DS_EMAIL,code:code,rid:DS_RID},20000); DS_BUSY=false;
   b.disabled=false; b.textContent="Verify";
-  if(!j.ok){ dsErr(j.error==="wrong"?"That OTP is wrong or has expired. "+(j.left===1?"1 try":(j.left||0)+" tries")+" left.":(DS_MSG[j.error]||DS_MSG.http)); if(j.error==="expired"||j.error==="too-many") $("#dsCode").value=""; return; }
+  if(!j.ok){ dsErr(otpMsg(j,DS_MSG)); if(j.error==="expired"||j.error==="too-many") $("#dsCode").value=""; return; }
   /* an older script answers with a one-assessment approval: it cannot open the Dashboard */
   if(j.kind!=="sup"){ dsErr(DS_MSG["no-name"]); return; }
   const acc={email:j.email||DS_EMAIL,name:typeof j.name==="string"?j.name:"",token:j.token||"",until:Date.now()+(j.hours||12)*3600000};
@@ -3426,7 +3449,7 @@ function dashRow(r){
     scope:scope.map(x=>dashStr(x).trim()).filter(Boolean),by:dashStr(r.by),at:dashStr(r.at)};
 }
 /* true when the live script is older than this page needs, or sends no version */
-const SCRIPT_NEED="92.1";
+const SCRIPT_NEED="93.1";
 function scriptOld(v){
   if(!/^\d+(\.\d+)*$/.test(v)) return true;
   const a=String(v).split("."); return SCRIPT_NEED.split(".").map((n,k)=>(+a[k]||0)-n).find(Boolean)<0;
@@ -3610,6 +3633,43 @@ async function dashSave(f){
   if(f.isConnected) $("#dashEdit").innerHTML="";   // a form closed meanwhile (and maybe another one opened) is left alone
   dashRender(); toast("Saved");
 }
+/* ── Check a certificate, and remove a saved row (drawn by dashExtra in joining.js) ── */
+const CC_BAD="Not genuine, or a detail is typed differently from the certificate. Check the name, certificate, score, date and code.";
+function dashFail(e){ return /^(network|http|timeout)$/.test(e)?1:/^(send failed|busy|bad request)$/.test(e)?2:0; }
+function ccCheck(){
+  const out=$("#ccOut"), b=$("#ccGo"), v=["Name","Key","Pct","Day","Code"].map(x=>$("#cc"+x).value.trim());
+  if(v.some(x=>!x)){ out.textContent="Fill in all five boxes."; return; }
+  b.disabled=true; out.textContent="Checking…";
+  dashCall({action:"cert-check",name:v[0],k:v[1],pct:Number(v[2]),day:v[3],code:v[4]},20000).catch(()=>null).then(j=>{
+    if(!b.isConnected) return;
+    b.disabled=false; const e=j&&j.error, k=dashFail(e);
+    if(e==="no-access") return dashLoad(true);
+    out.textContent=j&&j.ok===true?(j.genuine===true?"Genuine: the email script recorded this certificate. The score was sent by the person's browser and is not checked by the script. The trainer, manager, signatures and certificate number are not part of this check.":CC_BAD):/^bad-(score|date|key)$/.test(e)?CC_BAD:
+      e==="limit"?"Too many checks in the last hour. Try again later.":k===1?"Could not reach the Gurukul email script. Check your connection and try again.":
+      k===2?"The Gurukul email script had a problem just now. Try again in a minute.":"The Gurukul email script needs its new version to check certificates. Please tell the Gurukul admin.";
+  });
+}
+function dashRemove(id){
+  if(!confirm("Remove the saved details of this entry? The status, reason, owners and scope are deleted for everyone.")) return;
+  dashCall({action:"dash-delete",id:id},20000).catch(()=>null).then(j=>{
+    if(!dashAccess()) return;
+    const e=j&&j.error, k=dashFail(e);
+    if(e==="no-access") return dashLoad(true);
+    if(!j||j.ok!==true) return toast(k===1?"Could not remove. Check your connection and try again.":k===2?"Could not remove just now: the script is busy. Try again in a minute.":"Could not remove: the email script needs its new version. Tell the Gurukul admin.");
+    delete DASH.projects[id];
+    const f=$("#dashEdit form"); if(f&&f.dataset.id===id) $("#dashEdit").innerHTML="";
+    dashRender(); toast("Removed");
+  });
+}
+/* ── Remove my Gurukul data from this device ── */
+function gkWipe(){
+  if(!confirm("Remove all Gurukul data from this device? This removes certificates, signature pictures, joining assessment results, reading progress and sign-ins kept in this browser. Print or download your certificates first. This cannot be undone.")) return;
+  const wait=ms=>new Promise(r=>setTimeout(r,ms)), bye=typeof gkBye==="function"?gkBye():null;
+  const wipe=()=>["localStorage","sessionStorage"].forEach(n=>{ try{ const st=window[n]; Object.keys(st).filter(k=>k.indexOf("gk_")===0).forEach(k=>st.removeItem(k)); }catch(e){} });
+  try{ certLockNow(true); dashSignOut(true); lockClearScreen(); }catch(e){}
+  wipe(); toast("Gurukul data was removed from this device");
+  Promise.all([Promise.race([bye,wait(4000)]),wait(1200)]).then(()=>{ wipe(); location.reload(); });
+}
 /* record an issued certificate with the email script; it answers with the signature pictures. Best effort */
 function certLog(k,name,pct,id,tok){
   if(tok===undefined){ const a=certAccess(); tok=a&&a.token?a.token:""; }   // `tok`: the approval that started the assessment
@@ -3632,6 +3692,8 @@ function certKeep(k,id,add,fail){
 /* the check code the script made when it recorded this certificate, and its day: printed after the certificate number */
 const CC_RE=/^[0-9A-Z]{5}-[0-9A-Z]{5}$/, CC_DAY=/^\d{4}-\d{2}-\d{2}$/;
 function certKeepCode(k,id,code,day){ if(CC_RE.test(code)&&CC_DAY.test(day)) certKeep(k,id,{code:code,day:day}); }
+$("#qsSend").addEventListener("click",qaSend); $("#qsVerify").addEventListener("click",qaVerify);
+$("#qaSign").addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.tagName==="INPUT") (e.target.id==="qsCode"?qaVerify:qaSend)(); });
 $("#dsSend").addEventListener("click",dsSendOtp);
 $("#dsEmail").addEventListener("keydown",e=>{ if(e.key==="Enter") dsSendOtp(); });
 $("#dsVerify").addEventListener("click",dsVerifyOtp);
@@ -3648,24 +3710,18 @@ $("#clCode").addEventListener("keydown",e=>{ if(e.key==="Enter") clVerifyOtp(); 
 $("#clCode").addEventListener("input",()=>{ const v=$("#clCode").value.replace(/\D/g,"").slice(0,6); if(v!==$("#clCode").value) $("#clCode").value=v; });
 $("#clResend").addEventListener("click",()=>clSendOtp(true));
 $("#clChange").addEventListener("click",()=>{ clearInterval(CL_TIMER); clStep(1); });
-/* Lock now also signs a supervisor out of the Dashboard on this device: a supervisor who signed in here to add
-   QA scores must not leave that sign-in behind for the team member */
-$("#certLockNow").addEventListener("click",()=>{ gkBye(); const sup=!!dashAccess(); certLockNow(true); if(sup) dashSignOut(true); lockClearScreen();
+/* Lock now also signs the supervisor out on this device */
+$("#certLockNow").addEventListener("click",()=>{ const sup=!!qaSup(), d=dashAccess(); gkBye(); certLockNow(true); if(d) dashSignOut(true); lockClearScreen();
   toast(sup?"Certification is locked and the supervisor is signed out on this device":"Certification is locked on this device"); });
 $("#certNewOtp").addEventListener("click",certNewOtp);
 $("#certResume").addEventListener("click",certResume);
 $("#clName").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#clEmail").focus(); });
-/* ── shared computers: after IDLE_LOCK_MS with no activity, Certification locks and the Dashboard signs out.
-   The last-active time is kept in localStorage, so activity in any tab counts, and a reload after a long
-   break locks before anything is shown. Nothing happens while nobody is signed in. ── */
+/* ── the idle lock (any tab counts, also after a reload): see tools/code-notes.md ── */
 const IDLE_LOCK_MS=10*60*1000, IDLE_CHECK_MS=30000, IDLE_KEY="gk_last_active";
 function idleSignedIn(){ return !!certAccess()||!!dashAccess(); }
 function idleLast(){ let v=0; try{ v=Number(localStorage.getItem(IDLE_KEY))||0; }catch(e){} return Math.max(v,IDLE_MEM); }
 function idleMark(){ const now=Date.now(); IDLE_MEM=now; try{ localStorage.setItem(IDLE_KEY,String(now)); }catch(e){} }
-/* lock if someone is (or was, in another tab) signed in and the last activity is too old; true when it locked.
-   When nobody is signed in any more but someone was at the last check, before their sign-in would have ended
-   (Lock now or Sign out in another tab), this tab is cleared too, without a message, so nothing of that person
-   stays on screen. A sign-in that simply ended leaves an assessment on screen to be finished. */
+/* true when it locked. Another tab locked or signed out: this one is cleared too. See tools/code-notes.md */
 function idleCheck(){
   let kept=false; try{ kept=!!(localStorage.getItem(CERT_ACCESS_KEY)||localStorage.getItem(DASH_ACCESS_KEY)); }catch(e){}   // a record still there has ended; a removed one was locked
   const a=certAccess(), d=dashAccess(), signed=!!a||!!d;
@@ -3673,7 +3729,7 @@ function idleCheck(){
   if(!signed&&!IDLE_WAS) return false;
   const last=idleLast();
   if(!signed&&last&&Date.now()-last<=IDLE_LOCK_MS){ const gone=!kept&&Date.now()<IDLE_UNTIL; IDLE_WAS=false; IDLE_UNTIL=0;
-    if(gone){ certLockNow(true); dashSignOut(true); lockClearScreen(); } return gone; }
+    if(gone){ gkBye(); certLockNow(true); dashSignOut(true); lockClearScreen(); } return gone; }
   if(!last){ idleMark(); IDLE_WAS=signed; return false; }   // signed in before this page kept a time: count from now
   if(Date.now()-last<=IDLE_LOCK_MS){ IDLE_WAS=signed; return false; }
   IDLE_WAS=false;
@@ -3865,9 +3921,7 @@ function anchorWord(d,t,x){ const S=sigOf(x), V=vocabOf(d), N=nameToks(x); let b
   anchorToks(t).forEach(w=>{ const k=w.slice(0,4); if(!S.has(k)||V.has(k)) return; const r=[N.has(w)?0:1,SIG_DF[k],-w.length];
     if(!best||r[0]<rank[0]||(r[0]===rank[0]&&(r[1]<rank[1]||(r[1]===rank[1]&&r[2]<rank[2])))){ best=w; rank=r; } });
   return best&&asWritten(t,best); }
-/* How a "why not" names what a borrowed line is about: the anchor plus the neighbouring words of the other denial's
-   name ("liability carrier", "place of service"), else the keyword of that denial that shares most with the line
-   ("three year rule E/M" reads better than "three"). */
+/* how a "why not" names what a borrowed line is about: see tools/code-notes.md */
 function topicOf(t,w,x){ const lw=w.toLowerCase(), N=nameToks(x), ts=norm(t).split(" "), i=ts.indexOf(lw);
   if(i>=0&&N.has(lw)){ let a=i,b=i;
     const inName=v=>N.has(v)&&!STEM_SKIP.has(v), joins=v=>N.has(v)&&STEM_SKIP.has(v);   // a small word ("of") may join two name words
